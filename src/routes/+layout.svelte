@@ -47,6 +47,7 @@
 	import { startCardDrawNotice } from '$lib/cards/draw-notice.svelte';
 	import { startRadioNotice } from '$lib/radio/radio.svelte';
 	import { startAdventNotice } from '$lib/advent/notice.svelte';
+	import { startSpaceLiveNotice } from '$lib/space/live-notice';
 	import { migrateLegacyStandardSite } from '$lib/standardsite/publication';
 
 	let { children } = $props();
@@ -199,6 +200,7 @@
 		const stopCardDrawNotice = startCardDrawNotice();
 		const stopChronicleNotice = startChronicleNotice();
 		const stopAdventNotice = startAdventNotice();
+		const stopSpaceLiveNotice = startSpaceLiveNotice();
 		// プリレンダリングは日本語で固定し、hydration 完了後に端末の言語設定へ追従する。
 		initLocale();
 		// フィードのタブ構成を localStorage から読む。プリレンダでは既定タブのままなので、
@@ -228,6 +230,7 @@
 			stopCardDrawNotice();
 			stopChronicleNotice();
 			stopAdventNotice();
+			stopSpaceLiveNotice();
 			window.removeEventListener('online', repairPush);
 			document.removeEventListener('visibilitychange', onVisibility);
 		};

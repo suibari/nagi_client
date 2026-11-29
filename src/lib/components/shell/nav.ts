@@ -6,6 +6,8 @@ import { chronicleUnread } from '$lib/chronicle/notice';
 import { cardUndrawn } from '$lib/cards/draw-notice.svelte';
 import { adventUnread } from '$lib/advent/notice.svelte';
 import { isAdventMenuSeason } from '$lib/advent/advent';
+import { spaceLive } from '$lib/space/live-notice';
+import { SSO_APPS } from '$lib/sso/links';
 
 /**
  * ナビ項目に重ねる未読表示。ドットと数値バッジで真実源が違う（既読ウォーターマーク /
@@ -25,7 +27,20 @@ export type NavItem = {
 	badge?: NavBadge;
 	/** badge とは別の知らせを、アイコンの点で重ねたいとき（カードの未ドロー）。 */
 	iconBadge?: NavBadge;
+	/** 姉妹アプリ宛。新しいタブで開き、DID ヒントを付ける（UI-10）。 */
+	external?: boolean;
 };
+/** PC の左メニューで、項目をまとめて開くポップアップ（UI-09）。 */
+export type NavMenu = {
+	id: string;
+	label: () => string;
+	icon: string;
+	items: NavItem[];
+	/** 中の項目に知らせがあれば点を出す。 */
+	notice: Readable<number>;
+};
+export type NavEntry = NavItem | NavMenu;
+export const isNavMenu = (entry: NavEntry): entry is NavMenu => 'items' in entry;
 /** 未読バッジの表示テキスト。3桁以上は "99+" に丸める。 */
 export const formatUnread = (count: number) => (count > 99 ? '99+' : String(count));
 // サインイン済みは TOP（`/`）がフィード。未サインインの TOP はランディングなので、
@@ -56,10 +71,16 @@ const diary: NavItem = {
 	icon: 'draft',
 	badge: { unread: chronicleUnread, style: 'dot', aria: () => m.chronicleUnreadBadgeAria() },
 };
-// 全肯定カード（ニュース / カードリスト / ゼンカツ！の3タブ）。
+const space: NavItem = {
+	href: `${SSO_APPS.space}/`,
+	label: m.navSpace,
+	icon: 'mic',
+	external: true,
+	badge: { unread: spaceLive, style: 'text', aria: () => m.spaceLiveBadge() },
+};
 const cards: NavItem = {
 	href: '/cards',
-	label: m.navCards,
+	label: m.zenkatsuTitle,
 	icon: 'cards',
 	badge: { unread: unplayedToday, style: 'text', aria: () => m.zenkatsuNotPlayedBadge() },
 	iconBadge: { unread: cardUndrawn, style: 'dot', aria: () => m.cardUndrawnBadgeAria() },
@@ -81,11 +102,26 @@ const seasonal: NavItem[] = isAdventMenuSeason() ? [advent] : [];
 const emoji: NavItem = { href: '/emoji', label: m.emojiSettingsTitle, icon: 'emoji' };
 const settings: NavItem = { href: '/settings', label: m.navSettings, icon: 'settings' };
 
-/** PC の区切りも含めた表示順。グループを足せば区切り線も自動で増える。 */
-export const desktopNavGroups: NavItem[][] = [
+/** 中の項目のどれかに知らせがあれば 1。 */
+const anyNotice = (items: NavItem[]) =>
+	derived(
+		items.flatMap((item) => [item.badge, item.iconBadge]).flatMap((badge) => badge?.unread ?? []),
+		(counts) => (counts.some((count) => count > 0) ? 1 : 0),
+	);
+const desktopMoreItems = [...seasonal, radio];
+const desktopMore: NavMenu = {
+	id: 'more',
+	label: m.navMore,
+	icon: 'moreHorizontal',
+	items: desktopMoreItems,
+	notice: anyNotice(desktopMoreItems),
+};
+
+/** PC の区切りも含めた表示順（UI-09）。グループを足せば区切り線も自動で増える。 */
+export const desktopNavGroups: NavEntry[][] = [
 	[feed, notifications],
-	[blog, news],
-	[...seasonal, diary, cards, radio, emoji],
+	[blog, news, space],
+	[diary, cards, emoji, desktopMore],
 	[settings],
 ];
 
@@ -94,14 +130,14 @@ export const mobilePrimaryItems: NavItem[] = [feed, notifications];
 
 /** スマホのボトムシート。将来の項目追加はこの配列へ集約する。 */
 export const mobileMenuGroups: NavItem[][] = [
-	[blog, news],
+	[blog, news, space],
 	[...seasonal, diary, cards, radio, emoji],
 	[settings],
 ];
 export const mobileMenuItems: NavItem[] = mobileMenuGroups.flat();
-/** カード未プレイ・未ドロー・年表更新・アドカレのいずれかで、スマホのメニューに1つの点を出す。 */
+/** カード未プレイ・未ドロー・年表更新・アドカレ・Space開催中のいずれかで、スマホのメニューに1つの点を出す。 */
 export const mobileMenuNotice = derived(
-	[unplayedToday, cardUndrawn, chronicleUnread, adventUnread],
+	[unplayedToday, cardUndrawn, chronicleUnread, adventUnread, spaceLive],
 	(counts) => (counts.some((count) => count > 0) ? 1 : 0),
 );
 /** `/feed`（未サインインのフィード）と旧フィード URL（`/global` `/affirmation` は互換ルート）もフィード扱い。 */
@@ -110,6 +146,7 @@ const FEED_PATHS = ['/feed', '/global', '/affirmation'];
  * フィード（`/`）は完全一致か旧フィード URL のときだけ。前方一致にすると全ページで active になってしまう。
  */
 export const isActive = (pathname: string, href: string) => {
+	if (!href.startsWith('/')) return false;
 	if (href === '/' || href === '/feed')
 		return pathname === '/' || FEED_PATHS.some((path) => pathname.startsWith(path));
 	return pathname === href || pathname.startsWith(`${href}/`);
@@ -123,6 +160,10 @@ export const isActive = (pathname: string, href: string) => {
  * 購読するのは再取得を持っているページだけでよく、それ以外は先頭スクロールだけになる。
  */
 export const pageRefresh = writable(0);
+
+/** ポップアップの中のページを開いているときは、まとめた項目を選択中にする。 */
+export const isMenuActive = (pathname: string, menu: NavMenu) =>
+	menu.items.some((item) => isActive(pathname, item.href));
 
 /** ナビ項目のクリック。アクティブなら遷移を止めて、先頭スクロール＋再取得へ回す。 */
 export function handleNavClick(event: MouseEvent, pathname: string, href: string): void {

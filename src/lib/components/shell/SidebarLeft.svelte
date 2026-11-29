@@ -1,9 +1,11 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import { desktopNavGroups, isActive, handleNavClick, navHref } from './nav';
+	import { desktopNavGroups, isActive, isNavMenu, handleNavClick, navHref } from './nav';
 	import { m } from '$lib/i18n/i18n.svelte';
 	import Icon from './Icon.svelte';
 	import NavBadge from './NavBadge.svelte';
+	import SidebarMore from './SidebarMore.svelte';
+	import { decorateSiblingUrl } from '$lib/sso/links';
 	import AccountCard from './AccountCard.svelte';
 	import PostButton from './PostButton.svelte';
 	import { session } from '$lib/oauth/session.svelte';
@@ -20,22 +22,38 @@
 	<nav class="side-nav" aria-label={m.mainNavAria()}>
 		{#each desktopNavGroups as group, groupIndex}
 			{#if groupIndex > 0}<div class="side-nav-divider" role="separator"></div>{/if}
-			{#each group as item (item.href)}
-				{@const href = navHref(item.href, Boolean($session))}
-				<a
-					{href}
-					class:active={isActive(page.url.pathname, href)}
-					title={item.label()}
-					aria-current={isActive(page.url.pathname, href) ? 'page' : undefined}
-					onclick={(event) => handleNavClick(event, page.url.pathname, href)}
-				>
-					<span class="nav-icon">
-						<Icon name={item.icon} />
-						{#if item.badge && item.badge.style !== 'text'}<NavBadge {...item.badge} />{/if}
-						{#if item.iconBadge}<NavBadge {...item.iconBadge} />{/if}
-					</span><span class="label">{item.label()}</span>
-					{#if item.badge?.style === 'text'}<NavBadge {...item.badge} />{/if}
-				</a>
+			{#each group as item (isNavMenu(item) ? item.id : item.href)}
+				{#if isNavMenu(item)}
+					<SidebarMore menu={item} />
+				{:else if item.external}
+					<a
+						href={$session ? decorateSiblingUrl(item.href) : item.href}
+						target="_blank"
+						rel="noopener"
+						title={item.label()}
+					>
+						<span class="nav-icon"><Icon name={item.icon} /></span><span class="label"
+							>{item.label()}</span
+						>
+						{#if item.badge}<NavBadge {...item.badge} />{/if}
+					</a>
+				{:else}
+					{@const href = navHref(item.href, Boolean($session))}
+					<a
+						{href}
+						class:active={isActive(page.url.pathname, href)}
+						title={item.label()}
+						aria-current={isActive(page.url.pathname, href) ? 'page' : undefined}
+						onclick={(event) => handleNavClick(event, page.url.pathname, href)}
+					>
+						<span class="nav-icon">
+							<Icon name={item.icon} />
+							{#if item.badge && item.badge.style !== 'text'}<NavBadge {...item.badge} />{/if}
+							{#if item.iconBadge}<NavBadge {...item.iconBadge} />{/if}
+						</span><span class="label">{item.label()}</span>
+						{#if item.badge?.style === 'text'}<NavBadge {...item.badge} />{/if}
+					</a>
+				{/if}
 			{/each}
 		{/each}
 	</nav>

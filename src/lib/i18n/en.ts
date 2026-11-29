@@ -78,6 +78,9 @@ export const en: Messages = {
 	navSettings: 'Settings',
 	navActivity: 'Activity',
 	navRadio: 'Radio',
+	navSpace: 'Space',
+	navMore: 'More',
+	spaceLiveBadge: 'Live',
 	navMenu: 'Menu',
 	mainNavAria: 'Main navigation',
 	feedTabsAria: 'Feed tabs',
@@ -1634,7 +1637,6 @@ export const en: Messages = {
 	zenkatsuResultSkip: 'Skip',
 	zenkatsuDevReset: '[dev] Clear today and replay',
 	zenkatsuDevResetDone: 'Cleared. You can play again',
-	navCards: 'Card Game',
 	zenkatsuNotPlayedBadge: 'Play today',
 	// Zenkatsu! (answer the day's situation with 1-3 cards from your collection)
 	zenkatsuTitle: 'Zenkatsu!',

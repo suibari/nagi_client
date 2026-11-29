@@ -14,6 +14,7 @@
 	import { m } from '$lib/i18n/i18n.svelte';
 	import Icon from './Icon.svelte';
 	import NavBadge from './NavBadge.svelte';
+	import { decorateSiblingUrl } from '$lib/sso/links';
 
 	let menuOpen = $state(false);
 	let menuButton = $state<HTMLButtonElement>();
@@ -80,7 +81,9 @@
 					{#if groupIndex > 0}<div class="mobile-menu-divider" role="separator"></div>{/if}
 					{#each group as item (item.href)}
 						<a
-							href={item.href}
+							href={item.external && $session ? decorateSiblingUrl(item.href) : item.href}
+							target={item.external ? '_blank' : undefined}
+							rel={item.external ? 'noopener' : undefined}
 							class:active={isActive(page.url.pathname, item.href)}
 							aria-current={isActive(page.url.pathname, item.href) ? 'page' : undefined}
 							onclick={(event) => {
@@ -90,13 +93,15 @@
 						>
 							<span class="mobile-menu-item-icon nav-icon">
 								<Icon name={item.icon} size={21} />
-								{#if item.badge}<NavBadge
+								{#if item.badge && !item.external}<NavBadge
 										{...item.badge}
 										style={item.badge.style === 'text' ? 'dot' : item.badge.style}
 									/>{/if}
 								{#if item.iconBadge}<NavBadge {...item.iconBadge} />{/if}
 							</span>
 							<span>{item.label()}</span>
+							<!-- Space の開催中は未読ではないので、点にせず文字のまま出す（UI-10）。 -->
+							{#if item.badge && item.external}<NavBadge {...item.badge} />{/if}
 							<Icon name="chevron" size={17} />
 						</a>
 					{/each}

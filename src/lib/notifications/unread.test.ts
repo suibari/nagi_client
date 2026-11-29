@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { get } from 'svelte/store';
 import type { OAuthSession } from '$lib/oauth/session.svelte';
+import type { NavItem } from '$lib/components/shell/nav';
 
 const oauth = vi.hoisted(() => ({ init: vi.fn(), restore: vi.fn() }));
 vi.mock('$lib/oauth/client', async (importOriginal) => ({
@@ -116,7 +117,10 @@ describe('notification startup with real OAuth and AppView request paths', () =>
 		expect(paths.some((path) => path.includes('getHomeTimeline'))).toBe(true);
 		count.resolve(json({ count: 7 }));
 		await vi.advanceTimersByTimeAsync(0);
-		for (const items of [nav.mobilePrimaryItems, nav.desktopNavGroups.flat()]) {
+		for (const items of [
+			nav.mobilePrimaryItems,
+			nav.desktopNavGroups.flat().filter((entry): entry is NavItem => !nav.isNavMenu(entry)),
+		]) {
 			const badge = items.find((item) => item.href === '/notifications')!.badge!;
 			expect(get(badge.unread)).toBe(7);
 			expect(render(NavBadge, { props: badge }).body).toContain('>7</span>');

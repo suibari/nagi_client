@@ -38,17 +38,27 @@
 
 **理由と制約**：ロジックはVitest、操作はPlaywrightへ分ける。テスト内の再現条件は履歴資料へ残すが、ツール指示や区切りを利用者仕様に昇格させない。
 
+### D5: メニューは頻度でまとめ、Space の開催状況は真偽値だけを取る
+
+**課題**：左メニューの項目が増え、たまにしか開かない「ラジオ」と季節限定の「アドカレ」がよく使う項目と同じ並びにあった。姉妹アプリのNagi Spaceは別originで、開催中のパブリックSpaceの一覧はNagi Spaceのサーバー処理でしか取れない（2026-11-29、change [reorganize-side-nav](../../changes/archive/2026-11-29-reorganize-side-nav/proposal.md)）。
+
+**採用判断**：PCの左メニューだけ「もっと見る」のポップアップにまとめる。スマホのボトムシートは開いたときしか見えないので畳まない。ポップアップは左メニューの縦スクロールで横方向が切れないよう、画面基準（fixed）で置く。Spaceの開催状況は、Nagi Spaceに加えた公開API（`GET /api/live`、Nagi Space LIFE-10）から資格情報なしで真偽値だけを取り、ログイン中だけ60秒ごとに見えているタブで取得する。開催中は未読ではないので、点ではなく文字バッジにし、スマホのシートでも文字のまま出す。
+
+**理由と制約**：真偽値だけなら、Nagi Spaceの一覧の中身（タイトル・ホスト・人数）を他のoriginへ出さずに済む。件数はNagiが他人との比較になる数を出さない方針に合わない。閲覧者を識別しないため、Nagi Spaceのミュート除外（PART-09）は反映されない（known-gaps「Space開催中とミュート」）。名前を「ゼンカツ！」にしたのは、集める・遊ぶ・おすそわけを1つの名前で呼べ、「未プレイ」バッジとも合うため。表記はページの見出しと揃え、同じ文言を使う。URLは共有済みのリンクを壊さないよう `/cards` のまま。
+
 ## 実装の入口
 
 現在のコードを調べるための入口。行番号は管理せず、ファイル内の処理名・責務で探す。ファイル移動時はこの一覧を更新する。
 
-| ファイル                                                                        | 探す処理・責務       |
-| ------------------------------------------------------------------------------- | -------------------- |
-| [src/lib/dnd/sortable.svelte.ts](../../../src/lib/dnd/sortable.svelte.ts)       | 共通の並べ替え       |
-| [src/lib/layout/floating-menu.ts](../../../src/lib/layout/floating-menu.ts)     | 表示領域へ収める計算 |
-| [src/lib/polling.ts](../../../src/lib/polling.ts)                               | startVisiblePolling  |
-| [src/lib/components/shell/nav.ts](../../../src/lib/components/shell/nav.ts)     | ナビ表示             |
-| [src/lib/landing/showcase-posts.ts](../../../src/lib/landing/showcase-posts.ts) | 公開見本の選定       |
+| ファイル                                                                                            | 探す処理・責務           |
+| --------------------------------------------------------------------------------------------------- | ------------------------ |
+| [src/lib/dnd/sortable.svelte.ts](../../../src/lib/dnd/sortable.svelte.ts)                           | 共通の並べ替え           |
+| [src/lib/layout/floating-menu.ts](../../../src/lib/layout/floating-menu.ts)                         | 表示領域へ収める計算     |
+| [src/lib/polling.ts](../../../src/lib/polling.ts)                                                   | startVisiblePolling      |
+| [src/lib/components/shell/nav.ts](../../../src/lib/components/shell/nav.ts)                         | ナビ表示                 |
+| [src/lib/components/shell/SidebarMore.svelte](../../../src/lib/components/shell/SidebarMore.svelte) | もっと見るのポップアップ |
+| [src/lib/space/live-notice.ts](../../../src/lib/space/live-notice.ts)                               | Spaceの開催状況の取得    |
+| [src/lib/landing/showcase-posts.ts](../../../src/lib/landing/showcase-posts.ts)                     | 公開見本の選定           |
 
 ## 出典と変更時の扱い
 
