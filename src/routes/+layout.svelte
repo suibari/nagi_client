@@ -13,7 +13,7 @@
 	import { resolvePendingOptIns } from '$lib/optin/scope-optin';
 	import { beforeNavigate } from '$app/navigation';
 	import { page } from '$app/state';
-	import { onMount } from 'svelte';
+	import { onMount, untrack } from 'svelte';
 	import { startUnreadPolling } from '$lib/notifications/unread.svelte';
 	import { interceptSiblingLinkClick } from '$lib/sso/links';
 	import PostFollowNotice from '$lib/components/PostFollowNotice.svelte';
@@ -77,7 +77,6 @@
 			page.url.pathname.startsWith('/write/'),
 	);
 	let checkedDid: string | undefined;
-	let mutesDid: string | undefined;
 	let privateListDid: string | undefined;
 	let bookmarksKey: string | undefined;
 	let pushSyncedDid: string | undefined;
@@ -112,13 +111,8 @@
 			})
 			.catch((error) => console.error('Failed to claim guest card:', error));
 	});
-	// ミュート一覧はサインインごとに1回だけ読み、サインアウトで捨てる。
 	$effect(() => {
-		const did = $session?.did;
-		if (!$oauthReady || mutesDid === did) return;
-		mutesDid = did;
-		if (did) void mutes.load();
-		else mutes.clear();
+		if ($oauthReady && $session) untrack(() => void mutes.load());
 	});
 	$effect(() => {
 		const did = $session?.did;
