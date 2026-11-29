@@ -185,3 +185,7 @@ Bluesky連携設定の日本語・英語の説明に、現行のクロスポス�
 ## ブログ一覧とゼンカツのミュートの確認範囲
 
 [apply-mutes-to-blog-and-zenkatsu](changes/archive/2026-11-28-apply-mutes-to-blog-and-zenkatsu/design.md) で、ブログ一覧とゼンカツの回答一覧にミュートを効かせ、ミュート直後にフィードを取り直すようにした（PROFILE-05）。AppView（`bsky-affirmative-bot/apps/nagi_appview`）の変更は、条件の組み立てを単体テストで確かめたが、実際のPostgreSQLでの取得は確認していない。クライアントはモックによる単体テストとChromiumのテストで確認した。閲覧者付きのブログ一覧に要るpermission setの更新は、公開（`pnpm lex:publish`）するまで反映されない。公開前も、クライアントが要求スコープに明示しているため、新しくログインしたセッションでは取得できる。
+
+## Space開催中とミュート
+
+[reorganize-side-nav](changes/archive/2026-11-29-reorganize-side-nav/design.md) で、左メニューの「Space」に開催中を出すようにした（UI-10）。開催状況はNagi Spaceの公開API（別リポジトリ `nagi_space` のLIFE-10）から資格情報なしで真偽値だけを取るため、閲覧者のミュートは反映しない。ミュートしている人のパブリックSpaceだけが開催中のとき、Nagiには「開催中」が出るが、Nagi Spaceを開くと一覧は空になる（Nagi Space PART-09）。利用者が承知のうえで許容した制約で、解消予定は無い。APIの公開前、または問い合わせに失敗したときは「開催中」を出さない。

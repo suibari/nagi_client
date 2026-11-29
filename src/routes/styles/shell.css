@@ -51,7 +51,8 @@
 	margin: 7px 14px;
 	background: var(--line);
 }
-.side-nav a {
+.side-nav > a,
+.side-nav-item {
 	position: relative;
 	display: flex;
 	align-items: center;
@@ -64,16 +65,31 @@
 	font-weight: 600;
 	color: var(--text-muted);
 }
-.side-nav a:hover {
+/* 「もっと見る」はボタンなので、リンクと同じ見た目に揃える。 */
+.side-nav-item {
+	inline-size: 100%;
+	border-block: 0;
+	border-inline-end: 0;
+	background: none;
+	font: inherit;
+	font-size: 14px;
+	font-weight: 600;
+	text-align: start;
+	cursor: pointer;
+}
+.side-nav > a:hover,
+.side-nav-item:hover {
 	background: var(--surface-1);
 	color: var(--text);
 }
-.side-nav a.active {
+.side-nav > a.active,
+.side-nav-item.active {
 	border-left-color: var(--accent);
 	color: var(--text);
 	background: var(--accent-weak);
 }
-.side-nav a.active .icon {
+.side-nav > a.active .icon,
+.side-nav-item.active .icon {
 	color: var(--accent);
 }
 .side-nav .icon {
@@ -415,14 +431,16 @@
 		grid-template-columns: 64px minmax(0, 1fr);
 	}
 	.sidebar-left .brand span:last-child,
-	.side-nav a .label {
+	.side-nav > a .label,
+	.side-nav-item .label {
 		display: none;
 	}
 	.sidebar-left .brand {
 		justify-content: center;
 		padding-inline: 0;
 	}
-	.side-nav a {
+	.side-nav > a,
+	.side-nav-item {
 		justify-content: center;
 		padding: 0;
 	}
