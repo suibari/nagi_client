@@ -42,10 +42,10 @@ describe('PC の左メニュー（UI-09）', () => {
 		adventUnread.set(0);
 	});
 
-	it('カードの表示名はゼンカツ', () => {
+	it('カードの表示名はページと同じ「ゼンカツ！」', () => {
 		const cards = nav.mobileMenuItems.find((item) => item.href === '/cards')!;
-		expect(cards.label()).toBe(m.navCards());
-		expect(['ゼンカツ', 'Zenkatsu']).toContain(cards.label());
+		expect(cards.label()).toBe(m.zenkatsuTitle());
+		expect(['ゼンカツ！', 'Zenkatsu!']).toContain(cards.label());
 	});
 });
 

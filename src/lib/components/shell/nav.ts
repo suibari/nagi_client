@@ -80,7 +80,7 @@ const space: NavItem = {
 };
 const cards: NavItem = {
 	href: '/cards',
-	label: m.navCards,
+	label: m.zenkatsuTitle,
 	icon: 'cards',
 	badge: { unread: unplayedToday, style: 'text', aria: () => m.zenkatsuNotPlayedBadge() },
 	iconBadge: { unread: cardUndrawn, style: 'dot', aria: () => m.cardUndrawnBadgeAria() },

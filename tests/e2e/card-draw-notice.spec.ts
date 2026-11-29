@@ -8,7 +8,7 @@ const drawStatus = (canDraw: boolean) => ({
 
 for (const canDraw of [true, false]) {
 	// OAuth の復元はレイアウトの初回描画より遅れて終わる（?restore で再現する）。
-	// その順序でも、今日の一枚が未ドローならナビの「ゼンカツ」に点が付くこと。
+	// その順序でも、今日の一枚が未ドローならナビの「ゼンカツ！」に点が付くこと。
 	test(`nav card dot after a late sign-in (canDraw=${canDraw})`, async ({ page }) => {
 		await page.setViewportSize({ width: 1280, height: 800 });
 		await page.addInitScript(() => localStorage.setItem('nagi-locale', 'ja'));

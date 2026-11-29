@@ -1666,7 +1666,6 @@ export const ja = {
 	zenkatsuResultSkip: 'スキップ',
 	zenkatsuDevReset: '【開発】今日のぶんを消してもう一度',
 	zenkatsuDevResetDone: '消したよ。もう一度出せる',
-	navCards: 'ゼンカツ',
 	zenkatsuNotPlayedBadge: '未プレイ',
 	// ゼンカツ！（1日1回、お題に手持ちのカード1〜3枚で答える遊び）
 	zenkatsuTitle: 'ゼンカツ！',

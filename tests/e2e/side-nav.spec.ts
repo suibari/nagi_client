@@ -37,5 +37,7 @@ test('Space は Nagi Space を新しいタブで開くリンク（UI-10）', asy
 	await expect(space).toHaveAttribute('href', 'https://nagi-space.suibari.com/');
 	await expect(space).toHaveAttribute('target', '_blank');
 	await expect(space).toHaveAttribute('rel', 'noopener');
-	await expect(page.locator('.sidebar-left').getByRole('link', { name: 'ゼンカツ' })).toBeVisible();
+	await expect(
+		page.locator('.sidebar-left').getByRole('link', { name: 'ゼンカツ！', exact: true }),
+	).toBeVisible();
 });
