@@ -27,18 +27,18 @@
 
 	$effect(() => {
 		if (!open) return;
-		const outside = (event: PointerEvent) => {
-			if (!wrap?.contains(event.target as Node)) close(false);
+		const outside = (event: MouseEvent) => {
+			if (!wrap?.contains(event.target as Node)) close();
 		};
 		const escape = (event: KeyboardEvent) => {
 			if (event.key === 'Escape') close();
 		};
 		const dismiss = () => close(false);
-		document.addEventListener('pointerdown', outside);
+		document.addEventListener('click', outside);
 		document.addEventListener('keydown', escape);
 		window.addEventListener('resize', dismiss);
 		return () => {
-			document.removeEventListener('pointerdown', outside);
+			document.removeEventListener('click', outside);
 			document.removeEventListener('keydown', escape);
 			window.removeEventListener('resize', dismiss);
 		};
@@ -50,11 +50,11 @@
 		open = true;
 		await tick();
 		place();
-		popup?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
+		popup?.querySelector<HTMLElement>('[role="menuitem"]')?.focus({ preventScroll: true });
 	}
 	function close(restoreFocus = true) {
 		open = false;
-		if (restoreFocus) void tick().then(() => trigger?.focus());
+		if (restoreFocus) void tick().then(() => trigger?.focus({ preventScroll: true }));
 	}
 	function keydown(event: KeyboardEvent) {
 		const items = [...(popup?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? [])];
@@ -126,7 +126,6 @@
 <style>
 	.side-nav-popup {
 		position: fixed;
-		z-index: 40;
 		display: grid;
 		gap: 2px;
 		min-inline-size: 180px;

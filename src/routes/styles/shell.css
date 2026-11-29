@@ -37,6 +37,10 @@
 	padding: 18px 0 22px;
 	overflow-y: auto;
 }
+/* sticky のサイドバーが作る重なり順の中に fixed のメニューも入る。 */
+.sidebar-left:has(.side-nav-popup) {
+	z-index: 40;
+}
 .sidebar-left .brand {
 	margin-bottom: 12px;
 	padding: 6px 14px 18px;
