@@ -193,3 +193,7 @@ Bluesky連携設定の日本語・英語の説明に、現行のクロスポス�
 ## Space開催中とミュート
 
 [reorganize-side-nav](changes/archive/2026-11-29-reorganize-side-nav/design.md) で、左メニューの「Space」に開催中を出すようにした（UI-10）。開催状況はNagi Spaceの公開API（別リポジトリ `nagi_space` のLIFE-10）から資格情報なしで真偽値だけを取るため、閲覧者のミュートは反映しない。ミュートしている人のパブリックSpaceだけが開催中のとき、Nagiには「開催中」が出るが、Nagi Spaceを開くと一覧は空になる（Nagi Space PART-09）。利用者が承知のうえで許容した制約で、解消予定は無い。APIの公開前、または問い合わせに失敗したときは「開催中」を出さない。
+
+## アドカレの初回バッジ表示
+
+本人の既読情報が届く前に公開日だけで未読と判定し、受け取り済みでも「もっと見る」に一時的に点が出ていた。初回の既読取得に成功してから判定するよう修正した。モックの既読応答を遅らせたChromiumのテストで再現し、修正後は受け取り済みなら点が出ず、未読なら応答後に点が出ることを確認した。 [SEASON-01](specs/seasonal-events/spec.md#season-01) [UI-09](specs/ui-platform/spec.md#ui-09)
