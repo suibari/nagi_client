@@ -17,7 +17,7 @@
 	import { m } from '$lib/i18n/i18n.svelte';
 	import { oauthReady, session, type OAuthSession } from '$lib/oauth/session.svelte';
 
-	const initialDay = parseAdventDayParam(page.url.searchParams.get('day'));
+	const initialDay = $derived(parseAdventDayParam(page.url.searchParams.get('day')));
 	let error = $state(false);
 	let opened = $state.raw<{ session: OAuthSession; year?: number; days: number[] }>();
 	const openedDays = $derived.by(() => {
