@@ -1,11 +1,13 @@
 import { writable, get } from 'svelte/store';
+import type { SignupAttribution, SignupCtaPageType } from '$lib/analytics/signup-page-type';
 import type { BrowserOAuthClient } from '@atproto/oauth-client-browser';
 import {
 	BLUESKY_ENTRYWAY_URL,
 	buildScope,
 	getOAuthClient,
 	onOAuthSessionDeleted,
-	SIGNUP_OAUTH_STATE,
+	createSignupOAuthState,
+	parseSignupOAuthState,
 	type ScopeOptIns,
 } from './client';
 import { normalizeHandle } from '$lib/atproto/handle';
@@ -24,10 +26,12 @@ const OAUTH_RETURN_TO_KEY = 'nagi.oauth.return-to';
 const OAUTH_DID_KEY = 'nagi.did';
 let explicitSignOut = false;
 const sessionReadyListeners = new Set<(value: OAuthSession) => void>();
-const signupCallbacks = new WeakSet<OAuthSession>();
+const signupCallbacks = new WeakMap<OAuthSession, SignupAttribution>();
 
-export function consumeSignupCallback(value: OAuthSession): boolean {
-	return signupCallbacks.delete(value);
+export function consumeSignupCallback(value: OAuthSession): SignupAttribution | undefined {
+	const signup = signupCallbacks.get(value);
+	signupCallbacks.delete(value);
+	return signup;
 }
 
 export function onOAuthSessionReady(listener: (value: OAuthSession) => void): () => void {
@@ -110,7 +114,8 @@ export async function initOAuth() {
 		oauthClient = getOAuthClient();
 		const result = await oauthClient.init();
 		if (result?.session) {
-			if (result.state === SIGNUP_OAUTH_STATE) signupCallbacks.add(result.session);
+			const signup = parseSignupOAuthState(result.state);
+			if (signup) signupCallbacks.set(result.session, signup);
 			rememberSession(result.session);
 		} else {
 			const did = localStorage.getItem(OAUTH_DID_KEY);
@@ -157,10 +162,10 @@ export async function signIn(
  * アカウントをまだ持たない利用者向けに、Bluesky の Entryway から OAuth を開始する。
  * PDS 側でアカウント作成後、そのまま通常の OAuth 認可と Nagi の callback へ進む。
  */
-export async function signUp(options: ScopeOptIns = {}) {
+export async function signUp(options: ScopeOptIns = {}, ctaPageType?: SignupCtaPageType) {
 	await getOAuthClient().signIn(BLUESKY_ENTRYWAY_URL, {
 		scope: buildScope(options),
-		...(get(oauthReady) && !get(session) ? { state: SIGNUP_OAUTH_STATE } : {}),
+		...(get(oauthReady) && !get(session) ? { state: createSignupOAuthState(ctaPageType) } : {}),
 		// PDS が対応していれば、現在の Nagi 表示言語を登録画面にも引き継ぐ。
 		ui_locales: i18n.locale,
 	});

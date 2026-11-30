@@ -1,4 +1,7 @@
 <script lang="ts">
+	import { afterNavigate } from '$app/navigation';
+	import { page } from '$app/state';
+	import { parseSignupCtaPageType, type SignupCtaPageType } from '$lib/analytics/signup-page-type';
 	import Button from '$lib/components/Button.svelte';
 	import { signIn, signUp, oauthError } from '$lib/oauth/session.svelte';
 	import { m } from '$lib/i18n/i18n.svelte';
@@ -8,6 +11,13 @@
 	import { onMount } from 'svelte';
 
 	type AuthAction = 'login' | 'signup';
+
+	let ctaPageType: SignupCtaPageType | undefined;
+	afterNavigate(({ type }) => {
+		// history.state は再読み込みと履歴移動でも復元される。
+		ctaPageType =
+			type === 'goto' ? parseSignupCtaPageType(page.state.signupCtaPageType) : undefined;
+	});
 
 	let handle = $state('');
 	let busy = $state<AuthAction | null>(null);
@@ -21,6 +31,8 @@
 	});
 	async function submit(action: AuthAction) {
 		if (busy || (action === 'login' && !handle.trim())) return;
+		const signupSource = ctaPageType;
+		ctaPageType = undefined;
 		busy = action;
 		oauthError.set(null);
 		try {
@@ -29,7 +41,7 @@
 				// 復帰後にクロスポストの有効化を確定させるため保留フラグを立てておく。
 				markCrosspostPending();
 			}
-			if (action === 'signup') await signUp(options);
+			if (action === 'signup') await signUp(options, signupSource);
 			else await signIn(handle, options);
 		} catch (error) {
 			console.error('[oauth] failed to start authorization', error);
@@ -39,6 +51,8 @@
 		}
 	}
 </script>
+
+<svelte:window onpagehide={() => (ctaPageType = undefined)} />
 
 <section class="auth-card login-card">
 	<header class="login-head">

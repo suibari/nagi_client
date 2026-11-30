@@ -1,4 +1,5 @@
 import type { RouteId } from '$app/types';
+import { parseSignupCtaPageType, type SignupAttribution } from './signup-page-type';
 import { NAGI_PUBLIC_ORIGIN } from '$lib/standardsite/types';
 
 export const UMAMI_SCRIPT_ORIGIN = 'https://cloud.umami.is';
@@ -15,8 +16,10 @@ type UmamiPayload = {
 	name?: string;
 	url: string;
 	referrer?: string;
+	data?: UmamiEventData;
 };
-type SignupEvent = 'signup_cta_click' | 'signup_oauth_start' | 'signup_complete';
+type SignupEvent =
+	'signup_cta_impression' | 'signup_cta_click' | 'signup_oauth_start' | 'signup_complete';
 
 declare global {
 	interface Window {
@@ -67,11 +70,24 @@ function externalReferrerOrigin(): string {
 	return '';
 }
 
-export function trackSignupEvent(name: SignupEvent, routeId: RouteId): void {
+export function signupTrackerScript(): HTMLScriptElement | undefined {
 	if (typeof window === 'undefined' || typeof document === 'undefined') return;
 	const script = document.querySelector<HTMLScriptElement>(UMAMI_SCRIPT_SELECTOR);
-	if (!shouldLoadUmami(script?.dataset.websiteId ?? '', location.hostname) || doNotTrackEnabled())
-		return;
+	if (
+		script &&
+		shouldLoadUmami(script.dataset.websiteId ?? '', location.hostname) &&
+		!doNotTrackEnabled()
+	) {
+		return script;
+	}
+}
+
+export function trackSignupEvent(
+	name: SignupEvent,
+	routeId: RouteId,
+	ctaPageType?: SignupAttribution,
+): void {
+	if (!signupTrackerScript()) return;
 	try {
 		const referrer = externalReferrerOrigin();
 		const result = window.umami?.track(({ website, hostname, language, screen }) => ({
@@ -82,6 +98,7 @@ export function trackSignupEvent(name: SignupEvent, routeId: RouteId): void {
 			name,
 			url: routeId,
 			referrer,
+			data: { cta_page_type: parseSignupCtaPageType(ctaPageType) ?? 'unattributed' },
 		}));
 		void result?.catch(() => undefined);
 	} catch {

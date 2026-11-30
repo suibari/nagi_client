@@ -1,16 +1,35 @@
 import { BrowserOAuthClient } from '@atproto/oauth-client-browser';
+import {
+	parseSignupCtaPageType,
+	type SignupAttribution,
+	type SignupCtaPageType,
+} from '$lib/analytics/signup-page-type';
 import { trackSignupEvent } from '$lib/analytics/umami';
 import { createOAuthClientMetadata } from './deployment';
 
 /** Bluesky が提供する PDS 群の共通 OAuth / アカウント作成入口。 */
 export const BLUESKY_ENTRYWAY_URL = 'https://bsky.social';
 export const SIGNUP_OAUTH_STATE = 'nagi-signup';
+const SIGNUP_STATE_PREFIX = SIGNUP_OAUTH_STATE + ':';
+
+export function createSignupOAuthState(pageType?: SignupCtaPageType): string {
+	const allowed = parseSignupCtaPageType(pageType);
+	return allowed ? SIGNUP_STATE_PREFIX + allowed : SIGNUP_OAUTH_STATE;
+}
+
+export function parseSignupOAuthState(state?: string | null): SignupAttribution | undefined {
+	if (state === SIGNUP_OAUTH_STATE) return 'unattributed';
+	if (state?.startsWith(SIGNUP_STATE_PREFIX)) {
+		return parseSignupCtaPageType(state.slice(SIGNUP_STATE_PREFIX.length));
+	}
+}
 
 class NagiOAuthClient extends BrowserOAuthClient {
 	override async authorize(...args: Parameters<BrowserOAuthClient['authorize']>): Promise<URL> {
 		const url = await super.authorize(...args);
 		// signInRedirect はこの戻り値で遷移し、戻る操作時の中断も SDK が扱う。
-		if (args[1]?.state === SIGNUP_OAUTH_STATE) trackSignupEvent('signup_oauth_start', '/login');
+		const signup = parseSignupOAuthState(args[1]?.state);
+		if (signup) trackSignupEvent('signup_oauth_start', '/login', signup);
 		return url;
 	}
 }

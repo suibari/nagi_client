@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { trackSignupCta } from '$lib/analytics/signup-cta';
+	import { observeSignupCta, signupCtaNavigation } from '$lib/analytics/signup-cta.svelte';
 	/**
 	 * 参加の締め（「はじめてみませんか」）。/about とランディングの末尾で同じものを使う。
 	 * 泡の面に botたんを置き、「Nagiをはじめる」に触れると喜び、押すと一度跳ねてから登録へ進む。
@@ -12,7 +12,6 @@
 	import Bubbles, { type Bubble } from './Bubbles.svelte';
 	import Button from './Button.svelte';
 	import { m } from '$lib/i18n/i18n.svelte';
-	import { goto } from '$app/navigation';
 	import { onMount } from 'svelte';
 
 	let {
@@ -32,16 +31,16 @@
 	let botHopping = $state(false);
 	let joinTimer: ReturnType<typeof setTimeout> | undefined;
 	function onJoinClick(event: MouseEvent) {
-		trackSignupCta();
-		if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
+		const navigate = signupCtaNavigation(event);
+		if (!navigate) return;
+		if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+			navigate();
 			return;
-		if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-		event.preventDefault();
-		const href = (event.currentTarget as HTMLAnchorElement).href;
+		}
 		botHappy = true;
 		botHopping = true;
 		clearTimeout(joinTimer);
-		joinTimer = setTimeout(() => goto(href), JOIN_HOP_MS);
+		joinTimer = setTimeout(navigate, JOIN_HOP_MS);
 	}
 	function onJoinLeave() {
 		if (!botHopping) botHappy = false;
@@ -74,6 +73,7 @@
 			size="lg"
 			href="/login"
 			onclick={onJoinClick}
+			{@attach observeSignupCta}
 			onmouseenter={() => (botHappy = true)}
 			onmouseleave={onJoinLeave}
 			onfocus={() => (botHappy = true)}
