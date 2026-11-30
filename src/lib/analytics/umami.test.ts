@@ -131,9 +131,10 @@ describe('signup events', () => {
 
 	it('sends a fixed route and external origin using the existing tracker context', () => {
 		const send = mockTracker();
-		trackSignupEvent('signup_cta_click', '/blog/[did]/[rkey]');
+		trackSignupEvent('signup_cta_click', '/blog/[did]/[rkey]', 'blog_detail');
 		expect(send).toHaveBeenCalledExactlyOnceWith({
 			name: 'signup_cta_click',
+			data: { cta_page_type: 'blog_detail' },
 			website: 'site-id',
 			hostname: 'nagi.suibari.com',
 			screen: '1280x720',
@@ -141,6 +142,15 @@ describe('signup events', () => {
 			referrer: 'https://www.google.com',
 			language: 'ja',
 		});
+	});
+
+	it('does not send unrecognized values supplied at runtime', () => {
+		const send = mockTracker();
+		const privateValue: unknown = 'https://example.com/did:plc:private?token=secret';
+		trackSignupEvent('signup_oauth_start', '/login', privateValue as never);
+		expect(send).toHaveBeenCalledWith(
+			expect.objectContaining({ data: { cta_page_type: 'unattributed' } }),
+		);
 	});
 
 	it.each(['https://nagi.suibari.com/profile/did:plc:private?hint=secret', 'file:///private', ''])(

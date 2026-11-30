@@ -176,7 +176,7 @@ Bluesky連携設定の日本語・英語の説明に、現行のクロスポス�
 
 ## 登録計測の確認範囲
 
-[track-signup-funnel](changes/track-signup-funnel/design.md) は登録OAuthを経たNagiプロフィール初回保存を集計する。EntrywayのOAuth結果にはAT Protocolアカウントの新規作成有無が含まれないため、既存のAT Protocolアカウントで初めてNagiプロフィールを作成した場合も、登録経路を通れば計上される。Umami Cloudでの集計と本番Entrywayでの往復は未確認。
+[track-signup-funnel](changes/track-signup-funnel/design.md) は登録OAuthを経たNagiプロフィール初回保存を集計する。EntrywayのOAuth結果にはAT Protocolアカウントの新規作成有無が含まれないため、既存のAT Protocolアカウントで初めてNagiプロフィールを作成した場合も、登録経路を通れば計上される。[track-signup-cta-page-type](changes/track-signup-cta-page-type/design.md) は設置ページ別の表示・クリック・認可開始・完了の比較を追加する。Umami Cloudでの実データ集計と本番Entrywayでの往復は未確認。
 
 ## ニュース個別ページの紹介位置
 

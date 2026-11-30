@@ -12,7 +12,7 @@ vi.mock('./diagnostics', () => ({
 	requestPersistentOAuthStorage: vi.fn(),
 }));
 
-import { BLUESKY_ENTRYWAY_URL, SIGNUP_OAUTH_STATE } from './client';
+import { BLUESKY_ENTRYWAY_URL, createSignupOAuthState, SIGNUP_OAUTH_STATE } from './client';
 import {
 	consumeSignupCallback,
 	initOAuth,
@@ -47,6 +47,26 @@ describe('registration OAuth', () => {
 		expect(oauth.signIn.mock.calls[1]).toEqual(['alice.example', { scope: expect.any(String) }]);
 	});
 
+	it('stores the fixed CTA page type in the SDK application state and consumes it on callback', async () => {
+		oauthReady.set(true);
+		await signUp({}, 'thread_detail');
+		const { state } = oauth.signIn.mock.calls[0][1];
+		expect(state).toBe('nagi-signup:thread_detail');
+		oauth.init.mockResolvedValue({ session: account, state });
+		await initOAuth();
+		expect(consumeSignupCallback(account)).toBe('thread_detail');
+		expect(consumeSignupCallback(account)).toBeUndefined();
+	});
+
+	it('rejects arbitrary app state values and falls back for invalid CTA input', async () => {
+		expect(createSignupOAuthState('/thread/did:plc:private?token=abc' as never)).toBe(
+			SIGNUP_OAUTH_STATE,
+		);
+		oauth.init.mockResolvedValue({ session: account, state: 'nagi-signup:unknown' });
+		await initOAuth();
+		expect(consumeSignupCallback(account)).toBeUndefined();
+	});
+
 	it('does not mark signup for an authenticated visitor', async () => {
 		oauthReady.set(true);
 		session.set(account);
@@ -57,9 +77,9 @@ describe('registration OAuth', () => {
 	it('consumes the signup result only once and only for the callback session', async () => {
 		oauth.init.mockResolvedValue({ session: account, state: SIGNUP_OAUTH_STATE });
 		await initOAuth();
-		expect(consumeSignupCallback(makeAccount())).toBe(false);
-		expect(consumeSignupCallback(account)).toBe(true);
-		expect(consumeSignupCallback(account)).toBe(false);
+		expect(consumeSignupCallback(makeAccount())).toBeUndefined();
+		expect(consumeSignupCallback(account)).toBe('unattributed');
+		expect(consumeSignupCallback(account)).toBeUndefined();
 	});
 
 	it('ignores restored and ordinary callback sessions', async () => {
@@ -68,9 +88,9 @@ describe('registration OAuth', () => {
 			state: null,
 		});
 		await initOAuth();
-		expect(consumeSignupCallback(account)).toBe(false);
+		expect(consumeSignupCallback(account)).toBeUndefined();
 		await initOAuth();
-		expect(consumeSignupCallback(account)).toBe(false);
+		expect(consumeSignupCallback(account)).toBeUndefined();
 	});
 
 	it('ignores failed and replayed callbacks', async () => {
@@ -79,6 +99,6 @@ describe('registration OAuth', () => {
 			.mockRejectedValueOnce(new Error('Unknown authorization session'));
 		await initOAuth();
 		await initOAuth();
-		expect(consumeSignupCallback(account)).toBe(false);
+		expect(consumeSignupCallback(account)).toBeUndefined();
 	});
 });

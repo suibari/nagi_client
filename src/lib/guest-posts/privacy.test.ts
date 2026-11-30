@@ -110,8 +110,8 @@ describe('guest post privacy boundary', () => {
 	});
 
 	it('uses one text link for the shared sign-in and start entry point', () => {
-		expect(accountCard).toMatch(/<a[^>]* href="\/login"[^>]*>\s*\{m\.loginOrStart\(\)\}/);
-		expect(section).toMatch(/<a[^>]* href="\/login"[^>]*>\s*\{m\.loginOrStart\(\)\}/);
+		expect(accountCard).toMatch(/<a[^>]*\s+href="\/login"[^>]*>\s*\{m\.loginOrStart\(\)\}/);
+		expect(section).toMatch(/<a[^>]*\s+href="\/login"[^>]*>\s*\{m\.loginOrStart\(\)\}/);
 		expect(accountCard).not.toContain('/login#signup');
 		expect(section).not.toContain('/login#signup');
 		expect(accountCard).not.toContain('{m.loginHint()}');
@@ -166,7 +166,7 @@ describe('guest post privacy boundary', () => {
 	it('keeps the guest hero copy with its about and join links', () => {
 		expect(guestHero).toContain('{m.heroTitle()}');
 		expect(guestHero).toMatch(/class="hero-about" href="\/about"\s*>\{m\.welcomeAboutLink\(\)\}/);
-		expect(guestHero).toMatch(/class="hero-join"[^>]* href="\/login"[^>]*>\s*\{m\.joinCta\(\)\}/);
+		expect(guestHero).toMatch(/class="hero-join"[^>]*\s+href="\/login"[^>]*>\s*\{m\.joinCta\(\)\}/);
 	});
 
 	it('keeps the guest hero on news and blog articles in their specified positions', () => {

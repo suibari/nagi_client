@@ -64,7 +64,11 @@
 
 参加CTAは未ログインが確定しているときに共通の処理で計測する。登録OAuthは認可URLが取得できた時点を開始とし、OAuth SDKが照合するアプリ用状態で登録経由のコールバックを識別する。復元時や通常ログインには登録の状態が付かない。登録完了は、コールバックで得たセッションによるNagiプロフィールの初回保存成功で記録する。PDSへの条件付き保存により他のタブの保存を上書きせず、競合したタブでは完了を送らない。
 
-イベントのページ情報はSvelteKitのルートIDまたは固定パスを使い、外部参照元はHTTP(S)のオリジンまでに絞る。入口との関連は既存のUmamiの訪問情報で扱う。OAuthをまたぐと同じ訪問に紐付かない場合がある。登録計測のために訪問者IDを追加せず、送信できなかったイベントの再送は行わない。
+イベントの発生画面はSvelteKitのルートIDまたは固定パスを使い、外部参照元はイベント発生文書のHTTP(S)オリジンまでに絞る。入口との関連は既存のUmamiの訪問情報で扱う。
+
+未ログイン確定後、表示中のタブで参加CTAのリンクが画面に入ったとき、同じページ表示につき1回を計上する。画面上に複数の対象CTAがある場合も同じ分母に含める。設置ページ種別は許可表で決め、同じタブでCTAから直接ログイン画面へ進んだ場合にだけ、新規登録のアプリ用OAuth状態に添える。ログイン画面を読み込み直したり履歴で戻ったりすると使わず、認証操作を始めた時点で消費する。
+
+OAuthをまたぐと同じUmami訪問に紐付かない場合も、設置ページ種別は比較に使える。登録計測のために訪問者IDを追加せず、送信できなかったイベントの再送は行わない。段階ごとの集計値はイベント数であり、同じ人物の移動を示すものではない。
 
 ### D7. Nagi Space とブラウザ用 favicon の角丸を揃える
 
@@ -76,14 +80,14 @@
 
 現在のコードを調べるための入口。行番号は管理せず、ファイル内の処理名・責務で探す。ファイル移動時はこの一覧を更新する。
 
-| ファイル                                                                        | 探す処理・責務                  |
-| ------------------------------------------------------------------------------- | ------------------------------- |
-| [src/lib/seo/seo.ts](../../../src/lib/seo/seo.ts)                               | PageSeo / SITE_ORIGIN           |
-| [src/routes/sitemap.xml/+server.ts](../../../src/routes/sitemap.xml/+server.ts) | 公開URL集合                     |
-| [api/spa.ts](../../../api/spa.ts)                                               | shell取得と索引制御             |
-| [api/post-card.tsx](../../../api/post-card.tsx)                                 | 投稿OGPの非公開境界と添付の選択 |
-| [vite.config.ts](../../../vite.config.ts)                                       | 静的生成とCSP                   |
-| [src/lib/analytics/umami.ts](../../../src/lib/analytics/umami.ts)               | Umamiの読み込み条件と送信属性   |
+| ファイル                                                                                           | 探す処理・責務                  |
+| -------------------------------------------------------------------------------------------------- | ------------------------------- |
+| [src/lib/seo/seo.ts](../../../src/lib/seo/seo.ts)                                                  | PageSeo / SITE_ORIGIN           |
+| [src/routes/sitemap.xml/+server.ts](../../../src/routes/sitemap.xml/+server.ts)                    | 公開URL集合                     |
+| [api/spa.ts](../../../api/spa.ts)                                                                  | shell取得と索引制御             |
+| [api/post-card.tsx](../../../api/post-card.tsx)                                                    | 投稿OGPの非公開境界と添付の選択 |
+| [vite.config.ts](../../../vite.config.ts)                                                          | 静的生成とCSP                   |
+| [src/lib/analytics/umami.ts](../../../src/lib/analytics/umami.ts)                                  | Umamiの読み込み条件と送信属性   |
 | [src/app.html](../../../src/app.html)、[static/nagi-favicon.png](../../../static/nagi-favicon.png) | ブラウザ用 favicon の指定と画像 |
 
 ## 出典と変更時の扱い

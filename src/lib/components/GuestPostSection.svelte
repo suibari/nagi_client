@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { trackSignupCta } from '$lib/analytics/signup-cta';
+	import { observeSignupCta, onSignupCtaClick } from '$lib/analytics/signup-cta.svelte';
 	import Button from '$lib/components/Button.svelte';
 	import type { ActorView, PostView } from '$lib/api/types';
 	import { guestPosts } from '$lib/guest-posts/guest-posts.svelte';
@@ -69,7 +69,8 @@
 		{/each}
 		{#if hasReply}<div class="signup-prompt">
 				<div><strong>{m.guestPostSignupTitle()}</strong><span>{m.guestPostSignupBody()}</span></div>
-				<a onclick={trackSignupCta} href="/login">{m.loginOrStart()}</a>
+				<a onclick={onSignupCtaClick} {@attach observeSignupCta} href="/login">{m.loginOrStart()}</a
+				>
 			</div>{/if}
 	</section>
 {/if}

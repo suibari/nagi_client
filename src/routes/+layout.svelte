@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { updateSignupCtaView } from '$lib/analytics/signup-cta.svelte';
 	import './layout.css';
 	import SidebarLeft from '$lib/components/shell/SidebarLeft.svelte';
 	import SidebarRight from '$lib/components/shell/SidebarRight.svelte';
@@ -11,7 +12,7 @@
 	import { myProfile } from '$lib/profile/me.svelte';
 	import { welcomeTutorial } from '$lib/onboarding/tutorial.svelte';
 	import { resolvePendingOptIns } from '$lib/optin/scope-optin';
-	import { beforeNavigate } from '$app/navigation';
+	import { afterNavigate, beforeNavigate } from '$app/navigation';
 	import { page } from '$app/state';
 	import { onMount } from 'svelte';
 	import { startUnreadPolling } from '$lib/notifications/unread.svelte';
@@ -57,6 +58,10 @@
 	const seo = $derived(page.data.seo);
 	// サインインの動線そのものを塞がないページでは投稿ボタンを出さない。
 	// ブログの執筆ページ（/write）はそれ自体が書く画面なので、ポストの入口を重ねない。
+	afterNavigate(({ to }) => {
+		if (to) updateSignupCtaView(to.url);
+	});
+
 	const NO_FAB = ['/login', '/onboarding', '/oauth', '/write'];
 	// 未サインインの TOP はランディング。アプリの殻（ナビ・右レール・投稿ボタン）を外して全幅で見せる。
 	// プリレンダ時もセッションが無いのでこちらになり、HTML にナビが混ざらない。
@@ -250,7 +255,7 @@
 				if (!profile) {
 					if ($session !== current) return;
 					if (await createNagiProfileFromBluesky(current)) {
-						if (signup) trackSignupEvent('signup_complete', '/oauth/callback');
+						if (signup) trackSignupEvent('signup_complete', '/oauth/callback', signup);
 						myProfile.refresh();
 						if ($session?.did === did) welcomeTutorial.start(did);
 					}

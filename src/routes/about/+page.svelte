@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { trackSignupCta } from '$lib/analytics/signup-cta';
+	import { observeSignupCta, onSignupCtaClick } from '$lib/analytics/signup-cta.svelte';
 	import Button from '$lib/components/Button.svelte';
 	import {
 		sampleAvatar,
@@ -246,8 +246,12 @@
 			</p>
 			{#if showJoin}
 				<div class="about-cta">
-					<Button variant="primary" size="lg" onclick={trackSignupCta} href="/login"
-						>{m.aboutHeroCta()}</Button
+					<Button
+						variant="primary"
+						size="lg"
+						onclick={onSignupCtaClick}
+						{@attach observeSignupCta}
+						href="/login">{m.aboutHeroCta()}</Button
 					>
 					<p class="about-cta-note">{m.aboutHeroCtaNote()}</p>
 				</div>
