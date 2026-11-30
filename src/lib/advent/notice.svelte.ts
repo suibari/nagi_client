@@ -1,7 +1,7 @@
 import { get, writable } from 'svelte/store';
 import { getAdventCalendar, getPreferences, putPreferences } from '$lib/api/appview';
 import type { AdventCalendarView, AdventReadState } from '$lib/api/types';
-import { session } from '$lib/oauth/session.svelte';
+import { session, type OAuthSession } from '$lib/oauth/session.svelte';
 import { adventYear, isAdventMenuSeason } from './advent';
 
 export const adventUnread = writable(0);
@@ -9,7 +9,8 @@ export const adventUnread = writable(0);
 export const adventCalendar = writable<AdventCalendarView | undefined>(undefined);
 export const adventReadState = writable<AdventReadState | undefined>(undefined);
 
-let viewer: string | undefined;
+let viewer: OAuthSession | null = null;
+let sessionVersion = 0;
 let readStateLoaded = false;
 let request = 0;
 
@@ -27,21 +28,18 @@ export async function loadAdventCalendar(): Promise<AdventCalendarView> {
 	return calendar;
 }
 
-async function loadReadState(did: string): Promise<AdventReadState | undefined> {
+// undefined はセッション変更で破棄した結果、null は正常応答で既読情報がなかった結果。
+export async function fetchAdventReadState(
+	current: OAuthSession,
+): Promise<AdventReadState | null | undefined> {
+	if (get(session) !== current) return undefined;
+	const version = sessionVersion;
 	const preferences = await getPreferences();
-	if (get(session)?.did !== did) return undefined;
+	if (version !== sessionVersion || get(session) !== current) return undefined;
 	adventReadState.set(preferences.adventRead);
 	readStateLoaded = true;
 	update();
-	return preferences.adventRead;
-}
-
-/**
- * ページを開いたときの既読の読み込み。開封演出を出すかどうかは、サーバーの既読を
- * 読めてから決める（読めないまま出すと、別の端末で見た手紙をもう一度開けることになる）。
- */
-export async function fetchAdventReadState(did: string): Promise<AdventReadState | null> {
-	return (await loadReadState(did)) ?? null;
+	return preferences.adventRead ?? null;
 }
 
 function applyLocal(year: number, change: { lastSeenDay?: number; openedDay?: number }) {
@@ -59,12 +57,15 @@ function applyLocal(year: number, change: { lastSeenDay?: number; openedDay?: nu
 }
 
 async function save(year: number, change: { lastSeenDay?: number; openedDay?: number }) {
-	const did = get(session)?.did;
-	if (!did) return;
+	const current = get(session);
+	if (!current) return;
+	const version = sessionVersion;
 	applyLocal(year, change);
+	if (version !== sessionVersion || get(session) !== current) return;
 	try {
 		const saved = await putPreferences({ adventRead: { year, ...change } });
-		if (get(session)?.did === did && saved.adventRead) adventReadState.set(saved.adventRead);
+		if (version !== sessionVersion || get(session) !== current) return;
+		if (saved.adventRead) adventReadState.set(saved.adventRead);
 		update();
 	} catch (cause) {
 		// 端末内では既読にしたまま。次に開いたときにもう一度送る。
@@ -91,14 +92,15 @@ export function startAdventNotice(): () => void {
 		lastRefresh = Date.now();
 		if (timer) clearTimeout(timer);
 		timer = undefined;
+		const version = ++request;
 		// メニューに出していない時期は、バッジのための取得もしない。
 		if (!isAdventMenuSeason()) return;
-		const did = viewer;
-		const version = ++request;
+		const current = viewer;
 		try {
 			const calendar = await loadAdventCalendar();
 			if (version !== request) return;
-			if (did) await loadReadState(did);
+			if (current) await fetchAdventReadState(current);
+			if (version !== request) return;
 			// 次の日が開いたら（0:00）取り直す。日をまたいで開きっぱなしのタブ向け。
 			if (calendar.nextOpenAt) {
 				const wait = Date.parse(calendar.nextOpenAt) - Date.now() + 5_000;
@@ -109,8 +111,9 @@ export function startAdventNotice(): () => void {
 		}
 	}
 	const unsubscribe = session.subscribe((value) => {
-		if (viewer === value?.did) return;
-		viewer = value?.did;
+		if (viewer === value) return;
+		viewer = value;
+		sessionVersion++;
 		readStateLoaded = false;
 		adventReadState.set(undefined);
 		update();
@@ -124,9 +127,11 @@ export function startAdventNotice(): () => void {
 	return () => {
 		unsubscribe();
 		if (timer) clearTimeout(timer);
-		viewer = undefined;
+		viewer = null;
+		sessionVersion++;
 		readStateLoaded = false;
 		request++;
+		adventReadState.set(undefined);
 		adventUnread.set(0);
 		document.removeEventListener('visibilitychange', onVisible);
 	};
