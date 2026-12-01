@@ -101,6 +101,13 @@
 	</li>
 	<li><strong>Your DID, handle, and PDS URL.</strong></li>
 	<li>
+		<strong>Your registration record.</strong> Your DID, when you registered, the version (last updated
+		date) of the Terms of Service and Privacy Policy you agreed to, and the URI of your Nagi profile
+		record. We record it when you sign in to Nagi. We only index and show posts and other records from
+		accounts that have this record; if an account without it writes Nagi-format records to its PDS, Nagi
+		does not show them.
+	</li>
+	<li>
 		<strong>Semantic vectors.</strong> Derived from your posts and profile, used to power search.
 	</li>
 	<li>
@@ -541,6 +548,10 @@
 		folders
 	</li>
 	<li>The date of birth you declared</li>
+	<li>
+		Your registration record. If you sign in again after deleting your data, you are registered anew,
+		agreeing to the Terms and Policy in effect at that time
+	</li>
 </ul>
 <p>We also delete entries where another user had added you to their Home.</p>
 
