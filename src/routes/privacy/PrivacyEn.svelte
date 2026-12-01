@@ -341,13 +341,15 @@
 					Access records needed to serve the site, such as IP address and browser type. Vercel Web
 					Analytics also receives the page path, referrer, filtered query parameters, timestamp,
 					approximate location derived from the IP address, and device, OS, and browser type. OAuth
-					diagnostics send custom events containing recovery outcome and failure category, online
-					status, Locks API availability, browser or PWA display mode, and hours since the last
-					successful login. Passwords, email addresses, and error text are not sent. Web Analytics
-					uses no cookies; Vercel says the data is anonymous, is not associated with an individual
-					or IP address, and is used for aggregated statistics. Its daily visitor hash is discarded
-					after 24 hours. Aggregated data is subject to the reporting window for the Vercel plan and
-					may be retained longer by Vercel
+					diagnostics send custom events for manual sign-outs, session loss caused by token refresh
+					rejection, other session loss, and session recovery outcomes. Diagnostic properties
+					include failure category, online status, Locks API availability, browser or PWA display
+					mode, and hours since the last successful login. Diagnostic events use a fixed page path.
+					Passwords, email addresses, and error text are not sent. Web Analytics uses no cookies;
+					Vercel says the data is anonymous, is not associated with an individual or IP address, and
+					is used for aggregated statistics. Its daily visitor hash is discarded after 24 hours.
+					Aggregated data is subject to the reporting window for the Vercel plan and may be retained
+					longer by Vercel
 				</td>
 			</tr>
 			<tr>

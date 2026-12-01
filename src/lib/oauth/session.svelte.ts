@@ -9,6 +9,7 @@ import {
 	createSignupOAuthState,
 	parseSignupOAuthState,
 	type ScopeOptIns,
+	type SignOutReason,
 } from './client';
 import { normalizeHandle } from '$lib/atproto/handle';
 import { i18n } from '$lib/i18n/i18n.svelte';
@@ -24,7 +25,6 @@ export const oauthReady = writable(false);
 export const oauthError = writable<string | null>(null);
 const OAUTH_RETURN_TO_KEY = 'nagi.oauth.return-to';
 const OAUTH_DID_KEY = 'nagi.did';
-let explicitSignOut = false;
 const sessionReadyListeners = new Set<(value: OAuthSession) => void>();
 const signupCallbacks = new WeakMap<OAuthSession, SignupAttribution>();
 
@@ -39,14 +39,13 @@ export function onOAuthSessionReady(listener: (value: OAuthSession) => void): ()
 	return () => sessionReadyListeners.delete(listener);
 }
 
-onOAuthSessionDeleted((sub, cause) => {
+onOAuthSessionDeleted((sub) => {
 	if (get(session)?.did === sub) session.set(null);
 	try {
 		if (localStorage.getItem(OAUTH_DID_KEY) === sub) localStorage.removeItem(OAUTH_DID_KEY);
 	} catch {
 		// session store側の削除は完了しているのでmarker削除失敗は無視する。
 	}
-	if (!explicitSignOut) reportOAuthDiagnostic('session-deleted', cause);
 });
 
 function rememberSession(value: OAuthSession): void {
@@ -171,24 +170,21 @@ export async function signUp(options: ScopeOptIns = {}, ctaPageType?: SignupCtaP
 	});
 }
 
-export async function signOut() {
+export async function signOut(reason: SignOutReason = 'manual') {
 	const current = get(session);
-	if (current) {
-		// 認可が切れる前にこのデバイスのプッシュ購読を解除・削除しておく（AppView 呼び出しは
-		// 有効なセッションが要るため signOut より先に行う）。循環 import を避け動的読み込み。
-		try {
-			const { unsubscribeCurrent } = await import('$lib/notifications/push.svelte');
-			await unsubscribeCurrent();
-		} catch {
-			// 購読解除に失敗してもサインアウト自体は続行する。
-		}
-		localStorage.removeItem(OAUTH_DID_KEY);
-		explicitSignOut = true;
-		try {
-			await current.signOut();
-		} finally {
-			explicitSignOut = false;
-		}
+	if (!current) return;
+	// AppView での Push 解除には有効なセッションが要る。動的 import で循環を避ける。
+	try {
+		const { unsubscribeCurrent } = await import('$lib/notifications/push.svelte');
+		await unsubscribeCurrent();
+	} catch {
+		// AUTH-05
 	}
-	session.set(null);
+	try {
+		if (localStorage.getItem(OAUTH_DID_KEY) === current.did) localStorage.removeItem(OAUTH_DID_KEY);
+	} catch {
+		// AUTH-02
+	}
+	await getOAuthClient().signOutSession(current, reason);
+	if (get(session) === current) session.set(null);
 }

@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
 	injectUmami,
+	OAUTH_DIAGNOSTIC_PATH,
 	shouldLoadUmami,
 	trackSignupEvent,
 	trackUmami,
@@ -73,7 +74,9 @@ describe('injectUmami', () => {
 describe('trackUmami', () => {
 	it('トラッカーが無くても例外を出さない', () => {
 		vi.stubGlobal('window', {});
-		expect(() => trackUmami('oauth_restore_failed', { failure: 'network' })).not.toThrow();
+		expect(() =>
+			trackUmami('oauth_restore_failed', OAUTH_DIAGNOSTIC_PATH, { failure: 'network' }),
+		).not.toThrow();
 	});
 
 	it('トラッカーの例外を呼び出し元へ伝えない', () => {
@@ -84,14 +87,23 @@ describe('trackUmami', () => {
 				},
 			},
 		});
-		expect(() => trackUmami('oauth_restore_failed')).not.toThrow();
+		expect(() => trackUmami('oauth_restore_failed', OAUTH_DIAGNOSTIC_PATH, {})).not.toThrow();
 	});
 
-	it('トラッカーがあれば同じ名前と項目を渡す', () => {
-		const track = vi.fn();
+	it('OAuth診断は固定パスと診断項目だけを使う', () => {
+		const send = vi.fn();
+		const track = (payload: (defaults: object) => object) =>
+			send(payload({ url: '/profile/did:plc:private?code=secret', title: 'did:plc:private' }));
 		vi.stubGlobal('window', { umami: { track } });
-		trackUmami('oauth_session_deleted', { failure: 'none', online: true });
-		expect(track).toHaveBeenCalledWith('oauth_session_deleted', { failure: 'none', online: true });
+		trackUmami('oauth_sign_out', OAUTH_DIAGNOSTIC_PATH, { failure: 'none', online: true });
+		expect(send).toHaveBeenCalledExactlyOnceWith(
+			expect.objectContaining({
+				name: 'oauth_sign_out',
+				url: '/oauth',
+				data: { failure: 'none', online: true },
+			}),
+		);
+		expect(JSON.stringify(send.mock.calls)).not.toMatch(/did:plc:private|secret/);
 	});
 });
 
