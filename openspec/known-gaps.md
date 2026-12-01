@@ -204,5 +204,5 @@ change [move-private-data-to-pds](changes/archive/2026-12-01-move-private-data-t
 
 - 確認済み: ローカルの `@atproto/pds` 0.6.0・AppView・クライアントで、ブラウザから移行・移行後の保存・戻す・再認可後の続きを通した。
 - 未確認: Spacesに未対応のPDSが `listSpaces` に返す応答の形。404・501・`MethodNotImplemented`・`XRPCNotSupported` を未対応とみなし、それ以外は「確かめられなかった」として扱う。Blueskyのホストは0.6.0前の版で動いており、ログインした利用者の実機で確かめる。
-- 未公開: spaceのレコードのlexicon（`com.suibari.nagi.private.*`）。NSIDの権限者が `private.nagi.suibari.com` になるため、DNSの `_lexicon` レコードの追加が要る。動作には不要（PDSは未知のlexiconのレコードも保存する）。space typeの宣言 `com.suibari.nagi.private` と移行用のXRPCは公開済み。
+- lexicon: space typeの宣言 `com.suibari.nagi.private`、レコードのlexicon（`com.suibari.nagi.private.*`、権限者は `private.nagi.suibari.com`）、移行用のXRPCはすべて公開済み（2026-12-01）。
 - AUTH-09の再認可の案内は、PDSが権限不足で書き込みを断ったときに画面上部へ出す。
