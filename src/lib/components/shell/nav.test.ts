@@ -1,10 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
 import { get } from 'svelte/store';
 
+const isAdventMenuSeason = vi.hoisted(() => vi.fn(() => true));
+
 vi.mock('$app/environment', () => ({ dev: false }));
 vi.mock('$lib/advent/advent', async (importOriginal) => ({
 	...(await importOriginal<typeof import('$lib/advent/advent')>()),
-	isAdventMenuSeason: () => true,
+	isAdventMenuSeason,
 }));
 
 const nav = await import('./nav');
@@ -23,7 +25,7 @@ describe('PC の左メニュー（UI-09）', () => {
 			['/settings'],
 		]);
 		const more = nav.desktopNavGroups[2]!.find(nav.isNavMenu)!;
-		expect(hrefs(more.items)).toEqual(['/advent', '/radio']);
+		expect(hrefs(more.items)).toEqual(['/radio', '/advent']);
 	});
 
 	it('中のページを開いていると「もっと見る」を選択中にする', () => {
@@ -53,10 +55,19 @@ describe('スマホのボトムシート', () => {
 	it('「もっと見る」でまとめず、ラジオとアドカレも並べる', () => {
 		expect(nav.mobileMenuGroups.map(hrefs)).toEqual([
 			['/blog', '/news', 'https://nagi-space.suibari.com/'],
-			['/advent', '/diary', '/cards', '/radio', '/emoji'],
+			['/diary', '/cards', '/emoji', '/radio', '/advent'],
 			['/settings'],
 		]);
 	});
+});
+
+it('アドカレの表示期間外も両方のメニューにラジオを表示する（UI-09）', async () => {
+	vi.resetModules();
+	isAdventMenuSeason.mockReturnValueOnce(false);
+	const { desktopNavGroups, mobileMenuGroups } = await import('./nav');
+	const more = desktopNavGroups[2]!.find(nav.isNavMenu)!;
+	expect(hrefs(more.items)).toEqual(['/radio']);
+	expect(hrefs(mobileMenuGroups[1]!)).toEqual(['/diary', '/cards', '/emoji', '/radio']);
 });
 
 describe('Space（UI-10）', () => {

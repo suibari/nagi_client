@@ -78,9 +78,9 @@ test('もっと見るのポップアップをキーボードとクリックで�
 		if (!(await radio.isVisible())) await more.press('Enter');
 		await expect(radio).toBeVisible({ timeout: 500 });
 	}).toPass();
-	await expect(advent).toBeFocused();
-	await page.keyboard.press('ArrowDown');
 	await expect(radio).toBeFocused();
+	await page.keyboard.press('ArrowDown');
+	await expect(advent).toBeFocused();
 	await page.keyboard.press('Escape');
 	await expect(radio).toBeHidden();
 	await expect(more).toBeFocused();
