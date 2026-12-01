@@ -936,14 +936,20 @@ export const en: Messages = {
 	chronicleKindHighlight: 'That day',
 
 	loginTitle: 'Log in to Nagi',
-	loginBody: 'Use your Bluesky or other AT Protocol account.',
 	loginToReact: 'Log in to react to posts.',
 	loginToReply: 'Log in to reply to this post.',
 	loginToQuote: 'Log in to quote this post.',
+	loginExistingTitle: 'Log in with a Bluesky account',
+	loginExistingNote: 'No new account needed. Other AT Protocol accounts work too.',
 	loginHandleLabel: 'Handle',
 	loginSubmit: 'Log in',
 	loginSignupTitle: "Don't have an account?",
-	loginCreateAccount: 'Create an account to start',
+	loginCreateAccount: 'Create an account',
+	loginSignupHostTitle: 'Choose where to create your account',
+	loginSignupHostNote:
+		'Choose where to store the account you use with Nagi and data like public posts.',
+	loginSignupReturnNote: 'After signing up and authorizing access, you’ll return to Nagi.',
+	loginSignupBack: 'Back',
 	joinFinaleNote:
 		'You can start even if you do not use Bluesky. The account you create can also be used on Bluesky.',
 	joinFinaleCta: 'Start using Nagi',
@@ -952,7 +958,7 @@ export const en: Messages = {
 	loginStartFailed: 'Could not open the next screen. Please try again.',
 	loginFederateLabel: 'Link with Bluesky',
 	loginFederateNote:
-		'Allows crossposting and reading Bluesky feeds. You can change this later in settings.',
+		'For login and signup. Allows crossposting and reading Bluesky feeds. Change anytime in settings.',
 	loginRedirecting: 'Redirecting…',
 	loginBrowse: 'Browse without logging in',
 	loginAgreeBefore: 'By continuing to log in or register, you agree to the ',

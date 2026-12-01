@@ -73,7 +73,7 @@ test('opens the existing login and signup screen from a shared public thread', a
 	await join.click();
 	await expect(page).toHaveURL(/\/login$/);
 	await expect(page.getByRole('button', { name: 'ログイン', exact: true })).toBeVisible();
-	await expect(page.getByRole('button', { name: 'アカウントを作ってはじめる' })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'アカウント作成' })).toBeVisible();
 });
 
 const guestActions = [
@@ -101,13 +101,17 @@ for (const { button, message } of guestActions) {
 		await expect(page).toHaveURL(/\/login$/);
 		await expect(page.getByText(message, { exact: true })).toBeVisible();
 		await expect(page.getByRole('button', { name: 'ログイン', exact: true })).toBeInViewport();
-		await expect(page.getByRole('button', { name: 'アカウントを作ってはじめる' })).toBeInViewport();
+		await expect(
+			page.getByRole('button', { name: 'アカウント作成', exact: true }),
+		).toBeInViewport();
 
 		await page.goBack();
 		await page.getByRole('link', { name: '参加する', exact: true }).click();
 		await expect(page).toHaveURL(/\/login$/);
 		await expect(
-			page.getByText('BlueskyなどAT Protocolのアカウントで使えます', { exact: true }),
+			page.getByText('新しい登録は不要です。他のAT Protocolアカウントも使えます。', {
+				exact: true,
+			}),
 		).toBeVisible();
 		await expect(page.getByText(message, { exact: true })).toHaveCount(0);
 	});

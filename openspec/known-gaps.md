@@ -178,11 +178,17 @@ Bluesky連携設定の日本語・英語の説明に、現行のクロスポス�
 
 旧 `oauth_session_deleted` は別タブの削除通知でも記録された。過去の件数から手動ログアウトと更新拒否の内訳や影響人数は確定できない。SEO-11では、手動ログアウト・更新拒否・その他のセッション喪失を、削除が成立したタブで別のイベントとして記録する。デプロイ後も旧版を開いたままのタブから旧イベントが届き得る。新旧の集計は各イベントの定義と発生期間に従う。Chromiumでは実SDKとスタブの認可サーバー・解析送信先を使い、複数タブ、Web Locksなしの同時削除、通信障害からの復元を確認した。本番の両サービスでの集計は未確認。 [SEO-11](specs/seo-deployment/spec.md#seo-11) · [Issue #275](https://github.com/suibari/nagi_client/issues/275)
 
+## ログイン画面の小型端末での初期表示
+
+導入時の設計D6には、iPhone SE相当では新規登録ボタンが初期画面に収まらないと記録されていた。Issue #272の対応で余白と入力欄の配置を見直した。登録先の選択を追加した後、320×568のChromiumのE2Eテストで、日英ともログインとアカウント作成の両ボタン全体が初期表示で下部ナビより上に収まることを確認した。直接アクセス、参加CTA経由、旧ハッシュ付きURLと、同じ欄での登録先の表示・戻る操作も確認した。実機での確認は未実施。 [AUTH-07](specs/auth-session/spec.md#auth-07) [設計D6](specs/auth-session/design.md#d6-既存アカウントと新規登録の経路を初期表示する)
+
 ## 登録計測の確認範囲
 
 [track-signup-funnel](changes/track-signup-funnel/design.md) は登録OAuthを経たNagiプロフィール初回保存を集計する。EntrywayのOAuth結果にはAT Protocolアカウントの新規作成有無が含まれないため、既存のAT Protocolアカウントで初めてNagiプロフィールを作成した場合も、登録経路を通れば計上される。[track-signup-cta-page-type](changes/track-signup-cta-page-type/design.md) は設置ページ別の表示・クリック・認可開始・完了の比較を追加する。Umami Cloudでの実データ集計と本番Entrywayでの往復は未確認。
 
 [track-signup-auth-path](changes/archive/2026-12-01-track-signup-auth-path/design.md) では、ハンドル入力とアカウント作成ボタンの経路で受付・OAuth開始・成功を計測し、Nagiプロフィールの初回保存が成功した場合に登録完了を送る。OAuthとUmamiをモックしたChromiumで、両経路の属性の引き継ぎ、既存プロフィール、保存失敗と競合、コールバック再訪を検証した。本番での受信確認と約2週間の件数比較は本番反映後に行う。
+
+Issue #272の対応後、OAuthとUmamiをモックしたChromiumで、選択欄を開く操作とBluesky選択を別々に計上し、「戻る」では計上しないことを確認した。CTAの設置ページ種別は認証受付まで保持した。両経路の認可開始と連携スコープ、登録コールバックとプロフィール初回保存時の完了イベントも確認した。追加した2イベントの本番受信と、設置ページ別の件数は未確認。 [Issue #272](https://github.com/suibari/nagi_client/issues/272)
 
 ## ニュース個別ページの紹介位置
 
