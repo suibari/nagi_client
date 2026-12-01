@@ -1,5 +1,6 @@
 import { writable, get } from 'svelte/store';
-import type { SignupAttribution, SignupCtaPageType } from '$lib/analytics/signup-page-type';
+import type { SignupCtaPageType } from '$lib/analytics/signup-page-type';
+import { trackSignupEvent, type SignupAuthPath } from '$lib/analytics/umami';
 import type { BrowserOAuthClient } from '@atproto/oauth-client-browser';
 import {
 	BLUESKY_ENTRYWAY_URL,
@@ -10,6 +11,7 @@ import {
 	parseSignupOAuthState,
 	type ScopeOptIns,
 	type SignOutReason,
+	type SignupOAuthData,
 } from './client';
 import { normalizeHandle } from '$lib/atproto/handle';
 import { i18n } from '$lib/i18n/i18n.svelte';
@@ -26,9 +28,9 @@ export const oauthError = writable<string | null>(null);
 const OAUTH_RETURN_TO_KEY = 'nagi.oauth.return-to';
 const OAUTH_DID_KEY = 'nagi.did';
 const sessionReadyListeners = new Set<(value: OAuthSession) => void>();
-const signupCallbacks = new WeakMap<OAuthSession, SignupAttribution>();
+const signupCallbacks = new WeakMap<OAuthSession, SignupOAuthData>();
 
-export function consumeSignupCallback(value: OAuthSession): SignupAttribution | undefined {
+export function consumeSignupCallback(value: OAuthSession): SignupOAuthData | undefined {
 	const signup = signupCallbacks.get(value);
 	signupCallbacks.delete(value);
 	return signup;
@@ -116,6 +118,14 @@ export async function initOAuth() {
 			const signup = parseSignupOAuthState(result.state);
 			if (signup) signupCallbacks.set(result.session, signup);
 			rememberSession(result.session);
+			if (signup && !signup.legacy) {
+				trackSignupEvent(
+					'signup_oauth_success',
+					'/oauth/callback',
+					signup.ctaPageType,
+					signup.authPath,
+				);
+			}
 		} else {
 			const did = localStorage.getItem(OAUTH_DID_KEY);
 			if (did) rememberSession(await oauthClient.restore(did));
@@ -148,13 +158,25 @@ export async function initOAuth() {
 export async function signIn(
 	handle: string,
 	options: ScopeOptIns & { refreshPermissions?: boolean } = {},
+	loginPage?: { ctaPageType?: SignupCtaPageType },
 ) {
+	const analytics =
+		loginPage && !options.refreshPermissions
+			? signupOAuthOptions('existing_account', loginPage.ctaPageType)
+			: {};
 	// standard.site は常に要求し、Bluesky クロスポストだけを有効化時に追加する。
 	// 先頭 @ や大文字・前後空白を落として handle 解決の失敗を防ぐ。
 	await getOAuthClient().signIn(normalizeHandle(handle), {
 		scope: buildScope(options),
 		...(options.refreshPermissions ? { prompt: 'consent' as const } : {}),
+		...analytics,
 	});
+}
+
+function signupOAuthOptions(authPath: SignupAuthPath, ctaPageType?: SignupCtaPageType) {
+	if (!get(oauthReady) || get(session)) return {};
+	trackSignupEvent('signup_auth_submit', '/login', ctaPageType, authPath);
+	return { state: createSignupOAuthState(authPath, ctaPageType) };
 }
 
 /**
@@ -162,9 +184,10 @@ export async function signIn(
  * PDS 側でアカウント作成後、そのまま通常の OAuth 認可と Nagi の callback へ進む。
  */
 export async function signUp(options: ScopeOptIns = {}, ctaPageType?: SignupCtaPageType) {
+	const analytics = signupOAuthOptions('create_account', ctaPageType);
 	await getOAuthClient().signIn(BLUESKY_ENTRYWAY_URL, {
 		scope: buildScope(options),
-		...(get(oauthReady) && !get(session) ? { state: createSignupOAuthState(ctaPageType) } : {}),
+		...analytics,
 		// PDS が対応していれば、現在の Nagi 表示言語を登録画面にも引き継ぐ。
 		ui_locales: i18n.locale,
 	});

@@ -278,7 +278,14 @@
 				if (!profile) {
 					if ($session !== current) return;
 					if (await createNagiProfileFromBluesky(current)) {
-						if (signup) trackSignupEvent('signup_complete', '/oauth/callback', signup);
+						if (signup) {
+							trackSignupEvent(
+								'signup_complete',
+								'/oauth/callback',
+								signup.ctaPageType,
+								signup.authPath,
+							);
+						}
 						myProfile.refresh();
 						if ($session?.did === did) welcomeTutorial.start(did);
 					}
