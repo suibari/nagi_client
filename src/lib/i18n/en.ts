@@ -971,7 +971,13 @@ export const en: Messages = {
 	privateSpaceStorageSpace: 'Your PDS',
 	privateSpaceStorageMigrating: 'Moving',
 	privateSpaceIntro:
-		'Data only you see, such as mutes and bookmarks, can live on your own PDS instead of Nagi. It becomes yours to keep, and stays even if Nagi loses its data.',
+		'Data only you see, such as mutes and bookmarks, can live on your own PDS instead of Nagi.',
+	privateSpaceBenefitsTitle: 'What moving gives you',
+	privateSpaceBenefitOwn:
+		'The data is yours to keep. It stays on your PDS even if Nagi loses its data.',
+	privateSpaceBenefitApps: 'Apps you allow can read the same data (only apps that support Spaces).',
+	privateSpaceBenefitRevert:
+		'You can switch back to Nagi at any time. Switching back does not delete the data on your PDS.',
 	privateSpaceMovesTitle: 'Moves to your PDS',
 	privateSpaceMovesList:
 		'Mutes, home list, bookmarks, drafts, language, moderation and notification settings, the diary day boundary you chose, favorite emoji and tags, and feed tabs',
