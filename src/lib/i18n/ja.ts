@@ -968,6 +968,9 @@ export const ja = {
 	// login
 	loginTitle: 'Nagiにログイン',
 	loginBody: 'BlueskyなどAT Protocolのアカウントで使えます',
+	loginToReact: 'ログインするとリアクションできます',
+	loginToReply: 'ログインすると返信できます',
+	loginToQuote: 'ログインすると引用できます',
 	loginHandleLabel: 'ハンドル',
 	loginSubmit: 'ログイン',
 	loginRedirecting: '移動しています…',

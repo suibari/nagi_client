@@ -76,6 +76,43 @@ test('opens the existing login and signup screen from a shared public thread', a
 	await expect(page.getByRole('button', { name: 'アカウントを作ってはじめる' })).toBeVisible();
 });
 
+const guestActions = [
+	{ button: 'リアクションする', message: 'ログインするとリアクションできます' },
+	{ button: '👍 でリアクション', message: 'ログインするとリアクションできます' },
+	{ button: '返信', message: 'ログインすると返信できます' },
+	{ button: '引用', message: 'ログインすると引用できます' },
+];
+
+for (const { button, message } of guestActions) {
+	test(`explains why a guest needs to log in after clicking ${button}`, async ({ page }) => {
+		await page.setViewportSize({ width: 375, height: 667 });
+		await page.route(threadRequest, (route) =>
+			route.fulfill({
+				json: {
+					thread: {
+						post: { ...post, isBot: true, reactions: [{ emoji: '👍', reactors: [author] }] },
+						replies: [],
+					},
+				},
+			}),
+		);
+		await page.goto(threadUrl);
+		await page.getByRole('button', { name: button, exact: true }).click();
+		await expect(page).toHaveURL(/\/login$/);
+		await expect(page.getByText(message, { exact: true })).toBeVisible();
+		await expect(page.getByRole('button', { name: 'ログイン', exact: true })).toBeInViewport();
+		await expect(page.getByRole('button', { name: 'アカウントを作ってはじめる' })).toBeInViewport();
+
+		await page.goBack();
+		await page.getByRole('link', { name: '参加する', exact: true }).click();
+		await expect(page).toHaveURL(/\/login$/);
+		await expect(
+			page.getByText('BlueskyなどAT Protocolのアカウントで使えます', { exact: true }),
+		).toBeVisible();
+		await expect(page.getByText(message, { exact: true })).toHaveCount(0);
+	});
+}
+
 test('keeps the introduction hidden while restoring a signed-in session and afterwards', async ({
 	page,
 }) => {
