@@ -20,8 +20,8 @@
 
 ### Modified Capabilities
 
-- `auth-session` の [AUTH-07](../../specs/auth-session/spec.md#auth-07) に、登録先を選ぶ段階と、選択後に認可を開始する条件を追加する。
-- `seo-deployment` の [SEO-08](../../specs/seo-deployment/spec.md#seo-08) と [SEO-10](../../specs/seo-deployment/spec.md#seo-10) に、登録先を開くクリックと登録先の選択の計測を追加する。
+- `auth-session` の [AUTH-07](../../../specs/auth-session/spec.md#auth-07) に、登録先を選ぶ段階と、選択後に認可を開始する条件を追加する。
+- `seo-deployment` の [SEO-08](../../../specs/seo-deployment/spec.md#seo-08) と [SEO-10](../../../specs/seo-deployment/spec.md#seo-10) に、登録先を開くクリックと登録先の選択の計測を追加する。
 
 ## Impact
 
