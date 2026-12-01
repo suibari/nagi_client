@@ -5,6 +5,8 @@ import {
 	type SignupCtaPageType,
 } from '$lib/analytics/signup-page-type';
 import { trackSignupEvent } from '$lib/analytics/umami';
+import { dev } from '$app/environment';
+import { env } from '$env/dynamic/public';
 import { createOAuthClientMetadata } from './deployment';
 
 /** Bluesky が提供する PDS 群の共通 OAuth / アカウント作成入口。 */
@@ -133,8 +135,16 @@ const baseScopes = [
 	TRILINES_COLLECTION_SCOPE,
 	'rpc:com.suibari.nagi.generateTrilinesAssist?aud=*',
 ];
+/**
+ * 非公開データの space（AUTH-09）。移行を選んだ人と、保存先がすでに自分の PDS の人にだけ要求する。
+ * manage=create は space の作成に要る。collection は付けない（PDS がトークンの発行時に、
+ * space type の宣言 com.suibari.nagi.private の collections へ展開する）。
+ * 真実源は nagi-lexicon の NAGI_PRIVATE_SPACE_SCOPE。
+ */
+export const PRIVATE_SPACE_SCOPE_NAME = 'space:com.suibari.nagi.private';
+export const PRIVATE_SPACE_SCOPE = `${PRIVATE_SPACE_SCOPE_NAME}?manage=create`;
 /** standardSite は旧呼び出し元との互換用。standard.site 権限は常に base に含む。 */
-export type ScopeOptIns = { crosspost?: boolean; standardSite?: boolean };
+export type ScopeOptIns = { crosspost?: boolean; standardSite?: boolean; privateSpace?: boolean };
 
 /**
  * オプトインの組み合わせからスコープ文字列を組み立てる。
@@ -145,12 +155,13 @@ export function buildScope(optIns: ScopeOptIns = {}): string {
 	const scopes = [...baseScopes];
 	if (optIns.crosspost)
 		scopes.push(CROSSPOST_SCOPE, ...BLUESKY_VIEW_SCOPES, ...BLUESKY_INTERACTION_SCOPES);
+	if (optIns.privateSpace) scopes.push(PRIVATE_SPACE_SCOPE);
 	return scopes.join(' ');
 }
 
 // standard.site は必須、Bluesky 連携（クロスポスト・閲覧・操作）だけがオプトイン。
 export const BASE_SCOPE = buildScope();
-export const FULL_SCOPE = buildScope({ crosspost: true, standardSite: true });
+export const FULL_SCOPE = buildScope({ crosspost: true, standardSite: true, privateSpace: true });
 const scope = FULL_SCOPE;
 
 let oauthClient: BrowserOAuthClient | undefined;
@@ -204,6 +215,20 @@ export function getOAuthClient(): BrowserOAuthClient {
 					dpop_bound_access_tokens: true,
 				},
 		handleResolver: BLUESKY_ENTRYWAY_URL,
+		...localNetworkOptions(localDevelopment),
 	});
 	return oauthClient;
+}
+
+/**
+ * 開発専用: ローカルの PLC と PDS（@atproto/dev-env）へログインする。Spaces の通し確認のように、
+ * 本番の PDS がまだ持たない機能を試すときに使う。PUBLIC_DEV_PLC_URL を設定したローカル開発だけで効く。
+ */
+function localNetworkOptions(localDevelopment: boolean) {
+	if (!dev || !localDevelopment || !env.PUBLIC_DEV_PLC_URL) return {};
+	return {
+		plcDirectoryUrl: env.PUBLIC_DEV_PLC_URL,
+		handleResolver: env.PUBLIC_DEV_PDS_URL || BLUESKY_ENTRYWAY_URL,
+		allowHttp: true,
+	};
 }

@@ -197,3 +197,12 @@ Bluesky連携設定の日本語・英語の説明に、現行のクロスポス�
 ## アドカレの初回バッジ表示
 
 本人の既読情報が届く前に公開日だけで未読と判定し、受け取り済みでも「もっと見る」に一時的に点が出ていた。初回の既読取得に成功してから判定するよう修正した。モックの既読応答を遅らせたChromiumのテストで再現し、修正後は受け取り済みなら点が出ず、未読なら応答後に点が出ることを確認した。 [SEASON-01](specs/seasonal-events/spec.md#season-01) [UI-09](specs/ui-platform/spec.md#ui-09)
+
+## 非公開データの保存先（PREF-04〜07、AUTH-09）
+
+change [move-private-data-to-pds](changes/archive/2026-12-01-move-private-data-to-pds/proposal.md) で追加した。2026-12-01時点の確認境界は次のとおり。
+
+- 確認済み: ローカルの `@atproto/pds` 0.6.0・AppView・クライアントで、ブラウザから移行・移行後の保存・戻す・再認可後の続きを通した。
+- 未確認: Spacesに未対応のPDSが `listSpaces` に返す応答の形。404・501・`MethodNotImplemented`・`XRPCNotSupported` を未対応とみなし、それ以外は「確かめられなかった」として扱う。Blueskyのホストは0.6.0前の版で動いており、ログインした利用者の実機で確かめる。
+- lexicon: space typeの宣言 `com.suibari.nagi.private`、レコードのlexicon（`com.suibari.nagi.private.*`、権限者は `private.nagi.suibari.com`）、移行用のXRPCはすべて公開済み（2026-12-01）。
+- AUTH-09の再認可の案内は、PDSが権限不足で書き込みを断ったときに画面上部へ出す。
