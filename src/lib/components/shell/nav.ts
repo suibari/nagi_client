@@ -108,7 +108,7 @@ const anyNotice = (items: NavItem[]) =>
 		items.flatMap((item) => [item.badge, item.iconBadge]).flatMap((badge) => badge?.unread ?? []),
 		(counts) => (counts.some((count) => count > 0) ? 1 : 0),
 	);
-const desktopMoreItems = [...seasonal, radio];
+const desktopMoreItems = [radio, ...seasonal];
 const desktopMore: NavMenu = {
 	id: 'more',
 	label: m.navMore,
@@ -128,10 +128,10 @@ export const desktopNavGroups: NavEntry[][] = [
 /** スマホで常に見せる、利用頻度の高い入口。 */
 export const mobilePrimaryItems: NavItem[] = [feed, notifications];
 
-/** スマホのボトムシート。将来の項目追加はこの配列へ集約する。 */
+/** スマホのボトムシート（UI-09）。 */
 export const mobileMenuGroups: NavItem[][] = [
 	[blog, news, space],
-	[...seasonal, diary, cards, radio, emoji],
+	[diary, cards, emoji, ...desktopMoreItems],
 	[settings],
 ];
 export const mobileMenuItems: NavItem[] = mobileMenuGroups.flat();
