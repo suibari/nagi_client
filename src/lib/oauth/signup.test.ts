@@ -1,7 +1,12 @@
 import { get } from 'svelte/store';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const oauth = vi.hoisted(() => ({ init: vi.fn(), restore: vi.fn(), signIn: vi.fn() }));
+const oauth = vi.hoisted(() => ({
+	init: vi.fn(),
+	restore: vi.fn(),
+	signIn: vi.fn(),
+	oauthResolver: { resolveIdentity: vi.fn() },
+}));
 vi.mock('./client', async (importOriginal) => ({
 	...(await importOriginal<typeof import('./client')>()),
 	getOAuthClient: () => oauth,
@@ -17,9 +22,11 @@ vi.mock('./diagnostics', () => ({
 	requestPersistentOAuthStorage: vi.fn(),
 }));
 
-import { BLUESKY_ENTRYWAY_URL, createSignupOAuthState } from './client';
+import { BLUESKY_ENTRYWAY_URL, PRIVATE_SPACE_SCOPE, createSignupOAuthState } from './client';
 import { trackSignupEvent } from '$lib/analytics/umami';
+import { rememberPrivateSpace } from '$lib/private-space/remembered';
 import {
+	consumePrivateSpaceMigrationCallback,
 	consumeSignupCallback,
 	initOAuth,
 	oauthReady,
@@ -29,14 +36,57 @@ import {
 	type OAuthSession,
 } from './session.svelte';
 
-const makeAccount = () => ({ did: 'did:plc:signup' }) as unknown as OAuthSession;
+const makeAccount = (did = 'did:plc:signup') => ({ did }) as unknown as OAuthSession;
 const account = makeAccount();
 
 beforeEach(() => {
 	vi.resetAllMocks();
 	session.set(null);
 	oauthReady.set(false);
-	vi.stubGlobal('localStorage', { getItem: () => null, setItem: vi.fn() });
+	const storage = new Map<string, string>();
+	vi.stubGlobal('localStorage', {
+		getItem: (key: string) => storage.get(key) ?? null,
+		setItem: (key: string, value: string) => storage.set(key, value),
+	});
+});
+
+describe('private-space OAuth', () => {
+	it('requests the remembered permission only for the resolved account', async () => {
+		const other = 'did:plc:other';
+		rememberPrivateSpace(account.did, true);
+		oauth.oauthResolver.resolveIdentity
+			.mockResolvedValueOnce({ did: other })
+			.mockResolvedValueOnce({ did: account.did });
+		await signIn('other.example', {}, {});
+		await signUp();
+		await signIn('owner.example', {}, {});
+		const [, , [identifier, options]] = oauth.signIn.mock.calls;
+		expect(identifier).toBe(account.did);
+		expect(options.scope.split(' ')).toContain(PRIVATE_SPACE_SCOPE);
+		for (const [, { scope }] of oauth.signIn.mock.calls.slice(0, 2))
+			expect(scope.split(' ')).not.toContain(PRIVATE_SPACE_SCOPE);
+	});
+
+	it('resumes the authorized migration once for the initiating account', async () => {
+		await signIn(account.did, {
+			privateSpace: true,
+			privateSpaceMigration: true,
+			refreshPermissions: true,
+		});
+		const [, { state }] = oauth.signIn.mock.calls[0];
+		const otherAccount = makeAccount('did:plc:other');
+		oauth.init
+			.mockResolvedValueOnce({ session: otherAccount, state })
+			.mockResolvedValueOnce({ session: account })
+			.mockResolvedValueOnce({ session: account, state });
+		await initOAuth();
+		expect(consumePrivateSpaceMigrationCallback(otherAccount)).toBe(false);
+		await initOAuth();
+		expect(consumePrivateSpaceMigrationCallback(account)).toBe(false);
+		await initOAuth();
+		expect(consumePrivateSpaceMigrationCallback(account)).toBe(true);
+		expect(consumePrivateSpaceMigrationCallback(account)).toBe(false);
+	});
 });
 afterEach(() => vi.unstubAllGlobals());
 

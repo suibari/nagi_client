@@ -88,7 +88,7 @@
 	let checkedDid: string | undefined;
 	let mutesDid: string | undefined;
 	let privateListDid: string | undefined;
-	let privateStorageDid: string | undefined;
+	let privateStorageSession: typeof $session = null;
 	let bookmarksKey: string | undefined;
 	let pushSyncedDid: string | undefined;
 	let preferencesDid: string | undefined;
@@ -140,11 +140,11 @@
 	});
 	// 非公開データの保存先（PREF-04〜07）。書き込みの振り分けに使うので、サインインごとに読む。
 	$effect(() => {
-		const did = $session?.did;
-		if (!$oauthReady || privateStorageDid === did) return;
-		privateStorageDid = did;
-		if (did) void loadPrivateStorage(did);
-		else privateStorage.clear();
+		const current = $session;
+		if (!$oauthReady || privateStorageSession === current) return;
+		privateStorageSession = current;
+		privateStorage.clear();
+		if (current) void loadPrivateStorage(current.did);
 	});
 	// ホームリストは本人だけの非公開状態。サインアウト時は同じtickで破棄し、
 	// 次の利用者へ前セッションの一覧を見せない。

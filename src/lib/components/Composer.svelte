@@ -661,6 +661,7 @@
 		lastSavedDraftKey = '';
 		lastAttemptedDraftKey = '';
 		draftSaveStatus = 'idle';
+		pendingRestoreId = null;
 		void drafts.load(did);
 	});
 
@@ -829,14 +830,17 @@
 	}
 
 	async function restoreDraft(id: string) {
+		const current = $session;
+		if (!current) return;
 		if (!empty || (blog && (articleTitle.trim() || articleTags.length))) {
 			pendingRestoreId = id;
 			return;
 		}
 		await finishDraftSaves();
+		if ($session !== current) return;
 		pendingRestoreId = null;
 		const draft = await drafts.restore(id);
-		if (!draft) return;
+		if (!draft || $session !== current) return;
 		const missingImages = draft.missingImages ?? 0;
 		activeDraftTarget = undefined;
 		lastSavedDraftKey = '';
@@ -869,9 +873,11 @@
 	}
 
 	async function confirmRestore() {
+		const current = $session;
 		const id = pendingRestoreId;
-		if (!id) return;
+		if (!id || !current) return;
 		await finishDraftSaves();
+		if ($session !== current) return;
 		clearComposer();
 		await restoreDraft(id);
 	}

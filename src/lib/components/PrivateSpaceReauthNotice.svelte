@@ -10,11 +10,14 @@
 	let busy = $state(false);
 
 	async function reauthorize() {
-		if (!$session || busy) return;
+		const current = $session;
+		if (!current || busy) return;
 		busy = true;
 		try {
+			const options = await grantedOptIns();
+			if ($session !== current) return;
 			setOAuthReturnTo(location.pathname + location.search + location.hash);
-			await signIn($session.did, { ...(await grantedOptIns()), refreshPermissions: true });
+			await signIn(current.did, { ...options, refreshPermissions: true });
 		} finally {
 			busy = false;
 		}

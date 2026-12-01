@@ -14,6 +14,7 @@ import {
 	type SignupOAuthData,
 } from './client';
 import { normalizeHandle } from '$lib/atproto/handle';
+import { rememberedPrivateSpaceAccounts } from '$lib/private-space/remembered';
 import { i18n } from '$lib/i18n/i18n.svelte';
 import {
 	isTransientOAuthFailure,
@@ -29,6 +30,12 @@ const OAUTH_RETURN_TO_KEY = 'nagi.oauth.return-to';
 const OAUTH_DID_KEY = 'nagi.did';
 const sessionReadyListeners = new Set<(value: OAuthSession) => void>();
 const signupCallbacks = new WeakMap<OAuthSession, SignupOAuthData>();
+const privateSpaceMigrationCallbacks = new WeakSet<OAuthSession>();
+const privateSpaceMigrationState = (did: string) => `nagi-private-space-migration:${did}`;
+
+export function consumePrivateSpaceMigrationCallback(value: OAuthSession): boolean {
+	return privateSpaceMigrationCallbacks.delete(value);
+}
 
 export function consumeSignupCallback(value: OAuthSession): SignupOAuthData | undefined {
 	const signup = signupCallbacks.get(value);
@@ -117,6 +124,8 @@ export async function initOAuth() {
 		if (result?.session) {
 			const signup = parseSignupOAuthState(result.state);
 			if (signup) signupCallbacks.set(result.session, signup);
+			if (result.state === privateSpaceMigrationState(result.session.did))
+				privateSpaceMigrationCallbacks.add(result.session);
 			rememberSession(result.session);
 			if (signup && !signup.legacy) {
 				trackSignupEvent(
@@ -157,7 +166,7 @@ export async function initOAuth() {
 }
 export async function signIn(
 	handle: string,
-	options: ScopeOptIns & { refreshPermissions?: boolean } = {},
+	options: ScopeOptIns & { refreshPermissions?: boolean; privateSpaceMigration?: boolean } = {},
 	loginPage?: { ctaPageType?: SignupCtaPageType },
 ) {
 	const analytics =
@@ -166,10 +175,22 @@ export async function signIn(
 			: {};
 	// standard.site は常に要求し、Bluesky クロスポストだけを有効化時に追加する。
 	// 先頭 @ や大文字・前後空白を落として handle 解決の失敗を防ぐ。
-	await getOAuthClient().signIn(normalizeHandle(handle), {
-		scope: buildScope(options),
+	const client = getOAuthClient();
+	let identifier = handle.startsWith('did:') ? handle : normalizeHandle(handle);
+	const accounts = loginPage ? rememberedPrivateSpaceAccounts() : [];
+	let privateSpace = options.privateSpace;
+	if (accounts.length) {
+		const identity = await client.oauthResolver.resolveIdentity(identifier).catch(() => undefined);
+		if (identity && accounts.includes(identity.did)) {
+			privateSpace = true;
+			identifier = identity.did;
+		}
+	}
+	await client.signIn(identifier, {
+		scope: buildScope({ ...options, privateSpace }),
 		...(options.refreshPermissions ? { prompt: 'consent' as const } : {}),
 		...analytics,
+		...(options.privateSpaceMigration ? { state: privateSpaceMigrationState(identifier) } : {}),
 	});
 }
 

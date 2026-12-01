@@ -9,8 +9,8 @@ import {
 } from '$lib/api/appview';
 import { postFollowNotice } from '$lib/feed/post-follow.svelte';
 import { m } from '$lib/i18n/i18n.svelte';
-import { session } from '$lib/oauth/session.svelte';
-import { setOptIn } from '$lib/optin/scope-optin';
+import { session, type OAuthSession } from '$lib/oauth/session.svelte';
+import { rememberPrivateSpace } from './remembered';
 import { isStaleMigration, runMigration, type MigrationStep } from './migrate';
 import {
 	applyWrites,
@@ -29,26 +29,28 @@ import { privateStorage } from './state.svelte';
 
 /** 受け渡しを詰めすぎない。AppView の credential は10分なので、その半分より短くする。 */
 const HAND_OFF_INTERVAL_MS = 2 * 60_000;
-let lastHandOff = 0;
-let handOffPending = false;
+const handOffState = new WeakMap<OAuthSession, { last: number; failed: boolean }>();
 
 export async function loadPrivateStorage(did: string): Promise<void> {
+	const current = get(session);
+	if (!current || current.did !== did) return;
 	let status;
 	try {
-		status = await getPrivateSpaceStatus();
+		status = await getPrivateSpaceStatus(current);
 	} catch {
 		// 旧い AppView や一時的な失敗。保存先は Nagi のままとして扱う（書き込みは 409 で気づける）。
 		return;
 	}
-	if (get(session)?.did !== did) return;
+	if (get(session) !== current) return;
 	if (isStaleMigration(status)) {
-		status = await abortPrivateSpaceMigration().catch(() => status!);
+		status = await abortPrivateSpaceMigration(current).catch(() => status!);
+		if (get(session) !== current) return;
 		postFollowNotice.notify(m.privateSpaceMigrationInterrupted());
 	}
 	privateStorage.apply(did, status);
 	// 保存先が自分の PDS なら、次のログインでも space の権限を要求する（AUTH-09）。
-	if (status.storage === 'space') setOptIn('privateSpace', true);
-	if (status.storage === 'space') void handOffPrivateSpace({ force: true });
+	rememberPrivateSpace(did, status.storage === 'space');
+	if (status.storage === 'space') void handOffPrivateSpace({ force: true }, current);
 }
 
 export async function refreshPrivateStorage(): Promise<void> {
@@ -60,18 +62,24 @@ export async function refreshPrivateStorage(): Promise<void> {
  * AppView に space を取り込ませる（PREF-07）。失敗しても例外にしない。PDS への書き込みは
  * 終わっているので、保存としては成功しており、次の機会（開いたとき・戻ったとき）に依頼し直す。
  */
-export async function handOffPrivateSpace(options: { force?: boolean } = {}): Promise<void> {
-	const current = get(session);
-	if (!current || !privateStorage.isSpace(current.did)) return;
-	if (!options.force && !handOffPending && Date.now() - lastHandOff < HAND_OFF_INTERVAL_MS) return;
-	lastHandOff = Date.now();
+export async function handOffPrivateSpace(
+	options: { force?: boolean } = {},
+	current = get(session),
+): Promise<void> {
+	if (!current || get(session) !== current || !privateStorage.isSpace(current.did)) return;
+	const state = handOffState.get(current) ?? { last: 0, failed: false };
+	if (!options.force && !state.failed && Date.now() - state.last < HAND_OFF_INTERVAL_MS) return;
+	state.last = Date.now();
+	handOffState.set(current, state);
 	try {
-		const status = await syncPrivateSpace(await getDelegationToken(current));
-		handOffPending = false;
-		if (get(session)?.did === current.did) privateStorage.apply(current.did, status);
-	} catch (error) {
-		handOffPending = true;
-		console.warn('[private-space] hand-off failed', error);
+		const token = await getDelegationToken(current);
+		if (get(session) !== current) return;
+		const status = await syncPrivateSpace(token, current);
+		state.failed = status.outcome === 'failed' || status.outcome === 'no_credential';
+		if (get(session) === current) privateStorage.apply(current.did, status);
+	} catch {
+		state.failed = true;
+		console.warn('[private-space] hand-off failed');
 	}
 }
 
@@ -101,27 +109,42 @@ export async function migratePrivateData(
 ): Promise<'migrated' | 'reverted'> {
 	const current = get(session);
 	if (!current) throw new Error('Authentication required');
+	const stillCurrent = () => {
+		if (get(session) !== current) throw new Error('OAuth session changed');
+	};
 	const outcome = await runMigration(
 		current.did,
 		{
-			begin: beginPrivateSpaceMigration,
-			ensureSpace: () => ensureSpace(current),
-			exportRecords: async () => (await exportPrivateData()).records,
+			begin: (space) => beginPrivateSpaceMigration(space, current),
+			ensureSpace: () => {
+				stillCurrent();
+				return ensureSpace(current);
+			},
+			exportRecords: async () => {
+				stillCurrent();
+				return (await exportPrivateData(current)).records;
+			},
 			listExisting: () => listAllRecords(current),
-			applyWrites: (writes) => applyWrites(current, writes),
+			applyWrites: (writes) => {
+				stillCurrent();
+				return applyWrites(current, writes);
+			},
 			delegationToken: () => getDelegationToken(current),
-			complete: completePrivateSpaceMigration,
-			abort: abortPrivateSpaceMigration,
+			complete: (token) => {
+				stillCurrent();
+				return completePrivateSpaceMigration(token, current);
+			},
+			abort: () => abortPrivateSpaceMigration(current),
 		},
 		onStep,
 	);
-	if ('error' in outcome && outcome.error)
-		console.warn('[private-space] migration failed', outcome.error);
+	stillCurrent();
+	if ('error' in outcome && outcome.error) console.warn('[private-space] migration failed');
 	if (outcome.status) privateStorage.apply(current.did, outcome.status);
 	else await refreshPrivateStorage();
 	if (outcome.result === 'migrated') {
-		setOptIn('privateSpace', true);
-		void handOffPrivateSpace({ force: true });
+		rememberPrivateSpace(current.did, true);
+		void handOffPrivateSpace({ force: true }, current);
 	}
 	return outcome.result;
 }
@@ -130,7 +153,8 @@ export async function migratePrivateData(
 export async function revertToNagi(): Promise<void> {
 	const current = get(session);
 	if (!current) return;
-	const status = await abortPrivateSpaceMigration();
+	const status = await abortPrivateSpaceMigration(current);
+	if (get(session) !== current) return;
 	privateStorage.apply(current.did, status);
-	setOptIn('privateSpace', false);
+	rememberPrivateSpace(current.did, false);
 }

@@ -96,6 +96,8 @@
 
 **採用判断**：非公開データの保存先が自分のPDSの利用者は、下書き（spaceの `com.suibari.nagi.private.draft`）に画像（ALT・CW）とリンクカードのサムネイルを保存する（POST-13）。画像のCIDはクライアントで計算し、まだ上げていないものだけを `uploadBlob` する。復元は本人のOAuthで `com.atproto.space.getBlob` を呼ぶ。spaceからしか参照されないblobは公開の `com.atproto.sync.getBlob` では返らない（BlobNotFound、`@atproto/pds` 0.6.0で確認）ためである。
 
+画像の処理からレコードの保存・復元まで同じOAuthセッションを使う。処理待ちの間にセッションが切り替わった場合は、切替先の入力欄に完了した下書きを適用しない。 [POST-06](spec.md#post-06)
+
 **理由と制約**：こっそり投稿もspaceに置く案は、一度実装したうえで見送った（利用者判断、2026-12-01）。画像を付けられず、AppViewが写しを持ちbotたんの返信もNagiに残るので本人の持ち物になる利点が薄いのに、対応表・削除の振り分け・移行済みの人の再認可が要るためである。経緯はchange `private-space-draft-images` に残す。
 
 ## 実装の入口

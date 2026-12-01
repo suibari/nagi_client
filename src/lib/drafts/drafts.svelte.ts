@@ -12,7 +12,7 @@ import {
 import type { ImageAttachment } from '$lib/images';
 import { preferences } from '$lib/preferences/preferences.svelte';
 import { get } from 'svelte/store';
-import { session } from '$lib/oauth/session.svelte';
+import { session, type OAuthSession } from '$lib/oauth/session.svelte';
 import { fetchOwnBlob, uploadBlobRef, type BlobRefJson } from '$lib/private-space/blobs';
 import { privateStorage } from '$lib/private-space/state.svelte';
 import {
@@ -60,16 +60,21 @@ class Drafts {
 	}
 
 	async load(did: string | undefined) {
+		const current = get(session);
+		if (this.#did !== did) this.entries = [];
 		this.#did = did;
 		if (!did) {
 			this.entries = [];
 			return;
 		}
+		if (current?.did !== did) return;
 		const local = await listDrafts(did);
+		if (get(session) !== current) return;
 		let remote: DraftSummary[] = [];
 		try {
-			remote = (await getRemoteDrafts()).drafts;
+			remote = (await getRemoteDrafts(current)).drafts;
 			for (const draft of local.filter((item) => item.images.length === 0)) {
+				if (get(session) !== current) return;
 				try {
 					await putRemoteDraft({
 						id: draft.id,
@@ -80,16 +85,18 @@ class Drafts {
 					await deleteLocalDraft(draft.id);
 				} catch (error) {
 					/* 成功したものだけ削除する。権限未反映時は端末原本を保持する。 */
+					if (get(session) !== current) return;
 					if (preferences.noteScopeError(error)) break;
 				}
 			}
-			remote = (await getRemoteDrafts()).drafts;
+			if (get(session) !== current) return;
+			remote = (await getRemoteDrafts(current)).drafts;
 		} catch (error) {
-			preferences.noteScopeError(error);
+			if (get(session) === current) preferences.noteScopeError(error);
 			/* 新権限が使えない間も旧端末データは消さない。 */
 		}
-		if (this.#did !== did) return;
 		const remainingLocal = await listDrafts(did);
+		if (get(session) !== current || this.#did !== did) return;
 		this.entries = [
 			...remote.map((draft) => ({ ...draft, storage: 'appview' as const })),
 			...remainingLocal.map((draft) => ({ ...draft, storage: 'legacy-device' as const })),
@@ -101,6 +108,8 @@ class Drafts {
 		snapshot: ComposerSnapshot,
 		target?: DraftSaveTarget,
 	): Promise<DraftView> {
+		const current = get(session);
+		if (current?.did !== did) throw new Error('Authentication required');
 		// 画像を保存できるのは、保存先が自分の PDS の人の下書きだけ（POST-06・POST-13）。
 		const withBlobs = privateStorage.isSpace(did);
 		if (snapshot.attachments.length && !withBlobs) throw new DraftStorageError('images');
@@ -109,13 +118,15 @@ class Drafts {
 		const existing = this.entries.find((entry) => entry.id === id);
 		const createdAt = target?.createdAt ?? existing?.createdAt ?? now;
 		try {
+			const content = withBlobs ? await withDraftBlobs(current, snapshot) : remoteContent(snapshot);
+			if (get(session) !== current) throw new Error('OAuth session changed');
 			const saved = await putRemoteDraft({
 				id,
-				content: withBlobs ? await withDraftBlobs(snapshot) : remoteContent(snapshot),
+				content,
 				createdAt,
 				updatedAt: now,
 			});
-			if (this.#did !== did) return saved;
+			if (get(session) !== current || this.#did !== did) return saved;
 			this.entries = [
 				{
 					id: saved.id,
@@ -131,7 +142,7 @@ class Drafts {
 			].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
 			return saved;
 		} catch (error) {
-			preferences.noteScopeError(error);
+			if (get(session) === current) preferences.noteScopeError(error);
 			if (error instanceof ApiRequestError && error.code === 'draft_limit')
 				throw new DraftStorageError('limit');
 			throw error;
@@ -140,13 +151,15 @@ class Drafts {
 
 	async restore(id: string): Promise<(StoredDraft & { missingImages?: number }) | undefined> {
 		const entry = this.entries.find((item) => item.id === id);
-		if (!entry || !this.#did) return;
+		const current = get(session);
+		if (!entry || !current || current.did !== this.#did) return;
 		let draft: StoredDraft & { missingImages?: number };
 		if (entry.storage === 'legacy-device') {
 			draft = entry;
 			await deleteLocalDraft(id);
 		} else {
-			const remote = await getRemoteDraft(id);
+			const remote = await getRemoteDraft(id, current);
+			if (get(session) !== current) return;
 			const emojis = (
 				await Promise.all(
 					remote.emojis.map(async (selection) => {
@@ -157,10 +170,12 @@ class Drafts {
 					}),
 				)
 			).filter((value): value is EmojiSelection => Boolean(value));
-			const blobs = await restoreDraftBlobs(remote);
+			if (get(session) !== current) return;
+			const blobs = await restoreDraftBlobs(current, remote);
+			if (get(session) !== current) return;
 			draft = {
 				...remote,
-				did: this.#did,
+				did: current.did,
 				mentions: remote.mentions as MentionSelection[],
 				emojis,
 				images: blobs.images,
@@ -169,16 +184,18 @@ class Drafts {
 			};
 			await deleteRemoteDraft(id);
 		}
+		if (get(session) !== current) return;
 		this.entries = this.entries.filter((item) => item.id !== id);
 		return draft;
 	}
 
 	async remove(id: string) {
 		const entry = this.entries.find((item) => item.id === id);
-		if (!entry) return;
+		const current = get(session);
+		if (!entry || !current || current.did !== this.#did) return;
 		if (entry.storage === 'legacy-device') await deleteLocalDraft(id);
 		else await deleteRemoteDraft(id);
-		this.entries = this.entries.filter((item) => item.id !== id);
+		if (get(session) === current) this.entries = this.entries.filter((item) => item.id !== id);
 	}
 
 	/** AppView側は全データ削除済みなので、移行未完了の端末原本だけを消す。 */
@@ -189,9 +206,10 @@ class Drafts {
 }
 
 /** 下書きの画像とリンクカードのサムネイルを上げ、space の下書きの中身にする（POST-13）。 */
-async function withDraftBlobs(snapshot: ComposerSnapshot): Promise<DraftContent> {
-	const current = get(session);
-	if (!current) throw new Error('Authentication required');
+async function withDraftBlobs(
+	current: OAuthSession,
+	snapshot: ComposerSnapshot,
+): Promise<DraftContent> {
 	const content = remoteContent(snapshot);
 	const images = await Promise.all(
 		snapshot.attachments.slice(0, MAX_DRAFT_IMAGES).map(async (attachment) => ({
@@ -201,6 +219,7 @@ async function withDraftBlobs(snapshot: ComposerSnapshot): Promise<DraftContent>
 			aspectRatio: attachment.aspectRatio,
 		})),
 	);
+	if (get(session) !== current) throw new Error('OAuth session changed');
 	const cards = snapshot.linkCards.slice(0, MAX_POST_LINK_CARDS);
 	const linkCards = await Promise.all(
 		content.linkCards.map(async (card, index) => {
@@ -216,20 +235,18 @@ async function withDraftBlobs(snapshot: ComposerSnapshot): Promise<DraftContent>
 }
 
 /** 下書きの画像とサムネイルを本人の PDS から読み戻す。読めない画像は数えて知らせる（POST-13）。 */
-async function restoreDraftBlobs(remote: DraftView): Promise<{
+async function restoreDraftBlobs(
+	current: OAuthSession,
+	remote: DraftView,
+): Promise<{
 	images: StoredDraft['images'];
 	linkCards: StoredDraft['linkCards'];
 	missingImages: number;
 }> {
-	const current = get(session);
 	let missingImages = 0;
 	const images = (
 		await Promise.all(
 			(remote.images ?? []).map(async (image) => {
-				if (!current) {
-					missingImages++;
-					return undefined;
-				}
 				try {
 					const blob = await fetchOwnBlob(current, image.image);
 					return {
@@ -248,7 +265,7 @@ async function restoreDraftBlobs(remote: DraftView): Promise<{
 	).filter((image): image is NonNullable<typeof image> => Boolean(image));
 	const linkCards = await Promise.all(
 		remote.linkCards.map(async ({ thumb, ...card }) => {
-			if (!thumb || !current) return card;
+			if (!thumb) return card;
 			// サムネイルを読めなければ、文字情報だけ戻す（LinkCardEditor が取り直す）。
 			const thumbnail = await fetchOwnBlob(current, thumb).catch(() => undefined);
 			return thumbnail ? { ...card, thumbnail } : card;
