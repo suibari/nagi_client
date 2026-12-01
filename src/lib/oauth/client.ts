@@ -11,7 +11,7 @@ import {
 	type SignupAttribution,
 	type SignupCtaPageType,
 } from '$lib/analytics/signup-page-type';
-import { trackSignupEvent } from '$lib/analytics/umami';
+import { parseSignupAuthPath, trackSignupEvent, type SignupAuthPath } from '$lib/analytics/umami';
 import { dev } from '$app/environment';
 import { env } from '$env/dynamic/public';
 import { createOAuthClientMetadata } from './deployment';
@@ -19,18 +19,33 @@ import { reportOAuthDiagnostic } from './diagnostics';
 
 /** Bluesky が提供する PDS 群の共通 OAuth / アカウント作成入口。 */
 export const BLUESKY_ENTRYWAY_URL = 'https://bsky.social';
-export const SIGNUP_OAUTH_STATE = 'nagi-signup';
-const SIGNUP_STATE_PREFIX = SIGNUP_OAUTH_STATE + ':';
+const LEGACY_SIGNUP_STATE = 'nagi-signup';
+const AUTH_STATE_PREFIX = 'nagi-auth:';
+export type SignupOAuthData = {
+	authPath: SignupAuthPath;
+	ctaPageType: SignupAttribution;
+	legacy?: true;
+};
 
-export function createSignupOAuthState(pageType?: SignupCtaPageType): string {
-	const allowed = parseSignupCtaPageType(pageType);
-	return allowed ? SIGNUP_STATE_PREFIX + allowed : SIGNUP_OAUTH_STATE;
+export function createSignupOAuthState(
+	authPath: SignupAuthPath,
+	pageType?: SignupCtaPageType,
+): string {
+	return AUTH_STATE_PREFIX + authPath + ':' + (parseSignupCtaPageType(pageType) ?? 'unattributed');
 }
 
-export function parseSignupOAuthState(state?: string | null): SignupAttribution | undefined {
-	if (state === SIGNUP_OAUTH_STATE) return 'unattributed';
-	if (state?.startsWith(SIGNUP_STATE_PREFIX)) {
-		return parseSignupCtaPageType(state.slice(SIGNUP_STATE_PREFIX.length));
+export function parseSignupOAuthState(state?: string | null): SignupOAuthData | undefined {
+	if (state?.startsWith(AUTH_STATE_PREFIX)) {
+		const [path, page, ...extra] = state.slice(AUTH_STATE_PREFIX.length).split(':');
+		const authPath = parseSignupAuthPath(path);
+		const ctaPageType = page === 'unattributed' ? page : parseSignupCtaPageType(page);
+		if (authPath && ctaPageType && !extra.length) return { authPath, ctaPageType };
+	} else if (state === LEGACY_SIGNUP_STATE || state?.startsWith(LEGACY_SIGNUP_STATE + ':')) {
+		const ctaPageType =
+			state === LEGACY_SIGNUP_STATE
+				? 'unattributed'
+				: parseSignupCtaPageType(state.slice(LEGACY_SIGNUP_STATE.length + 1));
+		if (ctaPageType) return { authPath: 'create_account', ctaPageType, legacy: true };
 	}
 }
 
@@ -150,7 +165,9 @@ class NagiOAuthClient extends BrowserOAuthClient {
 		const url = await super.authorize(...args);
 		// signInRedirect はこの戻り値で遷移し、戻る操作時の中断も SDK が扱う。
 		const signup = parseSignupOAuthState(args[1]?.state);
-		if (signup) trackSignupEvent('signup_oauth_start', '/login', signup);
+		if (signup && !signup.legacy) {
+			trackSignupEvent('signup_oauth_start', '/login', signup.ctaPageType, signup.authPath);
+		}
 		return url;
 	}
 }

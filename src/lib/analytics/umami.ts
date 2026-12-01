@@ -19,8 +19,15 @@ type UmamiPayload = {
 	referrer?: string;
 	data?: UmamiEventData;
 };
-type SignupEvent =
-	'signup_cta_impression' | 'signup_cta_click' | 'signup_oauth_start' | 'signup_complete';
+type SignupCtaEvent = 'signup_cta_impression' | 'signup_cta_click';
+type SignupAuthEvent =
+	'signup_auth_submit' | 'signup_oauth_start' | 'signup_oauth_success' | 'signup_complete';
+
+export type SignupAuthPath = 'existing_account' | 'create_account';
+
+export function parseSignupAuthPath(value: unknown): SignupAuthPath | undefined {
+	if (value === 'existing_account' || value === 'create_account') return value;
+}
 
 declare global {
 	interface Window {
@@ -84,13 +91,29 @@ export function signupTrackerScript(): HTMLScriptElement | undefined {
 }
 
 export function trackSignupEvent(
-	name: SignupEvent,
+	name: SignupCtaEvent,
 	routeId: RouteId,
 	ctaPageType?: SignupAttribution,
+): void;
+export function trackSignupEvent(
+	name: SignupAuthEvent,
+	routeId: RouteId,
+	ctaPageType: SignupAttribution | undefined,
+	authPath: SignupAuthPath,
+): void;
+export function trackSignupEvent(
+	name: SignupCtaEvent | SignupAuthEvent,
+	routeId: RouteId,
+	ctaPageType?: SignupAttribution,
+	authPath?: SignupAuthPath,
 ): void {
+	const path = parseSignupAuthPath(authPath);
+	const isCta = name === 'signup_cta_impression' || name === 'signup_cta_click';
+	if (!isCta && !path) return;
 	if (!signupTrackerScript()) return;
 	trackUmami(name, routeId, {
 		cta_page_type: parseSignupCtaPageType(ctaPageType) ?? 'unattributed',
+		...(!isCta && path ? { auth_path: path } : {}),
 	});
 }
 

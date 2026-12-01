@@ -47,7 +47,7 @@
 				markCrosspostPending();
 			}
 			if (action === 'signup') await signUp(options, signupSource);
-			else await signIn(handle, options);
+			else await signIn(handle, options, { ctaPageType: signupSource });
 		} catch (error) {
 			console.error('[oauth] failed to start authorization', error);
 			oauthError.set(m.loginStartFailed());

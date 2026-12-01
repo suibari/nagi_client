@@ -182,6 +182,8 @@ Bluesky連携設定の日本語・英語の説明に、現行のクロスポス�
 
 [track-signup-funnel](changes/track-signup-funnel/design.md) は登録OAuthを経たNagiプロフィール初回保存を集計する。EntrywayのOAuth結果にはAT Protocolアカウントの新規作成有無が含まれないため、既存のAT Protocolアカウントで初めてNagiプロフィールを作成した場合も、登録経路を通れば計上される。[track-signup-cta-page-type](changes/track-signup-cta-page-type/design.md) は設置ページ別の表示・クリック・認可開始・完了の比較を追加する。Umami Cloudでの実データ集計と本番Entrywayでの往復は未確認。
 
+[track-signup-auth-path](changes/archive/2026-12-01-track-signup-auth-path/design.md) では、ハンドル入力とアカウント作成ボタンの経路で受付・OAuth開始・成功を計測し、Nagiプロフィールの初回保存が成功した場合に登録完了を送る。OAuthとUmamiをモックしたChromiumで、両経路の属性の引き継ぎ、既存プロフィール、保存失敗と競合、コールバック再訪を検証した。本番での受信確認と約2週間の件数比較は本番反映後に行う。
+
 ## ニュース個別ページの紹介位置
 
 オーナーの明示決定に沿って、未ログイン向けの紹介をニュース記事の前から記事の直後に移した。AppViewのモックを使ったChromiumのテストで、ニュース一覧に紹介がなく、個別ページでは記事・紹介・みんなのコメントの順で表示され、紹介の参加リンクからログイン画面を開けることを確認した。 [NEWS-05](specs/news-chronicle/spec.md#news-05)
