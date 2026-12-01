@@ -27,14 +27,15 @@
 					<SidebarMore menu={item} />
 				{:else if item.external}
 					<a
+						class="side-nav-external"
 						href={$session ? decorateSiblingUrl(item.href) : item.href}
 						target="_blank"
 						rel="noopener"
 						title={item.label()}
 					>
-						<span class="nav-icon"><Icon name={item.icon} /></span><span class="label"
-							>{item.label()}</span
-						>
+						<span class="nav-icon"><Icon name={item.icon} /></span>
+						<span class="label">{item.label()}</span>
+						<Icon name="external" size={16} />
 						{#if item.badge}<NavBadge {...item.badge} />{/if}
 					</a>
 				{:else}
@@ -68,3 +69,11 @@
 	{/if}
 	<AccountCard />
 </aside>
+
+<style>
+	@media (min-width: 768px) and (max-width: 899px) {
+		.side-nav > .side-nav-external {
+			gap: 4px;
+		}
+	}
+</style>
