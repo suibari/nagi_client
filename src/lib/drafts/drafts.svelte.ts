@@ -11,6 +11,10 @@ import {
 } from '$lib/api/appview';
 import type { ImageAttachment } from '$lib/images';
 import { preferences } from '$lib/preferences/preferences.svelte';
+import { get } from 'svelte/store';
+import { session } from '$lib/oauth/session.svelte';
+import { fetchOwnBlob, uploadBlobRef, type BlobRefJson } from '$lib/private-space/blobs';
+import { privateStorage } from '$lib/private-space/state.svelte';
 import {
 	clearDrafts,
 	deleteDraft as deleteLocalDraft,
@@ -97,7 +101,9 @@ class Drafts {
 		snapshot: ComposerSnapshot,
 		target?: DraftSaveTarget,
 	): Promise<DraftView> {
-		if (snapshot.attachments.length) throw new DraftStorageError('images');
+		// 画像を保存できるのは、保存先が自分の PDS の人の下書きだけ（POST-06・POST-14）。
+		const withBlobs = privateStorage.isSpace(did);
+		if (snapshot.attachments.length && !withBlobs) throw new DraftStorageError('images');
 		const now = new Date().toISOString();
 		const id = target?.id ?? crypto.randomUUID();
 		const existing = this.entries.find((entry) => entry.id === id);
@@ -105,7 +111,7 @@ class Drafts {
 		try {
 			const saved = await putRemoteDraft({
 				id,
-				content: remoteContent(snapshot),
+				content: withBlobs ? await withDraftBlobs(snapshot) : remoteContent(snapshot),
 				createdAt,
 				updatedAt: now,
 			});
@@ -132,10 +138,10 @@ class Drafts {
 		}
 	}
 
-	async restore(id: string): Promise<StoredDraft | undefined> {
+	async restore(id: string): Promise<(StoredDraft & { missingImages?: number }) | undefined> {
 		const entry = this.entries.find((item) => item.id === id);
 		if (!entry || !this.#did) return;
-		let draft: StoredDraft;
+		let draft: StoredDraft & { missingImages?: number };
 		if (entry.storage === 'legacy-device') {
 			draft = entry;
 			await deleteLocalDraft(id);
@@ -151,13 +157,15 @@ class Drafts {
 					}),
 				)
 			).filter((value): value is EmojiSelection => Boolean(value));
+			const blobs = await restoreDraftBlobs(remote);
 			draft = {
 				...remote,
 				did: this.#did,
 				mentions: remote.mentions as MentionSelection[],
 				emojis,
-				images: [],
-				linkCards: remote.linkCards,
+				images: blobs.images,
+				linkCards: blobs.linkCards,
+				...(blobs.missingImages ? { missingImages: blobs.missingImages } : {}),
 			};
 			await deleteRemoteDraft(id);
 		}
@@ -179,6 +187,88 @@ class Drafts {
 		if (this.#did === did) this.entries = [];
 	}
 }
+
+/** 下書きの画像とリンクカードのサムネイルを上げ、space の下書きの中身にする（POST-14）。 */
+async function withDraftBlobs(snapshot: ComposerSnapshot): Promise<DraftContent> {
+	const current = get(session);
+	if (!current) throw new Error('Authentication required');
+	const content = remoteContent(snapshot);
+	const images = await Promise.all(
+		snapshot.attachments.slice(0, MAX_DRAFT_IMAGES).map(async (attachment) => ({
+			image: (await uploadBlobRef(current, attachment.blob)) as BlobRefJson,
+			alt: attachment.alt,
+			...(attachment.contentWarning ? { contentWarning: true as const } : {}),
+			aspectRatio: attachment.aspectRatio,
+		})),
+	);
+	const cards = snapshot.linkCards.slice(0, MAX_POST_LINK_CARDS);
+	const linkCards = await Promise.all(
+		content.linkCards.map(async (card, index) => {
+			const thumbnail = cards[index]?.thumbnail;
+			// サムネイルが上げられなくても、文字情報だけで下書きは保存する（再取得はできる）。
+			const thumb = thumbnail
+				? await uploadBlobRef(current, thumbnail).catch(() => undefined)
+				: undefined;
+			return thumb ? { ...card, thumb } : card;
+		}),
+	);
+	return { ...content, linkCards, ...(images.length ? { images } : {}) };
+}
+
+/** 下書きの画像とサムネイルを本人の PDS から読み戻す。読めない画像は数えて知らせる（POST-14）。 */
+async function restoreDraftBlobs(remote: DraftView): Promise<{
+	images: StoredDraft['images'];
+	linkCards: StoredDraft['linkCards'];
+	missingImages: number;
+}> {
+	const current = get(session);
+	let missingImages = 0;
+	const images = (
+		await Promise.all(
+			(remote.images ?? []).map(async (image) => {
+				if (!current) {
+					missingImages++;
+					return undefined;
+				}
+				try {
+					const blob = await fetchOwnBlob(current, image.image);
+					return {
+						id: crypto.randomUUID(),
+						blob,
+						alt: image.alt,
+						...(image.contentWarning ? { contentWarning: true } : {}),
+						aspectRatio: image.aspectRatio ?? (await aspectRatioOf(blob)),
+					};
+				} catch {
+					missingImages++;
+					return undefined;
+				}
+			}),
+		)
+	).filter((image): image is NonNullable<typeof image> => Boolean(image));
+	const linkCards = await Promise.all(
+		remote.linkCards.map(async ({ thumb, ...card }) => {
+			if (!thumb || !current) return card;
+			// サムネイルを読めなければ、文字情報だけ戻す（LinkCardEditor が取り直す）。
+			const thumbnail = await fetchOwnBlob(current, thumb).catch(() => undefined);
+			return thumbnail ? { ...card, thumbnail } : card;
+		}),
+	);
+	return { images, linkCards, missingImages };
+}
+
+async function aspectRatioOf(blob: Blob) {
+	try {
+		const bitmap = await createImageBitmap(blob);
+		const ratio = { width: bitmap.width, height: bitmap.height };
+		bitmap.close();
+		return ratio;
+	} catch {
+		return { width: 1, height: 1 };
+	}
+}
+
+const MAX_DRAFT_IMAGES = 4;
 
 export class DraftStorageError extends Error {
 	constructor(readonly code: 'limit' | 'images') {

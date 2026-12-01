@@ -77,6 +77,7 @@
 	} from '$lib/drafts/drafts.svelte';
 	import DraftListDialog from './DraftListDialog.svelte';
 	import { draftContentKey } from '$lib/drafts/content';
+	import { privateStorage } from '$lib/private-space/state.svelte';
 	import { articleCardUrls, extractTitle, IMAGE_LINE } from '$lib/atproto/markdown';
 	import { httpUrl } from '$lib/atproto/facets';
 	import { hasStandardSiteScope } from '$lib/standardsite/preferences';
@@ -239,9 +240,13 @@
 	const videoPending = $derived(Boolean(video && !video.ready));
 	let articleTitle = $state(editing?.title ?? '');
 	let articleTags = $state<string[]>(editing ? [...editing.tags] : []);
+	// 非公開データの保存先が自分の PDS の人は、こっそりに画像を付けられ（POST-13）、下書きにも
+	// 画像とリンクカードのサムネイルを保存できる（POST-14）。space のレコードが blob を参照できるため。
+	const spaceStorage = $derived(privateStorage.isSpace($session?.did));
 	let draftSaveable = $derived(
 		Boolean(
 			text.trim() ||
+			(spaceStorage && attachments.length > 0) ||
 			linkCards.length ||
 			quotePick.ref ||
 			(mode === 'blog' && (articleTitle.trim() || articleTags.length)),
@@ -256,6 +261,7 @@
 			dismissedUrls,
 			quoteUri: quotePick.ref?.uri,
 			...(mode === 'blog' ? { articleTitle, articleTags } : {}),
+			...(spaceStorage ? { images: draftImages() } : {}),
 		}),
 	);
 	/**
@@ -381,7 +387,7 @@
 	/** 保存が済んだ。記事ページへ移る間に離脱確認を出さない。 */
 	let saved = $state(false);
 	$effect(() => {
-		unsavedImages = !editing && attachments.length > 0;
+		unsavedImages = !editing && attachments.length > 0 && !spaceStorage;
 		dirty =
 			!saved &&
 			(editing
@@ -424,7 +430,7 @@
 	// 切り替えた時点で添付を落とす（そのまま投稿できてしまうと黙って消える）。
 	$effect(() => {
 		if (!kossori) return;
-		if (attachments.length) attachments = [];
+		if (attachments.length && !spaceStorage) attachments = [];
 		if (video) video = undefined;
 		if (linkCards.length) linkCards = [];
 	});
@@ -724,12 +730,25 @@
 		draftSaveStatus = 'idle';
 	}
 
+	/** 保存済みかの判定に使う、下書きの画像の内容（ALT と CW）。 */
+	function draftImages() {
+		return attachments.map((image) => ({
+			alt: image.alt,
+			contentWarning: mediaWarning || Boolean(image.contentWarning),
+		}));
+	}
+
 	function draftSnapshot(): ComposerSnapshot {
 		return {
 			...(blog ? { articleTitle, articleTags: [...articleTags] } : {}),
 			text,
-			// 画像Blobは現在のAppView下書き形式に含めない。本文などの保存は継続する。
-			attachments: [],
+			// 画像は保存先が自分の PDS の人だけ下書きに含める（POST-14）。AppView の下書きは blob を持てない。
+			attachments: spaceStorage
+				? attachments.map((image) => ({
+						...image,
+						...(mediaWarning ? { contentWarning: true } : {}),
+					}))
+				: [],
 			linkCards,
 			mentions,
 			emojis,
@@ -818,6 +837,7 @@
 		pendingRestoreId = null;
 		const draft = await drafts.restore(id);
 		if (!draft) return;
+		const missingImages = draft.missingImages ?? 0;
 		activeDraftTarget = undefined;
 		lastSavedDraftKey = '';
 		lastAttemptedDraftKey = '';
@@ -845,6 +865,7 @@
 		}));
 		dismissedUrls = [...draft.dismissedUrls];
 		quotePick.restore(draft.quoteUri, $session?.did);
+		if (missingImages) draftError = m.draftImagesLoadFailed({ count: missingImages });
 	}
 
 	async function confirmRestore() {
@@ -1214,7 +1235,7 @@
 			!current.ready ||
 			current.hasTarget ||
 			$session?.did !== did ||
-			(content.files.length && scope === 'kossori')
+			(content.files.length && scope === 'kossori' && !spaceStorage)
 		)
 			return [m.shareWait()];
 		const errors: string[] = [];
@@ -1277,7 +1298,7 @@
 <section class="composer" class:rich={isWideComposer(mode)} class:blog>
 	{#snippet editorTools()}
 		<!-- こっそりは画像を持てない。セルフラベルも統合CWメニュー側で無効にする。 -->
-		{#if !kossori}
+		{#if !kossori || spaceStorage}
 			<!-- 画像ボタンから動画も選べる。ブログには動画を載せる場所が無いので画像だけ。 -->
 			<!-- ブログは standard.site の document に枚数の上限が無いので、Nagi でも絞らない。 -->
 			<ImageAttachmentPicker
@@ -1285,7 +1306,7 @@
 				bind:attachments
 				bind:video
 				bind:processing={imageProcessing}
-				allowVideo={!blog}
+				allowVideo={!blog && !kossori}
 				maxCount={blog ? Infinity : MAX_IMAGE_COUNT}
 				disabled={busy}
 			/>
@@ -1394,7 +1415,7 @@
 				disabled={busy}
 				contentWarningLabelsEnabled={!kossori && !editing}
 				bind:selfLabels
-				mediaWarningEnabled={!kossori && !editing}
+				mediaWarningEnabled={(!kossori || spaceStorage) && !editing}
 				bind:mediaWarning
 				{hasMedia}
 				{mode}
@@ -1422,13 +1443,15 @@
 				aria-label={m.composerEmbedsAria()}
 				hidden={!hasEmbeds}
 			>
-				{#if !kossori}
+				{#if !kossori || spaceStorage}
 					<ImageAttachmentEditor
 						bind:attachments
 						disabled={busy}
 						hideFirst={blog && Boolean(attachments[0]?.header)}
 						hiddenIds={hiddenAttachmentIds}
 					/>
+				{/if}
+				{#if !kossori}
 					<VideoAttachmentEditor bind:video disabled={busy} />
 					<LinkCardEditor
 						bind:this={linkCardEditor}
@@ -1533,7 +1556,7 @@
 	{#if scope === 'external' && video && attachments.length}<p class="draft-image-note">
 			{m.crosspostVideoOnly()}
 		</p>{/if}
-	{#if attachments.length && !editing}<p class="draft-image-note">
+	{#if attachments.length && !editing && !spaceStorage}<p class="draft-image-note">
 			{m.draftImagesUnsupported()}
 		</p>{/if}
 	{#if kossoriReplyBlockedReason}<p class="error" role="status">

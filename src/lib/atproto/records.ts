@@ -20,7 +20,8 @@ import { deleteNagiStandardSiteRecords } from '$lib/standardsite/repo';
 import { APP_LINKS } from './appLinks';
 import { hasContentWarning } from './contentWarning';
 import { PostSubmissionError } from '$lib/post/submission-error';
-import { createKossoriPost, deleteKossoriPost, ensureRecord } from '$lib/api/appview';
+import { createKossoriPost, ensureRecord } from '$lib/api/appview';
+import { privateStorage } from '$lib/private-space/state.svelte';
 import { isAppviewOwnedUri } from '$lib/post/appview-uri';
 import { buildRecord as buildArticleRecord, usableAsCoverImage } from '$lib/standardsite/record';
 import { DOCUMENT } from '$lib/standardsite/types';
@@ -428,6 +429,11 @@ export async function createPost(
 	// AppView 発行のものになる。画像とリンクカードは扱わない（blob は参照レコードのある
 	// PDS でしか保持されず、こっそりにはその参照レコードが無いため）。
 	if (draft.kossori) {
+		// 保存先が自分の PDS の人は space に置く（POST-13）。循環 import を避けて動的に読む。
+		if (privateStorage.isSpace(s.did)) {
+			const { createSpaceKossoriPost } = await import('$lib/private-space/kossori');
+			return createSpaceKossoriPost(draft, assets);
+		}
 		try {
 			return await createKossoriPost({
 				text: draft.text,
@@ -516,7 +522,10 @@ export async function attachCrosspost(uri: string, crosspost: CrosspostRecordRef
  * 移し替えると URI が変わってリアクションやブックマークが外れるため、投稿時に確定させる。
  */
 export async function deletePost(uri: string, cid?: string) {
-	if (isAppviewOwnedUri(uri)) return deleteKossoriPost(uri);
+	if (isAppviewOwnedUri(uri)) {
+		const { deleteKossori } = await import('$lib/private-space/kossori');
+		return deleteKossori(uri);
+	}
 	const match = /^at:\/\/[^/]+\/(com\.suibari\.nagi\.post|site\.standard\.document)\/([^/]+)$/.exec(
 		uri,
 	);

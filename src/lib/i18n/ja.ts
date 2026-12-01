@@ -557,6 +557,8 @@ export const ja = {
 	draftSaving: '保存中',
 	draftSaved: '保存済み',
 	draftSaveFailed: '下書きを保存できませんでした',
+	draftImagesLoadFailed: (p: { count: number }) =>
+		`下書きの画像を${p.count}枚読み込めませんでした。`,
 	draftImagesUnsupported: '画像は下書きに保存されません。本文など画像以外の内容を保存します。',
 	draftLimitReached: (p: { max: number }) => `下書きは${p.max}件まで保存できます`,
 	draftListOpen: '下書き一覧',
@@ -1011,6 +1013,8 @@ export const ja = {
 		'自分のデータとして持てます。Nagiのデータが失われても、自分のPDSに残ります。',
 	privateSpaceBenefitApps:
 		'自分で許可したアプリなら、同じデータを読めます（Spacesに対応したアプリに限ります）。',
+	privateSpaceBenefitKossoriImages: 'こっそり投稿に画像を付けられます。',
+	privateSpaceBenefitDraftImages: '下書きに画像とリンクカードのサムネイルを保存できます。',
 	privateSpaceBenefitRevert: 'いつでもNagiに戻せます。戻しても、自分のPDSのデータは消えません。',
 	privateSpaceMovesTitle: '自分のPDSへ移るもの',
 	privateSpaceMovesList:
