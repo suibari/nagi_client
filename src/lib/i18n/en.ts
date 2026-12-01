@@ -937,6 +937,9 @@ export const en: Messages = {
 
 	loginTitle: 'Log in to Nagi',
 	loginBody: 'Use your Bluesky or other AT Protocol account.',
+	loginToReact: 'Log in to react to posts.',
+	loginToReply: 'Log in to reply to this post.',
+	loginToQuote: 'Log in to quote this post.',
 	loginHandleLabel: 'Handle',
 	loginSubmit: 'Log in',
 	loginSignupTitle: "Don't have an account?",

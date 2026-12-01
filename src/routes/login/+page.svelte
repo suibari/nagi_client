@@ -12,6 +12,19 @@
 
 	type AuthAction = 'login' | 'signup';
 
+	const loginBody = $derived.by(() => {
+		switch (page.state.loginReason) {
+			case 'reaction':
+				return m.loginToReact();
+			case 'reply':
+				return m.loginToReply();
+			case 'quote':
+				return m.loginToQuote();
+			default:
+				return m.loginBody();
+		}
+	});
+
 	let ctaPageType: SignupCtaPageType | undefined;
 	afterNavigate(({ type }) => {
 		// history.state は再読み込みと履歴移動でも復元される。
@@ -59,7 +72,7 @@
 		<img class="mark" src="/nagi_icon.png" alt="" />
 		<div>
 			<h1>{m.loginTitle()}</h1>
-			<p>{m.loginBody()}</p>
+			<p>{loginBody}</p>
 		</div>
 	</header>
 	<label

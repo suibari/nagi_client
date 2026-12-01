@@ -293,7 +293,7 @@
 	}
 	function openComposer(mode: 'reply' | 'quote') {
 		if (!$session) {
-			location.href = '/login';
+			void goto('/login', { state: { loginReason: mode } });
 			return;
 		}
 		const defaultScope = replyIsKossori ? 'kossori' : 'feed';
@@ -303,9 +303,12 @@
 			composerHost.openQuote(post, defaultScope);
 		}
 	}
+	function openReactionLogin() {
+		void goto('/login', { state: { loginReason: 'reaction' } });
+	}
 	function toggleReactionPicker() {
 		if (!$session) {
-			location.href = '/login';
+			openReactionLogin();
 			return;
 		}
 		reactionPickerOpen = !reactionPickerOpen;
@@ -746,6 +749,7 @@
 					cid={post.cid}
 					reactions={post.reactions}
 					showReactors={mine}
+					onloginrequired={openReactionLogin}
 					bind:pickerOpen={reactionPickerOpen}
 					pickerAnchor={reactionButton}
 				/>
