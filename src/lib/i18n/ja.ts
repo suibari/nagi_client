@@ -1005,7 +1005,13 @@ export const ja = {
 	privateSpaceStorageSpace: '自分のPDS',
 	privateSpaceStorageMigrating: '移行中',
 	privateSpaceIntro:
-		'ミュートやブックマークなど、あなただけが見るデータを、Nagiではなく自分のPDSに置けます。自分のデータとして持てるようになり、Nagiのデータが失われても残ります。',
+		'ミュートやブックマークなど、あなただけが見るデータを、Nagiではなく自分のPDSに置けます。',
+	privateSpaceBenefitsTitle: '移すとできること',
+	privateSpaceBenefitOwn:
+		'自分のデータとして持てます。Nagiのデータが失われても、自分のPDSに残ります。',
+	privateSpaceBenefitApps:
+		'自分で許可したアプリなら、同じデータを読めます（Spacesに対応したアプリに限ります）。',
+	privateSpaceBenefitRevert: 'いつでもNagiに戻せます。戻しても、自分のPDSのデータは消えません。',
 	privateSpaceMovesTitle: '自分のPDSへ移るもの',
 	privateSpaceMovesList:
 		'ミュート、ホームリスト、ブックマーク、下書き、言語・モデレーション・通知の設定、自分で選んだ日記の区切り、お気に入りの絵文字とタグ、フィードのタブ',

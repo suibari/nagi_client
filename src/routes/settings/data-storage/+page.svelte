@@ -139,6 +139,12 @@
 		</SettingsSection>
 
 		<section class="scope">
+			<h3>{m.privateSpaceBenefitsTitle()}</h3>
+			<ul class="benefits">
+				<li>{m.privateSpaceBenefitOwn()}</li>
+				<li>{m.privateSpaceBenefitApps()}</li>
+				<li>{m.privateSpaceBenefitRevert()}</li>
+			</ul>
 			<h3>{m.privateSpaceMovesTitle()}</h3>
 			<p>{m.privateSpaceMovesList()}</p>
 			<h3>{m.privateSpaceStaysTitle()}</h3>
@@ -221,6 +227,11 @@
 	.scope h3 {
 		margin: 1rem 0 0.25rem;
 		font-size: 0.9rem;
+	}
+	.benefits {
+		margin: 0 0 0.5rem;
+		padding-left: 1.25rem;
+		line-height: 1.6;
 	}
 	.scope p {
 		margin: 0 0 0.5rem;
