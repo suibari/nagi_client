@@ -22,6 +22,8 @@ type UmamiPayload = {
 type SignupCtaEvent = 'signup_cta_impression' | 'signup_cta_click';
 type SignupAuthEvent =
 	'signup_auth_submit' | 'signup_oauth_start' | 'signup_oauth_success' | 'signup_complete';
+type SignupChoiceEvent = 'signup_create_account_click' | 'signup_hosting_provider_select';
+type SignupHostingProvider = 'bluesky';
 
 export type SignupAuthPath = 'existing_account' | 'create_account';
 
@@ -102,18 +104,35 @@ export function trackSignupEvent(
 	authPath: SignupAuthPath,
 ): void;
 export function trackSignupEvent(
-	name: SignupCtaEvent | SignupAuthEvent,
+	name: 'signup_create_account_click',
+	routeId: '/login',
+	ctaPageType: SignupAttribution | undefined,
+	authPath: 'create_account',
+): void;
+export function trackSignupEvent(
+	name: 'signup_hosting_provider_select',
+	routeId: '/login',
+	ctaPageType: SignupAttribution | undefined,
+	authPath: 'create_account',
+	hostingProvider: SignupHostingProvider,
+): void;
+export function trackSignupEvent(
+	name: SignupCtaEvent | SignupAuthEvent | SignupChoiceEvent,
 	routeId: RouteId,
 	ctaPageType?: SignupAttribution,
 	authPath?: SignupAuthPath,
+	hostingProvider?: SignupHostingProvider,
 ): void {
 	const path = parseSignupAuthPath(authPath);
 	const isCta = name === 'signup_cta_impression' || name === 'signup_cta_click';
+	const isHostSelection = name === 'signup_hosting_provider_select';
 	if (!isCta && !path) return;
+	if (isHostSelection && hostingProvider !== 'bluesky') return;
 	if (!signupTrackerScript()) return;
 	trackUmami(name, routeId, {
 		cta_page_type: parseSignupCtaPageType(ctaPageType) ?? 'unattributed',
 		...(!isCta && path ? { auth_path: path } : {}),
+		...(isHostSelection && hostingProvider ? { hosting_provider: hostingProvider } : {}),
 	});
 }
 

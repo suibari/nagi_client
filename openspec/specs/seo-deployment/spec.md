@@ -180,9 +180,9 @@ CSPはhashモードでbootstrapに追従し、任意PDS/OAuthのHTTPSと動画�
 
 ### Requirement: SEO-08 アクセス解析の送信範囲
 
-本番環境では、Cookieを使わないアクセス解析としてVercel Web AnalyticsとUmami Cloudへページの閲覧を送らなければならない（MUST）。Umamiのトラッカーは、本番のビルドでサイトIDが設定され、本番のホスト名で開いたときだけ読み込む。Umamiへは、URLのクエリ文字列とハッシュを送ってはならない。参照元は送る。解析の訪問者を利用者のDIDやアカウントと結び付けてはならない。ブラウザがDo Not Trackを送っている場合はUmamiへ送らない。CSPは、Umamiのトラッカーの配信元だけを外部のscriptとして許可する。送信先と送信内容を変えるときは、プライバシーポリシーの記述を同時に改める。
+本番環境では、Cookieを使わないアクセス解析としてVercel Web AnalyticsとUmami Cloudへページの閲覧を送らなければならない（MUST）。UmamiはサイトIDが設定された本番ビルドを本番ホストで開いたときだけ読み込む。Umamiへは、URLのクエリ文字列とハッシュを送ってはならない。参照元は送る。解析の訪問者を利用者のDIDやアカウントと結び付けてはならない。ブラウザがDo Not Trackを送っている場合はUmamiへ送らない。CSPは、Umamiのトラッカーの配信元だけを外部のscriptとして許可する。送信先と送信内容を変えるときは、プライバシーポリシーの記述を同時に改める。
 
-Umamiで参加CTAのクリックと、認証操作受付・OAuth開始・OAuth成功・登録完了を集計しなければならない（MUST）。認証操作受付以降は、ログイン画面で選んだ経路を `auth_path` で記録する。許可値は `existing_account`（ハンドル入力によるログイン）と `create_account`（アカウント作成ボタン）とする。
+Umamiで参加CTAと新規作成ボタンのクリック、登録先の選択、認証受付から登録完了までの各段階を集計する（MUST）。ログイン画面で経路を選んだ後のイベントには `auth_path` を付ける。許可値はハンドル経由の `existing_account` とアカウント作成経由の `create_account` とする。
 
 #### Scenario: 検索結果ページの閲覧
 
@@ -219,15 +219,25 @@ Umamiで参加CTAのクリックと、認証操作受付・OAuth開始・OAuth�
 - **WHEN** 未ログインの閲覧者が参加CTAを押す
 - **THEN** Umamiに `signup_cta_click` を送る
 
+#### Scenario: アカウント作成ボタンのクリック
+
+- **WHEN** 未ログインが確定した利用者が「アカウント作成」を押して登録先の選択欄を開く
+- **THEN** `signup_create_account_click` を `auth_path=create_account` 付きで1回送る。認証操作受付とOAuth開始はこの時点では送らず、「戻る」自体も計上しない
+
+#### Scenario: 登録先の選択
+
+- **WHEN** 未ログインが確定した利用者の登録先の選択を受け付ける
+- **THEN** `signup_hosting_provider_select` を `auth_path=create_account` と許可値の `hosting_provider` 付きで1回送る。現時点の許可値は `bluesky` とする。認可URL取得の成否にかかわらず選択を計上する
+
 #### Scenario: 認証操作の受付
 
-- **WHEN** 未ログインが確定した利用者のハンドル入力によるログイン操作（ボタンまたはEnter）、またはアカウント作成操作を受け付ける
+- **WHEN** 未ログインが確定した利用者のハンドル入力によるログイン操作（ボタンまたはEnter）、または登録先を選んで認可へ進む操作を受け付ける
 - **THEN** 認可URLの取得を始める前に `signup_auth_submit` を経路付きで1回送る。空欄や処理中の重複操作など、受け付けない操作は計上しない
 
 #### Scenario: 登録OAuth開始
 
 - **WHEN** 受け付けた認証操作で認可URLを取得できる
-- **THEN** OAuthへ移動する直前に `signup_oauth_start` を同じ経路付きで送る。認可URLの取得に失敗した場合、認証操作受付だけを計上する
+- **THEN** OAuthへ移動する直前に `signup_oauth_start` を同じ経路付きで送る。認可URLの取得に失敗した場合、OAuth開始は計上しない
 
 #### Scenario: OAuth成功
 
@@ -279,7 +289,7 @@ Nagi のブラウザ用 favicon は Nagi の絵柄を保ち、四隅が透明な
 
 ### Requirement: SEO-10 CTA設置ページ別の登録イベント
 
-SEO-08の登録計測に加え、Umamiで参加CTAの画面内表示を計測し、CTAが置かれていた画面の種別で、表示・クリック・認証操作受付・OAuth開始・OAuth成功・登録完了を集計できなければならない（MUST）。
+SEO-08の登録計測に加え、Umamiで参加CTAの画面内表示を計測し、CTAが置かれていた画面の種別で、表示・クリック・新規作成ボタンのクリック・登録先の選択・認証操作受付・OAuth開始・OAuth成功・登録完了を集計できなければならない（MUST）。
 
 参加CTAの設置ページ種別は `cta_page_type` で記録しなければならない（MUST）。許可値は `home`（トップのランディング）、`about`（紹介）、`feed`（フィードと旧フィードURL）、`thread_detail`（投稿詳細）、`blog_list`（ブログ一覧）、`blog_detail`（ブログ個別）、`news_list`（ニュース一覧）、`news_detail`（ニュース個別）、`other`（その他の画面にある共通CTA）、`unattributed`（クリック元を引き継いでいない認証）とする。
 
@@ -296,22 +306,22 @@ SEO-08の登録計測に加え、Umamiで参加CTAの画面内表示を計測し
 #### Scenario: クリックから登録完了までの設置ページ種別
 
 - **WHEN** 未ログインの閲覧者が同じタブで参加CTAからログイン画面へ進み、いずれかの認証経路を選択する
-- **THEN** `signup_cta_click` と、選んだ経路で発生した認証操作受付・OAuth開始・OAuth成功・登録完了に同じ設置ページ種別を付ける。経路を選ぶ前のCTA表示とクリックには `auth_path` を付けない。旧版の登録用OAuth状態は従来の設置ページ種別を保持する
+- **THEN** `signup_cta_click` と、選んだ経路で発生した新規作成ボタンのクリック・登録先の選択・認証操作受付・OAuth開始・OAuth成功・登録完了に同じ設置ページ種別を付ける。登録先の選択欄を開く操作と「戻る」では、設置ページ種別を消費しない。経路を選ぶ前のCTA表示とクリックには `auth_path` を付けない。旧版の登録用OAuth状態は従来の設置ページ種別を保持する
 
 #### Scenario: クリック元が引き継がれない登録
 
 - **WHEN** 直接ログインを開く、別タブで開く、ログインを再読み込みする、履歴でログインに戻る、またはいずれかの認証操作を受け付けた後に再試行する
-- **THEN** 後続の認証イベントの `cta_page_type` を `unattributed` とする
+- **THEN** 後続の新規作成ボタンのクリック・登録先の選択・認証イベントの `cta_page_type` を `unattributed` とする
 
 #### Scenario: 登録イベントの送信項目
 
 - **WHEN** Umamiに登録イベントを送る
-- **THEN** イベント名、発生画面の固定ルートID、許可値の `cta_page_type`、経路選択後のイベントには許可値の `auth_path`、イベント発生画面の外部参照元のHTTP(S)オリジン、既存の端末等の統計項目を送る。DID、ハンドル、トークン、ページタイトル、URLのクエリとハッシュ、動的パスの値は送らない
+- **THEN** イベント名、発生画面の固定ルートID、許可値の `cta_page_type`、経路選択後のイベントには許可値の `auth_path`、登録先の選択に限り許可値の `hosting_provider`、イベント発生画面の外部参照元のHTTP(S)オリジン、既存の端末等の統計項目を送る。DID、ハンドル、トークン、ページタイトル、URLのクエリとハッシュ、動的パスの値は送らない
 
 #### Scenario: 経路別の集計
 
 - **WHEN** 本番で新しい計測を受信し、同じ期間の認証イベントを集計する
-- **THEN** `auth_path` ごとに受付・OAuth開始・OAuth成功・登録完了を比較できる。参加CTAの表示とクリックは共通の件数として参照できる
+- **THEN** `auth_path` ごとに受付・OAuth開始・OAuth成功・登録完了を比較できる。新規作成ボタンのクリック数と登録先の選択数を比較でき、選択数は `hosting_provider` ごとに集計できる。参加CTAの表示とクリックは共通の件数として参照できる
 
 <a id="seo-11"></a>
 

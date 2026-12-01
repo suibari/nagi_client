@@ -169,6 +169,40 @@ describe('signup events', () => {
 		);
 	});
 
+	it('sends the allowed hosting provider only with the selection event', () => {
+		const send = mockTracker();
+		trackSignupEvent('signup_create_account_click', '/login', 'home', 'create_account');
+		trackSignupEvent(
+			'signup_hosting_provider_select',
+			'/login',
+			'home',
+			'create_account',
+			'bluesky',
+		);
+		trackSignupEvent(
+			'signup_hosting_provider_select',
+			'/login',
+			'home',
+			'create_account',
+			'other' as never,
+		);
+		expect(send).toHaveBeenCalledTimes(2);
+		expect(send).toHaveBeenNthCalledWith(
+			1,
+			expect.objectContaining({
+				name: 'signup_create_account_click',
+				data: { cta_page_type: 'home', auth_path: 'create_account' },
+			}),
+		);
+		expect(send).toHaveBeenNthCalledWith(
+			2,
+			expect.objectContaining({
+				name: 'signup_hosting_provider_select',
+				data: { cta_page_type: 'home', auth_path: 'create_account', hosting_provider: 'bluesky' },
+			}),
+		);
+	});
+
 	it.each(['https://nagi.suibari.com/profile/did:plc:private?hint=secret', 'file:///private', ''])(
 		'omits same-origin, non-HTTP and missing referrers',
 		(referrer) => {
