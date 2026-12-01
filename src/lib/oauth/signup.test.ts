@@ -1,9 +1,14 @@
+import { get } from 'svelte/store';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const oauth = vi.hoisted(() => ({ init: vi.fn(), restore: vi.fn(), signIn: vi.fn() }));
 vi.mock('./client', async (importOriginal) => ({
 	...(await importOriginal<typeof import('./client')>()),
 	getOAuthClient: () => oauth,
+}));
+vi.mock('$lib/analytics/umami', async (importOriginal) => ({
+	...(await importOriginal<typeof import('$lib/analytics/umami')>()),
+	trackSignupEvent: vi.fn(),
 }));
 vi.mock('./diagnostics', () => ({
 	isTransientOAuthFailure: () => false,
@@ -12,7 +17,8 @@ vi.mock('./diagnostics', () => ({
 	requestPersistentOAuthStorage: vi.fn(),
 }));
 
-import { BLUESKY_ENTRYWAY_URL, createSignupOAuthState, SIGNUP_OAUTH_STATE } from './client';
+import { BLUESKY_ENTRYWAY_URL, createSignupOAuthState } from './client';
+import { trackSignupEvent } from '$lib/analytics/umami';
 import {
 	consumeSignupCallback,
 	initOAuth,
@@ -35,51 +41,103 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('registration OAuth', () => {
-	it('marks signup for a confirmed guest and leaves normal login unmarked', async () => {
+	it('marks both login-page paths for a confirmed guest and leaves other callers unmarked', async () => {
 		oauthReady.set(true);
 		await signUp({ crosspost: true });
+		await signIn('alice.example', {}, { ctaPageType: 'home' });
+		await signIn('alice.example', { refreshPermissions: true });
 		await signIn('alice.example');
 		expect(oauth.signIn).toHaveBeenNthCalledWith(
 			1,
 			BLUESKY_ENTRYWAY_URL,
-			expect.objectContaining({ state: SIGNUP_OAUTH_STATE, ui_locales: expect.any(String) }),
+			expect.objectContaining({
+				state: 'nagi-auth:create_account:unattributed',
+				ui_locales: expect.any(String),
+			}),
 		);
-		expect(oauth.signIn.mock.calls[1]).toEqual(['alice.example', { scope: expect.any(String) }]);
+		expect(oauth.signIn).toHaveBeenNthCalledWith(
+			2,
+			'alice.example',
+			expect.objectContaining({ state: 'nagi-auth:existing_account:home' }),
+		);
+		expect(oauth.signIn.mock.calls[2]).toEqual([
+			'alice.example',
+			{ scope: expect.any(String), prompt: 'consent' },
+		]);
+		expect(oauth.signIn.mock.calls[3]).toEqual(['alice.example', { scope: expect.any(String) }]);
+		expect(vi.mocked(trackSignupEvent).mock.calls).toEqual([
+			['signup_auth_submit', '/login', undefined, 'create_account'],
+			['signup_auth_submit', '/login', 'home', 'existing_account'],
+		]);
 	});
 
 	it('stores the fixed CTA page type in the SDK application state and consumes it on callback', async () => {
 		oauthReady.set(true);
 		await signUp({}, 'thread_detail');
 		const { state } = oauth.signIn.mock.calls[0][1];
-		expect(state).toBe('nagi-signup:thread_detail');
+		expect(state).toBe('nagi-auth:create_account:thread_detail');
 		oauth.init.mockResolvedValue({ session: account, state });
 		await initOAuth();
-		expect(consumeSignupCallback(account)).toBe('thread_detail');
+		expect(trackSignupEvent).toHaveBeenLastCalledWith(
+			'signup_oauth_success',
+			'/oauth/callback',
+			'thread_detail',
+			'create_account',
+		);
+		expect(consumeSignupCallback(account)).toEqual({
+			authPath: 'create_account',
+			ctaPageType: 'thread_detail',
+		});
 		expect(consumeSignupCallback(account)).toBeUndefined();
 	});
 
-	it('rejects arbitrary app state values and falls back for invalid CTA input', async () => {
-		expect(createSignupOAuthState('/thread/did:plc:private?token=abc' as never)).toBe(
-			SIGNUP_OAUTH_STATE,
-		);
-		oauth.init.mockResolvedValue({ session: account, state: 'nagi-signup:unknown' });
+	it.each([
+		'nagi-signup:unknown',
+		'nagi-auth:unknown:home',
+		'nagi-auth:existing_account:unknown',
+		'nagi-auth:existing_account:home:extra',
+		'nagi-auth:existing_account',
+	])('ignores unrecognized application state %s', async (state) => {
+		oauth.init.mockResolvedValue({ session: account, state });
 		await initOAuth();
 		expect(consumeSignupCallback(account)).toBeUndefined();
+		expect(get(session)).toBe(account);
+		expect(trackSignupEvent).not.toHaveBeenCalled();
 	});
 
-	it('does not mark signup for an authenticated visitor', async () => {
-		oauthReady.set(true);
-		session.set(account);
-		await signUp();
-		expect(oauth.signIn.mock.calls[0][1]).not.toHaveProperty('state');
+	it('uses unattributed when given an unrecognized CTA page type', () => {
+		expect(
+			createSignupOAuthState('create_account', '/thread/did:plc:private?token=abc' as never),
+		).toBe('nagi-auth:create_account:unattributed');
 	});
 
-	it('consumes the signup result only once and only for the callback session', async () => {
-		oauth.init.mockResolvedValue({ session: account, state: SIGNUP_OAUTH_STATE });
+	it.each([false, true])(
+		'does not mark either path when guest status is unconfirmed or authenticated (ready=%s)',
+		async (ready) => {
+			oauthReady.set(ready);
+			if (ready) session.set(account);
+			await signUp();
+			await signIn('alice.example', {}, {});
+			for (const [, options] of oauth.signIn.mock.calls)
+				expect(options).not.toHaveProperty('state');
+			expect(trackSignupEvent).not.toHaveBeenCalled();
+		},
+	);
+
+	it.each([
+		['nagi-signup', 'unattributed'],
+		['nagi-signup:thread_detail', 'thread_detail'],
+	])('consumes legacy state %s only once for the callback session', async (state, ctaPageType) => {
+		oauth.init.mockResolvedValue({ session: account, state });
 		await initOAuth();
 		expect(consumeSignupCallback(makeAccount())).toBeUndefined();
-		expect(consumeSignupCallback(account)).toBe('unattributed');
+		expect(consumeSignupCallback(account)).toEqual({
+			authPath: 'create_account',
+			ctaPageType,
+			legacy: true,
+		});
 		expect(consumeSignupCallback(account)).toBeUndefined();
+		expect(trackSignupEvent).not.toHaveBeenCalled();
 	});
 
 	it('ignores restored and ordinary callback sessions', async () => {
@@ -89,8 +147,10 @@ describe('registration OAuth', () => {
 		});
 		await initOAuth();
 		expect(consumeSignupCallback(account)).toBeUndefined();
+		expect(trackSignupEvent).not.toHaveBeenCalled();
 		await initOAuth();
 		expect(consumeSignupCallback(account)).toBeUndefined();
+		expect(trackSignupEvent).not.toHaveBeenCalled();
 	});
 
 	it('ignores failed and replayed callbacks', async () => {

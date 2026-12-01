@@ -48,7 +48,7 @@
 			} catch {
 				/* 端末側の掃除なので失敗しても続ける。 */
 			}
-			await signOut().catch(() => undefined);
+			await signOut('data-deletion').catch(() => undefined);
 			await goto('/');
 		} catch (e) {
 			error = e instanceof Error ? e.message : m.deleteDataFailed();

@@ -3,7 +3,12 @@ import { expect, test, type Page } from '@playwright/test';
 const origin = 'https://nagi.suibari.com';
 const trackerUrl = 'https://cloud.umami.is/script.js';
 
-type TrackEvent = { name: string; url: string; data: { cta_page_type: string } };
+type AuthPath = 'existing_account' | 'create_account';
+type TrackEvent = {
+	name: string;
+	url: string;
+	data: { cta_page_type: string; auth_path?: AuthPath };
+};
 type AnalyticsWindow = Window & { signupEvents: TrackEvent[]; authorizationInputs: string[] };
 
 function events(page: Page, name: string) {
@@ -61,6 +66,9 @@ test.beforeEach(async ({ context, baseURL }) => {
 			return route.fulfill({
 				contentType: 'text/javascript',
 				body: `
+					export class OAuthResponseError extends Error {}
+					export class TokenRefreshError extends Error {}
+					export class TokenRevokedError extends Error {}
 					export class BrowserOAuthClient {
 						async init() {
 							const key = 'test-signup-state';
@@ -77,13 +85,16 @@ test.beforeEach(async ({ context, baseURL }) => {
 						}
 						async authorize(input) {
 							authorizationInputs.push(input);
-							if (input !== 'https://bsky.social') throw new Error('login failed');
+							if (input !== 'https://bsky.social' && input !== 'alice.example') {
+								throw new Error('handle resolution failed');
+							}
 							return new URL('https://bsky.social/oauth');
 						}
 						async signIn(input, options) {
 							await this.authorize(input, options);
 							if (sessionStorage.getItem('test-signup-callback')) {
 								sessionStorage.setItem('test-signup-state', options.state);
+								sessionStorage.setItem('test-login-events', JSON.stringify(signupEvents));
 								location.assign('/oauth/callback?code=test-secret');
 								return new Promise(() => {});
 							}
@@ -168,18 +179,29 @@ test('waits for an offscreen article CTA, with the sidebar hidden on mobile', as
 	expect(await events(page, 'signup_cta_click')).toMatchObject([
 		{ url: '/news/[rkey]', data: { cta_page_type: 'news_detail' } },
 	]);
+	expect((await events(page, 'signup_cta_click'))[0].data).toEqual({
+		cta_page_type: 'news_detail',
+	});
 	expect(await events(page, 'signup_oauth_start')).toMatchObject([
 		{ url: '/login', data: { cta_page_type: 'news_detail' } },
 	]);
 });
 
-test('uses the click source once and drops it after OAuth fails', async ({ page }) => {
+test('uses the click source once and drops it after handle resolution fails', async ({ page }) => {
 	await openLoginFromTop(page);
-	await startSignup(page);
+	const handle = page.getByRole('textbox');
+	await handle.fill('unknown.example');
+	await handle.press('Enter');
+	await expect
+		.poll(() => events(page, 'signup_auth_submit'))
+		.toMatchObject([
+			{ url: '/login', data: { cta_page_type: 'home', auth_path: 'existing_account' } },
+		]);
+	await expect(page.locator('.login-card .error')).toBeVisible();
+	expect(await events(page, 'signup_oauth_start')).toHaveLength(0);
 	await startSignup(page);
 	expect(await events(page, 'signup_oauth_start')).toMatchObject([
-		{ url: '/login', data: { cta_page_type: 'home' } },
-		{ url: '/login', data: { cta_page_type: 'unattributed' } },
+		{ url: '/login', data: { cta_page_type: 'unattributed', auth_path: 'create_account' } },
 	]);
 });
 
@@ -209,39 +231,125 @@ for (const route of ['direct', 'reload', 'history', 'new tab', 'normal login'] a
 						page.evaluate(() => (window as unknown as AnalyticsWindow).authorizationInputs),
 					)
 					.toEqual(['alice.example']);
-				expect(await events(page, 'signup_oauth_start')).toHaveLength(0);
+				expect(await events(page, 'signup_oauth_start')).toMatchObject([
+					{ url: '/login', data: { cta_page_type: 'home', auth_path: 'existing_account' } },
+				]);
 			}
 		}
 		await expect(login.locator('html')).not.toHaveAttribute('data-oauth-pending', '');
 		await startSignup(login);
-		expect(await events(login, 'signup_oauth_start')).toMatchObject([
+		expect((await events(login, 'signup_oauth_start')).slice(-1)).toMatchObject([
 			{ url: '/login', data: { cta_page_type: 'unattributed' } },
 		]);
 	});
 }
 
-test('reports the same page type on callback after the first PDS save, once', async ({ page }) => {
-	await openLoginFromTop(page);
+async function beginAuth(page: Page, authPath: AuthPath) {
 	await page.evaluate(() => sessionStorage.setItem('test-signup-callback', '1'));
-	const write = page.waitForRequest('https://pds.example/xrpc/com.atproto.repo.putRecord');
-	await page.getByRole('button', { name: 'アカウントを作ってはじめる' }).click();
-	expect((await write).postDataJSON()).toMatchObject({
-		collection: 'com.suibari.nagi.profile',
-		rkey: 'self',
-		swapRecord: null,
-	});
-	await expect
-		.poll(() => events(page, 'signup_complete'))
-		.toEqual([
+	if (authPath === 'existing_account') {
+		await page.getByRole('textbox').fill('alice.example');
+		await page.getByRole('button', { name: 'ログイン', exact: true }).click();
+	} else {
+		await page.getByRole('button', { name: 'アカウントを作ってはじめる' }).click();
+	}
+}
+
+for (const authPath of ['create_account', 'existing_account'] as const) {
+	test(`carries the same path and page type through first profile save via ${authPath}`, async ({
+		page,
+	}) => {
+		await openLoginFromTop(page);
+		const write = page.waitForRequest('https://pds.example/xrpc/com.atproto.repo.putRecord');
+		await beginAuth(page, authPath);
+		expect((await write).postDataJSON()).toMatchObject({
+			collection: 'com.suibari.nagi.profile',
+			rkey: 'self',
+			swapRecord: null,
+		});
+		await expect
+			.poll(() => events(page, 'signup_complete'))
+			.toEqual([
+				{
+					website: 'test',
+					name: 'signup_complete',
+					url: '/oauth/callback',
+					referrer: '',
+					data: { cta_page_type: 'home', auth_path: authPath },
+				},
+			]);
+		const loginEvents: TrackEvent[] = await page.evaluate(() =>
+			JSON.parse(sessionStorage.getItem('test-login-events')!),
+		);
+		expect(
+			loginEvents.filter(
+				({ name }) => name === 'signup_auth_submit' || name === 'signup_oauth_start',
+			),
+		).toMatchObject([
 			{
-				website: 'test',
-				name: 'signup_complete',
-				url: '/oauth/callback',
-				referrer: '',
-				data: { cta_page_type: 'home' },
+				name: 'signup_auth_submit',
+				url: '/login',
+				data: { cta_page_type: 'home', auth_path: authPath },
+			},
+			{
+				name: 'signup_oauth_start',
+				url: '/login',
+				data: { cta_page_type: 'home', auth_path: authPath },
 			},
 		]);
-	await page.goto(origin + '/oauth/callback?code=test-secret');
-	await expect(page.locator('html')).not.toHaveAttribute('data-oauth-pending', '');
-	expect(await events(page, 'signup_complete')).toHaveLength(0);
-});
+		expect(await events(page, 'signup_oauth_success')).toMatchObject([
+			{ url: '/oauth/callback', data: { cta_page_type: 'home', auth_path: authPath } },
+		]);
+		await page.goto(origin + '/oauth/callback?code=test-secret');
+		await expect(page.locator('html')).not.toHaveAttribute('data-oauth-pending', '');
+		expect(await events(page, 'signup_complete')).toHaveLength(0);
+		expect(await events(page, 'signup_oauth_success')).toHaveLength(0);
+	});
+}
+
+for (const outcome of ['existing', 'failed', 'concurrent'] as const) {
+	test(`counts OAuth success without registration completion for a ${outcome} profile save`, async ({
+		page,
+	}) => {
+		const profileRecord = {
+			uri: 'at://did:plc:signup-analytics/com.suibari.nagi.profile/self',
+			cid: 'bafyreif2pall7dybz7vecqka3zo24irdwabwdi4wc55jznaq75q7ea34vm',
+			value: { $type: 'com.suibari.nagi.profile', displayName: 'Existing profile' },
+		};
+		const headers = { 'access-control-allow-origin': origin };
+		let writes = 0;
+		await page.route('https://pds.example/xrpc/com.atproto.repo.getRecord?*', (route) => {
+			const collection = new URL(route.request().url()).searchParams.get('collection');
+			if (collection !== 'com.suibari.nagi.profile') return route.fallback();
+			const exists = outcome === 'existing' || (outcome === 'concurrent' && writes > 0);
+			return exists
+				? route.fulfill({ headers, json: profileRecord })
+				: route.fulfill({ status: 400, headers, json: { error: 'RecordNotFound' } });
+		});
+		await page.route('https://pds.example/xrpc/com.atproto.repo.putRecord', (route) => {
+			writes += 1;
+			return route.fulfill({
+				status: 400,
+				headers,
+				json: { error: outcome === 'concurrent' ? 'InvalidSwap' : 'InvalidRequest' },
+			});
+		});
+		await openLoginFromTop(page);
+		const profileCheck = page.waitForResponse((response) => {
+			const url = new URL(response.url());
+			return (
+				url.hostname === 'pds.example' &&
+				url.pathname.endsWith('getRecord') &&
+				url.searchParams.get('collection') === 'com.suibari.nagi.profile' &&
+				(outcome === 'existing' || writes > 0)
+			);
+		});
+		await beginAuth(page, 'existing_account');
+		await profileCheck;
+		await expect(page).toHaveURL(origin + '/');
+		expect(await events(page, 'signup_oauth_success')).toMatchObject([
+			{ url: '/oauth/callback', data: { cta_page_type: 'home', auth_path: 'existing_account' } },
+		]);
+		expect(await events(page, 'signup_complete')).toHaveLength(0);
+		expect(writes).toBe(outcome === 'existing' ? 0 : 1);
+	});
+}

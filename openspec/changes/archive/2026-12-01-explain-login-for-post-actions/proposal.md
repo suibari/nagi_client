@@ -16,7 +16,7 @@
 
 ### Modified Capabilities
 
-- `auth-session` に、投稿の操作をきっかけとしたログイン画面の案内（AUTH-09）を追加する。 [認証の差分仕様](specs/auth-session/spec.md)
+- `auth-session` に、投稿の操作をきっかけとしたログイン画面の案内（AUTH-10）を追加する。 [認証の差分仕様](specs/auth-session/spec.md)
 
 ## Impact
 

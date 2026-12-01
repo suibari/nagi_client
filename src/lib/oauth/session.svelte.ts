@@ -1,5 +1,6 @@
 import { writable, get } from 'svelte/store';
-import type { SignupAttribution, SignupCtaPageType } from '$lib/analytics/signup-page-type';
+import type { SignupCtaPageType } from '$lib/analytics/signup-page-type';
+import { trackSignupEvent, type SignupAuthPath } from '$lib/analytics/umami';
 import type { BrowserOAuthClient } from '@atproto/oauth-client-browser';
 import {
 	BLUESKY_ENTRYWAY_URL,
@@ -9,6 +10,8 @@ import {
 	createSignupOAuthState,
 	parseSignupOAuthState,
 	type ScopeOptIns,
+	type SignOutReason,
+	type SignupOAuthData,
 } from './client';
 import { normalizeHandle } from '$lib/atproto/handle';
 import { i18n } from '$lib/i18n/i18n.svelte';
@@ -24,11 +27,10 @@ export const oauthReady = writable(false);
 export const oauthError = writable<string | null>(null);
 const OAUTH_RETURN_TO_KEY = 'nagi.oauth.return-to';
 const OAUTH_DID_KEY = 'nagi.did';
-let explicitSignOut = false;
 const sessionReadyListeners = new Set<(value: OAuthSession) => void>();
-const signupCallbacks = new WeakMap<OAuthSession, SignupAttribution>();
+const signupCallbacks = new WeakMap<OAuthSession, SignupOAuthData>();
 
-export function consumeSignupCallback(value: OAuthSession): SignupAttribution | undefined {
+export function consumeSignupCallback(value: OAuthSession): SignupOAuthData | undefined {
 	const signup = signupCallbacks.get(value);
 	signupCallbacks.delete(value);
 	return signup;
@@ -39,14 +41,13 @@ export function onOAuthSessionReady(listener: (value: OAuthSession) => void): ()
 	return () => sessionReadyListeners.delete(listener);
 }
 
-onOAuthSessionDeleted((sub, cause) => {
+onOAuthSessionDeleted((sub) => {
 	if (get(session)?.did === sub) session.set(null);
 	try {
 		if (localStorage.getItem(OAUTH_DID_KEY) === sub) localStorage.removeItem(OAUTH_DID_KEY);
 	} catch {
 		// session store側の削除は完了しているのでmarker削除失敗は無視する。
 	}
-	if (!explicitSignOut) reportOAuthDiagnostic('session-deleted', cause);
 });
 
 function rememberSession(value: OAuthSession): void {
@@ -117,6 +118,14 @@ export async function initOAuth() {
 			const signup = parseSignupOAuthState(result.state);
 			if (signup) signupCallbacks.set(result.session, signup);
 			rememberSession(result.session);
+			if (signup && !signup.legacy) {
+				trackSignupEvent(
+					'signup_oauth_success',
+					'/oauth/callback',
+					signup.ctaPageType,
+					signup.authPath,
+				);
+			}
 		} else {
 			const did = localStorage.getItem(OAUTH_DID_KEY);
 			if (did) rememberSession(await oauthClient.restore(did));
@@ -149,13 +158,25 @@ export async function initOAuth() {
 export async function signIn(
 	handle: string,
 	options: ScopeOptIns & { refreshPermissions?: boolean } = {},
+	loginPage?: { ctaPageType?: SignupCtaPageType },
 ) {
+	const analytics =
+		loginPage && !options.refreshPermissions
+			? signupOAuthOptions('existing_account', loginPage.ctaPageType)
+			: {};
 	// standard.site は常に要求し、Bluesky クロスポストだけを有効化時に追加する。
 	// 先頭 @ や大文字・前後空白を落として handle 解決の失敗を防ぐ。
 	await getOAuthClient().signIn(normalizeHandle(handle), {
 		scope: buildScope(options),
 		...(options.refreshPermissions ? { prompt: 'consent' as const } : {}),
+		...analytics,
 	});
+}
+
+function signupOAuthOptions(authPath: SignupAuthPath, ctaPageType?: SignupCtaPageType) {
+	if (!get(oauthReady) || get(session)) return {};
+	trackSignupEvent('signup_auth_submit', '/login', ctaPageType, authPath);
+	return { state: createSignupOAuthState(authPath, ctaPageType) };
 }
 
 /**
@@ -163,32 +184,30 @@ export async function signIn(
  * PDS 側でアカウント作成後、そのまま通常の OAuth 認可と Nagi の callback へ進む。
  */
 export async function signUp(options: ScopeOptIns = {}, ctaPageType?: SignupCtaPageType) {
+	const analytics = signupOAuthOptions('create_account', ctaPageType);
 	await getOAuthClient().signIn(BLUESKY_ENTRYWAY_URL, {
 		scope: buildScope(options),
-		...(get(oauthReady) && !get(session) ? { state: createSignupOAuthState(ctaPageType) } : {}),
+		...analytics,
 		// PDS が対応していれば、現在の Nagi 表示言語を登録画面にも引き継ぐ。
 		ui_locales: i18n.locale,
 	});
 }
 
-export async function signOut() {
+export async function signOut(reason: SignOutReason = 'manual') {
 	const current = get(session);
-	if (current) {
-		// 認可が切れる前にこのデバイスのプッシュ購読を解除・削除しておく（AppView 呼び出しは
-		// 有効なセッションが要るため signOut より先に行う）。循環 import を避け動的読み込み。
-		try {
-			const { unsubscribeCurrent } = await import('$lib/notifications/push.svelte');
-			await unsubscribeCurrent();
-		} catch {
-			// 購読解除に失敗してもサインアウト自体は続行する。
-		}
-		localStorage.removeItem(OAUTH_DID_KEY);
-		explicitSignOut = true;
-		try {
-			await current.signOut();
-		} finally {
-			explicitSignOut = false;
-		}
+	if (!current) return;
+	// AppView での Push 解除には有効なセッションが要る。動的 import で循環を避ける。
+	try {
+		const { unsubscribeCurrent } = await import('$lib/notifications/push.svelte');
+		await unsubscribeCurrent();
+	} catch {
+		// AUTH-05
 	}
-	session.set(null);
+	try {
+		if (localStorage.getItem(OAUTH_DID_KEY) === current.did) localStorage.removeItem(OAUTH_DID_KEY);
+	} catch {
+		// AUTH-02
+	}
+	await getOAuthClient().signOutSession(current, reason);
+	if (get(session) === current) session.set(null);
 }

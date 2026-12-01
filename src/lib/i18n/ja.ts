@@ -1001,6 +1001,55 @@ export const ja = {
 	backToHome: 'ホームに戻る',
 	settingsProfileTitle: 'プロフィール',
 	settingsProfileDescription: '表示名、自己紹介、アバター、使ってるアプリ',
+	settingsDataStorageTitle: 'データの保存先',
+	settingsDataStorageDescription: 'ミュートやブックマークなどを自分のPDSに置く',
+	privateSpaceCurrent: '今の保存先',
+	privateSpaceStorageAppview: 'Nagi',
+	privateSpaceStorageSpace: '自分のPDS',
+	privateSpaceStorageMigrating: '移行中',
+	privateSpaceIntro:
+		'ミュートやブックマークなど、あなただけが見るデータを、Nagiではなく自分のPDSに置けます。',
+	privateSpaceBenefitsTitle: '移すとできること',
+	privateSpaceBenefitOwn:
+		'自分のデータとして持てます。Nagiのデータが失われても、自分のPDSに残ります。',
+	privateSpaceBenefitApps:
+		'自分で許可したアプリなら、同じデータを読めます（Spacesに対応したアプリに限ります）。',
+	privateSpaceBenefitRevert: 'いつでもNagiに戻せます。戻しても、自分のPDSのデータは消えません。',
+	privateSpaceMovesTitle: '自分のPDSへ移るもの',
+	privateSpaceMovesList:
+		'ミュート、ホームリスト、ブックマーク、下書き、言語・モデレーション・通知の設定、自分で選んだ日記の区切り、お気に入りの絵文字とタグ、フィードのタブ',
+	privateSpaceStaysTitle: 'Nagiに残るもの',
+	privateSpaceStaysList: '既読、botたんの呼び名、カード、通知、Push、年齢確認',
+	privateSpaceVisibilityNote:
+		'移した先のデータは暗号化されません。あなたのPDSの運営者は中身を読めます（今はNagiの運営者が読める状態です）。ほかの人やほかのアプリには公開されません。',
+	privateSpaceMigrate: '自分のPDSへ移す',
+	privateSpacePermissionNote:
+		'移すときに、自分のPDSの非公開の領域をNagiが使う許可を、もう一度出してもらいます。',
+	privateSpaceUnsupported:
+		'お使いのPDSは、まだこの機能に対応していません。対応すると移せるようになります。',
+	privateSpaceNotReady: 'この機能はまだ準備中です。',
+	privateSpaceCheckFailed: 'お使いのPDSが対応しているか、確かめられませんでした。',
+	privateSpaceRecheck: 'もう一度確かめる',
+	privateSpaceStepPreparing: '準備しています…',
+	privateSpaceStepWriting: '自分のPDSへ書き込んでいます…',
+	privateSpaceStepVerifying: 'Nagiで照合しています…',
+	privateSpaceStepRetrying: '書き込み直しています…',
+	privateSpaceMigrated: '自分のPDSへ移しました。',
+	privateSpaceMigrationFailed: '移せませんでした。保存先はNagiのままで、データはそのまま使えます。',
+	privateSpaceMigrationInterrupted:
+		'データの保存先の移行が完了しなかったので、Nagiに戻しました。データはそのままです。',
+	privateSpaceMigratingNote: '移行の途中です。もう一度移すか、Nagiに戻してください。',
+	privateSpaceRevert: 'Nagiに戻す',
+	privateSpaceRevertNote:
+		'戻しても、自分のPDSに置いたデータは消えません。以後の保存はNagiに対して行います。',
+	privateSpaceRevertConfirm: 'Nagiに戻しますか？自分のPDSに置いたデータは消えません。',
+	privateSpaceRevertCancel: 'やめる',
+	privateSpaceReverted: '保存先をNagiに戻しました。',
+	privateSpaceRevertFailed: 'Nagiに戻せませんでした。時間をおいてもう一度お試しください。',
+	privateSpaceReauthNeeded:
+		'この端末のログインには、自分のPDSへ保存する許可がありません。ミュートやブックマークを変えるには、許可を更新してください。',
+	privateSpaceSignInRequired: 'データの保存先を変えるにはログインしてください。',
+	privateSpaceReauth: '許可を更新',
 	settingsGroupAccount: 'アカウントとプロフィール',
 	settingsGroupExperience: '表示と使い方',
 	settingsGroupBot: 'botたんの設定',
@@ -1130,6 +1179,8 @@ export const ja = {
 		'ミュートすると、その相手やハッシュタグの投稿がタイムラインと検索から消え、通知も届かなくなります。相手には知られません。',
 	mutePrivateNote:
 		'ミュートの内容はNagiのサーバーにのみ保存され、他のユーザーからは見えません。PDSの公開レコードにはなりません。',
+	mutePrivateNoteSpace:
+		'ミュートの内容は自分のPDSの非公開の領域に保存され、他のユーザーからは見えません。PDSの公開レコードにはなりません。',
 	muteThreadNote:
 		'ミュートしたユーザーが立てたスレッドは、他の人の返信もふくめて表示されなくなります。',
 	muteVisibleNote:

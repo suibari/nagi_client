@@ -174,9 +174,15 @@ Bluesky連携設定の日本語・英語の説明に、現行のクロスポス�
 - 返信は対象外と案内しているが、本人のクロスポスト済み投稿に既存コピーがある場合、Blueskyへ返信を続けられる。 [BSKY-04](specs/bluesky-integration/spec.md#bsky-04)
 - 長文はBlueskyで複数投稿に分割すると案内しているが、Nagiのクロスポストでは冒頭と「もっと見る」のリンクを1件投稿する。Bluesky専用の返信・引用では分割する。 [BSKY-05](specs/bluesky-integration/spec.md#bsky-05)
 
+## OAuthセッション終了の集計境界
+
+旧 `oauth_session_deleted` は別タブの削除通知でも記録された。過去の件数から手動ログアウトと更新拒否の内訳や影響人数は確定できない。SEO-11では、手動ログアウト・更新拒否・その他のセッション喪失を、削除が成立したタブで別のイベントとして記録する。デプロイ後も旧版を開いたままのタブから旧イベントが届き得る。新旧の集計は各イベントの定義と発生期間に従う。Chromiumでは実SDKとスタブの認可サーバー・解析送信先を使い、複数タブ、Web Locksなしの同時削除、通信障害からの復元を確認した。本番の両サービスでの集計は未確認。 [SEO-11](specs/seo-deployment/spec.md#seo-11) · [Issue #275](https://github.com/suibari/nagi_client/issues/275)
+
 ## 登録計測の確認範囲
 
 [track-signup-funnel](changes/track-signup-funnel/design.md) は登録OAuthを経たNagiプロフィール初回保存を集計する。EntrywayのOAuth結果にはAT Protocolアカウントの新規作成有無が含まれないため、既存のAT Protocolアカウントで初めてNagiプロフィールを作成した場合も、登録経路を通れば計上される。[track-signup-cta-page-type](changes/track-signup-cta-page-type/design.md) は設置ページ別の表示・クリック・認可開始・完了の比較を追加する。Umami Cloudでの実データ集計と本番Entrywayでの往復は未確認。
+
+[track-signup-auth-path](changes/archive/2026-12-01-track-signup-auth-path/design.md) では、ハンドル入力とアカウント作成ボタンの経路で受付・OAuth開始・成功を計測し、Nagiプロフィールの初回保存が成功した場合に登録完了を送る。OAuthとUmamiをモックしたChromiumで、両経路の属性の引き継ぎ、既存プロフィール、保存失敗と競合、コールバック再訪を検証した。本番での受信確認と約2週間の件数比較は本番反映後に行う。
 
 ## ニュース個別ページの紹介位置
 
@@ -197,3 +203,12 @@ Bluesky連携設定の日本語・英語の説明に、現行のクロスポス�
 ## アドカレの初回バッジ表示
 
 本人の既読情報が届く前に公開日だけで未読と判定し、受け取り済みでも「もっと見る」に一時的に点が出ていた。初回の既読取得に成功してから判定するよう修正した。モックの既読応答を遅らせたChromiumのテストで再現し、修正後は受け取り済みなら点が出ず、未読なら応答後に点が出ることを確認した。 [SEASON-01](specs/seasonal-events/spec.md#season-01) [UI-09](specs/ui-platform/spec.md#ui-09)
+
+## 非公開データの保存先（PREF-04〜07、AUTH-09）
+
+change [move-private-data-to-pds](changes/archive/2026-12-01-move-private-data-to-pds/proposal.md) で追加した。2026-12-01時点の確認境界は次のとおり。
+
+- 確認済み: ローカルの `@atproto/pds` 0.6.0・AppView・クライアントで、ブラウザから移行・移行後の保存・戻す・再認可後の続きを通した。
+- 未確認: Spacesに未対応のPDSが `listSpaces` に返す応答の形。404・501・`MethodNotImplemented`・`XRPCNotSupported` を未対応とみなし、それ以外は「確かめられなかった」として扱う。Blueskyのホストは0.6.0前の版で動いており、ログインした利用者の実機で確かめる。
+- lexicon: space typeの宣言 `com.suibari.nagi.private`、レコードのlexicon（`com.suibari.nagi.private.*`、権限者は `private.nagi.suibari.com`）、移行用のXRPCはすべて公開済み（2026-12-01）。
+- AUTH-09の再認可の案内は、PDSが権限不足で書き込みを断ったときに画面上部へ出す。

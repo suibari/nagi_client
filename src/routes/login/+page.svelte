@@ -6,6 +6,7 @@
 	import { signIn, signUp, oauthError } from '$lib/oauth/session.svelte';
 	import { m } from '$lib/i18n/i18n.svelte';
 	import { getCrosspostEnabled, markCrosspostPending } from '$lib/crosspost/preferences';
+	import { getOptIn } from '$lib/optin/scope-optin';
 	import HandleInput from '$lib/components/HandleInput.svelte';
 	import ToggleSwitch from '$lib/components/ToggleSwitch.svelte';
 	import { onMount } from 'svelte';
@@ -49,13 +50,17 @@
 		busy = action;
 		oauthError.set(null);
 		try {
-			const options = federateOptIn ? { crosspost: true } : {};
+			// 前回、非公開データを自分の PDS へ移していたら space の権限も求める（AUTH-09）。
+			const options = {
+				...(federateOptIn ? { crosspost: true } : {}),
+				...(getOptIn('privateSpace') ? { privateSpace: true } : {}),
+			};
 			if (federateOptIn) {
 				// 復帰後にクロスポストの有効化を確定させるため保留フラグを立てておく。
 				markCrosspostPending();
 			}
 			if (action === 'signup') await signUp(options, signupSource);
-			else await signIn(handle, options);
+			else await signIn(handle, options, { ctaPageType: signupSource });
 		} catch (error) {
 			console.error('[oauth] failed to start authorization', error);
 			oauthError.set(m.loginStartFailed());

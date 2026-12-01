@@ -5,10 +5,12 @@ import {
 	BLUESKY_VIEW_RPC_SCOPES,
 	CROSSPOST_COLLECTION_SCOPE,
 	CROSSPOST_SCOPE,
+	PRIVATE_SPACE_SCOPE_NAME,
 	STANDARD_SITE_COLLECTION_SCOPES,
 	type ScopeOptIns,
 } from '$lib/oauth/client';
 import { session } from '$lib/oauth/session.svelte';
+import { privateStorage } from '$lib/private-space/state.svelte';
 
 /**
  * 追加スコープを要する機能のオプトイン管理。
@@ -18,7 +20,7 @@ import { session } from '$lib/oauth/session.svelte';
  * 戻ってきた +layout.svelte の resolvePendingOptIns() で確定させる。
  * 保存先が localStorage なので設定は端末ごとになる。
  */
-export type OptInKind = 'crosspost' | 'standardSite';
+export type OptInKind = 'crosspost' | 'standardSite' | 'privateSpace';
 
 type OptInSpec = {
 	storageKey: string;
@@ -37,6 +39,13 @@ const SPECS: Record<OptInKind, OptInSpec> = {
 		storageKey: 'nagi-standardsite',
 		pendingKey: 'nagi-standardsite-pending',
 		collections: STANDARD_SITE_COLLECTION_SCOPES,
+	},
+	// 非公開データの space（AUTH-09）。端末のフラグは「次のログインでも要求する」ためのもので、
+	// 要るかどうかの正本はアカウントの保存先（grantedOptIns を参照）。
+	privateSpace: {
+		storageKey: 'nagi-private-space',
+		pendingKey: 'nagi-private-space-pending',
+		collections: [PRIVATE_SPACE_SCOPE_NAME],
 	},
 };
 
@@ -161,7 +170,31 @@ export async function hasBlueskyInteractionScope(): Promise<boolean> {
  */
 export async function grantedOptIns(): Promise<ScopeOptIns> {
 	const entries = await Promise.all(KINDS.map(async (kind) => [kind, await hasOptInScope(kind)]));
-	return Object.fromEntries(entries) as ScopeOptIns;
+	const granted = Object.fromEntries(entries) as ScopeOptIns;
+	// 保存先が自分の PDS（または移行中）なら、今のセッションに無くても再認可で space の権限を求める。
+	// これが無いと、権限の無い端末で再認可しても移ったデータを変えられないまま（AUTH-09）。
+	if (privateStorage.isSpace(get(session)?.did) || privateStorage.mode === 'migrating')
+		granted.privateSpace = true;
+	return granted;
+}
+
+/**
+ * space の権限が付与されているか。作成（移行の開始）まで要るなら manage=create も見る。
+ * PDS は発行時に collection を展開するので、付与済みの scope は
+ * `space:com.suibari.nagi.private?authority=...&collection=...&manage=create` の形になる。
+ */
+export function grantsPrivateSpace(grantedScope: string, options: { manage?: boolean } = {}) {
+	return grantedScope.split(' ').some((value) => {
+		if (value !== PRIVATE_SPACE_SCOPE_NAME && !value.startsWith(`${PRIVATE_SPACE_SCOPE_NAME}?`))
+			return false;
+		if (!options.manage) return true;
+		return new URLSearchParams(value.split('?', 2)[1] ?? '').getAll('manage').includes('create');
+	});
+}
+
+export async function hasPrivateSpaceScope(options: { manage?: boolean } = {}): Promise<boolean> {
+	const scope = await grantedScope();
+	return scope !== undefined && grantsPrivateSpace(scope, options);
 }
 
 /**

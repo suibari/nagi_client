@@ -25,6 +25,12 @@
 					title={m.settingsProfileTitle()}
 					description={m.settingsProfileDescription()}
 				/>
+				<SettingsCategoryCard
+					href="/settings/data-storage"
+					icon="shield"
+					title={m.settingsDataStorageTitle()}
+					description={m.settingsDataStorageDescription()}
+				/>
 			</div>
 		</section>
 

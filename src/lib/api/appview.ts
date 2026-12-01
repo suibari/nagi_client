@@ -3,6 +3,8 @@ import { dev } from '$app/environment';
 import { PUBLIC_APPVIEW_URL } from '$env/static/public';
 import { env } from '$env/dynamic/public';
 import { session, type OAuthSession } from '$lib/oauth/session.svelte';
+import { privateStorage, type PrivateSpaceStatus } from '$lib/private-space/state.svelte';
+import type { PrivateRecordWrite } from '$lib/private-space/records';
 import type {
 	ActorView,
 	CardBoardView,
@@ -199,7 +201,7 @@ export const getDraft = (id: string) =>
 		{},
 		'required',
 	);
-export const putDraft = (input: {
+export const appviewPutDraft = (input: {
 	id: string;
 	content: DraftContent;
 	createdAt: string;
@@ -211,7 +213,7 @@ export const putDraft = (input: {
 		{ method: 'POST', body: JSON.stringify(input) },
 		'required',
 	);
-export const deleteDraft = (id: string) =>
+export const appviewDeleteDraft = (id: string) =>
 	call<{ deleted: true }>(
 		'com.suibari.nagi.deleteDraft',
 		'/xrpc/com.suibari.nagi.deleteDraft',
@@ -605,7 +607,7 @@ export const getUnreadCount = (oauthSession?: OAuthSession) =>
 // ミュートは非公開情報なので必ず認証必須（公開フォールバックは付けない）。
 export const getMutes = () =>
 	call<MutesView>('com.suibari.nagi.getMutes', '/xrpc/com.suibari.nagi.getMutes', {}, 'required');
-export const setMute = (subjectType: MuteSubjectType, subject: string, muted: boolean) =>
+export const appviewSetMute = (subjectType: MuteSubjectType, subject: string, muted: boolean) =>
 	call<{ muted: boolean }>(
 		'com.suibari.nagi.setMute',
 		'/xrpc/com.suibari.nagi.setMute',
@@ -620,28 +622,28 @@ export const getPrivateList = () =>
 		{},
 		'required',
 	);
-export const setPrivateListMember = (memberDid: string, included: boolean) =>
+export const appviewSetPrivateListMember = (memberDid: string, included: boolean) =>
 	call<{ memberDid: string; included: boolean }>(
 		'com.suibari.nagi.setPrivateListMember',
 		'/xrpc/com.suibari.nagi.setPrivateListMember',
 		{ method: 'POST', body: JSON.stringify({ memberDid, included }) },
 		'required',
 	);
-export const getBookmarkFolders = (lang: 'ja' | 'en') =>
+export const appviewGetBookmarkFolders = (lang: 'ja' | 'en') =>
 	call<BookmarkFoldersView>(
 		'com.suibari.nagi.getBookmarkFolders',
 		`/xrpc/com.suibari.nagi.getBookmarkFolders?lang=${lang}`,
 		{},
 		'required',
 	);
-export const putBookmarkFolder = (input: { id?: string; name: string; lang: 'ja' | 'en' }) =>
+export const appviewPutBookmarkFolder = (input: { id?: string; name: string; lang: 'ja' | 'en' }) =>
 	call<BookmarkFolderView>(
 		'com.suibari.nagi.putBookmarkFolder',
 		'/xrpc/com.suibari.nagi.putBookmarkFolder',
 		{ method: 'POST', body: JSON.stringify(input) },
 		'required',
 	);
-export const deleteBookmarkFolder = (id: string) =>
+export const appviewDeleteBookmarkFolder = (id: string) =>
 	call<{ deleted: true }>(
 		'com.suibari.nagi.deleteBookmarkFolder',
 		'/xrpc/com.suibari.nagi.deleteBookmarkFolder',
@@ -673,14 +675,14 @@ export const getBookmarks = (input: {
 		'required',
 	);
 };
-export const putBookmark = (folderId: string, subjectUri: string) =>
+export const appviewPutBookmark = (folderId: string, subjectUri: string) =>
 	call<BookmarkStateView>(
 		'com.suibari.nagi.putBookmark',
 		'/xrpc/com.suibari.nagi.putBookmark',
 		{ method: 'POST', body: JSON.stringify({ folderId, subjectUri }) },
 		'required',
 	);
-export const deleteBookmark = (subjectUri: string) =>
+export const appviewDeleteBookmark = (subjectUri: string) =>
 	call<{ deleted: true }>(
 		'com.suibari.nagi.deleteBookmark',
 		'/xrpc/com.suibari.nagi.deleteBookmark',
@@ -696,7 +698,7 @@ export const getPreferences = () =>
 		{},
 		'required',
 	);
-export const putPreferences = (input: PutPreferencesInput) =>
+export const appviewPutPreferences = (input: PutPreferencesInput) =>
 	call<PreferencesView>(
 		'com.suibari.nagi.putPreferences',
 		'/xrpc/com.suibari.nagi.putPreferences',
@@ -1027,6 +1029,19 @@ export const getAppIcon = (url: string) =>
 		{},
 		'none',
 	);
+/**
+ * Nagi の利用登録。ログイン画面で規約に同意してサインインした本人が呼ぶ。
+ * 利用者の正本は AppView にあり、登録の無いアカウントの書き込みは取り込まれない。
+ * 何度呼んでもよい（初回の登録時刻は変わらない）。
+ */
+export const registerAccount = (oauthSession?: OAuthSession) =>
+	call<{ registered: true; created: boolean }>(
+		'com.suibari.nagi.register',
+		'/xrpc/com.suibari.nagi.register',
+		{ method: 'POST' },
+		'required',
+		oauthSession,
+	);
 export const deleteAccountData = () =>
 	call<{ success: true }>(
 		'com.suibari.nagi.deleteAccountData',
@@ -1075,3 +1090,128 @@ export async function prepareDeleteAccountData(): Promise<void> {
 	if (!get(session)) throw new Error('Authentication required');
 }
 export { browserBase as APPVIEW_URL };
+
+// 非公開データの保存先（PREF-04〜07）。AppView 側の契約は bsky-affirmative-bot の
+// packages/nagi-lexicon（getPrivateSpaceStatus ほか）。どれも本人の分しか扱わない。
+export const getPrivateSpaceStatus = () =>
+	call<PrivateSpaceStatus>(
+		'com.suibari.nagi.getPrivateSpaceStatus',
+		'/xrpc/com.suibari.nagi.getPrivateSpaceStatus',
+		{},
+		'required',
+	);
+export const beginPrivateSpaceMigration = (space: string) =>
+	call<PrivateSpaceStatus>(
+		'com.suibari.nagi.beginPrivateSpaceMigration',
+		'/xrpc/com.suibari.nagi.beginPrivateSpaceMigration',
+		{ method: 'POST', body: JSON.stringify({ space }) },
+		'required',
+	);
+export const abortPrivateSpaceMigration = () =>
+	call<PrivateSpaceStatus>(
+		'com.suibari.nagi.abortPrivateSpaceMigration',
+		'/xrpc/com.suibari.nagi.abortPrivateSpaceMigration',
+		{ method: 'POST', body: JSON.stringify({}) },
+		'required',
+	);
+export const exportPrivateData = () =>
+	call<{ records: PrivateRecordWrite[] }>(
+		'com.suibari.nagi.exportPrivateData',
+		'/xrpc/com.suibari.nagi.exportPrivateData',
+		{},
+		'required',
+	);
+export const completePrivateSpaceMigration = (delegationToken: string) =>
+	call<PrivateSpaceStatus & { mismatched: number }>(
+		'com.suibari.nagi.completePrivateSpaceMigration',
+		'/xrpc/com.suibari.nagi.completePrivateSpaceMigration',
+		{ method: 'POST', body: JSON.stringify({ delegationToken }) },
+		'required',
+	);
+export const syncPrivateSpace = (delegationToken: string) =>
+	call<PrivateSpaceStatus & { outcome: string }>(
+		'com.suibari.nagi.syncPrivateSpace',
+		'/xrpc/com.suibari.nagi.syncPrivateSpace',
+		{ method: 'POST', body: JSON.stringify({ delegationToken }) },
+		'required',
+	);
+
+type PrivateWrites = typeof import('$lib/private-space/writes');
+const loadPrivateWrites = (): Promise<PrivateWrites> => import('$lib/private-space/writes');
+
+/**
+ * 非公開データの書き込みの振り分け（PREF-07）。保存先が自分の PDS なら space へ書き、
+ * そうでなければ従来どおり AppView へ書く。別の端末で移行されていて AppView が 409 を返したら、
+ * 保存先を読み直して space へ書き直す。423（移行中）はそのまま呼び出し側へ返す。
+ */
+async function routePrivate<T>(
+	viaAppview: () => Promise<T>,
+	viaSpace: (writes: PrivateWrites) => Promise<T>,
+): Promise<T> {
+	if (privateStorage.isSpace(get(session)?.did)) return viaSpace(await loadPrivateWrites());
+	try {
+		return await viaAppview();
+	} catch (error) {
+		if (
+			error instanceof ApiRequestError &&
+			error.status === 409 &&
+			error.code === 'moved_to_private_space'
+		) {
+			const { refreshPrivateStorage } = await import('$lib/private-space/controller');
+			await refreshPrivateStorage();
+			if (privateStorage.isSpace(get(session)?.did)) return viaSpace(await loadPrivateWrites());
+		}
+		throw error;
+	}
+}
+
+export const setMute = (subjectType: MuteSubjectType, subject: string, muted: boolean) =>
+	routePrivate(
+		() => appviewSetMute(subjectType, subject, muted),
+		(w) => w.setMute(subjectType, subject, muted),
+	);
+export const setPrivateListMember = (memberDid: string, included: boolean) =>
+	routePrivate(
+		() => appviewSetPrivateListMember(memberDid, included),
+		(w) => w.setPrivateListMember(memberDid, included),
+	);
+export const getBookmarkFolders = (lang: 'ja' | 'en') =>
+	routePrivate(
+		() => appviewGetBookmarkFolders(lang),
+		(w) => w.getBookmarkFolders(lang),
+	);
+export const putBookmarkFolder = (input: { id?: string; name: string; lang: 'ja' | 'en' }) =>
+	routePrivate(
+		() => appviewPutBookmarkFolder(input),
+		(w) => w.putBookmarkFolder(input),
+	);
+export const deleteBookmarkFolder = (id: string) =>
+	routePrivate(
+		() => appviewDeleteBookmarkFolder(id),
+		(w) => w.deleteBookmarkFolder(id),
+	);
+export const putBookmark = (folderId: string, subjectUri: string) =>
+	routePrivate(
+		() => appviewPutBookmark(folderId, subjectUri),
+		(w) => w.putBookmark(folderId, subjectUri),
+	);
+export const deleteBookmark = (subjectUri: string) =>
+	routePrivate(
+		() => appviewDeleteBookmark(subjectUri),
+		(w) => w.deleteBookmark(subjectUri),
+	);
+export const putPreferences = (input: PutPreferencesInput) =>
+	routePrivate(
+		() => appviewPutPreferences(input),
+		(w) => w.putPreferences(input),
+	);
+export const putDraft = (input: Parameters<typeof appviewPutDraft>[0]) =>
+	routePrivate(
+		() => appviewPutDraft(input),
+		(w) => w.putDraft(input),
+	);
+export const deleteDraft = (id: string) =>
+	routePrivate(
+		() => appviewDeleteDraft(id),
+		(w) => w.deleteDraft(id),
+	);

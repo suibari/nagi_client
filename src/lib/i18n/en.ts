@@ -967,6 +967,54 @@ export const en: Messages = {
 	backToHome: 'Back to home',
 	settingsProfileTitle: 'Profile',
 	settingsProfileDescription: 'Display name, bio, avatar, and apps you use',
+	settingsDataStorageTitle: 'Data storage',
+	settingsDataStorageDescription: 'Keep mutes, bookmarks and more on your own PDS',
+	privateSpaceCurrent: 'Stored on',
+	privateSpaceStorageAppview: 'Nagi',
+	privateSpaceStorageSpace: 'Your PDS',
+	privateSpaceStorageMigrating: 'Moving',
+	privateSpaceIntro:
+		'Data only you see, such as mutes and bookmarks, can live on your own PDS instead of Nagi.',
+	privateSpaceBenefitsTitle: 'What moving gives you',
+	privateSpaceBenefitOwn:
+		'The data is yours to keep. It stays on your PDS even if Nagi loses its data.',
+	privateSpaceBenefitApps: 'Apps you allow can read the same data (only apps that support Spaces).',
+	privateSpaceBenefitRevert:
+		'You can switch back to Nagi at any time. Switching back does not delete the data on your PDS.',
+	privateSpaceMovesTitle: 'Moves to your PDS',
+	privateSpaceMovesList:
+		'Mutes, home list, bookmarks, drafts, language, moderation and notification settings, the diary day boundary you chose, favorite emoji and tags, and feed tabs',
+	privateSpaceStaysTitle: 'Stays on Nagi',
+	privateSpaceStaysList:
+		'Read positions, the name bot-tan calls you, cards, notifications, push, and age verification',
+	privateSpaceVisibilityNote:
+		'Moved data is not encrypted. The operator of your PDS can read it (today, the Nagi operator can). It is not shown to other people or other apps.',
+	privateSpaceMigrate: 'Move to my PDS',
+	privateSpacePermissionNote: 'You will be asked to allow Nagi to use a private area on your PDS.',
+	privateSpaceUnsupported: 'Your PDS does not support this yet. You can move once it does.',
+	privateSpaceNotReady: 'This feature is not available yet.',
+	privateSpaceCheckFailed: 'Could not check whether your PDS supports this.',
+	privateSpaceRecheck: 'Check again',
+	privateSpaceStepPreparing: 'Preparing…',
+	privateSpaceStepWriting: 'Writing to your PDS…',
+	privateSpaceStepVerifying: 'Checking with Nagi…',
+	privateSpaceStepRetrying: 'Writing again…',
+	privateSpaceMigrated: 'Moved to your PDS.',
+	privateSpaceMigrationFailed: 'Could not move. Your data stays on Nagi and works as before.',
+	privateSpaceMigrationInterrupted:
+		'Moving your data did not finish, so it stays on Nagi. Nothing was lost.',
+	privateSpaceMigratingNote: 'A move is in progress. Move again or switch back to Nagi.',
+	privateSpaceRevert: 'Switch back to Nagi',
+	privateSpaceRevertNote:
+		'Data already on your PDS is not deleted. From now on, changes are saved on Nagi.',
+	privateSpaceRevertConfirm: 'Switch back to Nagi? Data on your PDS is not deleted.',
+	privateSpaceRevertCancel: 'Cancel',
+	privateSpaceReverted: 'Switched back to Nagi.',
+	privateSpaceRevertFailed: 'Could not switch back. Please try again later.',
+	privateSpaceReauthNeeded:
+		'This sign-in cannot save to your PDS. Update permissions to change mutes or bookmarks.',
+	privateSpaceSignInRequired: 'Sign in to change where your data is stored.',
+	privateSpaceReauth: 'Update permissions',
 	settingsGroupAccount: 'Account and profile',
 	settingsGroupExperience: 'Display and experience',
 	settingsGroupBot: 'Bot-tan settings',
@@ -1095,6 +1143,8 @@ export const en: Messages = {
 		'Muting hides that person or hashtag from your timeline and search results, and stops their notifications. They are never told.',
 	mutePrivateNote:
 		'Mutes are stored only on the Nagi server and are not visible to anyone else. They are never written as public PDS records.',
+	mutePrivateNoteSpace:
+		'Your mutes are stored in a private area of your PDS. Other people cannot see them, and they are not public records.',
 	muteThreadNote:
 		'Threads started by a muted user are hidden entirely, including replies from other people.',
 	muteVisibleNote:
