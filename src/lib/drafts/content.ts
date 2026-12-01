@@ -1,6 +1,6 @@
 import type { DraftContent } from '$lib/api/types';
 
-/** 下書きの画像のうち、保存済みかの判定に使う部分（POST-14）。blob 自体は比べない。 */
+/** 下書きの画像のうち、保存済みかの判定に使う部分（POST-13）。blob 自体は比べない。 */
 export type DraftImageKey = { alt: string; contentWarning?: boolean };
 
 export function draftContentKey(

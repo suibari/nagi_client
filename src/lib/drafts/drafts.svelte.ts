@@ -101,7 +101,7 @@ class Drafts {
 		snapshot: ComposerSnapshot,
 		target?: DraftSaveTarget,
 	): Promise<DraftView> {
-		// 画像を保存できるのは、保存先が自分の PDS の人の下書きだけ（POST-06・POST-14）。
+		// 画像を保存できるのは、保存先が自分の PDS の人の下書きだけ（POST-06・POST-13）。
 		const withBlobs = privateStorage.isSpace(did);
 		if (snapshot.attachments.length && !withBlobs) throw new DraftStorageError('images');
 		const now = new Date().toISOString();
@@ -188,7 +188,7 @@ class Drafts {
 	}
 }
 
-/** 下書きの画像とリンクカードのサムネイルを上げ、space の下書きの中身にする（POST-14）。 */
+/** 下書きの画像とリンクカードのサムネイルを上げ、space の下書きの中身にする（POST-13）。 */
 async function withDraftBlobs(snapshot: ComposerSnapshot): Promise<DraftContent> {
 	const current = get(session);
 	if (!current) throw new Error('Authentication required');
@@ -215,7 +215,7 @@ async function withDraftBlobs(snapshot: ComposerSnapshot): Promise<DraftContent>
 	return { ...content, linkCards, ...(images.length ? { images } : {}) };
 }
 
-/** 下書きの画像とサムネイルを本人の PDS から読み戻す。読めない画像は数えて知らせる（POST-14）。 */
+/** 下書きの画像とサムネイルを本人の PDS から読み戻す。読めない画像は数えて知らせる（POST-13）。 */
 async function restoreDraftBlobs(remote: DraftView): Promise<{
 	images: StoredDraft['images'];
 	linkCards: StoredDraft['linkCards'];

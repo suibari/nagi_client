@@ -20,8 +20,6 @@ export const PRIVATE = {
 	emojiFavorites: 'com.suibari.nagi.private.emojiFavorites',
 	tagFavorites: 'com.suibari.nagi.private.tagFavorites',
 	feedTabs: 'com.suibari.nagi.private.feedTabs',
-	/** こっそり投稿（kossori: true）。公開投稿と同じコレクションを space に置く（POST-13）。 */
-	kossoriPost: 'com.suibari.nagi.post',
 } as const;
 export type PrivateCollection = (typeof PRIVATE)[keyof typeof PRIVATE];
 export const PRIVATE_COLLECTIONS = Object.values(PRIVATE) as PrivateCollection[];

@@ -4,7 +4,7 @@ import { SpaceCallError } from './pds';
 import { privateSpaceUri } from './records';
 
 /**
- * space のレコードから参照する blob（POST-13・POST-14）。上げるのは公開 repo と同じ
+ * space のレコードから参照する blob（POST-13）。上げるのは公開 repo と同じ
  * `com.atproto.repo.uploadBlob` で、space のレコードが参照している間は PDS が消さない。
  */
 export type BlobRefJson = {

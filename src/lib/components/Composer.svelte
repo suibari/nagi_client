@@ -241,7 +241,7 @@
 	let articleTitle = $state(editing?.title ?? '');
 	let articleTags = $state<string[]>(editing ? [...editing.tags] : []);
 	// 非公開データの保存先が自分の PDS の人は、下書きに画像とリンクカードのサムネイルを保存できる
-	// （POST-14）。space のレコードが blob を参照できるため。
+	// （POST-13）。space のレコードが blob を参照できるため。
 	const spaceStorage = $derived(privateStorage.isSpace($session?.did));
 	let draftSaveable = $derived(
 		Boolean(
@@ -742,7 +742,7 @@
 		return {
 			...(blog ? { articleTitle, articleTags: [...articleTags] } : {}),
 			text,
-			// 画像は保存先が自分の PDS の人だけ下書きに含める（POST-14）。AppView の下書きは blob を持てない。
+			// 画像は保存先が自分の PDS の人だけ下書きに含める（POST-13）。AppView の下書きは blob を持てない。
 			attachments: spaceStorage
 				? attachments.map((image) => ({
 						...image,

@@ -1,6 +1,5 @@
 import type { OAuthSession } from '$lib/oauth/session.svelte';
 import {
-	PRIVATE,
 	PRIVATE_SPACE_KEY,
 	PRIVATE_SPACE_TYPE,
 	privateSpaceUri,
@@ -171,11 +170,8 @@ export async function applyWrites(session: OAuthSession, writes: SpaceWrite[]): 
 }
 
 /** 作成か更新かを問わず書く。 */
-export async function putRecord(
-	session: OAuthSession,
-	write: PrivateRecordWrite,
-): Promise<{ uri: string; cid: string }> {
-	return call(session, 'com.atproto.space.putRecord', {
+export async function putRecord(session: OAuthSession, write: PrivateRecordWrite): Promise<void> {
+	await call(session, 'com.atproto.space.putRecord', {
 		body: {
 			space: privateSpaceUri(session.did),
 			repo: session.did,
@@ -214,9 +210,6 @@ export function mirrorWrites(
 	existing: Array<Pick<SpaceRecordView, 'collection' | 'rkey'>>,
 ): SpaceWrite[] {
 	const key = (r: { collection: string; rkey: string }) => `${r.collection}/${r.rkey}`;
-	// こっそり投稿は移行の書き出しに含まれない（移行の後に space へ書くもの）。移し直すときに
-	// 消してしまわないよう、差分の対象から外す（POST-13）。
-	existing = existing.filter((r) => r.collection !== PRIVATE.kossoriPost);
 	const have = new Set(existing.map(key));
 	const want = new Set(desired.map(key));
 	return [
