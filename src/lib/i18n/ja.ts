@@ -575,6 +575,8 @@ export const ja = {
 	draftLegacyDevice: '旧端末下書き',
 	draftSyncedNote:
 		'画像のない下書きはアカウントに同期されます。旧端末下書きは復元または削除できます。',
+	draftSyncedNoteSpace:
+		'下書きは画像も含めて自分のPDSに保存されます。旧端末下書きは復元または削除できます。',
 	draftLocalOnlyNote: '画像のない下書きはアカウントに同期されます。',
 	draftsClearedNote: '同期した下書きと、移行前の旧端末下書きも削除されます。',
 
@@ -1013,7 +1015,6 @@ export const ja = {
 		'自分のデータとして持てます。Nagiのデータが失われても、自分のPDSに残ります。',
 	privateSpaceBenefitApps:
 		'自分で許可したアプリなら、同じデータを読めます（Spacesに対応したアプリに限ります）。',
-	privateSpaceBenefitKossoriImages: 'こっそり投稿に画像を付けられます。',
 	privateSpaceBenefitDraftImages: '下書きに画像とリンクカードのサムネイルを保存できます。',
 	privateSpaceBenefitRevert: 'いつでもNagiに戻せます。戻しても、自分のPDSのデータは消えません。',
 	privateSpaceMovesTitle: '自分のPDSへ移るもの',

@@ -240,8 +240,8 @@
 	const videoPending = $derived(Boolean(video && !video.ready));
 	let articleTitle = $state(editing?.title ?? '');
 	let articleTags = $state<string[]>(editing ? [...editing.tags] : []);
-	// 非公開データの保存先が自分の PDS の人は、こっそりに画像を付けられ（POST-13）、下書きにも
-	// 画像とリンクカードのサムネイルを保存できる（POST-14）。space のレコードが blob を参照できるため。
+	// 非公開データの保存先が自分の PDS の人は、下書きに画像とリンクカードのサムネイルを保存できる
+	// （POST-14）。space のレコードが blob を参照できるため。
 	const spaceStorage = $derived(privateStorage.isSpace($session?.did));
 	let draftSaveable = $derived(
 		Boolean(
@@ -430,7 +430,7 @@
 	// 切り替えた時点で添付を落とす（そのまま投稿できてしまうと黙って消える）。
 	$effect(() => {
 		if (!kossori) return;
-		if (attachments.length && !spaceStorage) attachments = [];
+		if (attachments.length) attachments = [];
 		if (video) video = undefined;
 		if (linkCards.length) linkCards = [];
 	});
@@ -1235,7 +1235,7 @@
 			!current.ready ||
 			current.hasTarget ||
 			$session?.did !== did ||
-			(content.files.length && scope === 'kossori' && !spaceStorage)
+			(content.files.length && scope === 'kossori')
 		)
 			return [m.shareWait()];
 		const errors: string[] = [];
@@ -1298,7 +1298,7 @@
 <section class="composer" class:rich={isWideComposer(mode)} class:blog>
 	{#snippet editorTools()}
 		<!-- こっそりは画像を持てない。セルフラベルも統合CWメニュー側で無効にする。 -->
-		{#if !kossori || spaceStorage}
+		{#if !kossori}
 			<!-- 画像ボタンから動画も選べる。ブログには動画を載せる場所が無いので画像だけ。 -->
 			<!-- ブログは standard.site の document に枚数の上限が無いので、Nagi でも絞らない。 -->
 			<ImageAttachmentPicker
@@ -1306,7 +1306,7 @@
 				bind:attachments
 				bind:video
 				bind:processing={imageProcessing}
-				allowVideo={!blog && !kossori}
+				allowVideo={!blog}
 				maxCount={blog ? Infinity : MAX_IMAGE_COUNT}
 				disabled={busy}
 			/>
@@ -1415,7 +1415,7 @@
 				disabled={busy}
 				contentWarningLabelsEnabled={!kossori && !editing}
 				bind:selfLabels
-				mediaWarningEnabled={(!kossori || spaceStorage) && !editing}
+				mediaWarningEnabled={!kossori && !editing}
 				bind:mediaWarning
 				{hasMedia}
 				{mode}
@@ -1443,15 +1443,13 @@
 				aria-label={m.composerEmbedsAria()}
 				hidden={!hasEmbeds}
 			>
-				{#if !kossori || spaceStorage}
+				{#if !kossori}
 					<ImageAttachmentEditor
 						bind:attachments
 						disabled={busy}
 						hideFirst={blog && Boolean(attachments[0]?.header)}
 						hiddenIds={hiddenAttachmentIds}
 					/>
-				{/if}
-				{#if !kossori}
 					<VideoAttachmentEditor bind:video disabled={busy} />
 					<LinkCardEditor
 						bind:this={linkCardEditor}

@@ -143,7 +143,6 @@
 			<ul class="benefits">
 				<li>{m.privateSpaceBenefitOwn()}</li>
 				<li>{m.privateSpaceBenefitApps()}</li>
-				<li>{m.privateSpaceBenefitKossoriImages()}</li>
 				<li>{m.privateSpaceBenefitDraftImages()}</li>
 				<li>{m.privateSpaceBenefitRevert()}</li>
 			</ul>

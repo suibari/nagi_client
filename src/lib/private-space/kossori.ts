@@ -17,6 +17,7 @@ import { privateStorage } from './state.svelte';
 /**
  * 保存先が自分の PDS の人のこっそり投稿（POST-13）。本人の PDS の space に置き、AppView に
  * 取り込ませる。URI は今のこっそりと同じ AppView 発行のもので、rkey は space のレコードのまま。
+ * 画像は付けない（POST-04）。
  * rkey は投稿時刻を含む TID にしない（URI がどこかに出ても投稿時刻が分からないように）。
  */
 const kossoriUri = (rkey: string) => `at://${APPVIEW_DID}/com.suibari.nagi.post/${rkey}`;
@@ -29,24 +30,11 @@ function opaqueRkey(): string {
 		.replace(/=+$/, '');
 }
 
-const toBlobJson = (blob: unknown) => {
-	const ref = blob as { mimeType?: string; size?: number };
-	return {
-		$type: 'blob' as const,
-		ref: { $link: blobRefCid(blob) ?? '' },
-		mimeType: ref.mimeType ?? 'image/jpeg',
-		size: ref.size ?? 0,
-	};
-};
-
-export async function createSpaceKossoriPost(
-	draft: PostDraft,
-	assets?: PostAssets,
-): Promise<{ uri: string; cid: string }> {
+// こっそり投稿は今までどおり画像を持たない（POST-04）。space からしか参照されない画像は公開の
+// getBlob で返らず、AppView と botたんが読めないため。
+export async function createSpaceKossoriPost(draft: PostDraft): Promise<{ uri: string; cid: string }> {
 	const current = get(session);
 	if (!current) throw new Error('Authentication required');
-	// 添付は画像だけ（POST-04）。リンクカードと動画は投稿欄が外している。
-	const { images } = assets ?? (await uploadPostAssets(draft));
 	const rkey = opaqueRkey();
 	try {
 		const { cid } = await putRecord(
@@ -61,12 +49,6 @@ export async function createSpaceKossoriPost(
 				...(draft.silentReply && { silentReply: true }),
 				...(draft.replyGate && { replyGate: draft.replyGate }),
 				...(draft.reply && { reply: draft.reply }),
-				...(images.length && {
-					embed: {
-						$type: 'com.suibari.nagi.post#images',
-						images: images.map((image) => ({ ...image, image: toBlobJson(image.image) })),
-					},
-				}),
 			}),
 		);
 		// 書いた直後に取り込ませる。スレッドへの追従と botたんの返信はこれで始まる。

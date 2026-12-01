@@ -210,3 +210,12 @@ change [move-private-data-to-pds](changes/archive/2026-12-01-move-private-data-t
 - 未確認: Spacesに未対応のPDSが `listSpaces` に返す応答の形。404・501・`MethodNotImplemented`・`XRPCNotSupported` を未対応とみなし、それ以外は「確かめられなかった」として扱う。Blueskyのホストは0.6.0前の版で動いており、ログインした利用者の実機で確かめる。
 - lexicon: space typeの宣言 `com.suibari.nagi.private`、レコードのlexicon（`com.suibari.nagi.private.*`、権限者は `private.nagi.suibari.com`）、移行用のXRPCはすべて公開済み（2026-12-01）。
 - AUTH-09の再認可の案内は、PDSが権限不足で書き込みを断ったときに画面上部へ出す。
+
+## 自分のPDSに置くこっそり投稿と下書きの画像（POST-13・POST-14）
+
+change [private-space-kossori-draft-images](changes/archive/2026-12-01-private-space-kossori-draft-images/design.md) で追加した。2026-12-01時点の確認境界は次のとおり。
+
+- 確認済み: ローカルの `@atproto/pds` 0.6.0・AppView・クライアントで、spaceへのこっそり投稿（botたんの返信ジョブまで）・下書きの画像とALT・CWの復元・spaceからの削除を通した。
+- 未実施: 本番のlexicon再公開（`private.json` に `com.suibari.nagi.post` を足した版）。マージ時にAppViewのdeploy.shが行う。公開まではトークンに新しいコレクションが入らない。
+- こっそり投稿の画像は扱わない。spaceからしか参照されないblobは公開の `getBlob` で返らず、AppViewとbotたんが読めないため（利用者判断）。
+- 第1段で移行済みの人は、spaceにこっそり投稿する前に一度再認可が要る。

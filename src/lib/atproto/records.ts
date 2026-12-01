@@ -432,7 +432,7 @@ export async function createPost(
 		// 保存先が自分の PDS の人は space に置く（POST-13）。循環 import を避けて動的に読む。
 		if (privateStorage.isSpace(s.did)) {
 			const { createSpaceKossoriPost } = await import('$lib/private-space/kossori');
-			return createSpaceKossoriPost(draft, assets);
+			return createSpaceKossoriPost(draft);
 		}
 		try {
 			return await createKossoriPost({

@@ -560,6 +560,8 @@ export const en: Messages = {
 	draftLegacyDevice: 'Legacy device draft',
 	draftSyncedNote:
 		'Drafts without images sync to your account. Legacy device drafts can be restored or deleted.',
+	draftSyncedNoteSpace:
+		'Drafts, including their images, are saved on your PDS. Old on-device drafts can be restored or deleted.',
 	draftLocalOnlyNote: 'Drafts without images sync to your account.',
 	draftsClearedNote:
 		'Synced drafts and legacy device drafts that have not migrated will be deleted too.',
@@ -978,7 +980,6 @@ export const en: Messages = {
 	privateSpaceBenefitOwn:
 		'The data is yours to keep. It stays on your PDS even if Nagi loses its data.',
 	privateSpaceBenefitApps: 'Apps you allow can read the same data (only apps that support Spaces).',
-	privateSpaceBenefitKossoriImages: 'You can attach images to kossori posts.',
 	privateSpaceBenefitDraftImages: 'Drafts keep their images and link card thumbnails.',
 	privateSpaceBenefitRevert:
 		'You can switch back to Nagi at any time. Switching back does not delete the data on your PDS.',

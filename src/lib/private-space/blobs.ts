@@ -1,6 +1,7 @@
 import type { OAuthSession } from '$lib/oauth/session.svelte';
 import { computeBlobCid } from '$lib/atproto/cid';
 import { SpaceCallError } from './pds';
+import { privateSpaceUri } from './records';
 
 /**
  * space のレコードから参照する blob（POST-13・POST-14）。上げるのは公開 repo と同じ
@@ -46,10 +47,18 @@ export async function uploadBlobRef(session: OAuthSession, blob: Blob): Promise<
 	return ref;
 }
 
-/** 本人の PDS から blob を読む。下書きの画像の復元に使う。 */
+/**
+ * 本人の space から blob を読む。下書きの画像の復元に使う。
+ * space からしか参照されていない blob は、公開の `com.atproto.sync.getBlob` では返らない
+ * （BlobNotFound）。本人の OAuth で `com.atproto.space.getBlob` を呼ぶ。
+ */
 export async function fetchOwnBlob(session: OAuthSession, ref: BlobRefJson): Promise<Blob> {
-	const params = new URLSearchParams({ did: session.did, cid: ref.ref.$link });
-	const response = await session.fetchHandler(`/xrpc/com.atproto.sync.getBlob?${params}`, {
+	const params = new URLSearchParams({
+		space: privateSpaceUri(session.did),
+		repo: session.did,
+		cid: ref.ref.$link,
+	});
+	const response = await session.fetchHandler(`/xrpc/com.atproto.space.getBlob?${params}`, {
 		method: 'GET',
 	});
 	if (!response.ok) throw new SpaceCallError(response.status, undefined, 'getBlob failed');

@@ -90,6 +90,14 @@
 
 **理由と制約**：投稿後は変更しないと決めた（利用者確認、2026-11-25）。後から変えるには表示時の絞り込みとこっそり投稿の変更APIが必要になるが、届いた通知やbotたんの判断は取り消せず、利点が少ないためである。別レコードにする必要がないので、botたんサイレントと同じくレコードの中に置く。制限の対象は直接の返信だけで、投稿者本人は常に返信できる。3行日記も同じ選択を使う。入力ごとに設定が分かれるより単純だからである（利用者確認、2026-11-25）。日記レコードは TriLinesAt と共有する lexicon なので `botSilent` を足さず、`replyGate: "nobody"` だけでbotたんが返さないようbot側の判定でも扱う。TriLinesAt の編集はレコードを丸ごと引き継ぐので、値は消えない。Bluesky側の返信制限（BSKY-12）とは連動させない。Blueskyには対応しない選択肢があり、片方の変更でもう片方の選択が書き換わるのを避けるためである。人からの返信を実際に止めるのはAppViewの取り込み（API-12）で、クライアントは表示の出し分け（FEED-11）だけを担う。経緯はchange `add-nagi-reply-gate` に残す。
 
+### D11: 自分のPDSの利用者のこっそり投稿と下書きの画像はspaceに置く
+
+**課題**：こっそり投稿はAppViewだけが持ち、本人の持ち物にならない。下書きは参照レコードが無いのでblobが消え、画像を保存できなかった（POST-06）。
+
+**採用判断**：非公開データの保存先が自分のPDSの利用者は、新しいこっそり投稿を本人のspace（`com.suibari.nagi.private` の `com.suibari.nagi.post`）に書き、AppViewが取り込む（POST-13）。URIはspaceのrkeyを使ったAppView発行のもので、表示・可視性・botたんの返信は今のこっそりと同じ経路に乗る。botたんの返信と、移す前のこっそり投稿はNagiに残す。下書きには画像（ALT・CW）とリンクカードのサムネイルを保存する（POST-14）。画像のCIDはクライアントで計算し、まだ上げていないものだけを `uploadBlob` する。復元は本人のOAuthで `com.atproto.space.getBlob` を呼ぶ。spaceの権限がセッションに無いときはNagiへ代わりに保存せず、再認可を案内する。
+
+**理由と制約**：spaceからしか参照されないblobは公開の `com.atproto.sync.getBlob` では返らない（BlobNotFound、`@atproto/pds` 0.6.0で確認）。AppViewの `/api/blob` もbotたんも公開の `getBlob` を読むため、こっそり投稿の画像は扱わない（利用者判断、2026-12-01）。PDSはspace typeの宣言をトークン発行時に展開するので、第1段で移行した人は一度だけ再認可が要る。経緯はchange `private-space-kossori-draft-images` に残す。
+
 ## 実装の入口
 
 現在のコードを調べるための入口。行番号は管理せず、ファイル内の処理名・責務で探す。ファイル移動時はこの一覧を更新する。
@@ -110,7 +118,7 @@
 
 外部共有は `src/lib/share-target/store.ts` の受信保存・Web Locks、`receive.ts` のSW受信、`src/routes/share-target/+page.svelte` の受信画面、`ShareImportPanel.svelte` の取り込み確認、`Composer.svelte` の `importShared` が担当する。`src/lib/image-selection.ts` が画像選択と共有の処理をつなぐ。
 
-下書きの保存内容の比較は `src/lib/drafts/content.ts` の `draftContentKey` が担当する。下書き一覧では本文が空の場合にタイトル・タグを表示する。
+下書きの保存内容の比較は `src/lib/drafts/content.ts` の `draftContentKey` が担当する（画像のALT・CWも含む）。spaceのこっそり投稿は `src/lib/private-space/kossori.ts`、下書きの画像のアップロードと読み込みは `src/lib/private-space/blobs.ts` が担当する。下書き一覧では本文が空の場合にタイトル・タグを表示する。
 
 ## 出典と変更時の扱い
 
