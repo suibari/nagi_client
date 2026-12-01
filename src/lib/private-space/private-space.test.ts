@@ -209,3 +209,18 @@ describe('設定の保存（PREF-07）', () => {
 		expect(backToAuto[0].value.timezone).toBeUndefined();
 	});
 });
+
+describe('第2段: 下書きの画像', () => {
+	it('下書きの保存済み判定は、画像の ALT と CW の変更も拾う（POST-13）', async () => {
+		const { draftContentKey } = await import('$lib/drafts/content');
+		const base = { text: 'x', mentions: [], emojis: [], linkCards: [], dismissedUrls: [] };
+		const one = draftContentKey({ ...base, images: [{ alt: 'ねこ' }] });
+		expect(draftContentKey({ ...base, images: [{ alt: 'ねこ' }] })).toBe(one);
+		expect(draftContentKey({ ...base, images: [{ alt: 'いぬ' }] })).not.toBe(one);
+		expect(draftContentKey({ ...base, images: [{ alt: 'ねこ', contentWarning: true }] })).not.toBe(
+			one,
+		);
+		// 画像を持たない下書き（AppView の下書き）は、今までと同じ鍵になる。
+		expect(draftContentKey(base)).toBe(draftContentKey({ ...base, images: [] }));
+	});
+});

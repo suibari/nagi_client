@@ -704,9 +704,23 @@ export type DraftContent = {
 	text: string;
 	mentions: Array<{ start: number; end: number; did: string; handle: string }>;
 	emojis: Array<{ start: number; end: number; uri: string }>;
-	linkCards: DraftLinkCard[];
+	linkCards: Array<DraftLinkCard & { thumb?: DraftBlobRef }>;
 	dismissedUrls: string[];
 	quoteUri?: string;
+	/** 保存先が自分の PDS の人の下書きだけが持つ（POST-14）。AppView の下書きは blob を持てない。 */
+	images?: DraftImageRef[];
+};
+export type DraftBlobRef = {
+	$type: 'blob';
+	ref: { $link: string };
+	mimeType: string;
+	size: number;
+};
+export type DraftImageRef = {
+	image: DraftBlobRef;
+	alt: string;
+	contentWarning?: true;
+	aspectRatio?: { width: number; height: number };
 };
 export type DraftView = DraftContent & { id: string; createdAt: string; updatedAt: string };
 export type DraftSummary = {

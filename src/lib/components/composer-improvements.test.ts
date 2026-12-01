@@ -59,7 +59,8 @@ describe('rich composer improvements', () => {
 		expect(composer.match(/class="icon-action draft-open"/g)).toHaveLength(1);
 		expect(composer).toContain('!isWideComposer(mode)');
 		expect(composer).toContain('setTimeout(() => void startDraftSave(key, draftSnapshot()), 1500)');
-		expect(composer).toContain('attachments: []');
+		// 下書きの画像は、保存先が自分の PDS の人だけ含める（POST-06・POST-14）。
+		expect(composer).toMatch(/attachments: spaceStorage\s*\?[\s\S]*?: \[\],/);
 		expect(composer).toContain("draftSaveStatus === 'saving'");
 		expect(composer).toContain('await finishDraftSaves()');
 	});

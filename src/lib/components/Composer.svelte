@@ -77,6 +77,7 @@
 	} from '$lib/drafts/drafts.svelte';
 	import DraftListDialog from './DraftListDialog.svelte';
 	import { draftContentKey } from '$lib/drafts/content';
+	import { privateStorage } from '$lib/private-space/state.svelte';
 	import { articleCardUrls, extractTitle, IMAGE_LINE } from '$lib/atproto/markdown';
 	import { httpUrl } from '$lib/atproto/facets';
 	import { hasStandardSiteScope } from '$lib/standardsite/preferences';
@@ -239,9 +240,13 @@
 	const videoPending = $derived(Boolean(video && !video.ready));
 	let articleTitle = $state(editing?.title ?? '');
 	let articleTags = $state<string[]>(editing ? [...editing.tags] : []);
+	// 非公開データの保存先が自分の PDS の人は、下書きに画像とリンクカードのサムネイルを保存できる
+	// （POST-13）。space のレコードが blob を参照できるため。
+	const spaceStorage = $derived(privateStorage.isSpace($session?.did));
 	let draftSaveable = $derived(
 		Boolean(
 			text.trim() ||
+			(spaceStorage && attachments.length > 0) ||
 			linkCards.length ||
 			quotePick.ref ||
 			(mode === 'blog' && (articleTitle.trim() || articleTags.length)),
@@ -256,6 +261,7 @@
 			dismissedUrls,
 			quoteUri: quotePick.ref?.uri,
 			...(mode === 'blog' ? { articleTitle, articleTags } : {}),
+			...(spaceStorage ? { images: draftImages() } : {}),
 		}),
 	);
 	/**
@@ -381,7 +387,7 @@
 	/** 保存が済んだ。記事ページへ移る間に離脱確認を出さない。 */
 	let saved = $state(false);
 	$effect(() => {
-		unsavedImages = !editing && attachments.length > 0;
+		unsavedImages = !editing && attachments.length > 0 && !spaceStorage;
 		dirty =
 			!saved &&
 			(editing
@@ -724,12 +730,25 @@
 		draftSaveStatus = 'idle';
 	}
 
+	/** 保存済みかの判定に使う、下書きの画像の内容（ALT と CW）。 */
+	function draftImages() {
+		return attachments.map((image) => ({
+			alt: image.alt,
+			contentWarning: mediaWarning || Boolean(image.contentWarning),
+		}));
+	}
+
 	function draftSnapshot(): ComposerSnapshot {
 		return {
 			...(blog ? { articleTitle, articleTags: [...articleTags] } : {}),
 			text,
-			// 画像Blobは現在のAppView下書き形式に含めない。本文などの保存は継続する。
-			attachments: [],
+			// 画像は保存先が自分の PDS の人だけ下書きに含める（POST-13）。AppView の下書きは blob を持てない。
+			attachments: spaceStorage
+				? attachments.map((image) => ({
+						...image,
+						...(mediaWarning ? { contentWarning: true } : {}),
+					}))
+				: [],
 			linkCards,
 			mentions,
 			emojis,
@@ -818,6 +837,7 @@
 		pendingRestoreId = null;
 		const draft = await drafts.restore(id);
 		if (!draft) return;
+		const missingImages = draft.missingImages ?? 0;
 		activeDraftTarget = undefined;
 		lastSavedDraftKey = '';
 		lastAttemptedDraftKey = '';
@@ -845,6 +865,7 @@
 		}));
 		dismissedUrls = [...draft.dismissedUrls];
 		quotePick.restore(draft.quoteUri, $session?.did);
+		if (missingImages) draftError = m.draftImagesLoadFailed({ count: missingImages });
 	}
 
 	async function confirmRestore() {
@@ -1533,7 +1554,7 @@
 	{#if scope === 'external' && video && attachments.length}<p class="draft-image-note">
 			{m.crosspostVideoOnly()}
 		</p>{/if}
-	{#if attachments.length && !editing}<p class="draft-image-note">
+	{#if attachments.length && !editing && !spaceStorage}<p class="draft-image-note">
 			{m.draftImagesUnsupported()}
 		</p>{/if}
 	{#if kossoriReplyBlockedReason}<p class="error" role="status">
