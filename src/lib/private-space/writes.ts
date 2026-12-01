@@ -48,40 +48,38 @@ const DRAFT_LIMIT = 30;
 const BOOKMARK_FOLDER_LIMIT = 100;
 const DID = /^did:(plc|web):/;
 
-function requireSession(): OAuthSession {
-	const current = get(session);
-	if (!current) throw new Error('Authentication required');
-	return current;
-}
-
 const invalid = (message: string): never => {
 	throw new ApiRequestError(400, 'invalid_request', message);
 };
 
 const now = () => new Date().toISOString();
 
-async function afterWrite() {
-	await handOffPrivateSpace({ force: true });
+async function afterWrite(current: OAuthSession) {
+	await handOffPrivateSpace({ force: true }, current);
 }
 
 /**
  * PDS が space の権限不足（403）で断ったら、再認可の案内を出す（AUTH-09）。
  * エラーはそのまま返すので、各ストアは今までどおり表示を巻き戻す。
  */
-function guarded<A extends unknown[], R>(run: (...args: A) => Promise<R>) {
-	return async (...args: A): Promise<R> => {
+function guarded<A extends unknown[], R>(run: (current: OAuthSession, ...args: A) => Promise<R>) {
+	return async (current: OAuthSession, ...args: A): Promise<R> => {
 		try {
-			return await run(...args);
+			return await run(current, ...args);
 		} catch (error) {
-			if (error instanceof SpaceCallError && error.status === 403)
+			if (get(session) === current && error instanceof SpaceCallError && error.status === 403)
 				privateStorage.needsReauth = true;
 			throw error;
 		}
 	};
 }
 
-async function setMuteImpl(subjectType: MuteSubjectType, subject: string, muted: boolean) {
-	const current = requireSession();
+async function setMuteImpl(
+	current: OAuthSession,
+	subjectType: MuteSubjectType,
+	subject: string,
+	muted: boolean,
+) {
 	if (subjectType === 'actor') {
 		if (!DID.test(subject)) invalid('subject must be a DID');
 		if (subject === current.did) invalid('Cannot mute yourself');
@@ -98,12 +96,15 @@ async function setMuteImpl(subjectType: MuteSubjectType, subject: string, muted:
 			record(PRIVATE.mute, rkey, { subjectType, subject, createdAt: now() }),
 		);
 	else await deleteRecord(current, PRIVATE.mute, rkey);
-	await afterWrite();
+	await afterWrite(current);
 	return { muted };
 }
 
-async function setPrivateListMemberImpl(memberDid: string, included: boolean) {
-	const current = requireSession();
+async function setPrivateListMemberImpl(
+	current: OAuthSession,
+	memberDid: string,
+	included: boolean,
+) {
 	if (!DID.test(memberDid)) invalid('memberDid must be a DID');
 	if (memberDid === current.did) invalid('Cannot add yourself');
 	const rkey = await listMemberRkey(memberDid);
@@ -113,15 +114,17 @@ async function setPrivateListMemberImpl(memberDid: string, included: boolean) {
 			record(PRIVATE.listMember, rkey, { subject: memberDid, createdAt: now() }),
 		);
 	else await deleteRecord(current, PRIVATE.listMember, rkey);
-	await afterWrite();
+	await afterWrite(current);
 	return { memberDid, included };
 }
 
 /** AppView は space へ移った人の既定フォルダを自動で作らないので、無ければここで作る。 */
-async function getBookmarkFoldersImpl(lang: 'ja' | 'en'): Promise<BookmarkFoldersView> {
-	const view = await appviewGetBookmarkFolders(lang);
+async function getBookmarkFoldersImpl(
+	current: OAuthSession,
+	lang: 'ja' | 'en',
+): Promise<BookmarkFoldersView> {
+	const view = await appviewGetBookmarkFolders(lang, current);
 	if (view.folders.some((folder) => folder.isDefault)) return view;
-	const current = requireSession();
 	const at = now();
 	await putRecord(
 		current,
@@ -132,8 +135,8 @@ async function getBookmarkFoldersImpl(lang: 'ja' | 'en'): Promise<BookmarkFolder
 			updatedAt: at,
 		}),
 	);
-	await afterWrite();
-	return appviewGetBookmarkFolders(lang);
+	await afterWrite(current);
+	return appviewGetBookmarkFolders(lang, current);
 }
 
 function normalizeFolderName(value: string): string {
@@ -143,14 +146,16 @@ function normalizeFolderName(value: string): string {
 	return name;
 }
 
-async function putBookmarkFolderImpl(input: {
-	id?: string;
-	name: string;
-	lang: 'ja' | 'en';
-}): Promise<BookmarkFolderView> {
-	const current = requireSession();
+async function putBookmarkFolderImpl(
+	current: OAuthSession,
+	input: {
+		id?: string;
+		name: string;
+		lang: 'ja' | 'en';
+	},
+): Promise<BookmarkFolderView> {
 	const name = normalizeFolderName(input.name);
-	const { folders } = await getBookmarkFoldersImpl(input.lang);
+	const { folders } = await getBookmarkFoldersImpl(current, input.lang);
 	const existing = input.id ? folders.find((folder) => folder.id === input.id) : undefined;
 	if (input.id && !existing)
 		throw new ApiRequestError(404, 'bookmark_folder_not_found', 'Folder not found');
@@ -172,8 +177,8 @@ async function putBookmarkFolderImpl(input: {
 			updatedAt: at,
 		}),
 	);
-	await afterWrite();
-	const after = await appviewGetBookmarkFolders(input.lang).catch(() => undefined);
+	await afterWrite(current);
+	const after = await appviewGetBookmarkFolders(input.lang, current).catch(() => undefined);
 	return (
 		after?.folders.find((folder) => folder.id === id) ?? {
 			id,
@@ -186,9 +191,8 @@ async function putBookmarkFolderImpl(input: {
 	);
 }
 
-async function deleteBookmarkFolderImpl(id: string) {
-	const current = requireSession();
-	const folders = await appviewGetBookmarkFolders('ja');
+async function deleteBookmarkFolderImpl(current: OAuthSession, id: string) {
+	const folders = await appviewGetBookmarkFolders('ja', current);
 	const folder = folders.folders.find((item) => item.id === id);
 	if (!folder) throw new ApiRequestError(404, 'bookmark_folder_not_found', 'Folder not found');
 	if (folder.isDefault)
@@ -209,14 +213,17 @@ async function deleteBookmarkFolderImpl(id: string) {
 		})),
 		{ op: 'delete', collection: PRIVATE.bookmarkFolder, rkey: id },
 	]);
-	await afterWrite();
+	await afterWrite(current);
 	return { deleted: true as const };
 }
 
 /** 既に保存済みなら、AppView と同じくフォルダを動かさずに今の状態を返す。 */
-async function putBookmarkImpl(folderId: string, subjectUri: string): Promise<BookmarkStateView> {
-	const current = requireSession();
-	const { states } = await getBookmarkStates([subjectUri]);
+async function putBookmarkImpl(
+	current: OAuthSession,
+	folderId: string,
+	subjectUri: string,
+): Promise<BookmarkStateView> {
+	const { states } = await getBookmarkStates([subjectUri], current);
 	const existing = states.find((state) => state.subjectUri === subjectUri && state.folderId);
 	const at = now();
 	if (!existing)
@@ -236,25 +243,26 @@ async function putBookmarkImpl(folderId: string, subjectUri: string): Promise<Bo
 			updatedAt: at,
 		}),
 	);
-	await afterWrite();
+	await afterWrite(current);
 	return existing ?? { subjectUri, folderId, createdAt: at };
 }
 
-async function deleteBookmarkImpl(subjectUri: string) {
-	const current = requireSession();
+async function deleteBookmarkImpl(current: OAuthSession, subjectUri: string) {
 	await deleteRecord(current, PRIVATE.bookmark, await bookmarkRkey(subjectUri));
-	await afterWrite();
+	await afterWrite(current);
 	return { deleted: true as const };
 }
 
-async function putDraftImpl(input: {
-	id: string;
-	content: DraftContent;
-	createdAt: string;
-	updatedAt: string;
-}): Promise<DraftView> {
-	const current = requireSession();
-	const { drafts } = await getDrafts();
+async function putDraftImpl(
+	current: OAuthSession,
+	input: {
+		id: string;
+		content: DraftContent;
+		createdAt: string;
+		updatedAt: string;
+	},
+): Promise<DraftView> {
+	const { drafts } = await getDrafts(current);
 	if (!drafts.some((draft) => draft.id === input.id) && drafts.length >= DRAFT_LIMIT)
 		throw new ApiRequestError(409, 'draft_limit', `Drafts are limited to ${DRAFT_LIMIT}`);
 	await putRecord(
@@ -265,14 +273,13 @@ async function putDraftImpl(input: {
 			updatedAt: input.updatedAt,
 		}),
 	);
-	await afterWrite();
+	await afterWrite(current);
 	return { id: input.id, ...input.content, createdAt: input.createdAt, updatedAt: input.updatedAt };
 }
 
-async function deleteDraftImpl(id: string) {
-	const current = requireSession();
+async function deleteDraftImpl(current: OAuthSession, id: string) {
 	await deleteRecord(current, PRIVATE.draft, id);
-	await afterWrite();
+	await afterWrite(current);
 	return { deleted: true as const };
 }
 
@@ -399,17 +406,19 @@ export function preferenceRecords(
 	return writes;
 }
 
-async function putPreferencesImpl(input: PutPreferencesInput): Promise<PreferencesView> {
+async function putPreferencesImpl(
+	current: OAuthSession,
+	input: PutPreferencesInput,
+): Promise<PreferencesView> {
 	const { moved, rest } = splitPreferences(input);
-	if (!Object.keys(moved).length) return appviewPutPreferences(input);
-	const current = requireSession();
-	const stored = await getPreferences();
+	if (!Object.keys(moved).length) return appviewPutPreferences(input, current);
+	const stored = await getPreferences(current);
 	const writes = preferenceRecords(moved, stored, now());
 	for (const write of writes) await putRecord(current, write);
-	if (Object.keys(rest).length) await appviewPutPreferences(rest);
-	if (writes.length) await afterWrite();
+	if (Object.keys(rest).length) await appviewPutPreferences(rest, current);
+	if (writes.length) await afterWrite(current);
 	// 送った値ではなく取り込み後の確定値を返す（AppView の putPreferences と同じ）。
-	return getPreferences();
+	return getPreferences(current);
 }
 
 export const setMute = guarded(setMuteImpl);

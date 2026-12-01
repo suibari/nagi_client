@@ -20,7 +20,7 @@ import { privateStorage } from '$lib/private-space/state.svelte';
  * 戻ってきた +layout.svelte の resolvePendingOptIns() で確定させる。
  * 保存先が localStorage なので設定は端末ごとになる。
  */
-export type OptInKind = 'crosspost' | 'standardSite' | 'privateSpace';
+export type OptInKind = 'crosspost' | 'standardSite';
 
 type OptInSpec = {
 	storageKey: string;
@@ -39,13 +39,6 @@ const SPECS: Record<OptInKind, OptInSpec> = {
 		storageKey: 'nagi-standardsite',
 		pendingKey: 'nagi-standardsite-pending',
 		collections: STANDARD_SITE_COLLECTION_SCOPES,
-	},
-	// 非公開データの space（AUTH-09）。端末のフラグは「次のログインでも要求する」ためのもので、
-	// 要るかどうかの正本はアカウントの保存先（grantedOptIns を参照）。
-	privateSpace: {
-		storageKey: 'nagi-private-space',
-		pendingKey: 'nagi-private-space-pending',
-		collections: [PRIVATE_SPACE_SCOPE_NAME],
 	},
 };
 
@@ -169,11 +162,17 @@ export async function hasBlueskyInteractionScope(): Promise<boolean> {
  * もう片方の権限を落とさないために signIn へ渡す。
  */
 export async function grantedOptIns(): Promise<ScopeOptIns> {
+	const current = get(session);
 	const entries = await Promise.all(KINDS.map(async (kind) => [kind, await hasOptInScope(kind)]));
 	const granted = Object.fromEntries(entries) as ScopeOptIns;
 	// 保存先が自分の PDS（または移行中）なら、今のセッションに無くても再認可で space の権限を求める。
 	// これが無いと、権限の無い端末で再認可しても移ったデータを変えられないまま（AUTH-09）。
-	if (privateStorage.isSpace(get(session)?.did) || privateStorage.mode === 'migrating')
+	if (
+		current &&
+		get(session) === current &&
+		privateStorage.did === current.did &&
+		(privateStorage.mode === 'space' || privateStorage.mode === 'migrating')
+	)
 		granted.privateSpace = true;
 	return granted;
 }

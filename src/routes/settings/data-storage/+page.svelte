@@ -8,13 +8,15 @@
 	import SignedOutNotice from '$lib/components/SignedOutNotice.svelte';
 	import Spinner from '$lib/components/Spinner.svelte';
 	import { m } from '$lib/i18n/i18n.svelte';
-	import { oauthReady, session, setOAuthReturnTo, signIn } from '$lib/oauth/session.svelte';
 	import {
-		grantedOptIns,
-		hasPrivateSpaceScope,
-		markOptInPending,
-		setOptIn,
-	} from '$lib/optin/scope-optin';
+		consumePrivateSpaceMigrationCallback,
+		oauthReady,
+		session,
+		setOAuthReturnTo,
+		signIn,
+		type OAuthSession,
+	} from '$lib/oauth/session.svelte';
+	import { grantedOptIns, hasPrivateSpaceScope } from '$lib/optin/scope-optin';
 	import {
 		checkPdsSupport,
 		migratePrivateData,
@@ -34,7 +36,7 @@
 	// 移行の直後に同じ位置へ「Nagiに戻す」が出るので、連打で戻してしまわないよう2段階にする。
 	let confirmingRevert = $state(false);
 	let message = $state('');
-	let startedFor: string | undefined;
+	let startedFor: OAuthSession | null = null;
 
 	const stepLabel = (value: MigrationStep) =>
 		({
@@ -56,72 +58,93 @@
 		privateStorage.enabled && support === 'supported' && privateStorage.mode !== 'space' && !busy,
 	);
 
-	async function recheck() {
+	async function recheck(current = $session) {
 		support = 'checking';
-		support = await checkPdsSupport();
+		const result = await checkPdsSupport();
+		if ($session === current) support = result;
 	}
 
 	$effect(() => {
-		const did = $session?.did;
-		if (!did || startedFor === did) return;
-		startedFor = did;
+		const current = $session;
+		if (startedFor === current) return;
+		startedFor = current;
+		step = null;
+		reverting = false;
+		confirmingRevert = false;
+		message = '';
+		support = 'checking';
+		if (!current) return;
 		void (async () => {
 			await refreshPrivateStorage();
-			await recheck();
-			// space の権限の再認可から戻ってきたら、続けて移行する（AUTH-09）。
-			const resumed = page.url.searchParams.has(CONTINUE_PARAM);
-			if (resumed) {
+			if ($session !== current) return;
+			await recheck(current);
+			if ($session !== current) return;
+			if (page.url.searchParams.has(CONTINUE_PARAM)) {
 				const url = new URL(page.url);
 				url.searchParams.delete(CONTINUE_PARAM);
 				replaceState(url, {});
 			}
-			// 保留フラグは +layout の resolvePendingOptIns が先に片付けるので、戻り先のクエリと
-			// 実際に付与された権限で判断する。
-			if (resumed && (await hasPrivateSpaceScope({ manage: true }))) await migrate();
+			if (
+				consumePrivateSpaceMigrationCallback(current) &&
+				canMigrate &&
+				(await hasPrivateSpaceScope({ manage: true })) &&
+				$session === current
+			)
+				await migrate(current);
 		})();
 	});
 
 	async function startMigration() {
-		if (!$session || !canMigrate) return;
+		const current = $session;
+		if (!current || !canMigrate) return;
 		message = '';
-		if (!(await hasPrivateSpaceScope({ manage: true }))) {
-			markOptInPending('privateSpace');
-			setOAuthReturnTo(`/settings/data-storage?${CONTINUE_PARAM}=1`);
-			await signIn($session.did, {
-				...(await grantedOptIns()),
+		const hasScope = await hasPrivateSpaceScope({ manage: true });
+		if ($session !== current) return;
+		if (!hasScope) {
+			const options = await grantedOptIns();
+			if ($session !== current) return;
+			setOAuthReturnTo('/settings/data-storage');
+			await signIn(current.did, {
+				...options,
 				privateSpace: true,
+				privateSpaceMigration: true,
 				refreshPermissions: true,
 			});
 			return;
 		}
-		await migrate();
+		await migrate(current);
 	}
 
-	async function migrate() {
+	async function migrate(current: OAuthSession) {
 		step = 'preparing';
 		try {
-			const result = await migratePrivateData((next) => (step = next));
-			message = result === 'migrated' ? m.privateSpaceMigrated() : m.privateSpaceMigrationFailed();
-			if (result !== 'migrated') setOptIn('privateSpace', false);
+			const result = await migratePrivateData((next) => {
+				if ($session === current) step = next;
+			});
+			if ($session === current)
+				message =
+					result === 'migrated' ? m.privateSpaceMigrated() : m.privateSpaceMigrationFailed();
 		} catch {
-			message = m.privateSpaceMigrationFailed();
+			if ($session === current) message = m.privateSpaceMigrationFailed();
 		} finally {
-			step = null;
+			if ($session === current) step = null;
 		}
 	}
 
 	async function revert() {
-		if (busy) return;
+		const current = $session;
+		if (!current || busy) return;
 		reverting = true;
 		message = '';
 		try {
 			await revertToNagi();
+			if ($session !== current) return;
 			confirmingRevert = false;
 			message = m.privateSpaceReverted();
 		} catch {
-			message = m.privateSpaceRevertFailed();
+			if ($session === current) message = m.privateSpaceRevertFailed();
 		} finally {
-			reverting = false;
+			if ($session === current) reverting = false;
 		}
 	}
 </script>
@@ -213,7 +236,7 @@
 				{:else if support === 'unknown'}
 					<p class="note">
 						{m.privateSpaceCheckFailed()}
-						<Button variant="secondary" size="sm" type="button" onclick={recheck}>
+						<Button variant="secondary" size="sm" type="button" onclick={() => recheck()}>
 							{m.privateSpaceRecheck()}
 						</Button>
 					</p>

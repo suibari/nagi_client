@@ -218,6 +218,8 @@ change [move-private-data-to-pds](changes/archive/2026-12-01-move-private-data-t
 - 未確認: Spacesに未対応のPDSが `listSpaces` に返す応答の形。404・501・`MethodNotImplemented`・`XRPCNotSupported` を未対応とみなし、それ以外は「確かめられなかった」として扱う。Blueskyのホストは0.6.0前の版で動いており、ログインした利用者の実機で確かめる。
 - lexicon: space typeの宣言 `com.suibari.nagi.private`、レコードのlexicon（`com.suibari.nagi.private.*`、権限者は `private.nagi.suibari.com`）、移行用のXRPCはすべて公開済み（2026-12-01）。
 - AUTH-09の再認可の案内は、PDSが権限不足で書き込みを断ったときに画面上部へ出す。
+- 初期実装では、移行の継続を戻り先のクエリで判断し、移行・取り込み・下書きにまたがる処理の一部で後続のセッションを取り直していた。再認可の継続と処理のアカウントを開始元に結び付け、合成アカウントで確認した。 [AUTH-09](specs/auth-session/spec.md#auth-09) [PREF-05](specs/preferences-profile/spec.md#pref-05) [POST-06](specs/post-composer/spec.md#post-06)
+- 日英のプライバシーポリシーには、ミュート・ホームリスト・ブックマークをNagiのサーバーにだけ保存し、下書き画像を保存しないという旧説明が残っている。移行後の保存先とPDS運営者のアクセス範囲は設定画面で説明している。全データ削除時に本人のPDS上のspaceに残るデータの説明も揃える必要がある。 [PREF-04](specs/preferences-profile/spec.md#pref-04) [POST-13](specs/post-composer/spec.md#post-13)
 
 ## 自分のPDSに置く下書きの画像（POST-13）
 
