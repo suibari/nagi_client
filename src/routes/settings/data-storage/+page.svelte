@@ -240,20 +240,28 @@
 	.visibility-note,
 	.note,
 	.message {
-		margin: 0.5rem 0;
 		color: var(--text-muted);
 		font-size: 0.85rem;
 		line-height: 1.6;
 	}
+	.visibility-note {
+		margin: 0.5rem 0;
+	}
+	/* 面（SettingsSection）の中に直に置く行。SettingRow と同じ内側の余白にして、枠の線に付かないようにする。 */
+	.note,
+	.message,
+	.progress,
+	.confirm-actions {
+		margin: 0;
+		padding: 14px 16px;
+	}
 	.confirm-actions {
 		display: flex;
 		gap: 0.5rem;
-		margin: 0.5rem 0;
 	}
 	.progress {
 		display: flex;
 		align-items: center;
 		gap: 0.5rem;
-		margin: 0.5rem 0;
 	}
 </style>
