@@ -1029,6 +1029,19 @@ export const getAppIcon = (url: string) =>
 		{},
 		'none',
 	);
+/**
+ * Nagi の利用登録。ログイン画面で規約に同意してサインインした本人が呼ぶ。
+ * 利用者の正本は AppView にあり、登録の無いアカウントの書き込みは取り込まれない。
+ * 何度呼んでもよい（初回の登録時刻は変わらない）。
+ */
+export const registerAccount = (oauthSession?: OAuthSession) =>
+	call<{ registered: true; created: boolean }>(
+		'com.suibari.nagi.register',
+		'/xrpc/com.suibari.nagi.register',
+		{ method: 'POST' },
+		'required',
+		oauthSession,
+	);
 export const deleteAccountData = () =>
 	call<{ success: true }>(
 		'com.suibari.nagi.deleteAccountData',

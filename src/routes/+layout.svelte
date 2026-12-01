@@ -9,6 +9,7 @@
 	import { trackSignupEvent } from '$lib/analytics/umami';
 	import { initLocale, m, i18n } from '$lib/i18n/i18n.svelte';
 	import { createNagiProfileFromBluesky, getOwnNagiProfile } from '$lib/atproto/records';
+	import { registerAccount } from '$lib/api/appview';
 	import { myProfile } from '$lib/profile/me.svelte';
 	import { welcomeTutorial } from '$lib/onboarding/tutorial.svelte';
 	import { resolvePendingOptIns } from '$lib/optin/scope-optin';
@@ -260,7 +261,15 @@
 		const did = current.did;
 		checkedDid = did;
 		const signup = consumeSignupCallback(current);
-		void getOwnNagiProfile(current)
+		/*
+		 * 利用登録を先に済ませる。AppView は登録の無いアカウントの書き込みを取り込まないので、
+		 * 初回の profile や投稿より前に呼ぶ。登録済みでも毎回呼ぶのは、前回の失敗や
+		 * 「全データを削除」後のサインインを取りこぼさないため（何度呼んでもよい）。
+		 * 失敗しても profile の確認は続け、次の読み込みでやり直す。
+		 */
+		void registerAccount(current)
+			.catch((error) => console.warn('Failed to register Nagi account:', error))
+			.then(() => getOwnNagiProfile(current))
 			.then(async (profile) => {
 				/*
 				 * 初回はプロフィール登録を挟まず、Bluesky のプロフィールをそのまま写して始めてもらう。
