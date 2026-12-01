@@ -1,5 +1,7 @@
-import { describe, expect, it } from 'vitest';
-import { classifyOAuthFailure } from './diagnostics';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { classifyOAuthFailure, redactOAuthAnalyticsUrl } from './diagnostics';
+
+afterEach(() => vi.unstubAllGlobals());
 
 describe('classifyOAuthFailure', () => {
 	it('separates transient network failures from permanent refresh rejection', () => {
@@ -18,4 +20,15 @@ describe('classifyOAuthFailure', () => {
 		);
 		expect(classifyOAuthFailure(new Error('Invalid DPoP proof nonce'))).toBe('dpop');
 	});
+});
+
+it('replaces the Vercel custom event URL and preserves pageview URLs', () => {
+	vi.stubGlobal('location', new URL('https://nagi.suibari.com'));
+	const url = 'https://nagi.suibari.com/profile/did:plc:private?code=secret#state';
+	expect(redactOAuthAnalyticsUrl({ type: 'event', url })).toEqual({
+		type: 'event',
+		url: 'https://nagi.suibari.com/oauth',
+	});
+	const view = { type: 'pageview', url } as const;
+	expect(redactOAuthAnalyticsUrl(view)).toBe(view);
 });

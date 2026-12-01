@@ -174,6 +174,10 @@ Bluesky連携設定の日本語・英語の説明に、現行のクロスポス�
 - 返信は対象外と案内しているが、本人のクロスポスト済み投稿に既存コピーがある場合、Blueskyへ返信を続けられる。 [BSKY-04](specs/bluesky-integration/spec.md#bsky-04)
 - 長文はBlueskyで複数投稿に分割すると案内しているが、Nagiのクロスポストでは冒頭と「もっと見る」のリンクを1件投稿する。Bluesky専用の返信・引用では分割する。 [BSKY-05](specs/bluesky-integration/spec.md#bsky-05)
 
+## OAuthセッション終了の集計境界
+
+旧 `oauth_session_deleted` は別タブの削除通知でも記録された。過去の件数から手動ログアウトと更新拒否の内訳や影響人数は確定できない。SEO-11では、手動ログアウト・更新拒否・その他のセッション喪失を、削除が成立したタブで別のイベントとして記録する。デプロイ後も旧版を開いたままのタブから旧イベントが届き得る。新旧の集計は各イベントの定義と発生期間に従う。Chromiumでは実SDKとスタブの認可サーバー・解析送信先を使い、複数タブ、Web Locksなしの同時削除、通信障害からの復元を確認した。本番の両サービスでの集計は未確認。 [SEO-11](specs/seo-deployment/spec.md#seo-11) · [Issue #275](https://github.com/suibari/nagi_client/issues/275)
+
 ## 登録計測の確認範囲
 
 [track-signup-funnel](changes/track-signup-funnel/design.md) は登録OAuthを経たNagiプロフィール初回保存を集計する。EntrywayのOAuth結果にはAT Protocolアカウントの新規作成有無が含まれないため、既存のAT Protocolアカウントで初めてNagiプロフィールを作成した場合も、登録経路を通れば計上される。[track-signup-cta-page-type](changes/track-signup-cta-page-type/design.md) は設置ページ別の表示・クリック・認可開始・完了の比較を追加する。Umami Cloudでの実データ集計と本番Entrywayでの往復は未確認。

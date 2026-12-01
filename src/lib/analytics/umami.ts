@@ -6,6 +6,7 @@ export const UMAMI_SCRIPT_ORIGIN = 'https://cloud.umami.is';
 export const UMAMI_SCRIPT_SRC = `${UMAMI_SCRIPT_ORIGIN}/script.js`;
 const UMAMI_SCRIPT_SELECTOR = `script[src="${UMAMI_SCRIPT_SRC}"]`;
 const PRODUCTION_HOSTNAME = new URL(NAGI_PUBLIC_ORIGIN).hostname;
+export const OAUTH_DIAGNOSTIC_PATH = '/oauth';
 
 type UmamiEventData = Record<string, string | number | boolean | null>;
 type UmamiPayload = {
@@ -88,6 +89,17 @@ export function trackSignupEvent(
 	ctaPageType?: SignupAttribution,
 ): void {
 	if (!signupTrackerScript()) return;
+	trackUmami(name, routeId, {
+		cta_page_type: parseSignupCtaPageType(ctaPageType) ?? 'unattributed',
+	});
+}
+
+export function trackUmami(
+	name: string,
+	path: RouteId | typeof OAUTH_DIAGNOSTIC_PATH,
+	data: UmamiEventData,
+): void {
+	if (typeof window === 'undefined') return;
 	try {
 		const referrer = externalReferrerOrigin();
 		const result = window.umami?.track(({ website, hostname, language, screen }) => ({
@@ -96,22 +108,12 @@ export function trackSignupEvent(
 			language,
 			screen,
 			name,
-			url: routeId,
+			url: path,
 			referrer,
-			data: { cta_page_type: parseSignupCtaPageType(ctaPageType) ?? 'unattributed' },
+			data,
 		}));
 		void result?.catch(() => undefined);
 	} catch {
 		// トラッカーによる障害を認証・画面遷移へ波及させない。
-	}
-}
-
-/** トラッカーが無い（開発・DNT・ブロッカー）ときは何もしない。 */
-export function trackUmami(name: string, data?: UmamiEventData): void {
-	if (typeof window === 'undefined') return;
-	try {
-		window.umami?.track(name, data);
-	} catch {
-		// 解析の失敗を呼び出し元の処理へ波及させない。
 	}
 }

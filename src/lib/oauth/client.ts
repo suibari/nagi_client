@@ -1,4 +1,11 @@
-import { BrowserOAuthClient } from '@atproto/oauth-client-browser';
+import {
+	BrowserOAuthClient,
+	OAuthResponseError,
+	TokenRefreshError,
+	TokenRevokedError,
+	type BrowserOAuthClientOptions,
+	type OAuthSession,
+} from '@atproto/oauth-client-browser';
 import {
 	parseSignupCtaPageType,
 	type SignupAttribution,
@@ -6,6 +13,7 @@ import {
 } from '$lib/analytics/signup-page-type';
 import { trackSignupEvent } from '$lib/analytics/umami';
 import { createOAuthClientMetadata } from './deployment';
+import { reportOAuthDiagnostic } from './diagnostics';
 
 /** Bluesky が提供する PDS 群の共通 OAuth / アカウント作成入口。 */
 export const BLUESKY_ENTRYWAY_URL = 'https://bsky.social';
@@ -24,7 +32,118 @@ export function parseSignupOAuthState(state?: string | null): SignupAttribution 
 	}
 }
 
+export type SignOutReason = 'manual' | 'data-deletion';
+
+type SessionObjectStore = {
+	getKey(key: IDBValidKey | IDBKeyRange): Promise<IDBValidKey | undefined>;
+	delete(key: IDBValidKey | IDBKeyRange): Promise<undefined>;
+};
+
+type BrowserOAuthDatabase = {
+	run<Result>(
+		storeName: string,
+		mode: IDBTransactionMode,
+		operation: (store: SessionObjectStore) => Result | Promise<Result>,
+	): Promise<Result>;
+};
+
 class NagiOAuthClient extends BrowserOAuthClient {
+	private readonly signOuts = new Map<string, { reason: SignOutReason; done: Promise<void> }>();
+
+	constructor(options: BrowserOAuthClientOptions) {
+		super(options);
+		this.observeLocalSessionDeletion();
+	}
+
+	signOutSession(session: OAuthSession, reason: SignOutReason): Promise<void> {
+		const { did } = session;
+		const pending = this.signOuts.get(did);
+		if (pending) return pending.done;
+		const done = Promise.resolve()
+			.then(() => session.signOut())
+			.finally(() => this.signOuts.delete(did));
+		this.signOuts.set(did, { reason, done });
+		return done;
+	}
+
+	private observeLocalSessionDeletion(): void {
+		const database = this['database'] as BrowserOAuthDatabase | undefined;
+		if (typeof database?.run !== 'function') return;
+		const run = database.run.bind(database) as BrowserOAuthDatabase['run'];
+		const delStored = this.sessionGetter.delStored.bind(this.sessionGetter);
+		let observeCommit: ((committed: Promise<boolean>) => void) | undefined;
+
+		database.run = (storeName, mode, operation) => {
+			const observe = observeCommit;
+			if (!observe || storeName !== 'session' || mode !== 'readwrite') {
+				return run(storeName, mode, operation);
+			}
+			let existed = false;
+			const transaction = run(storeName, mode, (store) => {
+				const deleteKey = store.delete.bind(store);
+				store.delete = async (key) => {
+					// IndexedDB serializes this check with the delete even without Web Locks.
+					let storedKey: Promise<IDBValidKey | undefined> | undefined;
+					try {
+						storedKey = store.getKey(key).catch(() => undefined);
+					} catch {
+						// A failed probe must still allow the SDK's delete request.
+					}
+					const deleted = await deleteKey(key);
+					existed = (await storedKey) !== undefined;
+					return deleted;
+				};
+				return operation(store);
+			});
+			observe(
+				transaction.then(
+					() => existed,
+					() => false,
+				),
+			);
+			return transaction;
+		};
+
+		this.sessionGetter.delStored = async (sub, cause) => {
+			let committed: Promise<boolean> | undefined;
+			let deletion: Promise<void>;
+			// The SDK opens its deletion transaction before yielding from delStored.
+			observeCommit = (result) => (committed = result);
+			try {
+				deletion = delStored(sub, cause);
+			} finally {
+				observeCommit = undefined;
+			}
+			try {
+				await deletion;
+			} finally {
+				if (committed && (await committed)) {
+					try {
+						this.reportSessionDeletion(sub, cause);
+					} catch {
+						// Analytics must preserve the SDK's deletion result.
+					}
+				}
+			}
+		};
+	}
+
+	private reportSessionDeletion(sub: string, cause: unknown): void {
+		const signOut = this.signOuts.get(sub);
+		if (cause instanceof TokenRevokedError && signOut) {
+			if (signOut.reason === 'manual') reportOAuthDiagnostic('sign-out');
+		} else if (
+			cause instanceof TokenRefreshError &&
+			cause.cause instanceof OAuthResponseError &&
+			cause.cause.status === 400 &&
+			cause.cause.error === 'invalid_grant'
+		) {
+			reportOAuthDiagnostic('session-refresh-rejected');
+		} else {
+			reportOAuthDiagnostic('session-lost-other', cause);
+		}
+	}
+
 	override async authorize(...args: Parameters<BrowserOAuthClient['authorize']>): Promise<URL> {
 		const url = await super.authorize(...args);
 		// signInRedirect はこの戻り値で遷移し、戻る操作時の中断も SDK が扱う。
@@ -153,8 +272,8 @@ export const BASE_SCOPE = buildScope();
 export const FULL_SCOPE = buildScope({ crosspost: true, standardSite: true });
 const scope = FULL_SCOPE;
 
-let oauthClient: BrowserOAuthClient | undefined;
-type SessionDeletedHandler = (sub: string, cause: unknown) => void;
+let oauthClient: NagiOAuthClient | undefined;
+type SessionDeletedHandler = (sub: string) => void;
 const sessionDeletedHandlers = new Set<SessionDeletedHandler>();
 
 export function onOAuthSessionDeleted(handler: SessionDeletedHandler): () => void {
@@ -166,7 +285,7 @@ export function onOAuthSessionDeleted(handler: SessionDeletedHandler): () => voi
  * BrowserOAuthClient は生成時に IndexedDB を開くため、プリレンダリング中には生成しない。
  * 公開ページを静的HTMLにしつつ、ブラウザでは従来どおり単一のクライアントを共有する。
  */
-export function getOAuthClient(): BrowserOAuthClient {
+export function getOAuthClient(): NagiOAuthClient {
 	if (typeof location === 'undefined') {
 		throw new Error('OAuth client is only available in the browser');
 	}
@@ -184,8 +303,8 @@ export function getOAuthClient(): BrowserOAuthClient {
 	}
 
 	oauthClient = new NagiOAuthClient({
-		onSessionDeleted: (sub, cause) => {
-			for (const handler of sessionDeletedHandlers) handler(sub, cause);
+		onSessionDeleted: (sub) => {
+			for (const handler of sessionDeletedHandlers) handler(sub);
 		},
 		// 本番だけでなく preview(develop) でもサインインできるよう、client metadata は
 		// デプロイ先から組み立てる。ローカル開発だけは loopback client を使う。

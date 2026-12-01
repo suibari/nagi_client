@@ -70,6 +70,14 @@
 
 OAuthをまたぐと同じUmami訪問に紐付かない場合も、設置ページ種別は比較に使える。登録計測のために訪問者IDを追加せず、送信できなかったイベントの再送は行わない。段階ごとの集計値はイベント数であり、同じ人物の移動を示すものではない。
 
+### D6b. OAuthセッション終了は削除の成立で数える
+
+ブラウザーSDKはセッション削除を別タブにも通知する。従来の `oauth_session_deleted` は受信先でも送信されるため、手動ログアウトと意図しないセッション喪失の両方が重複して集計され得た。 [Issue #275](https://github.com/suibari/nagi_client/issues/275)
+
+SEO-11では、ローカル削除の実行元で理由を判定する。削除と同じIndexedDBトランザクションで保存キーの有無を確認し、コミットが成功した場合に記録する。トランザクションが競合を直列化するため、Web Locksを使えないブラウザーでも同じ削除を複数件に数えない。SDK本来の削除通知は認証状態と復元用マーカーを同期するために使う。削除処理とデータベースへの接続点は `NagiOAuthClient` にまとめ、SDK更新時に実ブラウザーのテストで確認する。
+
+ログアウト操作の種類は呼び出し元が渡し、SDKの失効エラーと同一アカウントのサインアウト処理を照合する。更新拒否はSDKのエラー型とOAuth応答の `invalid_grant` で判定する。発生画面のURLにアカウント情報が含まれ得るため、両送信先のOAuth診断のページ欄には固定パス `/oauth` を使う。 [VercelのbeforeSend](https://vercel.com/docs/analytics/package#beforesend)
+
 ### D7. Nagi Space とブラウザ用 favicon の角丸を揃える
 
 共通 HTML の `rel="icon"` でブラウザ用の透過 PNG を参照する。既存の 96 × 96 px のアイコンから半径 21 px の角丸を作り、輪郭の透明度に中間値を付けて縮小表示でも滑らかにする。半径の比率は Nagi Space の元画像（512 × 512、`rx="112"`）に基づく。 [Nagi Space の元画像](https://github.com/suibari/nagi_space/blob/78889fcc33af040db14facd036b1181d049307b1/static/icons/icon.svg) [favicon 生成処理](https://github.com/suibari/nagi_space/blob/78889fcc33af040db14facd036b1181d049307b1/scripts/build-icons.mjs)
