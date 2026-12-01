@@ -10,10 +10,8 @@
 	import { m } from '$lib/i18n/i18n.svelte';
 	import { oauthReady, session, setOAuthReturnTo, signIn } from '$lib/oauth/session.svelte';
 	import {
-		clearOptInPending,
 		grantedOptIns,
 		hasPrivateSpaceScope,
-		isOptInPending,
 		markOptInPending,
 		setOptIn,
 	} from '$lib/optin/scope-optin';
@@ -33,6 +31,8 @@
 	let support = $state<PdsSpaceSupport | 'checking'>('checking');
 	let step = $state<MigrationStep | null>(null);
 	let reverting = $state(false);
+	// 移行の直後に同じ位置へ「Nagiに戻す」が出るので、連打で戻してしまわないよう2段階にする。
+	let confirmingRevert = $state(false);
 	let message = $state('');
 	let startedFor: string | undefined;
 
@@ -75,8 +75,8 @@
 				url.searchParams.delete(CONTINUE_PARAM);
 				replaceState(url, {});
 			}
-			if (!isOptInPending('privateSpace')) return;
-			clearOptInPending('privateSpace');
+			// 保留フラグは +layout の resolvePendingOptIns が先に片付けるので、戻り先のクエリと
+			// 実際に付与された権限で判断する。
 			if (resumed && (await hasPrivateSpaceScope({ manage: true }))) await migrate();
 		})();
 	});
@@ -116,6 +116,7 @@
 		message = '';
 		try {
 			await revertToNagi();
+			confirmingRevert = false;
 			message = m.privateSpaceReverted();
 		} catch {
 			message = m.privateSpaceRevertFailed();
@@ -151,15 +152,30 @@
 					<Spinner inline size="sm" decorative />
 					{stepLabel(step)}
 				</p>
-			{:else if privateStorage.mode === 'space'}
+			{:else if privateStorage.mode === 'space' && !confirmingRevert}
 				<SettingRow description={m.privateSpaceRevertNote()}>
 					{#snippet control()}
-						<Button variant="secondary" type="button" disabled={busy} onclick={revert}>
-							{#if reverting}<Spinner inline size="sm" decorative />{/if}
+						<Button variant="secondary" type="button" onclick={() => (confirmingRevert = true)}>
 							{m.privateSpaceRevert()}
 						</Button>
 					{/snippet}
 				</SettingRow>
+			{:else if privateStorage.mode === 'space'}
+				<p class="note">{m.privateSpaceRevertConfirm()}</p>
+				<div class="confirm-actions">
+					<Button
+						variant="secondary"
+						type="button"
+						disabled={busy}
+						onclick={() => (confirmingRevert = false)}
+					>
+						{m.privateSpaceRevertCancel()}
+					</Button>
+					<Button variant="danger" type="button" disabled={busy} onclick={revert}>
+						{#if reverting}<Spinner inline size="sm" decorative />{/if}
+						{m.privateSpaceRevert()}
+					</Button>
+				</div>
 			{:else}
 				{#if privateStorage.mode === 'migrating'}
 					<p class="note">{m.privateSpaceMigratingNote()}</p>
@@ -217,6 +233,11 @@
 		color: var(--text-muted);
 		font-size: 0.85rem;
 		line-height: 1.6;
+	}
+	.confirm-actions {
+		display: flex;
+		gap: 0.5rem;
+		margin: 0.5rem 0;
 	}
 	.progress {
 		display: flex;

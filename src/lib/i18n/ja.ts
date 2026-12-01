@@ -1033,6 +1033,8 @@ export const ja = {
 	privateSpaceRevert: 'Nagiに戻す',
 	privateSpaceRevertNote:
 		'戻しても、自分のPDSに置いたデータは消えません。以後の保存はNagiに対して行います。',
+	privateSpaceRevertConfirm: 'Nagiに戻しますか？自分のPDSに置いたデータは消えません。',
+	privateSpaceRevertCancel: 'やめる',
 	privateSpaceReverted: '保存先をNagiに戻しました。',
 	privateSpaceRevertFailed: 'Nagiに戻せませんでした。時間をおいてもう一度お試しください。',
 	privateSpaceReauthNeeded:
@@ -1168,6 +1170,8 @@ export const ja = {
 		'ミュートすると、その相手やハッシュタグの投稿がタイムラインと検索から消え、通知も届かなくなります。相手には知られません。',
 	mutePrivateNote:
 		'ミュートの内容はNagiのサーバーにのみ保存され、他のユーザーからは見えません。PDSの公開レコードにはなりません。',
+	mutePrivateNoteSpace:
+		'ミュートの内容は自分のPDSの非公開の領域に保存され、他のユーザーからは見えません。PDSの公開レコードにはなりません。',
 	muteThreadNote:
 		'ミュートしたユーザーが立てたスレッドは、他の人の返信もふくめて表示されなくなります。',
 	muteVisibleNote:

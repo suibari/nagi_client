@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { privateStorage } from '$lib/private-space/state.svelte';
 	import Button from '$lib/components/Button.svelte';
 	import Spinner from '$lib/components/Spinner.svelte';
 	import { onMount } from 'svelte';
@@ -47,7 +48,9 @@
 		<SignedOutNotice message={m.muteSignInRequired()} />
 	{:else if $session}
 		<ul class="mute-notes">
-			<li>{m.mutePrivateNote()}</li>
+			<li>
+				{privateStorage.isSpace($session?.did) ? m.mutePrivateNoteSpace() : m.mutePrivateNote()}
+			</li>
 			<li>{m.muteThreadNote()}</li>
 			<li>{m.muteVisibleNote()}</li>
 		</ul>

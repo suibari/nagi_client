@@ -998,6 +998,8 @@ export const en: Messages = {
 	privateSpaceRevert: 'Switch back to Nagi',
 	privateSpaceRevertNote:
 		'Data already on your PDS is not deleted. From now on, changes are saved on Nagi.',
+	privateSpaceRevertConfirm: 'Switch back to Nagi? Data on your PDS is not deleted.',
+	privateSpaceRevertCancel: 'Cancel',
 	privateSpaceReverted: 'Switched back to Nagi.',
 	privateSpaceRevertFailed: 'Could not switch back. Please try again later.',
 	privateSpaceReauthNeeded:
@@ -1132,6 +1134,8 @@ export const en: Messages = {
 		'Muting hides that person or hashtag from your timeline and search results, and stops their notifications. They are never told.',
 	mutePrivateNote:
 		'Mutes are stored only on the Nagi server and are not visible to anyone else. They are never written as public PDS records.',
+	mutePrivateNoteSpace:
+		'Your mutes are stored in a private area of your PDS. Other people cannot see them, and they are not public records.',
 	muteThreadNote:
 		'Threads started by a muted user are hidden entirely, including replies from other people.',
 	muteVisibleNote:

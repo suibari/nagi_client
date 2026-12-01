@@ -5,6 +5,8 @@ import {
 	type SignupCtaPageType,
 } from '$lib/analytics/signup-page-type';
 import { trackSignupEvent } from '$lib/analytics/umami';
+import { dev } from '$app/environment';
+import { env } from '$env/dynamic/public';
 import { createOAuthClientMetadata } from './deployment';
 
 /** Bluesky が提供する PDS 群の共通 OAuth / アカウント作成入口。 */
@@ -213,6 +215,20 @@ export function getOAuthClient(): BrowserOAuthClient {
 					dpop_bound_access_tokens: true,
 				},
 		handleResolver: BLUESKY_ENTRYWAY_URL,
+		...localNetworkOptions(localDevelopment),
 	});
 	return oauthClient;
+}
+
+/**
+ * 開発専用: ローカルの PLC と PDS（@atproto/dev-env）へログインする。Spaces の通し確認のように、
+ * 本番の PDS がまだ持たない機能を試すときに使う。PUBLIC_DEV_PLC_URL を設定したローカル開発だけで効く。
+ */
+function localNetworkOptions(localDevelopment: boolean) {
+	if (!dev || !localDevelopment || !env.PUBLIC_DEV_PLC_URL) return {};
+	return {
+		plcDirectoryUrl: env.PUBLIC_DEV_PLC_URL,
+		handleResolver: env.PUBLIC_DEV_PDS_URL || BLUESKY_ENTRYWAY_URL,
+		allowHttp: true,
+	};
 }

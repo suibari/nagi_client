@@ -31,5 +31,6 @@
 
 - [ ] 6.1 主仕様・design.md・known-gaps.mdを更新し、型検査・単体テスト・Playwright・OpenSpec検証を通す。
   - 型検査（既存の node 型の23件以外は0件）と単体テスト（全件成功）は通過。主仕様への反映（archive）は 6.2 の後に行う。
-- [ ] 6.2 開発機のPDS（`@atproto/pds` 0.6.0）とローカルのAppViewで、移行・移行後の保存・戻すを通して確かめる。
-  - PDS の space の呼び出しは実機で確認済み（`pds.integration.test.ts`）。AppView 側の移行・取り込みも実機で確認済み（AppView の `privateSpace.pds.test.ts`）。ブラウザの OAuth を通した通し確認は、space の宣言の lexicon を公開してから行う。
+- [x] 6.2 開発機のPDS（`@atproto/pds` 0.6.0）とローカルのAppViewで、移行・移行後の保存・戻すを通して確かめる。
+  - 2026-12-01、ローカルの PLC・PDS（lexicon はローカルの authority から解決）・AppView・クライアントで、ブラウザから確認した。権限なしのログイン → 移行 → 再認可 → 自動で移行の続き、移行後のミュートの追加・解除（PDS の space に保存、公開 repo は空、AppView のコピーに同期）、2段階の「Nagiに戻す」、戻した後の保存が AppView へ行くこと。
+  - 確認中に直したもの: 再認可から戻ったときの自動の続きが、+layout の保留フラグの片付けと競合して動かなかった。移行の直後に同じ位置へ「Nagiに戻す」が出て、連打で戻せてしまった（確認の1段を足した）。ミュートの説明文が移行後も「Nagiのサーバーにのみ保存」のままだった。
