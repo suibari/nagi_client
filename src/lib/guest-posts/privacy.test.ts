@@ -160,7 +160,7 @@ describe('guest post privacy boundary', () => {
 			expect(messages.loginCreateAccount).not.toBe(messages.joinFinaleCta);
 			expect(messages.loginCreateAccount).not.toBe(messages.aboutHeroCta);
 		}
-		expect(ja.loginCreateAccount).toBe('アカウントを作ってはじめる');
+		expect(ja.loginCreateAccount).toBe('アカウント作成');
 	});
 
 	it('keeps the guest hero copy with its about and join links', () => {

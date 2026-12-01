@@ -20,6 +20,7 @@
 		ontoggled,
 		onchange,
 		onpickerclose,
+		onloginrequired,
 		showReactors = false,
 		readOnly = false,
 	}: {
@@ -32,6 +33,7 @@
 		/** 同じ投稿を複数箇所に表示するとき、楽観的な反応状態を共有する。 */
 		onchange?: (reactions: ReactionView[]) => void;
 		onpickerclose?: () => void;
+		onloginrequired?: () => void;
 		/** リアクション先の本人にだけ送信者を見せる。呼び出し元で所有者確認した場合のみ有効化する。 */
 		showReactors?: boolean;
 		/** 履歴など、リアクションの表示だけを許可して追加・解除をさせない場所。 */
@@ -87,7 +89,8 @@
 	let queue: Promise<void> = Promise.resolve();
 	function toggle(raw: string | EmojiView, origin?: HTMLElement) {
 		if (!$session) {
-			location.href = '/login';
+			if (onloginrequired) onloginrequired();
+			else location.href = '/login';
 			return;
 		}
 		queue = queue.then(() => run(raw, origin)).catch(() => undefined);

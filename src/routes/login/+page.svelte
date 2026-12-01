@@ -2,16 +2,28 @@
 	import { afterNavigate } from '$app/navigation';
 	import { page } from '$app/state';
 	import { parseSignupCtaPageType, type SignupCtaPageType } from '$lib/analytics/signup-page-type';
+	import { trackSignupEvent } from '$lib/analytics/umami';
 	import Button from '$lib/components/Button.svelte';
-	import { signIn, signUp, oauthError } from '$lib/oauth/session.svelte';
+	import { oauthError, oauthReady, session, signIn, signUp } from '$lib/oauth/session.svelte';
 	import { m } from '$lib/i18n/i18n.svelte';
 	import { getCrosspostEnabled, markCrosspostPending } from '$lib/crosspost/preferences';
 	import { getOptIn } from '$lib/optin/scope-optin';
 	import HandleInput from '$lib/components/HandleInput.svelte';
 	import ToggleSwitch from '$lib/components/ToggleSwitch.svelte';
-	import { onMount } from 'svelte';
+	import { onMount, tick } from 'svelte';
 
 	type AuthAction = 'login' | 'signup';
+
+	const loginReason = $derived.by(() => {
+		switch (page.state.loginReason) {
+			case 'reaction':
+				return m.loginToReact();
+			case 'reply':
+				return m.loginToReply();
+			case 'quote':
+				return m.loginToQuote();
+		}
+	});
 
 	let ctaPageType: SignupCtaPageType | undefined;
 	afterNavigate(({ type }) => {
@@ -22,6 +34,10 @@
 
 	let handle = $state('');
 	let busy = $state<AuthAction | null>(null);
+	let choosingSignupHost = $state(false);
+	let signupStartFailed = $state(false);
+	let signupHeading = $state<HTMLHeadingElement>();
+	let createAccountButton = $state<HTMLElement>();
 	// standard.site は常に認可し、このスイッチは任意の Bluesky 連携（クロスポストとフィード閲覧）だけを扱う。
 	let federateOptIn = $state(false);
 	onMount(() => {
@@ -30,12 +46,24 @@
 		// 1 回のサインインで元の状態に戻せる。
 		federateOptIn = getCrosspostEnabled();
 	});
+
+	async function showSignupHosts(show: boolean) {
+		if (show && $oauthReady && !$session) {
+			trackSignupEvent('signup_create_account_click', '/login', ctaPageType, 'create_account');
+		}
+		choosingSignupHost = show;
+		signupStartFailed = false;
+		await tick();
+		(show ? signupHeading : createAccountButton)?.focus();
+	}
+
 	async function submit(action: AuthAction) {
 		if (busy || (action === 'login' && !handle.trim())) return;
 		const signupSource = ctaPageType;
 		ctaPageType = undefined;
 		busy = action;
 		oauthError.set(null);
+		signupStartFailed = false;
 		try {
 			// 前回、非公開データを自分の PDS へ移していたら space の権限も求める（AUTH-09）。
 			const options = {
@@ -46,11 +74,22 @@
 				// 復帰後にクロスポストの有効化を確定させるため保留フラグを立てておく。
 				markCrosspostPending();
 			}
-			if (action === 'signup') await signUp(options, signupSource);
-			else await signIn(handle, options);
+			if (action === 'signup') {
+				if ($oauthReady && !$session) {
+					trackSignupEvent(
+						'signup_hosting_provider_select',
+						'/login',
+						signupSource,
+						'create_account',
+						'bluesky',
+					);
+				}
+				await signUp(options, signupSource);
+			} else await signIn(handle, options, { ctaPageType: signupSource });
 		} catch (error) {
 			console.error('[oauth] failed to start authorization', error);
-			oauthError.set(m.loginStartFailed());
+			if (action === 'signup') signupStartFailed = true;
+			else oauthError.set(m.loginStartFailed());
 		} finally {
 			busy = null;
 		}
@@ -64,45 +103,87 @@
 		<img class="mark" src="/nagi_icon.png" alt="" />
 		<div>
 			<h1>{m.loginTitle()}</h1>
-			<p>{m.loginBody()}</p>
+			{#if loginReason}<p class="path-note login-reason">{loginReason}</p>{/if}
 		</div>
 	</header>
-	<label
-		>{m.loginHandleLabel()}<HandleInput
-			bind:value={handle}
-			placeholder="yourname.bsky.social"
-			ariaLabel={m.loginHandleLabel()}
-			disabled={busy !== null}
-			onsubmit={() => void submit('login')}
-		/></label
-	>
-	<!-- 連携はログインと新規登録の両方の認可に効くので、両ボタンより前に置く（AUTH-07）。 -->
-	<div class="federate-optin">
-		<ToggleSwitch
-			checked={federateOptIn}
-			label={m.loginFederateLabel()}
-			disabled={busy !== null}
-			onchange={(next) => (federateOptIn = next)}
-		/>
-		<p class="hint">{m.loginFederateNote()}</p>
-	</div>
-	<Button
-		variant="primary"
-		size="lg"
-		block
-		disabled={busy !== null || !handle.trim()}
-		onclick={() => void submit('login')}
-		>{busy === 'login' ? m.loginRedirecting() : m.loginSubmit()}</Button
-	>
-	<div class="signup-divider" role="presentation">{m.loginSignupTitle()}</div>
-	<Button
-		variant="secondary"
-		size="lg"
-		block
-		disabled={busy !== null}
-		onclick={() => void submit('signup')}
-		>{busy === 'signup' ? m.loginSignupRedirecting() : m.loginCreateAccount()}</Button
-	>
+	<section class="account-path" aria-labelledby="login-existing-title">
+		<header class="path-heading">
+			<h2 id="login-existing-title">{m.loginExistingTitle()}</h2>
+			<p class="path-note">{m.loginExistingNote()}</p>
+		</header>
+		<div class="handle-field">
+			<label for="login-handle">{m.loginHandleLabel()}</label>
+			<HandleInput
+				id="login-handle"
+				bind:value={handle}
+				placeholder="yourname.bsky.social"
+				disabled={busy !== null}
+				onsubmit={() => void submit('login')}
+			/>
+		</div>
+		<div class="federate-optin">
+			<div>
+				<span class="federate-label" id="login-federate-label">{m.loginFederateLabel()}</span>
+				<p class="hint" id="login-federate-note">{m.loginFederateNote()}</p>
+			</div>
+			<ToggleSwitch
+				checked={federateOptIn}
+				labelledby="login-federate-label"
+				describedby="login-federate-note"
+				disabled={busy !== null}
+				onchange={(next) => (federateOptIn = next)}
+			/>
+		</div>
+		<Button
+			variant="primary"
+			size="lg"
+			block
+			disabled={busy !== null || !handle.trim()}
+			onclick={() => void submit('login')}
+			>{busy === 'login' ? m.loginRedirecting() : m.loginSubmit()}</Button
+		>
+	</section>
+	<section class="account-path signup-path" aria-labelledby="login-signup-title">
+		{#if choosingSignupHost}
+			<header class="path-heading">
+				<h2 id="login-signup-title" bind:this={signupHeading} tabindex="-1">
+					{m.loginSignupHostTitle()}
+				</h2>
+				<p class="path-note">{m.loginSignupHostNote()}</p>
+				<p class="path-note" id="login-signup-return-note">{m.loginSignupReturnNote()}</p>
+			</header>
+			<Button
+				class="signup-provider"
+				variant="secondary"
+				size="lg"
+				block
+				aria-describedby="login-signup-return-note"
+				disabled={busy !== null}
+				onclick={() => void submit('signup')}
+			>
+				{busy === 'signup' ? m.loginSignupRedirecting() : 'Bluesky'}
+				<span aria-hidden="true">→</span>
+			</Button>
+			{#if signupStartFailed}<p class="error" role="alert">{m.loginStartFailed()}</p>{/if}
+			<Button
+				class="signup-back"
+				variant="ghost"
+				disabled={busy !== null}
+				onclick={() => void showSignupHosts(false)}>{m.loginSignupBack()}</Button
+			>
+		{:else}
+			<h2 id="login-signup-title">{m.loginSignupTitle()}</h2>
+			<Button
+				class="signup-create"
+				bind:ref={createAccountButton}
+				variant="secondary"
+				size="lg"
+				block
+				disabled={busy !== null}
+				onclick={() => void showSignupHosts(true)}>{m.loginCreateAccount()}</Button
+			>
+		{/if}
+	</section>
 	{#if $oauthError}<p class="error">{$oauthError}</p>{/if}
 	<p class="legal-note">
 		{m.loginAgreeBefore()}<a href="/terms">{m.termsLink()}</a>{m.loginAgreeSeparator()}<a
@@ -114,64 +195,93 @@
 
 <style>
 	.login-card {
-		padding: 28px;
+		width: min(520px, 100%);
+		padding: 32px;
+		text-align: start;
 	}
 	.login-head {
 		display: flex;
 		align-items: center;
 		gap: 12px;
-		text-align: left;
+		margin-block-end: 24px;
 	}
 	.login-head .mark {
 		flex: none;
-		width: 48px;
-		height: 48px;
-		border-radius: 15px;
+		width: 36px;
+		height: 36px;
 	}
 	.login-head h1 {
 		margin: 0;
-		font-size: 20px;
+		font-size: 24px;
+		font-weight: 600;
 		line-height: 1.3;
 	}
-	.login-head p {
-		margin: 2px 0 0;
+	.account-path {
+		display: grid;
+		gap: 16px;
+	}
+	.account-path h2 {
+		margin: 0;
+		font-size: 18px;
+		font-weight: 600;
+		line-height: 1.35;
+	}
+	.path-heading {
+		display: grid;
+		gap: 4px;
+	}
+	.login-card :is(.path-note, .hint, .legal-note, label) {
+		color: color-mix(in srgb, var(--text) 25%, var(--text-muted));
+	}
+	.path-note {
+		margin: 0;
+		font-size: 14px;
+		line-height: 1.5;
+		text-wrap: pretty;
+	}
+	.login-reason {
+		margin-block-start: 4px;
+	}
+	.login-card label {
+		margin: 0 0 4px;
+		font-weight: 600;
+	}
+	.federate-optin {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		align-items: center;
+		gap: 12px;
+	}
+	.federate-label {
+		display: block;
+		font-size: 14px;
+		line-height: 1.4;
+	}
+	.federate-optin :global(.toggle-switch) {
+		min-block-size: 44px;
+		min-inline-size: 44px;
+	}
+	.hint {
+		margin: 4px 0 0;
 		font-size: 13px;
 		line-height: 1.5;
 		text-wrap: pretty;
 	}
-	.login-card label {
-		margin: 20px 0 14px;
+	.signup-path {
+		margin-block-start: 24px;
+		padding-block-start: 24px;
+		border-block-start: 1px solid var(--line);
 	}
-	/* ToggleSwitch は内部で <button> を描画するため、.auth-card 直下に置くと
-	   .auth-card > button のプライマリボタン装飾を拾ってしまう。div で包んで直下 button を回避する。 */
-	.federate-optin {
-		margin: 0 0 18px;
+	.signup-path :global(.signup-back) {
+		justify-self: start;
+		min-block-size: 44px;
 	}
-	.hint {
-		margin-top: 4px;
-		text-align: left;
-		font-size: 12px;
-		line-height: 1.5;
-		text-wrap: pretty;
-	}
-	.signup-divider {
-		display: flex;
-		align-items: center;
-		gap: 10px;
-		margin: 20px 0 12px;
-		color: var(--text-faint);
-		font-size: 12px;
-	}
-	.signup-divider::before,
-	.signup-divider::after {
-		content: '';
-		flex: 1;
-		border-top: 1px solid var(--line);
+	.signup-path :global(.signup-provider) {
+		justify-content: space-between;
 	}
 	.legal-note {
-		margin-top: 14px;
-		font-size: 12px;
-		color: var(--text-faint);
+		margin-block: 24px 0;
+		font-size: 13px;
 		line-height: 1.7;
 	}
 	.legal-note a {
@@ -180,8 +290,51 @@
 	}
 	@media (max-width: 767px) {
 		.login-card {
-			margin-block: 16px;
-			padding: 20px;
+			margin-block: 0 16px;
+			padding: 20px 16px;
+			border: 0;
+			background: transparent;
+		}
+		.login-head .mark {
+			display: none;
+		}
+	}
+	@media (max-width: 767px) and (max-height: 680px) {
+		.login-card {
+			padding: 8px 12px 16px;
+		}
+		.login-head {
+			margin-block-end: 12px;
+		}
+		.login-head h1 {
+			font-size: 22px;
+		}
+		.account-path {
+			gap: 8px;
+		}
+		.account-path h2 {
+			font-size: 16px;
+		}
+		.handle-field {
+			display: grid;
+			grid-template-columns: auto minmax(0, 1fr);
+			align-items: center;
+			gap: 8px;
+		}
+		.handle-field label {
+			margin: 0;
+		}
+		.handle-field :global(input) {
+			min-block-size: 44px;
+			padding: 8px 12px;
+		}
+		.account-path :global(.btn-lg) {
+			min-block-size: 44px;
+			padding-block: 8px;
+		}
+		.signup-path {
+			margin-block-start: 16px;
+			padding-block-start: 8px;
 		}
 	}
 </style>

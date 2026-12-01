@@ -159,9 +159,47 @@ describe('signup events', () => {
 	it('does not send unrecognized values supplied at runtime', () => {
 		const send = mockTracker();
 		const privateValue: unknown = 'https://example.com/did:plc:private?token=secret';
-		trackSignupEvent('signup_oauth_start', '/login', privateValue as never);
-		expect(send).toHaveBeenCalledWith(
-			expect.objectContaining({ data: { cta_page_type: 'unattributed' } }),
+		trackSignupEvent('signup_oauth_start', '/login', undefined, privateValue as never);
+		expect(send).not.toHaveBeenCalled();
+		trackSignupEvent('signup_oauth_start', '/login', privateValue as never, 'existing_account');
+		expect(send).toHaveBeenCalledExactlyOnceWith(
+			expect.objectContaining({
+				data: { cta_page_type: 'unattributed', auth_path: 'existing_account' },
+			}),
+		);
+	});
+
+	it('sends the allowed hosting provider only with the selection event', () => {
+		const send = mockTracker();
+		trackSignupEvent('signup_create_account_click', '/login', 'home', 'create_account');
+		trackSignupEvent(
+			'signup_hosting_provider_select',
+			'/login',
+			'home',
+			'create_account',
+			'bluesky',
+		);
+		trackSignupEvent(
+			'signup_hosting_provider_select',
+			'/login',
+			'home',
+			'create_account',
+			'other' as never,
+		);
+		expect(send).toHaveBeenCalledTimes(2);
+		expect(send).toHaveBeenNthCalledWith(
+			1,
+			expect.objectContaining({
+				name: 'signup_create_account_click',
+				data: { cta_page_type: 'home', auth_path: 'create_account' },
+			}),
+		);
+		expect(send).toHaveBeenNthCalledWith(
+			2,
+			expect.objectContaining({
+				name: 'signup_hosting_provider_select',
+				data: { cta_page_type: 'home', auth_path: 'create_account', hosting_provider: 'bluesky' },
+			}),
 		);
 	});
 
@@ -169,7 +207,7 @@ describe('signup events', () => {
 		'omits same-origin, non-HTTP and missing referrers',
 		(referrer) => {
 			const send = mockTracker({ referrer });
-			trackSignupEvent('signup_complete', '/oauth/callback');
+			trackSignupEvent('signup_complete', '/oauth/callback', undefined, 'create_account');
 			expect(send).toHaveBeenCalledWith(
 				expect.objectContaining({ name: 'signup_complete', url: '/oauth/callback', referrer: '' }),
 			);
@@ -180,8 +218,23 @@ describe('signup events', () => {
 		'suppresses events when the tracker is disabled',
 		(options) => {
 			const send = mockTracker(options);
-			trackSignupEvent('signup_oauth_start', '/login');
+			trackSignupEvent('signup_oauth_start', '/login', undefined, 'create_account');
 			expect(send).not.toHaveBeenCalled();
 		},
 	);
+
+	it('continues when the tracker is missing, throws, or rejects', async () => {
+		const send = mockTracker();
+		const track = () => trackSignupEvent('signup_auth_submit', '/login', 'home', 'create_account');
+		send.mockImplementationOnce(() => {
+			throw new Error('tracker unavailable');
+		});
+		send.mockRejectedValueOnce(new Error('send failed'));
+		expect(track).not.toThrow();
+		expect(track).not.toThrow();
+		expect(send).toHaveBeenCalledTimes(2);
+		delete window.umami;
+		expect(track).not.toThrow();
+		await Promise.resolve();
+	});
 });

@@ -971,12 +971,20 @@ export const ja = {
 
 	// login
 	loginTitle: 'Nagiにログイン',
-	loginBody: 'BlueskyなどAT Protocolのアカウントで使えます',
+	loginToReact: 'ログインするとリアクションできます',
+	loginToReply: 'ログインすると返信できます',
+	loginToQuote: 'ログインすると引用できます',
+	loginExistingTitle: 'Blueskyアカウントでログイン',
+	loginExistingNote: '新しい登録は不要です。他のAT Protocolアカウントも使えます。',
 	loginHandleLabel: 'ハンドル',
 	loginSubmit: 'ログイン',
 	loginRedirecting: '移動しています…',
-	loginSignupTitle: 'アカウントがない方',
-	loginCreateAccount: 'アカウントを作ってはじめる',
+	loginSignupTitle: 'アカウントを持っていない方',
+	loginCreateAccount: 'アカウント作成',
+	loginSignupHostTitle: 'アカウントの登録先を選ぶ',
+	loginSignupHostNote: 'Nagiで使うアカウントと、公開投稿などのデータを保管する場所を選びます。',
+	loginSignupReturnNote: '登録と認可が終わるとNagiに戻ります。',
+	loginSignupBack: '戻る',
 	joinFinaleNote: 'Blueskyを使っていなくても始められます。作ったアカウントはBlueskyでも使えます。',
 	joinFinaleCta: 'Nagiをはじめる',
 	loginOrStart: 'ログイン / Nagiをはじめる',
@@ -986,7 +994,8 @@ export const ja = {
 	// クロスポストとブログ公開の権限は入口でまとめて渡し、どちらを実際に使うかは
 	// 設定画面で切り替える。入口でスイッチを2つ並べない。
 	loginFederateLabel: 'Blueskyと連携する',
-	loginFederateNote: '同時投稿とBlueskyフィードの閲覧を許可します。あとから設定で変更できます。',
+	loginFederateNote:
+		'ログイン・登録時に同時投稿とBlueskyフィードの閲覧を許可します。あとで設定から変更できます。',
 	loginAgreeBefore: 'ログインまたは登録を続けると、',
 	loginAgreeSeparator: 'と',
 	loginAgreeAfter: 'に同意したものとみなされます。',
