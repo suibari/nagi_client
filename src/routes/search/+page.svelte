@@ -15,7 +15,7 @@
 	import type { ActorView, BookmarkFolderView, BookmarkItemView, NewsView } from '$lib/api/types';
 	import { Feed, feedKey } from '$lib/feed/feed.svelte';
 	import ThreadUnit from '$lib/components/ThreadUnit.svelte';
-	import NewsCard from '$lib/components/NewsCard.svelte';
+	import NewsCard from '$lib/news/NewsCard.svelte';
 	import Avatar from '$lib/components/Avatar.svelte';
 	import InfiniteScroll from '$lib/components/InfiniteScroll.svelte';
 	import Icon from '$lib/components/shell/Icon.svelte';

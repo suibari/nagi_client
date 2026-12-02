@@ -13,7 +13,7 @@
 		reactionItemUri,
 	} from '$lib/profile/reaction-feed.svelte';
 	import ThreadUnit from '$lib/components/ThreadUnit.svelte';
-	import NewsCard from '$lib/components/NewsCard.svelte';
+	import NewsCard from '$lib/news/NewsCard.svelte';
 	import KossoriReactionBubble from '$lib/components/KossoriReactionBubble.svelte';
 	import Avatar from '$lib/components/Avatar.svelte';
 	import BusinessCardDialog from '$lib/components/BusinessCardDialog.svelte';

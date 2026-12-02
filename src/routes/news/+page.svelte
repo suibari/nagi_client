@@ -4,8 +4,8 @@
 	import Spinner from '$lib/components/Spinner.svelte';
 	import { getPositiveNews, searchNewsByQuery } from '$lib/api/appview';
 	import type { ActorView, NewsView, RecommendedNewsView } from '$lib/api/types';
-	import NewsCard from '$lib/components/NewsCard.svelte';
-	import NewsSubmissionDialog from '$lib/components/NewsSubmissionDialog.svelte';
+	import NewsCard from '$lib/news/NewsCard.svelte';
+	import NewsSubmissionDialog from '$lib/news/NewsSubmissionDialog.svelte';
 	import InfiniteScroll from '$lib/components/InfiniteScroll.svelte';
 	import Icon from '$lib/components/shell/Icon.svelte';
 	import {

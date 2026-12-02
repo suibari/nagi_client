@@ -3,7 +3,7 @@
 	import { getNewsQuotes, getSimilarNews } from '$lib/api/appview';
 	import type { ActorView, FeedItem, NewsView } from '$lib/api/types';
 	import GuestHero from '$lib/components/GuestHero.svelte';
-	import NewsCard from '$lib/components/NewsCard.svelte';
+	import NewsCard from '$lib/news/NewsCard.svelte';
 	import Spinner from '$lib/components/Spinner.svelte';
 	import Icon from '$lib/components/shell/Icon.svelte';
 	import ThreadUnit from '$lib/components/ThreadUnit.svelte';

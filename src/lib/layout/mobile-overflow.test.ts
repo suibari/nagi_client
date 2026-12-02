@@ -20,7 +20,7 @@ const fixedOverlayComponents = [
 	[read('../components/Confetti.svelte'), 'confetti-layer'],
 	[cardDrawEffects, 'draw-fx'],
 	[cardDrawEffects, 'draw-blackout'],
-	[read('../components/NewsSubmissionDialog.svelte'), 'news-submit-backdrop'],
+	[read('../news/NewsSubmissionDialog.svelte'), 'news-submit-backdrop'],
 	[postModalShell, 'post-modal-backdrop'],
 	[read('../components/PostScopeDialog.svelte'), 'scope-backdrop'],
 ] as const;
@@ -50,7 +50,9 @@ describe('mobile overflow layout contracts', () => {
 		expect(componentsCss).toMatch(
 			/\.feed-tab-preview \.feed-tabs\s*\{[^}]*inline-size:\s*100%;[^}]*min-inline-size:\s*0;[^}]*max-inline-size:\s*100%;/s,
 		);
-		expect(shellCss).toMatch(/\.feed-tabs\.scrollable \.feed-tabs-scroll\s*\{[^}]*overflow-x:\s*auto;/s);
+		expect(shellCss).toMatch(
+			/\.feed-tabs\.scrollable \.feed-tabs-scroll\s*\{[^}]*overflow-x:\s*auto;/s,
+		);
 	});
 
 	it('keeps post controls shrinkable and wrapping on narrow screens', () => {

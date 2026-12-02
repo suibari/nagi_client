@@ -8,9 +8,7 @@
 	import { m, dateLocale } from '$lib/i18n/i18n.svelte';
 	import TranslateToggle from './TranslateToggle.svelte';
 	import Icon from './shell/Icon.svelte';
-	import QuoteCard from './QuoteCard.svelte';
-	import NewsQuoteCard from './NewsQuoteCard.svelte';
-	import RadioQuoteCard from '$lib/radio/RadioQuoteCard.svelte';
+	import PostQuote from './PostQuote.svelte';
 	import ActorBadges from './ActorBadges.svelte';
 	import PostDeleteDialog from './PostDeleteDialog.svelte';
 	import ReportDialog from './ReportDialog.svelte';
@@ -721,15 +719,8 @@
 						class="read"
 						onclick={() => (showAllLinkCards = !showAllLinkCards)}
 						>{showAllLinkCards ? m.readLess() : m.showAllMedia()}</button
-					>{/if}{/if}{#if !managementOnly && post.quote?.kind === 'post'}<QuoteCard
-					post={post.quote.post}
-				/>
-			{:else if !managementOnly && post.quote?.kind === 'news'}<NewsQuoteCard
-					news={post.quote.news}
-					{botActor}
-				/>
-			{:else if !managementOnly && post.quote?.kind === 'radio'}<RadioQuoteCard
-					radio={post.quote.radio}
+					>{/if}{/if}{#if !managementOnly && post.quote}<PostQuote
+					quote={post.quote}
 					{botActor}
 				/>{/if}
 		</ContentWarningMask>

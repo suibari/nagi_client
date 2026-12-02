@@ -4,9 +4,7 @@
 	import Spinner from '$lib/components/Spinner.svelte';
 	import { composerHost } from '$lib/post/composer-host.svelte';
 	import ComposerTargetCard from './ComposerTargetCard.svelte';
-	import QuoteCard from './QuoteCard.svelte';
 	import PostModerationGuard from './PostModerationGuard.svelte';
-	import NewsQuoteCard from './NewsQuoteCard.svelte';
 	import { untrack, type Snippet } from 'svelte';
 	import {
 		blobRefCid,

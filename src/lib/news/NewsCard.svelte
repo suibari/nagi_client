@@ -7,13 +7,13 @@
 	import { m, dateLocale, localeReady, stableDateTime } from '$lib/i18n/i18n.svelte';
 	import { session } from '$lib/oauth/session.svelte';
 	import { deleteOwnNews } from '$lib/atproto/records';
-	import Icon from './shell/Icon.svelte';
-	import ChatBubble from './ChatBubble.svelte';
+	import Icon from '$lib/components/shell/Icon.svelte';
+	import ChatBubble from '$lib/components/ChatBubble.svelte';
 	import { composerHost } from '$lib/post/composer-host.svelte';
-	import ReactionBar from './ReactionBar.svelte';
-	import BookmarkActions from './BookmarkActions.svelte';
-	import ContentWarningMask from './ContentWarningMask.svelte';
-	import PostDeleteDialog from './PostDeleteDialog.svelte';
+	import ReactionBar from '$lib/components/ReactionBar.svelte';
+	import BookmarkActions from '$lib/components/BookmarkActions.svelte';
+	import ContentWarningMask from '$lib/components/ContentWarningMask.svelte';
+	import PostDeleteDialog from '$lib/components/PostDeleteDialog.svelte';
 	import { contentModerationDisplay } from '$lib/moderation/preferences.svelte';
 	import { automaticModerationReasons } from '$lib/moderation/reasons';
 	let {

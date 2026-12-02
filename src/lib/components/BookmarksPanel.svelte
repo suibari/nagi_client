@@ -12,7 +12,7 @@
 	import { bookmarks } from '$lib/bookmarks/bookmarks.svelte';
 	import { dateLocale, i18n, m } from '$lib/i18n/i18n.svelte';
 	import ChatBubble from './ChatBubble.svelte';
-	import NewsCard from './NewsCard.svelte';
+	import NewsCard from '$lib/news/NewsCard.svelte';
 	import InfiniteScroll from './InfiniteScroll.svelte';
 	import { untrack } from 'svelte';
 	import Icon from './shell/Icon.svelte';

@@ -6,7 +6,7 @@ const componentsCss = read('../../routes/styles/components.css');
 const reactionBar = read('./ReactionBar.svelte');
 const reactionStamp = read('./ReactionStamp.svelte');
 const chatBubble = read('./ChatBubble.svelte');
-const newsCard = read('./NewsCard.svelte');
+const newsCard = read('../news/NewsCard.svelte');
 const kossoriReactionBubble = read('./KossoriReactionBubble.svelte');
 
 function cssRule(selector: string): string {
