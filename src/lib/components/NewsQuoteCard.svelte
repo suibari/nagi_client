@@ -2,8 +2,8 @@
 	import type { ActorView, NewsView } from '$lib/api/types';
 	import { m } from '$lib/i18n/i18n.svelte';
 	import { safeNewsImageUrl } from '$lib/news/image';
+	import BotQuoteCard from './BotQuoteCard.svelte';
 	import LinkCard from './LinkCard.svelte';
-	import QuoteFrame from './QuoteFrame.svelte';
 	let { news, botActor }: { news: NewsView; botActor?: ActorView } = $props();
 	let card = $derived({
 		uri: news.url,
@@ -13,35 +13,12 @@
 	});
 </script>
 
-{#if news.unavailable}
-	<div class="news-quote unavailable">{m.newsUnavailable()}</div>
-{:else}
-	<QuoteFrame
-		name={botActor?.displayName ?? botActor?.handle ?? 'Botたん'}
-		profileHref={botActor ? `/profile/${botActor.did}` : undefined}
-		datetime={news.createdAt}
-	>
-		{#if news.botComment}<p class="bot-comment">{news.botComment}</p>{/if}
-		<LinkCard {card} />
-	</QuoteFrame>
-{/if}
-
-<style>
-	.bot-comment {
-		margin: 0 0 0.5rem;
-		overflow-wrap: anywhere;
-		white-space: pre-wrap;
-	}
-	.unavailable {
-		display: flex;
-		flex-direction: column;
-		gap: 0.3rem;
-		min-inline-size: 0;
-		max-inline-size: 100%;
-		padding: 0.75rem;
-		border: 1px solid var(--line);
-		border-radius: 0.8rem;
-		color: var(--text-muted);
-		margin-top: 0.6rem;
-	}
-</style>
+<BotQuoteCard
+	{botActor}
+	datetime={news.createdAt}
+	comment={news.botComment}
+	unavailable={news.unavailable}
+	unavailableLabel={m.newsUnavailable()}
+>
+	<LinkCard {card} />
+</BotQuoteCard>
