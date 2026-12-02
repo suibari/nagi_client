@@ -16,3 +16,7 @@
 
 - E2E：新しい `reaction-emoji-menu.spec.ts`（右クリックでのお気に入りの追加と解除、絵文字の通報、Unicode絵文字に通報も送り手の通報も出ないこと、タッチの長押しで開いて付け外ししないこと）と、既存の `report.spec.ts`・`emoji-context-menu.spec.ts`・`reaction-privacy.spec.ts`・`feed-interactions.spec.ts` の計30件が成功。読み取り専用の表示でのメニューはE2Eを書いていない。iOSの実機では確かめていない。
 - `pnpm test` は、変更前から失敗している `session-boundary.test.ts` の3件を除いて成功。`svelte-check` のエラーは既存のものだけ。
+
+## Workflow follow-up
+
+- 主仕様（EMOJI-06）とdesign.mdは実装と同時に同期済みのため、アーカイブでは差分仕様を再適用していない。
