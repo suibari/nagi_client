@@ -782,7 +782,9 @@ export const en: Messages = {
 	emojiGenerateRegistered: 'Added',
 
 	heroEyebrow: 'An all-affirming social network powered by the AT Protocol',
-	heroTitle: 'Keep your feelings, look back on them. A social network where connecting feels safe',
+	heroTitle: 'This could become your place',
+	heroBody:
+		"If you're tired of places built on comparison, just leave a single line. There are no follows and no like counts. Post something, and Bot-tan will always reply.",
 	welcomeTitle: 'Welcome to Nagi',
 	welcomeBody: 'Anyone can read the timeline. Join to post and react.',
 	joinCta: 'Join',

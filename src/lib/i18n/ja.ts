@@ -799,7 +799,9 @@ export const ja = {
 
 	// home
 	heroEyebrow: 'AT Protocolでつながる全肯定SNS',
-	heroTitle: '気持ちを残し、振り返れる。安心してつながるSNS',
+	heroTitle: 'ここが、あなたの居場所になるかもしれません',
+	heroBody:
+		'比較する場所に疲れたら、一言だけ置いていってください。フォローもいいね数もありません。投稿すれば、botたんが必ず返してくれます。',
 	welcomeTitle: 'Nagiへようこそ',
 	welcomeBody: 'タイムラインは誰でも読めます。参加すると投稿やリアクションができます。',
 	joinCta: '参加する',
