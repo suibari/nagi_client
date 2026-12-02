@@ -90,6 +90,8 @@ Unicode検索は内蔵検索だけに依存せず、ja/enを結合した索引�
 
 カスタム絵文字は本人PDSへ保存し、Nagiが作ったものは同じrkeyのサイドカーで識別しなければならない（MUST）。名前をrkeyに固定せず十分にランダムなkeyを使い、同名旧レコードと衝突させない。ラスタは長辺128pxを基準に小さく保つ。
 
+サイドカー（`com.suibari.nagi.bluemoji`）は、全データ削除で本人PDSから消す絵文字の範囲を決めるためのものである。`blue.moji.collection.item` は他のBluemoji対応アプリと共有するコレクションなので、全データ削除ではサイドカーが指す絵文字だけを消し、他アプリで作った絵文字は残す。他アプリ作成分と導入前のNagi作成分にはサイドカーが無いため、Nagi利用者の絵文字の集計・AppViewへの取り込み・候補には使ってはならない（MUST NOT）。それらは作者がNagiの利用登録をしているかで判別する（AppViewの `nagi.registrations`）。
+
 本人PDSにある `formats_v0` と `formats_v1` を読み取り、既存の絵文字を再登録せずに利用できるようにする。Nagiから新規登録する絵文字は `formats_v1` の blob として保存する。
 
 #### Scenario: 旧形式と新形式が混在するPDS
