@@ -229,3 +229,13 @@ change [private-space-draft-images](changes/archive/2026-12-01-private-space-dra
 - 未実施: 本番のlexicon再公開（`private/draft.json` に画像とサムネイルを足した版）。マージ時にAppViewのdeploy.shが行う。
 - 保存先をNagiに戻すと、下書きの画像は戻らない（AppViewの下書きは画像を持てない）。
 - こっそり投稿は自分のPDSに置かない（見送り。理由はchangeのdesign.md）。
+
+## ミュートの適用漏れと通報の措置（#299）
+
+change [fix-mute-coverage](changes/fix-mute-coverage/proposal.md)・[limit-emoji-moderation-to-suggestions](changes/limit-emoji-moderation-to-suggestions/proposal.md)・[add-report-actions](changes/add-report-actions/proposal.md) で追加した。2026-12-03時点の確認境界は次のとおり。
+
+- 確認済み: AppViewの結合テスト（使い捨てのローカルDB）とクライアントのユニットテスト・E2E（モックのAppView）。
+- 未確認: 本番のAppView・lexiconの公開・Discordへの実際の投稿とボタンの押下。iOSの長押しで絵文字のメニューが開くこと。
+- 未実施: 本番での `emoji:restore-moderated`（過去にrejectで消えた絵文字の取り直しとlegacyの再判定）。件数を確かめてから実行する。
+- 本人の非表示（MOD-06）はAppViewにだけ保存し、データの保存先を自分のPDSへ移す機能（PREF-04）の対象にしていない。プライバシーポリシーへの記載の要否は未確認。 [MOD-06](specs/moderation-privacy/spec.md#mod-06)
+- 全体非表示にした絵文字の画像は、配信を止めてもCDNに残ったものは消えない。 [API-19](specs/appview-protocol/spec.md#api-19)
