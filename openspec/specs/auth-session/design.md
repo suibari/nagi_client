@@ -76,18 +76,32 @@ Blueskyを登録先に選んだときに、既存のBluesky EntrywayへのOAuth�
 
 再ログイン用の記録はDID単位で持つ。ハンドルを入力した場合はSDKのリゾルバでDIDを確かめ、記録と一致したアカウントにだけspaceの権限を要求する。端末共通の旧フラグからは対象アカウントが分からないため、保存先を読み直した時点でDID単位の記録を作る。
 
+### D10: アカウントの切り替えはセッションの復元と読み込み直しで行う
+
+**課題**：複数のアカウントを使う人は、ログアウトとログインのたびにOAuthの認可をやり直していた。OAuthライブラリはDIDごとのセッションをIndexedDBに複数保存できるが、Nagiのstore（自分のプロフィール、通知件数、設定同期、ブックマーク、非公開データの状態など）は1つのセッションを前提に組まれている。 [AUTH-11](spec.md#auth-11) / [AUTH-12](spec.md#auth-12) / [AUTH-13](spec.md#auth-13)
+
+**採用判断**：切り替えでは `restore(did)` で対象のセッションを確かめ、目印 `nagi.did` を書き換えてからホームを読み込み直す。ライブラリの `restore` は成功すると「最後に使ったアカウント」の記録も書き換えるので、次の起動の `init()` が対象のアカウントを復元する。復元できなければ、そのDIDを識別子に `signIn` する。通信だけの失敗では認可へ進まず、今のアカウントのまま理由を示す。「アカウントを追加」は戻り先をホームにしてログイン画面へ移るだけで、OAuthの戻りで新しいアカウントが今のアカウントになる。
+
+登録済みアカウントの一覧は、ライブラリのセッションストアに列挙APIが無いため、DID・ハンドル・表示名・アバターのURLだけをlocalStorage（`nagi.accounts`）に持つ。ログイン・切り替えの成功時に追加し、自分のプロフィールを取得したときに表示を更新する。外すのは利用者がログアウトしたときだけである。
+
+**理由と制約**：storeを差し替えるだけで済ませると、前のアカウントの値が残る箇所を漏れなく直す必要がある。読み込み直せば起動時の復元と同じ経路を通るので確実である。下書きはDIDごとに保存されているので混ざらない。ライブラリはrefreshの失敗などでもセッションを削除するが、そこで一覧から外すと失効したアカウントが消え、選んで認可し直すことができなくなる。端末のオプトインのフラグはアカウント間で共有されるが、実際の付与scopeと両方そろったときだけ有効になる（D3）。あるタブで切り替えても、ほかのタブは前のアカウントのまま動き、次に読み込み直したときに揃う。
+
 ## 実装の入口
 
 現在のコードを調べるための入口。行番号は管理せず、ファイル内の処理名・責務で探す。ファイル移動時はこの一覧を更新する。
 
-| ファイル                                                                    | 探す処理・責務                 |
-| --------------------------------------------------------------------------- | ------------------------------ |
-| [src/lib/oauth/session.svelte.ts](../../../src/lib/oauth/session.svelte.ts) | サインイン、復元、サインアウト |
-| [src/lib/oauth/client.ts](../../../src/lib/oauth/client.ts)                 | buildScope / getOAuthClient    |
-| [src/lib/oauth/deployment.ts](../../../src/lib/oauth/deployment.ts)         | resolveOAuthDeployment         |
-| [src/lib/optin/scope-optin.ts](../../../src/lib/optin/scope-optin.ts)       | オプトインと付与scopeの確認    |
-| [src/lib/sso/links.ts](../../../src/lib/sso/links.ts)                       | SSOと外部リンクの判定          |
-| [src/routes/login/+page.svelte](../../../src/routes/login/+page.svelte)     | ログイン画面と新規登録の入口   |
+| ファイル                                                                                            | 探す処理・責務                                |
+| --------------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| [src/lib/oauth/session.svelte.ts](../../../src/lib/oauth/session.svelte.ts)                         | サインイン、復元、サインアウト、switchAccount |
+| [src/lib/oauth/client.ts](../../../src/lib/oauth/client.ts)                                         | buildScope / getOAuthClient                   |
+| [src/lib/oauth/deployment.ts](../../../src/lib/oauth/deployment.ts)                                 | resolveOAuthDeployment                        |
+| [src/lib/optin/scope-optin.ts](../../../src/lib/optin/scope-optin.ts)                               | オプトインと付与scopeの確認                   |
+| [src/lib/sso/links.ts](../../../src/lib/sso/links.ts)                                               | SSOと外部リンクの判定                         |
+| [src/routes/login/+page.svelte](../../../src/routes/login/+page.svelte)                             | ログイン画面と新規登録の入口                  |
+| [src/lib/oauth/accounts.svelte.ts](../../../src/lib/oauth/accounts.svelte.ts)                       | 登録済みアカウントの一覧                      |
+| [src/lib/oauth/account-actions.ts](../../../src/lib/oauth/account-actions.ts)                       | 切り替え・追加・ログアウトの操作              |
+| [src/lib/components/shell/AccountMenu.svelte](../../../src/lib/components/shell/AccountMenu.svelte) | 左メニュー下のアカウントのサブメニュー        |
+| [src/routes/switch-account/+page.svelte](../../../src/routes/switch-account/+page.svelte)           | 通知から開くときの切り替えの入口              |
 
 ## 出典と変更時の扱い
 

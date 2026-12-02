@@ -9,10 +9,13 @@ import {
 import { get } from 'svelte/store';
 import { session } from '$lib/oauth/session.svelte';
 import {
+	clearAllPushInstallations,
 	clearPushInstallation,
 	createPushInstallation,
+	listPushInstallations,
 	loadPushInstallation,
 	savePushInstallation,
+	type PushInstallationCredential,
 } from './push-installation';
 import { failedPushStatus, readyPushStatus } from './push-state';
 
@@ -128,10 +131,9 @@ let lastRefreshStartedAt = 0;
 async function registerCurrentSubscription(sub: PushSubscription): Promise<void> {
 	const did = get(session)?.did;
 	if (!did) throw new Error('Authentication required');
-	let installation = await loadPushInstallation().catch(() => null);
-	if (!installation || installation.recipientDid !== did) {
-		installation = createPushInstallation(did);
-	}
+	// 同じ端末のほかのアカウントの登録はそのまま残す（NOTIFY-10）。
+	const installation =
+		(await loadPushInstallation(did).catch(() => null)) ?? createPushInstallation(did);
 	await registerPushSubscription({ ...toInput(sub), ...installation });
 	await savePushInstallation(installation);
 }
@@ -165,11 +167,7 @@ async function refreshPushStateOnce(): Promise<void> {
 		const sub = await reg.pushManager.getSubscription();
 		pushState.browserSubscribed = !!sub;
 		if (!sub) {
-			const installation = await loadPushInstallation().catch(() => null);
-			if (installation) {
-				await deletePushInstallation(installation).catch(() => undefined);
-				await clearPushInstallation().catch(() => undefined);
-			}
+			await forgetInstallations(await listPushInstallations().catch(() => []));
 			setReady(false);
 			return;
 		}
@@ -250,37 +248,49 @@ export async function disablePush(): Promise<void> {
 	}
 }
 
+async function forgetInstallations(installations: PushInstallationCredential[]): Promise<void> {
+	await Promise.all(
+		installations.map(async (installation) => {
+			await deletePushInstallation(installation).catch(() => undefined);
+			await clearPushInstallation(installation.recipientDid).catch(() => undefined);
+		}),
+	);
+}
+
+/** 設定でPushを切ったとき。この端末の全アカウントの登録を解除し、ブラウザの購読も外す（NOTIFY-03）。 */
 async function removeCurrentSubscription(): Promise<void> {
 	if (!('serviceWorker' in navigator) || !('PushManager' in window)) return;
 	const reg = await navigator.serviceWorker.ready;
 	const sub = await reg.pushManager.getSubscription();
-	const installation = await loadPushInstallation().catch(() => null);
+	const installations = await listPushInstallations().catch(() => []);
 	if (!sub) {
-		if (installation) await deletePushInstallation(installation).catch(() => undefined);
-		await clearPushInstallation().catch(() => undefined);
+		await forgetInstallations(installations);
+		await clearAllPushInstallations().catch(() => undefined);
 		return;
 	}
 
 	let serverError: unknown;
-	try {
-		if (installation) {
-			await deletePushInstallation(installation);
-		} else {
-			await deletePushSubscription(sub.endpoint);
-		}
-	} catch (error) {
-		serverError = error;
-	}
+	const did = get(session)?.did;
+	const results = await Promise.allSettled([
+		...installations.map((installation) => deletePushInstallation(installation)),
+		// installationを持たない旧クライアントの行は、認証済みの経路でしか消せない。
+		...(did && !installations.some((item) => item.recipientDid === did)
+			? [deletePushSubscription(sub.endpoint)]
+			: []),
+	]);
+	for (const result of results) if (result.status === 'rejected') serverError ??= result.reason;
 	const unsubscribed = await sub.unsubscribe();
 	if (!unsubscribed) throw new Error('Browser push subscription could not be removed');
-	await clearPushInstallation().catch(() => undefined);
+	await clearAllPushInstallations().catch(() => undefined);
 	if (serverError) throw serverError;
 }
 
 /** Service Workerと同じcapability経路を、ブラウザ復帰時の軽量な修復にも利用する。 */
 export async function refreshPushWithCapability(): Promise<boolean> {
 	if (!isPushSupported()) return false;
-	const installation = await loadPushInstallation().catch(() => null);
+	const did = get(session)?.did;
+	if (!did) return false;
+	const installation = await loadPushInstallation(did).catch(() => null);
 	if (!installation) return false;
 	const reg = await navigator.serviceWorker.ready;
 	const sub = await reg.pushManager.getSubscription();
@@ -292,12 +302,19 @@ export async function refreshPushWithCapability(): Promise<boolean> {
 }
 
 /**
- * 現在のデバイスの購読を解除して AppView からも消す。サインアウト時にも使うため
- * pushState を触らず副作用を最小化した下請け。失敗しても致命的でないので握りつぶす。
+ * ログアウトするアカウントの登録だけを解除する（AUTH-05・NOTIFY-10）。ほかのアカウントの登録が
+ * 残っていればブラウザの購読は外さない。pushState を触らない下請けで、失敗しても致命的でないので握りつぶす。
  */
-export async function unsubscribeCurrent(): Promise<void> {
+export async function unsubscribeAccount(did: string): Promise<void> {
 	try {
-		await removeCurrentSubscription();
+		if (!('serviceWorker' in navigator) || !('PushManager' in window)) return;
+		const installation = await loadPushInstallation(did).catch(() => null);
+		const reg = await navigator.serviceWorker.ready;
+		const sub = await reg.pushManager.getSubscription();
+		if (installation) await forgetInstallations([installation]);
+		else if (sub) await deletePushSubscription(sub.endpoint).catch(() => undefined);
+		const remaining = await listPushInstallations().catch(() => []);
+		if (sub && !remaining.length) await sub.unsubscribe();
 	} catch {
 		// 未ログイン・SW未登録などは無視。
 	}
