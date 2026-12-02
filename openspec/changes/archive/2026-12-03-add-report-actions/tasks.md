@@ -24,7 +24,7 @@
 ## 3. 仕様書の同期
 
 - [x] 3.1 `moderation-privacy`・`emoji-tags`・`appview-protocol` のspec.mdとdesign.mdを実装と一致させる
-- [ ] 3.2 本人の非表示の保存について、プライバシーポリシーへの追記の要否を利用者に確認する（MOD-05）
+- [x] 3.2 本人の非表示の保存について、プライバシーポリシーへの追記の要否を利用者に確認する（MOD-05）
 - [x] 3.3 `npx --yes @fission-ai/openspec@1.17.0 validate --all --strict --no-interactive` と `node openspec/tools/comment-catalog.mjs --check` が通ることを確認する
 
 ## 実施記録
@@ -33,3 +33,9 @@
 - クライアント：`pnpm test` は、変更前から失敗している `session-boundary.test.ts` の3件を除いて成功。E2Eは新しい `emoji-context-menu.spec.ts` と、期待値を「自分には表示しない」に合わせた `report.spec.ts`、`post-edit.spec.ts` の14件が成功。設定画面の一覧と解除、運営の措置の表示（MOD-07）はE2Eを書いていない。iOSの長押しは実機で確かめていない。
 - 3.2（プライバシーポリシーへの追記）と1.8（本番反映、lexiconの公開、`DISCORD_REPORT_CHANNEL_ID` の設定の要否）は利用者の確認・作業が要る。
 - 実装で決めた細部は design D8 に記録した。リアクションの措置の単位は、絵文字までの組から「送り手・投稿」の組へ広げた（D5）。
+
+## Workflow follow-up
+
+- 主仕様（MOD-06〜08・EMOJI-06・API-18〜20）とdesign.mdは実装と同時に同期済みのため、アーカイブでは差分仕様を再適用していない。MOD-06とAPI-18は、後続のchange `treat-report-hides-as-mutes` で改めた内容が主仕様に入っている。
+- 3.2（プライバシーポリシーへの追記）は change `treat-report-hides-as-mutes` で実施した。
+- 1.8（AppViewの本番反映、lexiconの公開、`DISCORD_REPORT_CHANNEL_ID` の設定の要否）は利用者が実施する。アーカイブの時点では未実施。

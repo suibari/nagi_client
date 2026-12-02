@@ -33,3 +33,9 @@
 - 3.2：`openspec validate` は、このchangeと無関係な `track-signup-funnel` の既存エラーだけ。`comment-catalog --check` は、coverage.mdの既存のリンク切れだけを報告する。
 - 1.8の照合結果は `appview-protocol` のdesign D8に記録した。
 - 1.9（AppViewの本番反映とlexiconの公開 `lex:publish`）は利用者が行う。クライアントの本番反映はAppViewの後にする。
+
+## Workflow follow-up
+
+- 主仕様（PROFILE-05・PROFILE-07・MOD-04・SEASON-03・API-15・API-16）とdesign.mdは実装と同時に同期済みのため、アーカイブでは差分仕様を再適用していない。
+- 2.5（ミュート・解除後に自分の投稿のリアクションが追従するテスト）は未実施のまま残す。
+- 1.9（AppViewの本番反映とlexiconの公開）は利用者が実施する。アーカイブの時点では未実施。クライアントの本番反映はAppViewの後に行う。

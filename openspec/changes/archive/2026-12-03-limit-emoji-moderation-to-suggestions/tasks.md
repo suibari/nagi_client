@@ -24,3 +24,8 @@
 - AppView（ブランチ `suibari/report-moderation-299`）：unitテストは568件成功・1件失敗（変更前から失敗している既存の1件）。使い捨てのローカルDB（`nagi_emoji_test`）で、判定待ち・legacy・ラベル付き・rejectの絵文字が `searchEmojis`・意味検索・`resolveEmojiAliases` に出ない結合テストを追加し、既存の10件とあわせて成功した。`emoji:restore-moderated` は使い捨てDBで件数確認と `--apply` を試した。ワーカーの `applyDecision` が行を消さないことは、DBに通すテストを書いていない。
 - クライアント：本人の絵文字がAppViewの候補に無くても本人の候補に出ることを `emojiSearch.test.ts` に追加した。
 - 1.5・1.4a（本番反映と本番での実行）は利用者が行う。
+
+## Workflow follow-up
+
+- 主仕様（EMOJI-02・API-17）とdesign.mdは実装と同時に同期済みのため、アーカイブでは差分仕様を再適用していない。
+- 1.4a（本番での `emoji:restore-moderated`）と1.5（AppViewの本番反映）は利用者が実施する。アーカイブの時点では未実施。
