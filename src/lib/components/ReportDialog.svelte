@@ -8,7 +8,13 @@
 		isAuthorizationError,
 		type ReportReason,
 	} from '$lib/api/appview';
-	import type { ActorView, EmojiView, PostView, ReactionSenderView } from '$lib/api/types';
+	import type {
+		ActorView,
+		ContentMuteType,
+		EmojiView,
+		PostView,
+		ReactionSenderView,
+	} from '$lib/api/types';
 	import { mutes } from '$lib/mute/mutes.svelte';
 	import { m } from '$lib/i18n/i18n.svelte';
 	import { session, setOAuthReturnTo, signIn } from '$lib/oauth/session.svelte';
@@ -86,6 +92,16 @@
 	// MOD-06: botたんの返答へのFBは改善の材料を送る用途なので、最初は表示したままにする。
 	// svelte-ignore state_referenced_locally
 	let hideForMe = $state(kind !== 'bot');
+	let muteFailed = $state(false);
+
+	/** 「自分には表示しない」で保存するミュートの対象。リアクションは送り手と投稿の組。 */
+	function muteTarget(): { type: ContentMuteType; subject: string } | undefined {
+		if (emoji) return { type: 'emoji', subject: emoji.uri };
+		if (!post) return undefined;
+		if (reactionMode)
+			return reactorDid ? { type: 'reaction', subject: `${reactorDid} ${post.uri}` } : undefined;
+		return { type: 'post', subject: post.uri };
+	}
 	let reactorDid = $state<string | undefined>(undefined);
 	let comment = $state('');
 	let busy = $state(false);
@@ -154,10 +170,16 @@
 				subject,
 				reason,
 				...(comment.trim() ? { comment: comment.trim() } : {}),
-				...(hideForMe ? { hideForMe: true } : {}),
 			});
 			sent = true;
-			if (hideForMe) void mutes.reportHidden();
+			// MOD-06: 届いたあとに、対象をミュートとして保存する（保存先はミュートに従う）。
+			if (hideForMe) {
+				const target = muteTarget();
+				if (target)
+					await mutes.muteContent(target.type, target.subject).catch(() => {
+						muteFailed = true;
+					});
+			}
 		} catch (cause) {
 			if (isAuthorizationError(cause)) needsAuthorization = true;
 			else if (cause instanceof ApiRequestError && cause.status === 429)
@@ -202,6 +224,7 @@
 		{#if sent}
 			<h2 id="report-title">{m.reportDoneTitle()}</h2>
 			<p class="note">{m.reportDoneBody()}</p>
+			{#if muteFailed}<p class="error" role="alert">{m.reportMuteFailed()}</p>{/if}
 			<div class="actions">
 				<Button variant="primary" type="button" onclick={onclose}>{m.close()}</Button>
 			</div>

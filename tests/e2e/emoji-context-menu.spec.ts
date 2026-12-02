@@ -13,6 +13,7 @@ const otherEmoji = {
 
 async function mockXrpc(page: Page) {
 	const reports: unknown[] = [];
+	const mutes: unknown[] = [];
 	await page.route('**/api/emoji-asset/**', (route) =>
 		route.fulfill({
 			status: 200,
@@ -26,6 +27,11 @@ async function mockXrpc(page: Page) {
 		const method = url.pathname.split('/').pop();
 		const json = (body: unknown) =>
 			route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
+		if (method === 'com.suibari.nagi.setMute') {
+			mutes.push(request.postDataJSON());
+			await json({ muted: true });
+			return;
+		}
 		if (method === 'com.suibari.nagi.createReport') {
 			reports.push(request.postDataJSON());
 			await json({});
@@ -49,7 +55,7 @@ async function mockXrpc(page: Page) {
 		}
 		await json({ items: [], folders: [], uris: [], emojis: [], records: [], drafts: [] });
 	});
-	return reports;
+	return { reports, mutes };
 }
 
 async function openPalette(page: Page) {
@@ -102,7 +108,7 @@ test('絵文字を右クリックしてお気に入りに追加できる（EMOJI
 test('他人のカスタム絵文字は右クリックから通報でき、自分には表示しないが最初から選ばれている（MOD-08・MOD-06）', async ({
 	page,
 }) => {
-	const reports = await mockXrpc(page);
+	const { reports, mutes } = await mockXrpc(page);
 	const palette = await openPalette(page);
 	await palette
 		.locator('.reaction-quick-item[aria-label*="neko"]')
@@ -115,7 +121,8 @@ test('他人のカスタム絵文字は右クリックから通報でき、自�
 	await dialog.getByLabel('不適切・センシティブ').check();
 	await dialog.getByRole('button', { name: '送る' }).click();
 	await expect(dialog.getByRole('heading', { name: '運営に届けました' })).toBeVisible();
-	expect(reports).toEqual([
-		{ subject: { emoji: otherEmoji.uri }, reason: 'sensitive', hideForMe: true },
-	]);
+	expect(reports).toEqual([{ subject: { emoji: otherEmoji.uri }, reason: 'sensitive' }]);
+	await expect
+		.poll(() => mutes)
+		.toEqual([{ subjectType: 'emoji', subject: otherEmoji.uri, muted: true }]);
 });

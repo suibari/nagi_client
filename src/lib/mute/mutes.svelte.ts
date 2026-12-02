@@ -1,6 +1,6 @@
 import { get } from 'svelte/store';
-import { deleteReportHide, getMutes, getReportHides, setMute } from '$lib/api/appview';
-import type { ActorView, MuteSubjectType, ReportHideView } from '$lib/api/types';
+import { getMutes, setMute } from '$lib/api/appview';
+import type { ActorView, ContentMuteType, MutedContentView, MuteSubjectType } from '$lib/api/types';
 import { session } from '$lib/oauth/session.svelte';
 import { normalizeTag } from '$lib/tags';
 
@@ -20,12 +20,13 @@ class Mutes {
 	/** 保存に成功するたびに進む。キャッシュ済みのフィードを捨てる合図に使う。 */
 	version = $state(0);
 	/**
-	 * 通報して自分にだけ見えなくしたもの（MOD-06）。投稿とリアクションの除外は AppView が行い、
-	 * ここは設定画面の一覧と、絵文字（候補・名前での表示）の手元の判定に使う。
+	 * ミュートした投稿・リアクション・絵文字（通報時の「自分には表示しない」、MOD-06）。
+	 * 投稿とリアクションの除外は AppView が行い、ここは設定画面の一覧と、絵文字（候補・
+	 * 名前での表示）の手元の判定に使う。
 	 */
-	reportHides = $state<ReportHideView[]>([]);
+	contents = $state<MutedContentView[]>([]);
 	hiddenEmojis = $derived(
-		this.reportHides.flatMap((item) => (item.subjectType === 'emoji' ? [item.subject] : [])),
+		this.contents.flatMap((item) => (item.subjectType === 'emoji' ? [item.subject] : [])),
 	);
 
 	hasActor(did: string) {
@@ -59,51 +60,41 @@ class Mutes {
 			// 一覧の欠けで、仮の除外を使う画面ごと落とさない。
 			this.actors = view.actors ?? [];
 			this.tags = view.tags ?? [];
+			this.contents = view.contents ?? [];
 			this.loaded = true;
-			void this.loadReportHides();
 		} catch {
 			// 取得できなくてもサーバ側のフィルタは効くので、閲覧自体は止めない。
 			this.loaded = false;
 		}
 	}
 
-	/** 通報して自分にだけ見えなくしたもの。古いセッションで読めなくても閲覧は止めない。 */
-	async loadReportHides() {
-		if (!get(session)) return;
-		try {
-			this.reportHides = (await getReportHides()).items ?? [];
-		} catch {
-			// 権限不足などで読めなくても、投稿とリアクションの除外は AppView 側で効く。
-		}
-	}
-
-	/** 通報して自分には表示しないことにした。フィードを取り直して反映する。 */
-	async reportHidden() {
+	/**
+	 * 通報が届いたあとに、対象をミュートとして保存する（MOD-06）。保存先はミュートに従い、
+	 * 自分のPDSへ移した人は PDS に書く。保存できたら一覧を読み直し、フィードを取り直す。
+	 */
+	async muteContent(subjectType: ContentMuteType, subject: string) {
+		await setMute(subjectType, subject, true);
 		this.version += 1;
-		await this.loadReportHides();
+		await this.load();
 	}
 
-	/** 非表示を解除する。失敗したら一覧を戻す。 */
-	async unhide(item: ReportHideView) {
-		const previous = this.reportHides;
-		const key = (value: ReportHideView) =>
-			`${value.subjectType} ${value.subject} ${value.reactor?.did ?? ''}`;
-		this.reportHides = this.reportHides.filter((value) => key(value) !== key(item));
+	/** 投稿・リアクション・絵文字のミュートを解除する。失敗したら一覧を戻す。 */
+	async unmuteContent(item: MutedContentView) {
+		const previous = this.contents;
+		this.contents = this.contents.filter(
+			(value) => value.subjectType !== item.subjectType || value.subject !== item.subject,
+		);
 		try {
-			await deleteReportHide({
-				subjectType: item.subjectType,
-				subject: item.subject,
-				...(item.reactor ? { reactorDid: item.reactor.did } : {}),
-			});
+			await setMute(item.subjectType, item.subject, false);
 			this.version += 1;
 		} catch (error) {
-			this.reportHides = previous;
+			this.contents = previous;
 			throw error;
 		}
 	}
 
 	clear() {
-		this.reportHides = [];
+		this.contents = [];
 		this.actors = [];
 		this.tags = [];
 		this.pending = [];

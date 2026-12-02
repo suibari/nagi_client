@@ -4,6 +4,15 @@ test.beforeEach(async ({ page }) => {
 	await page.addInitScript(() => localStorage.setItem('nagi-locale', 'ja'));
 });
 
+async function captureMutes(page: Page) {
+	const bodies: unknown[] = [];
+	await page.route('**/xrpc/com.suibari.nagi.setMute', async (route) => {
+		bodies.push(route.request().postDataJSON());
+		await route.fulfill({ json: { muted: true } });
+	});
+	return bodies;
+}
+
 async function captureReports(page: Page, status = 200) {
 	const bodies: unknown[] = [];
 	await page.route('**/xrpc/com.suibari.nagi.createReport', async (route) => {
@@ -28,6 +37,7 @@ for (const width of [375, 1280]) {
 	test(`reports another person's post at ${width}px`, async ({ page }) => {
 		await page.setViewportSize({ width, height: 800 });
 		const bodies = await captureReports(page);
+		const mutes = await captureMutes(page);
 		await page.goto('/dev/e2e/report');
 		const dialog = await openMenu(page, 'other-post', '運営に伝える');
 		await expect(dialog.getByRole('heading', { name: 'この投稿を運営に伝える' })).toBeVisible();
@@ -41,12 +51,21 @@ for (const width of [375, 1280]) {
 		expect(overflow).toBeLessThanOrEqual(0);
 		await send.click();
 		await expect(dialog.getByRole('heading', { name: '運営に届けました' })).toBeVisible();
+		// MOD-06: 届いたあとに、対象を投稿のミュートとして保存する。
+		await expect
+			.poll(() => mutes)
+			.toEqual([
+				{
+					subjectType: 'post',
+					subject: 'at://did:plc:report-other/com.suibari.nagi.post/other',
+					muted: true,
+				},
+			]);
 		expect(bodies).toEqual([
 			{
 				subject: { uri: 'at://did:plc:report-other/com.suibari.nagi.post/other' },
 				reason: 'harassment',
 				comment: '言い方がきつかった',
-				hideForMe: true,
 			},
 		]);
 	});
@@ -62,7 +81,6 @@ test('bot replies default to feedback on the reply', async ({ page }) => {
 	await dialog.getByRole('button', { name: '送る' }).click();
 	await expect(dialog.getByRole('heading', { name: '運営に届けました' })).toBeVisible();
 	expect(bodies[0]).toMatchObject({ reason: 'botResponse' });
-	expect(bodies[0]).not.toHaveProperty('hideForMe');
 });
 
 const sender = (id: string, name: string, emojis: string[]) => ({
@@ -111,7 +129,6 @@ test('reactions on your own post are reported per reactor from the full list', a
 			reactor: 'did:plc:report-reactor-muted',
 		},
 		reason: 'harassment',
-		hideForMe: true,
 	});
 });
 
@@ -146,4 +163,17 @@ test('rate limiting keeps the dialog open with a message', async ({ page }) => {
 	await dialog.getByRole('button', { name: '送る' }).click();
 	await expect(dialog.getByRole('alert')).toHaveText(/しばらくしてから/);
 	await expect(dialog.getByRole('button', { name: '送る' })).toBeEnabled();
+});
+
+test('a delivered report whose mute fails says it could not be hidden', async ({ page }) => {
+	await captureReports(page);
+	await page.route('**/xrpc/com.suibari.nagi.setMute', (route) =>
+		route.fulfill({ status: 500, json: { error: 'internal', message: 'failed' } }),
+	);
+	await page.goto('/dev/e2e/report');
+	const dialog = await openMenu(page, 'other-post', '運営に伝える');
+	await dialog.getByLabel('スパム・宣伝').check();
+	await dialog.getByRole('button', { name: '送る' }).click();
+	await expect(dialog.getByRole('heading', { name: '運営に届けました' })).toBeVisible();
+	await expect(dialog.getByRole('alert')).toHaveText(/非表示にできませんでした/);
 });

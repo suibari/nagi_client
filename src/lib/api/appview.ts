@@ -53,7 +53,6 @@ import type {
 	IndexableBlog,
 	AdventCalendarView,
 	ReactionSenderView,
-	ReportHideView,
 } from './types';
 const base = PUBLIC_APPVIEW_URL || 'http://localhost:3002';
 // AppView へのアクセスはユーザ自身の PDS 経由でプロキシする（atproto-proxy ヘッダー）。
@@ -864,26 +863,6 @@ export const getReactionSenders = (uri: string) =>
 		{},
 		'required',
 	);
-/** 通報して自分にだけ見えなくしたものの一覧（MOD-06）。 */
-export const getReportHides = () =>
-	call<{ items: ReportHideView[] }>(
-		'com.suibari.nagi.getReportHides',
-		'/xrpc/com.suibari.nagi.getReportHides',
-		{},
-		'required',
-	);
-/** 通報して自分にだけ見えなくしたものを、再び表示する。 */
-export const deleteReportHide = (input: {
-	subjectType: 'post' | 'reaction' | 'emoji';
-	subject: string;
-	reactorDid?: string;
-}) =>
-	call<Record<string, never>>(
-		'com.suibari.nagi.deleteReportHide',
-		'/xrpc/com.suibari.nagi.deleteReportHide',
-		{ method: 'POST', body: JSON.stringify(input) },
-		'required',
-	);
 /** 通報・フィードバックの理由。AppView の REPORT_REASONS と揃えること。 */
 export type ReportReason = 'spam' | 'harassment' | 'sensitive' | 'botResponse' | 'other';
 /**
@@ -894,8 +873,6 @@ export const createReport = (input: {
 	subject: { uri: string; reactor?: string } | { emoji: string };
 	reason: ReportReason;
 	comment?: string;
-	/** 通報が届いたら、自分には対象を表示しない（MOD-06）。 */
-	hideForMe?: boolean;
 }) =>
 	call<Record<string, never>>(
 		'com.suibari.nagi.createReport',

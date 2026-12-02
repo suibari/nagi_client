@@ -3,6 +3,7 @@
  * AppView（bsky-affirmative-bot）の `packages/nagi-lexicon` と `apps/nagi_appview/src/privateSpace/rkeys.ts`
  * と同じ値でなければならない。食い違うと、AppView が取り込み時に rkey の不一致で弾く。
  */
+import type { MuteSubjectType } from '$lib/api/types';
 export const PRIVATE_SPACE_TYPE = 'com.suibari.nagi.private';
 export const PRIVATE_SPACE_KEY = 'self';
 
@@ -51,7 +52,7 @@ async function digest(kind: string, subject: string): Promise<string> {
 }
 
 /** subject は正規化済み（actor は DID、tag は # なし小文字）であること。 */
-export const muteRkey = (subjectType: 'actor' | 'tag', subject: string) =>
+export const muteRkey = (subjectType: MuteSubjectType, subject: string) =>
 	digest(subjectType, subject);
 export const listMemberRkey = (memberDid: string) => digest('listMember', memberDid);
 export const bookmarkRkey = (subjectUri: string) => digest('bookmark', subjectUri);

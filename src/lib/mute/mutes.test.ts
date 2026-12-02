@@ -14,7 +14,7 @@ describe('withoutMutedEmojis', () => {
 	});
 
 	it('通報して自分にだけ見えなくした絵文字も候補から除く（MOD-06）', () => {
-		mutes.reportHides = [
+		mutes.contents = [
 			{ subjectType: 'emoji', subject: 'at://did:plc:a/e/x', createdAt: '2026-12-03T00:00:00Z' },
 		];
 		const emojis = [

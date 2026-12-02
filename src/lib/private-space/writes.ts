@@ -74,6 +74,8 @@ function guarded<A extends unknown[], R>(run: (current: OAuthSession, ...args: A
 	};
 }
 
+const AT_URI = /^at:\/\/did:[a-z]+:[^/\s]+\/[^/\s]+\/[^/\s]+$/;
+
 async function setMuteImpl(
 	current: OAuthSession,
 	subjectType: MuteSubjectType,
@@ -86,10 +88,18 @@ async function setMuteImpl(
 	} else if (subjectType === 'tag') {
 		subject = normalizeTag(subject);
 		if (!subject) invalid('subject must be a hashtag');
+	} else if (subjectType === 'post' || subjectType === 'emoji') {
+		// 通報時の「自分には表示しない」（MOD-06）。AppView の取り込みと同じく URI を求める。
+		if (!AT_URI.test(subject)) invalid('subject must be an AT-URI');
+	} else if (subjectType === 'reaction') {
+		const [reactor, uri, extra] = subject.split(' ');
+		if (!reactor || !DID.test(reactor) || !uri || !AT_URI.test(uri) || extra !== undefined)
+			invalid('subject must be "<reactor DID> <post URI>"');
+		if (reactor === current.did) invalid('Cannot mute your own reaction');
 	} else {
 		invalid('Unknown subjectType');
 	}
-	const rkey = await muteRkey(subjectType as 'actor' | 'tag', subject);
+	const rkey = await muteRkey(subjectType, subject);
 	if (muted)
 		await putRecord(
 			current,

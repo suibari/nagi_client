@@ -48,9 +48,9 @@ export type UnicodeEmojiView = {
 	labelJa: string;
 	labelEn: string;
 };
-/** 通報して自分にだけ見えなくしたもの（MOD-06）。設定画面の一覧の1件。 */
-export type ReportHideView = {
-	subjectType: 'post' | 'reaction' | 'emoji';
+/** ミュートした投稿・リアクション・絵文字（MOD-06）。設定画面の一覧の1件。 */
+export type MutedContentView = {
+	subjectType: ContentMuteType;
 	subject: string;
 	reactor?: ActorView;
 	post?: { author: ActorView; text: string };
@@ -539,9 +539,14 @@ export type SearchActorsResult = { actors: ActorView[] };
 export type TagSuggestionView = { tag: string; count?: number };
 export type SearchTagsResult = { tags: TagSuggestionView[] };
 /** ミュート対象の種別。actor は相手の DID、tag はハッシュタグ（# を除いた小文字）を指す。 */
-export type MuteSubjectType = 'actor' | 'tag';
+/**
+ * post・reaction・emoji は、通報時に「自分には表示しない」を選んだもの（MOD-06）。
+ * reaction の対象は "<送り手DID> <投稿URI>"。
+ */
+export type MuteSubjectType = 'actor' | 'tag' | 'post' | 'reaction' | 'emoji';
+export type ContentMuteType = 'post' | 'reaction' | 'emoji';
 /** 自分のミュート一覧。AppView は本人のリクエストにしか返さない。 */
-export type MutesView = { actors: ActorView[]; tags: string[] };
+export type MutesView = { actors: ActorView[]; tags: string[]; contents?: MutedContentView[] };
 
 // ---------------------------------------------------------------------------
 // 端末をまたいで同期する設定（既読位置・お気に入り絵文字）

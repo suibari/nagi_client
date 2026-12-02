@@ -1908,13 +1908,15 @@ export const ja = {
 	reportTitleEmoji: 'この絵文字を運営に伝える',
 	reportHideForMe: '自分には表示しない',
 	reportHideForMeNote: '運営に届いたら、あなたには見えなくなります。設定の「ミュート」から戻せます',
-	reportHidesLegend: '通報して非表示にしたもの',
-	reportHidesEmpty: '通報して非表示にしたものはありません',
-	reportHidesPost: '投稿',
-	reportHidesEmoji: 'カスタム絵文字',
-	reportHidesReaction: (p: { text: string }) =>
+	muteContentsLegend: 'ミュートした投稿・リアクション・絵文字',
+	muteContentsEmpty: '通報するときに「自分には表示しない」を選んだものが、ここに並びます',
+	muteContentsPost: '投稿',
+	muteContentsEmoji: 'カスタム絵文字',
+	muteContentsReaction: (p: { text: string }) =>
 		p.text ? `「${p.text}」へのリアクション` : 'リアクション',
-	reportHidesShow: '表示する',
+	muteContentsUnmute: 'ミュートを解除',
+	reportMuteFailed:
+		'運営には届きましたが、非表示にできませんでした。時間をおいて、もう一度お試しください',
 	reportPrivacyNote: '運営にだけ届きます。相手に知らされることはありません',
 	reportReactorsLoading: 'リアクションを読み込んでいます…',
 	reportReactorsEmpty: '通報できるリアクションはありません',
