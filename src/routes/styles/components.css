@@ -3646,7 +3646,7 @@ a.notification-main::before {
 }
 
 /* --- hero (logged-out landing) --- */
-/* 水面の色の面に載せる。ブランドの色はこの面と、アイコン・「参加する」にだけ置く。 */
+/* 水面の色の面に載せる。ブランドの色はこの面と、アイコン・参加ボタンにだけ置く。 */
 .hero {
 	text-align: center;
 	padding: 32px 16px 24px;
@@ -3669,6 +3669,15 @@ a.notification-main::before {
 	letter-spacing: 0.04em;
 	margin: 8px 0 12px;
 	color: var(--text-strong);
+	word-break: auto-phrase;
+	text-wrap: balance;
+}
+.hero-body {
+	max-inline-size: 32rem;
+	margin: 0 auto 16px;
+	line-height: 1.7;
+	color: var(--text);
+	overflow-wrap: anywhere;
 }
 /* 3本柱を1行ずつ。中央揃えの見出しの下で、行頭のアイコンが縦にそろうよう左寄せの塊にする。 */
 .hero-pillars {

@@ -165,8 +165,20 @@ describe('guest post privacy boundary', () => {
 
 	it('keeps the guest hero copy with its about and join links', () => {
 		expect(guestHero).toContain('{m.heroTitle()}');
+		expect(guestHero).toContain('{m.heroBody()}');
+		expect(guestHero.indexOf('{m.heroTitle()}')).toBeLessThan(guestHero.indexOf('{m.heroBody()}'));
 		expect(guestHero).toMatch(/class="hero-about" href="\/about"\s*>\{m\.welcomeAboutLink\(\)\}/);
-		expect(guestHero).toMatch(/class="hero-join"[^>]*\s+href="\/login"[^>]*>\s*\{m\.joinCta\(\)\}/);
+		expect(guestHero).toMatch(
+			/class="hero-join"[^>]*\s+href="\/login"[^>]*>\s*\{m\.joinFinaleCta\(\)\}/,
+		);
+	});
+
+	it('uses the FEED-12 invitation copy in the guest hero', () => {
+		expect(ja.heroTitle).toBe('ここが、あなたの居場所になるかもしれません');
+		expect(ja.heroBody).toBe(
+			'比較する場所に疲れたら、一言だけ置いていってください。フォローもいいね数もありません。投稿すれば、botたんが必ず返してくれます。',
+		);
+		expect(ja.joinFinaleCta).toBe('Nagiをはじめる');
 	});
 
 	it('keeps the guest hero on news and blog articles in their specified positions', () => {
