@@ -68,13 +68,25 @@ Bluesky AppViewは、記録したseenAtより厳密に前の通知だけを既�
 
 **理由と制約**：proxyはcursorを上流へ渡さないので、AppViewが止まっていた間のPushは送らない。Pushは取りこぼしても通知タブで確かめられるので許容する。ミュートは本人の認証なしに取得できないので反映しない（2026-11-21に許容）。ブロックは公開APIで確かめ、確かめられなければ送らない。表示名・本文は公開APIから引くだけで保存しない。成人確認できない人には、セルフラベル・作者のラベル・対象投稿のラベルのいずれかが成人向けなら本文を入れない。返信などのラベルは投稿直後にはまだ付いていないことが多いので、後から付いたラベルは反映できない。アプリのバッジはNagiの通知だけを数えるので、BlueskyのPushでは増やさない。
 
+### D8: 同じ端末の購読をアカウントごとに登録する
+
+**課題**：AppViewは端末の購読（endpoint）を主キーにしていたので、1つの端末に1つのアカウントしか紐づけられなかった。アカウントを切り替えると、前のアカウントの通知が届かなくなるか、登録が衝突した。 [NOTIFY-10](spec.md#notify-10)
+
+**採用判断**：一般的なサービスに合わせ、端末で使った全アカウントの通知が届き、開くと宛先のアカウントへ切り替わる形にした（2026-12-02の調査。Bluesky公式アプリは使ったアカウントのpush tokenを順に登録して切り替えでは解除せず、通知の `recipientDid` で切り替えて開く。Misskeyは同じendpointをユーザーごとに登録し、`loginId` 付きで開く）。AppViewの主キーを `(endpoint, recipient_did)` にし、installationはアカウントごとに作る。クライアントはinstallationをDIDをキーにIndexedDBへ保存する（以前の `current` の1件も同じDIDの分として読む）。ログアウトではそのアカウントのinstallationだけを消し、残りがあればブラウザの購読を外さない。設定でPushを切ったときは全アカウントの分を消す。SWの購読鍵の更新は全installationについて行う。
+
+配信内容に `recipientDid` と `recipientHandle` を加える。2つ以上のアカウントが登録されているかは端末しか知らないので、SWがinstallationの件数を見て宛先を添えるかを決める。通知を開くと `/switch-account` を経由し、アプリが宛先へ切り替えてから対象を開く。SWからOAuthセッションは扱えないので、切り替えはアプリが行う。
+
+**理由と制約**：`deletePushInstallation` はcapabilityだけで認可されるので、ほかのアカウントの登録もセッションを復元せずに消せる。installationを持たない旧クライアントの行は認証済みの経路でしか消せないため、今のアカウントの分だけを消す。プッシュサービスが404/410を返したときは購読そのものが無効なので、そのendpointの全アカウントの行を止める。クライアントをAppViewより先に出すと2つ目のアカウントの登録が衝突するため、AppViewを先に出す。
+
 ## 実装の入口
 
 現在のコードを調べるための入口。行番号は管理せず、ファイル内の処理名・責務で探す。ファイル移動時はこの一覧を更新する。
 
 | ファイル                                                                                                            | 探す処理・責務                          |
 | ------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
-| [src/lib/notifications/push.svelte.ts](../../../src/lib/notifications/push.svelte.ts)                               | 購読と修復                              |
+| [src/lib/notifications/push.svelte.ts](../../../src/lib/notifications/push.svelte.ts)                               | 購読と修復、アカウントごとの解除        |
+| [src/lib/notifications/push-installation.ts](../../../src/lib/notifications/push-installation.ts)                   | アカウントごとのinstallationの保存      |
+| [src/lib/notifications/push-display.ts](../../../src/lib/notifications/push-display.ts)                             | 宛先の表示と開き先の判断                |
 | [src/service-worker.ts](../../../src/service-worker.ts)                                                             | 受信・クリック・購読更新                |
 | [src/lib/notifications/unread.svelte.ts](../../../src/lib/notifications/unread.svelte.ts)                           | 件数と世代管理、優先起動                |
 | [src/lib/unread/watermark.svelte.ts](../../../src/lib/unread/watermark.svelte.ts)                                   | 位置の比較と凍結ビュー                  |
@@ -88,6 +100,7 @@ Bluesky AppViewは、記録したseenAtより厳密に前の通知だけを既�
 - [src/lib/oauth/session.svelte.ts](../../../src/lib/oauth/session.svelte.ts)：onOAuthSessionReadyとrememberSessionの公開前フック。
 - [src/lib/api/appview.ts](../../../src/lib/api/appview.ts)：getUnreadCountの明示的セッション引き渡し。
 - AppView（別リポジトリ `bsky-affirmative-bot/apps/nagi_appview`）の `services/blueskyPush.ts`・`services/blueskyPushTargets.ts`：BlueskyのPushの受信・宛先判定・配信。
+- AppViewの `queries/pushSubscriptions.ts`・`services/pushDispatch.ts`：アカウントごとの購読の登録・更新・解除と、宛先を含む配信。
 
 ## 出典と変更時の扱い
 

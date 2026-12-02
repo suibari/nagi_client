@@ -1,9 +1,9 @@
 <script lang="ts">
 	import { observeSignupCta, onSignupCtaClick } from '$lib/analytics/signup-cta.svelte';
-	import { session, oauthReady, signOut } from '$lib/oauth/session.svelte';
+	import { session, oauthReady } from '$lib/oauth/session.svelte';
 	import { m } from '$lib/i18n/i18n.svelte';
 	import Avatar from '../Avatar.svelte';
-	import Icon from './Icon.svelte';
+	import AccountMenu from './AccountMenu.svelte';
 	import { myProfile } from '$lib/profile/me.svelte';
 	let me = $derived(myProfile.current);
 </script>
@@ -17,13 +17,7 @@
 			<strong>{me?.displayName ?? me?.handle ?? m.meFallback()}</strong>
 			<span>@{me?.handle ?? $session.did}</span>
 		</a>
-		<button
-			class="ghost signout"
-			type="button"
-			aria-label={m.signOut()}
-			title={m.signOut()}
-			onclick={() => void signOut()}><Icon name="logout" size={19} /></button
-		>
+		<AccountMenu currentDid={$session.did} />
 	</div>
 {:else if $oauthReady}
 	<div class="account-login">

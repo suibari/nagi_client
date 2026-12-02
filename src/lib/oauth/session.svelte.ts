@@ -15,6 +15,7 @@ import {
 } from './client';
 import { normalizeHandle } from '$lib/atproto/handle';
 import { rememberedPrivateSpaceAccounts } from '$lib/private-space/remembered';
+import { registeredAccounts } from './accounts.svelte';
 import { i18n } from '$lib/i18n/i18n.svelte';
 import {
 	isTransientOAuthFailure,
@@ -68,6 +69,7 @@ function rememberSession(value: OAuthSession): void {
 	}
 	session.set(value);
 	oauthError.set(null);
+	registeredAccounts.remember({ did: value.did });
 	try {
 		localStorage.setItem(OAUTH_DID_KEY, value.did);
 	} catch {
@@ -219,8 +221,8 @@ export async function signOut(reason: SignOutReason = 'manual') {
 	if (!current) return;
 	// AppView での Push 解除には有効なセッションが要る。動的 import で循環を避ける。
 	try {
-		const { unsubscribeCurrent } = await import('$lib/notifications/push.svelte');
-		await unsubscribeCurrent();
+		const { unsubscribeAccount } = await import('$lib/notifications/push.svelte');
+		await unsubscribeAccount(current.did);
 	} catch {
 		// AUTH-05
 	}
@@ -229,6 +231,37 @@ export async function signOut(reason: SignOutReason = 'manual') {
 	} catch {
 		// AUTH-02
 	}
+	// 失効によるセッション削除では一覧に残し、選ばれたときに認可し直す（AUTH-12）。
+	registeredAccounts.forget(current.did);
 	await getOAuthClient().signOutSession(current, reason);
 	if (get(session) === current) session.set(null);
+}
+
+const safePath = (path: string) => (path.startsWith('/') && !path.startsWith('//') ? path : '/');
+
+/**
+ * 登録済みのアカウントへ切り替える（AUTH-12）。storeは1つのセッションを前提に組まれているので、
+ * 差し替えずに画面全体を読み込み直し、起動時の復元と同じ経路を通す。
+ * 保存されたセッションが使えなければ、そのアカウントの認可へ進む（戻らない）。
+ */
+export async function switchAccount(did: string, next = '/'): Promise<void> {
+	const target = safePath(next);
+	const client = getOAuthClient();
+	let restored: OAuthSession;
+	try {
+		// 成功するとライブラリ側の「最後に使ったアカウント」もこのDIDになる。
+		restored = await client.restore(did);
+	} catch (error) {
+		if (isTransientOAuthFailure(error)) throw error;
+		const { getOptIn } = await import('$lib/optin/scope-optin');
+		setOAuthReturnTo(target);
+		await signIn(did, getOptIn('crosspost') ? { crosspost: true } : {}, {});
+		return;
+	}
+	try {
+		localStorage.setItem(OAUTH_DID_KEY, restored.did);
+	} catch {
+		// AUTH-02。ライブラリ側の記録で復元できる。
+	}
+	location.assign(target);
 }
