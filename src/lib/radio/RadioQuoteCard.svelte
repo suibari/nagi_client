@@ -8,7 +8,7 @@
 
 	/**
 	 * ポストが引用したbotたんラジオ。ニュースの引用（NewsQuoteCard）と同じ枠で、
-	 * botたんの吹き出しにDJコメント、その下に曲のカードを出す。
+	 * botたんのDJコメント、その下に曲のカードを出す。
 	 */
 	let { radio, botActor }: { radio: RadioQuoteView; botActor?: ActorView } = $props();
 	const comment = $derived(radioComment({ comment: '', ...radio }));
@@ -23,8 +23,8 @@
 		profileHref={botActor ? `/profile/${botActor.did}` : undefined}
 		datetime={radio.publishedAt}
 	>
-		<!-- 吹き出しとカードの並びは NewsQuoteCard とそろえる。 -->
-		{#if comment}<p class="bubble bot-comment">{comment}</p>{/if}
+		<!-- コメントとカードの並びは NewsQuoteCard とそろえる。 -->
+		{#if comment}<p class="bot-comment">{comment}</p>{/if}
 		{#if card}<div class="radio-quote-card">
 				<LinkCard card={{ ...card, description: m.radioQuoteLabel() }} />
 			</div>{/if}
@@ -33,8 +33,7 @@
 
 <style>
 	.bot-comment {
-		/* .bubble のしっぽ（::before が left: -8px）が切れないよう左に逃がす。 */
-		margin: 0 0 0.5rem 8px;
+		margin: 0 0 0.5rem;
 		overflow-wrap: anywhere;
 		white-space: pre-wrap;
 	}

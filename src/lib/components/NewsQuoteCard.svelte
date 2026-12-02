@@ -21,21 +21,14 @@
 		profileHref={botActor ? `/profile/${botActor.did}` : undefined}
 		datetime={news.createdAt}
 	>
-		<!--
-			botたんのコメントは吹き出しで出す。ニュース一覧（NewsCard）は ChatBubble を使って
-			いるのに、引用のときだけ素のテキストで出ていて見え方が揃っていなかった。
-			ここは既に ChatBubble の中なので、入れ子にせず共通の .bubble だけを借りる。
-			話し手と時刻は QuoteFrame のヘッダーが出しているので重複させない。
-		-->
-		{#if news.botComment}<p class="bubble bot-comment">{news.botComment}</p>{/if}
+		{#if news.botComment}<p class="bot-comment">{news.botComment}</p>{/if}
 		<LinkCard {card} />
 	</QuoteFrame>
 {/if}
 
 <style>
 	.bot-comment {
-		/* .bubble のしっぽ（::before が left: -8px）が切れないよう左に逃がす。 */
-		margin: 0 0 0.5rem 8px;
+		margin: 0 0 0.5rem;
 		overflow-wrap: anywhere;
 		white-space: pre-wrap;
 	}
