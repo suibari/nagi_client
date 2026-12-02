@@ -2,7 +2,7 @@
 	import { onMount } from 'svelte';
 	import type { NewsView, PostView, ReactionView } from '$lib/api/types';
 	import ChatBubble from '$lib/components/ChatBubble.svelte';
-	import NewsCard from '$lib/components/NewsCard.svelte';
+	import NewsCard from '$lib/news/NewsCard.svelte';
 	import CardItemReactions from '$lib/components/CardItemReactions.svelte';
 	import { session, type OAuthSession } from '$lib/oauth/session.svelte';
 

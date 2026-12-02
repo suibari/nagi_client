@@ -13,9 +13,9 @@
 	import { dateLocale, m } from '$lib/i18n/i18n.svelte';
 	import { grantedOptIns } from '$lib/optin/scope-optin';
 	import { session, setOAuthReturnTo, signIn } from '$lib/oauth/session.svelte';
-	import Avatar from './Avatar.svelte';
-	import Spinner from './Spinner.svelte';
-	import Icon from './shell/Icon.svelte';
+	import Avatar from '$lib/components/Avatar.svelte';
+	import Spinner from '$lib/components/Spinner.svelte';
+	import Icon from '$lib/components/shell/Icon.svelte';
 
 	let {
 		onclose,

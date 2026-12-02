@@ -15,7 +15,7 @@
 	import AffirmationCard from './AffirmationCard.svelte';
 	import CardDetailDialog from './CardDetailDialog.svelte';
 	import ChronicleScrubber, { chronicleEndScrollY } from './ChronicleScrubber.svelte';
-	import NewsCard from './NewsCard.svelte';
+	import NewsCard from '$lib/news/NewsCard.svelte';
 	import Spinner from './Spinner.svelte';
 	import Icon from './shell/Icon.svelte';
 
