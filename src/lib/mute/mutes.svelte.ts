@@ -1,6 +1,6 @@
 import { get } from 'svelte/store';
 import { getMutes, setMute } from '$lib/api/appview';
-import type { ActorView, MuteSubjectType } from '$lib/api/types';
+import type { ActorView, ContentMuteType, MutedContentView, MuteSubjectType } from '$lib/api/types';
 import { session } from '$lib/oauth/session.svelte';
 import { normalizeTag } from '$lib/tags';
 
@@ -19,6 +19,15 @@ class Mutes {
 	pending = $state<string[]>([]);
 	/** 保存に成功するたびに進む。キャッシュ済みのフィードを捨てる合図に使う。 */
 	version = $state(0);
+	/**
+	 * ミュートした投稿・リアクション・絵文字（通報時の「自分には表示しない」、MOD-06）。
+	 * 投稿とリアクションの除外は AppView が行い、ここは設定画面の一覧と、絵文字（候補・
+	 * 名前での表示）の手元の判定に使う。
+	 */
+	contents = $state<MutedContentView[]>([]);
+	hiddenEmojis = $derived(
+		this.contents.flatMap((item) => (item.subjectType === 'emoji' ? [item.subject] : [])),
+	);
 
 	hasActor(did: string) {
 		return this.actors.some((actor) => actor.did === did);
@@ -32,6 +41,9 @@ class Mutes {
 	 */
 	hidesProvisionally(did: string, tags: readonly string[] = []) {
 		return this.hasActor(did) || tags.some((tag) => this.hasTag(tag));
+	}
+	hidesEmoji(uri: string) {
+		return this.hiddenEmojis.includes(uri);
 	}
 	isPending(subject: string) {
 		return this.pending.includes(subject);
@@ -48,6 +60,7 @@ class Mutes {
 			// 一覧の欠けで、仮の除外を使う画面ごと落とさない。
 			this.actors = view.actors ?? [];
 			this.tags = view.tags ?? [];
+			this.contents = view.contents ?? [];
 			this.loaded = true;
 		} catch {
 			// 取得できなくてもサーバ側のフィルタは効くので、閲覧自体は止めない。
@@ -55,7 +68,33 @@ class Mutes {
 		}
 	}
 
+	/**
+	 * 通報が届いたあとに、対象をミュートとして保存する（MOD-06）。保存先はミュートに従い、
+	 * 自分のPDSへ移した人は PDS に書く。保存できたら一覧を読み直し、フィードを取り直す。
+	 */
+	async muteContent(subjectType: ContentMuteType, subject: string) {
+		await setMute(subjectType, subject, true);
+		this.version += 1;
+		await this.load();
+	}
+
+	/** 投稿・リアクション・絵文字のミュートを解除する。失敗したら一覧を戻す。 */
+	async unmuteContent(item: MutedContentView) {
+		const previous = this.contents;
+		this.contents = this.contents.filter(
+			(value) => value.subjectType !== item.subjectType || value.subject !== item.subject,
+		);
+		try {
+			await setMute(item.subjectType, item.subject, false);
+			this.version += 1;
+		} catch (error) {
+			this.contents = previous;
+			throw error;
+		}
+	}
+
 	clear() {
+		this.contents = [];
 		this.actors = [];
 		this.tags = [];
 		this.pending = [];
@@ -104,3 +143,16 @@ class Mutes {
 }
 
 export const mutes = new Mutes();
+
+/**
+ * ミュートした相手が登録した絵文字を候補から除く（PROFILE-05）。絵文字の検索は打鍵ごとの
+ * 応答のために認証なしで呼ぶので、AppView ではなく手元のミュート一覧で除く。
+ */
+export function withoutMutedEmojis<T extends { did: string; uri?: string }>(emojis: T[]): T[] {
+	// 通報して自分にだけ見えなくした絵文字（MOD-06）も同じく候補から除く。
+	return mutes.actors.length || mutes.hiddenEmojis.length
+		? emojis.filter(
+				(emoji) => !mutes.hasActor(emoji.did) && !(emoji.uri && mutes.hidesEmoji(emoji.uri)),
+			)
+		: emojis;
+}

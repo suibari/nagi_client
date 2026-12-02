@@ -205,11 +205,13 @@
 	);
 	let moderationDisplay = $derived(contentModerationDisplay(post));
 	let moderationWarningText = $derived(
-		moderationDisplay.reason === 'automatic'
-			? m.moderationAutomaticWarning()
-			: moderationDisplay.reason === 'selfNsfw'
-				? m.moderationSelfNsfwWarning()
-				: m.moderationSelfAiWarning(),
+		moderationDisplay.operator
+			? m.moderationOperatorWarning()
+			: moderationDisplay.reason === 'automatic'
+				? m.moderationAutomaticWarning()
+				: moderationDisplay.reason === 'selfNsfw'
+					? m.moderationSelfNsfwWarning()
+					: m.moderationSelfAiWarning(),
 	);
 	let moderationReasons = $derived(
 		moderationDisplay.reason === 'automatic'
@@ -245,13 +247,9 @@
 	// 他人の投稿（botたんを含む）は運営に伝えられる。自分の投稿は、他人が付けたリアクションを伝えられる。
 	// 端末保存のゲスト投稿は運営の手が届かないので出さない。
 	let canReportPost = $derived(Boolean($session) && !mine && !managementOnly);
+	// ミュートで隠れたリアクションも通報できるよう、表示中のリアクションに関わらず出す（MOD-04）。
 	let canReportReactions = $derived(
-		Boolean($session) &&
-			!localGuest &&
-			$session?.did === post.author.did &&
-			(post.reactions ?? []).some((reaction) =>
-				reaction.reactors.some((actor) => actor.did !== $session?.did),
-			),
+		Boolean($session) && !localGuest && $session?.did === post.author.did,
 	);
 	let hasSecondaryActions = $derived(
 		canTranslateExternally || mine || canReportPost || canReportReactions,
@@ -603,6 +601,9 @@
 			title={moderationWarningText}
 			reasons={moderationReasons}
 		>
+			{#if post.operatorHidden && !post.deleted}<p class="operator-hidden-note" role="note">
+					{m.postOperatorHiddenForAuthor()}
+				</p>{/if}
 			{#if editing}
 				<div class="inline-edit" use:editEscape>
 					{#snippet editTools()}
@@ -867,7 +868,7 @@
 {#if reportOpen}
 	<ReportDialog
 		{post}
-		reactions={reportOpen === 'reaction' ? post.reactions : undefined}
+		reactionMode={reportOpen === 'reaction'}
 		onclose={() => (reportOpen = undefined)}
 	/>
 {/if}
@@ -967,5 +968,10 @@
 		margin: 8px 0 0;
 		color: var(--text-muted);
 		font-size: 0.75rem;
+	}
+	.operator-hidden-note {
+		margin: 4px 0 8px;
+		color: var(--danger);
+		font-size: 0.8rem;
 	}
 </style>

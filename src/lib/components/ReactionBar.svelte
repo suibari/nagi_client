@@ -16,6 +16,7 @@
 	import BluemojiMedia from './BluemojiMedia.svelte';
 	import QuickEmojiPalette from './QuickEmojiPalette.svelte';
 	import ReactionStamp from './ReactionStamp.svelte';
+	import Icon from './shell/Icon.svelte';
 	let {
 		uri,
 		cid,
@@ -230,6 +231,12 @@
 							{labelOf(reaction)}
 						{/if}
 					</button>{/if}
+				{#if reaction.viewerReactionHidden}<span
+						class="reaction-hidden-note"
+						role="note"
+						title={m.reactionOperatorHidden()}
+						aria-label={m.reactionOperatorHidden()}><Icon name="warning" size={14} /></span
+					>{/if}
 				{#if showReactors && reaction.reactors.length}
 					<div class="reaction-actors">
 						{#each reaction.reactors as actor (actor.did)}

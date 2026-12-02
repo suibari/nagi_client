@@ -18,7 +18,16 @@
 	import { searchEmojiSuggestions, type EmojiSearchResult } from '$lib/emoji/emojiSearch';
 	import type { EmojiView } from '$lib/api/types';
 	import { reactionChoiceKey, type ReactionChoice } from '$lib/emoji/reactionUsage';
-	import { loadFavorites, saveFavorites } from '$lib/emoji/favorites';
+	import {
+		addFavorite,
+		isFavorite,
+		loadFavorites,
+		removeFavorite,
+		saveFavorites,
+	} from '$lib/emoji/favorites';
+	import { contextMenuTrigger } from '$lib/actions/context-menu';
+	import EmojiContextMenu from './EmojiContextMenu.svelte';
+	import ReportDialog from './ReportDialog.svelte';
 	import SortableEmojiGrid from './SortableEmojiGrid.svelte';
 	import BluemojiMedia from './BluemojiMedia.svelte';
 	import InfiniteScroll from './InfiniteScroll.svelte';
@@ -88,6 +97,33 @@
 	const returnTo = $derived(encodeURIComponent(`${page.url.pathname}${page.url.search}`));
 	const addCustomHref = $derived(`/emoji?returnTo=${returnTo}`);
 	const favoritesSettingsHref = $derived(`/emoji?returnTo=${returnTo}#favorites`);
+
+	// EMOJI-06: 絵文字の右クリック／長押しメニューと、そこから開く通報。
+	let menu = $state<{ emoji: string | EmojiView; x: number; y: number; message?: string }>();
+	let reportEmoji = $state<EmojiView>();
+	const menuLabel = (emoji: string | EmojiView) =>
+		typeof emoji === 'string' ? emoji : displayEmojiName(emoji.name);
+	const openMenu = (emoji: string | EmojiView) => ({
+		onopen: (x: number, y: number) => (menu = { emoji, x, y }),
+	});
+
+	function toggleMenuFavorite() {
+		if (!menu) return;
+		const current = loadFavorites();
+		if (isFavorite(current, menu.emoji)) {
+			removeFavorite(current, reactionChoiceKey(toMenuChoice(menu.emoji)));
+		} else {
+			// 満杯なら元の配列が返る。既存のお気に入りは落とさず、追加できないことを示す。
+			if (addFavorite(current, menu.emoji) === current) {
+				menu = { ...menu, message: m.emojiFavoritesFull() };
+				return;
+			}
+		}
+		favorites = pickerFavorites();
+		menu = undefined;
+	}
+	const toMenuChoice = (emoji: string | EmojiView): ReactionChoice =>
+		typeof emoji === 'string' ? { kind: 'unicode', emoji } : { kind: 'custom', emoji };
 
 	function persistFavorites(items: FavoriteItem[]) {
 		const ordered = items.map((item) => item.choice);
@@ -343,15 +379,17 @@
 					onreorder={persistFavorites}
 				>
 					{#snippet children(item)}
-						{#if item.choice.kind === 'custom'}
-							<BluemojiMedia
-								emoji={item.choice.emoji}
-								onunavailable={() =>
-									item.choice.kind === 'custom' && oncustomunavailable?.(item.choice.emoji.uri)}
-							/>
-						{:else}
-							{item.choice.emoji}
-						{/if}
+						<span class="emoji-menu-target" use:contextMenuTrigger={openMenu(item.choice.emoji)}>
+							{#if item.choice.kind === 'custom'}
+								<BluemojiMedia
+									emoji={item.choice.emoji}
+									onunavailable={() =>
+										item.choice.kind === 'custom' && oncustomunavailable?.(item.choice.emoji.uri)}
+								/>
+							{:else}
+								{item.choice.emoji}
+							{/if}
+						</span>
 					{/snippet}
 				</SortableEmojiGrid>
 			{:else}
@@ -381,6 +419,7 @@
 							title={displayEmojiName(emoji.name)}
 							aria-label={choiceAriaLabel(displayEmojiName(emoji.name))}
 							onclick={(event) => select(emoji, event.shiftKey)}
+							use:contextMenuTrigger={openMenu(emoji)}
 						>
 							<BluemojiMedia {emoji} />
 						</button>
@@ -391,6 +430,7 @@
 							title={emoji.label}
 							aria-label={choiceAriaLabel(emoji.label)}
 							onclick={(event) => select(emoji.emoji, event.shiftKey)}
+							use:contextMenuTrigger={openMenu(emoji.emoji)}
 						>
 							{emoji.emoji}
 						</button>
@@ -438,6 +478,7 @@
 							title={displayEmojiName(emoji.name)}
 							aria-label={choiceAriaLabel(displayEmojiName(emoji.name))}
 							onclick={(event) => select(emoji, event.shiftKey)}
+							use:contextMenuTrigger={openMenu(emoji)}
 						>
 							<BluemojiMedia {emoji} />
 						</button>
@@ -454,3 +495,25 @@
 		</div>
 	{/if}
 </div>
+
+{#if menu}
+	<EmojiContextMenu
+		label={menuLabel(menu.emoji)}
+		x={menu.x}
+		y={menu.y}
+		favorite={isFavorite(loadFavorites(), menu.emoji)}
+		canReport={Boolean($session) &&
+			typeof menu.emoji !== 'string' &&
+			menu.emoji.did !== $session?.did}
+		message={menu.message}
+		onfavorite={toggleMenuFavorite}
+		onreport={() => {
+			if (menu && typeof menu.emoji !== 'string') reportEmoji = menu.emoji;
+			menu = undefined;
+		}}
+		onclose={() => (menu = undefined)}
+	/>
+{/if}
+{#if reportEmoji}
+	<ReportDialog emoji={reportEmoji} onclose={() => (reportEmoji = undefined)} />
+{/if}

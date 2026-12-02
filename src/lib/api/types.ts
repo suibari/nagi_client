@@ -39,12 +39,29 @@ export type EmojiView = {
 	mediaType: `image/${string}` | 'application/lottie+zip';
 	/** 他クライアントでも本文内Bluemojiを描画できる、公式richtext facet用スナップショット。 */
 	formats?: BluemojiFacetFormats;
+	/** 運営が全体非表示にした絵文字（MOD-07）。画像の代わりに名前で表示する。 */
+	operatorHidden?: boolean;
 };
 /** 絵文字の意味検索（searchEmojis の semantic + includeUnicode）が返す Unicode 絵文字。 */
 export type UnicodeEmojiView = {
 	emoji: string;
 	labelJa: string;
 	labelEn: string;
+};
+/** ミュートした投稿・リアクション・絵文字（MOD-06）。設定画面の一覧の1件。 */
+export type MutedContentView = {
+	subjectType: ContentMuteType;
+	subject: string;
+	reactor?: ActorView;
+	post?: { author: ActorView; text: string };
+	emoji?: EmojiView;
+	emojiName?: string;
+	createdAt: string;
+};
+/** リアクションの通報で選ぶ送り手（API-16）。reactions は付けた絵文字。 */
+export type ReactionSenderView = {
+	actor: ActorView;
+	reactions: { emoji: string; bluemoji?: EmojiView }[];
 };
 export type ReactionView = {
 	emoji: string;
@@ -53,6 +70,8 @@ export type ReactionView = {
 	hasMoreReactors?: boolean;
 	reactedByMe?: boolean;
 	viewerReactionUri?: string;
+	/** 自分のリアクションが、運営の判断で他の人に表示されていない（MOD-07）。 */
+	viewerReactionHidden?: boolean;
 };
 export type AspectRatio = { width: number; height: number };
 export type PostImage = {
@@ -178,7 +197,9 @@ export type PostView = {
 	/** 投稿後に編集された（AppView が cid 変化を観測した）か。UI の「編集済み」バッジ用。 */
 	edited?: boolean;
 	deleted?: boolean;
-	unavailableReason?: 'moderation-policy' | 'processing-failed';
+	unavailableReason?: 'moderation-policy' | 'processing-failed' | 'operator-hidden';
+	/** 自分の投稿が、運営の判断で他の人に表示されていない（MOD-07）。 */
+	operatorHidden?: boolean;
 	/** Client-only state; never returned by the AppView API. */
 	optimisticState?: 'sending' | 'indexing';
 	/** Client-only stable DOM key used while an optimistic post changes URI/CID. */
@@ -518,9 +539,14 @@ export type SearchActorsResult = { actors: ActorView[] };
 export type TagSuggestionView = { tag: string; count?: number };
 export type SearchTagsResult = { tags: TagSuggestionView[] };
 /** ミュート対象の種別。actor は相手の DID、tag はハッシュタグ（# を除いた小文字）を指す。 */
-export type MuteSubjectType = 'actor' | 'tag';
+/**
+ * post・reaction・emoji は、通報時に「自分には表示しない」を選んだもの（MOD-06）。
+ * reaction の対象は "<送り手DID> <投稿URI>"。
+ */
+export type MuteSubjectType = 'actor' | 'tag' | 'post' | 'reaction' | 'emoji';
+export type ContentMuteType = 'post' | 'reaction' | 'emoji';
 /** 自分のミュート一覧。AppView は本人のリクエストにしか返さない。 */
-export type MutesView = { actors: ActorView[]; tags: string[] };
+export type MutesView = { actors: ActorView[]; tags: string[]; contents?: MutedContentView[] };
 
 // ---------------------------------------------------------------------------
 // 端末をまたいで同期する設定（既読位置・お気に入り絵文字）
@@ -1114,6 +1140,8 @@ export type AdventCalendarView = {
 	/** 次の日が開く時刻。12/25 が開いたあとは付かない。 */
 	nextOpenAt?: string;
 	cards: AdventCardView[];
+	/** 閲覧者がミュートした相手のカードを伏せた日（SEASON-03）。閲覧者付きの応答にだけ付く。 */
+	mutedDays?: number[];
 };
 export type AdventReadState = {
 	year: number;

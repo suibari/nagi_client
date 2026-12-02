@@ -258,6 +258,10 @@ const baseScopes = [
 	'rpc:com.suibari.nagi.getRadioHistory?aud=*',
 	'rpc:com.suibari.nagi.markRadioSeen?aud=*',
 	'rpc:com.suibari.nagi.createReport?aud=*',
+	// リアクションの通報で送り手の全件を選ぶ（API-16）。
+	'rpc:com.suibari.nagi.getReactionSenders?aud=*',
+	// アドカレはログイン中だけミュートした相手のカードを伏せた結果を取る（SEASON-03）。
+	'rpc:com.suibari.nagi.getAdventCalendar?aud=*',
 	'rpc:com.suibari.nagi.setPostMood?aud=*',
 	'repo:com.suibari.nagi.cardGet',
 	RADIO_COLLECTION_SCOPE,

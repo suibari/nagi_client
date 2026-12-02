@@ -52,6 +52,7 @@ import type {
 	ChroniclePage,
 	IndexableBlog,
 	AdventCalendarView,
+	ReactionSenderView,
 } from './types';
 const base = PUBLIC_APPVIEW_URL || 'http://localhost:3002';
 // AppView へのアクセスはユーザ自身の PDS 経由でプロキシする（atproto-proxy ヘッダー）。
@@ -762,12 +763,16 @@ export const getCards = (
 			: withPublicFallback<CardCollectionView>(lxm, path);
 };
 /**
- * アドベントカレンダー。公開済みのカードだけが返る公開情報なので、ログイン中でも
- * PDS を経由せず直接取る（OAuth の権限を増やさないため）。既読は preferences が持つ。
+ * アドベントカレンダー。公開情報なので未認証でも読める。ログイン中は閲覧者付きで取り、
+ * ミュートした相手のカードを伏せた日（mutedDays）を受け取る（SEASON-03）。権限不足なら
+ * 公開の取得へ落ちるので、呼び出し側が手元のミュート一覧で伏せる日を補う。
  */
 export const getAdventCalendar = (year?: number) => {
 	const lxm = 'com.suibari.nagi.getAdventCalendar';
-	return call<AdventCalendarView>(lxm, `/xrpc/${lxm}${year ? `?year=${year}` : ''}`, {}, 'none');
+	const path = `/xrpc/${lxm}${year ? `?year=${year}` : ''}`;
+	return get(session)
+		? withPublicFallback<AdventCalendarView>(lxm, path)
+		: call<AdventCalendarView>(lxm, path, {}, 'none');
 };
 /**
  * ゼンカツ！の、ある1日のお題と全回答（新着順）。
@@ -850,6 +855,14 @@ export const drawCard = (
 		{ method: 'POST', body: JSON.stringify(input) },
 		'required',
 	);
+/** 自分の投稿にリアクションを付けた送り手の全件（API-16）。リアクションの通報で選ぶ。 */
+export const getReactionSenders = (uri: string) =>
+	call<{ senders: ReactionSenderView[] }>(
+		'com.suibari.nagi.getReactionSenders',
+		`/xrpc/com.suibari.nagi.getReactionSenders?uri=${encodeURIComponent(uri)}`,
+		{},
+		'required',
+	);
 /** 通報・フィードバックの理由。AppView の REPORT_REASONS と揃えること。 */
 export type ReportReason = 'spam' | 'harassment' | 'sensitive' | 'botResponse' | 'other';
 /**
@@ -857,7 +870,7 @@ export type ReportReason = 'spam' | 'harassment' | 'sensitive' | 'botResponse' |
  * reactor を付けると「この投稿にこの人が付けたリアクション」の通報になる。運営の Discord にだけ届く。
  */
 export const createReport = (input: {
-	subject: { uri: string; reactor?: string };
+	subject: { uri: string; reactor?: string } | { emoji: string };
 	reason: ReportReason;
 	comment?: string;
 }) =>
