@@ -17,6 +17,11 @@
 	import QuickEmojiPalette from './QuickEmojiPalette.svelte';
 	import ReactionStamp from './ReactionStamp.svelte';
 	import Icon from './shell/Icon.svelte';
+	import EmojiContextMenu from './EmojiContextMenu.svelte';
+	import ReportDialog from './ReportDialog.svelte';
+	import { contextMenuTrigger } from '$lib/actions/context-menu';
+	import { addFavorite, isFavorite, loadFavorites, removeFavorite } from '$lib/emoji/favorites';
+	import { reactionChoiceKey } from '$lib/emoji/reactionUsage';
 	let {
 		uri,
 		cid,
@@ -85,6 +90,33 @@
 	const reactedByViewer = (reaction: ReactionView) =>
 		reaction.reactedByMe ||
 		Boolean($session?.did && reaction.reactors.some((actor) => actor.did === $session?.did));
+	// EMOJI-06: リアクションの絵文字の右クリック／長押しメニュー。送り手の通報は置かない（MOD-04）。
+	let menu = $state<{ reaction: ReactionView; x: number; y: number; message?: string }>();
+	let reportEmoji = $state<EmojiView>();
+	const menuEmoji = (reaction: ReactionView) => reaction.bluemoji ?? reaction.emoji;
+	const openMenu = (reaction: ReactionView) => ({
+		onopen: (x: number, y: number) => (menu = { reaction, x, y }),
+	});
+
+	function toggleMenuFavorite() {
+		if (!menu) return;
+		const emoji = menuEmoji(menu.reaction);
+		const current = loadFavorites();
+		if (isFavorite(current, emoji)) {
+			removeFavorite(
+				current,
+				reactionChoiceKey(
+					typeof emoji === 'string' ? { kind: 'unicode', emoji } : { kind: 'custom', emoji },
+				),
+			);
+		} else if (addFavorite(current, emoji) === current) {
+			// 満杯なら元の配列が返る。既存のお気に入りは落とさず、追加できないことを示す。
+			menu = { ...menu, message: m.emojiFavoritesFull() };
+			return;
+		}
+		menu = undefined;
+	}
+
 	const labelOf = (reaction: ReactionView) =>
 		reaction.bluemoji ? displayEmojiName(reaction.bluemoji.name) : reaction.emoji;
 	// Shift+クリックの連続リアクションを取りこぼさないよう、直列化して順に流す。
@@ -203,7 +235,7 @@
 	<div class="reactions">
 		{#each local as reaction (keyOf(reaction))}
 			<div class="reaction-group">
-				{#if readOnly}<span class="reaction-emoji">
+				{#if readOnly}<span class="reaction-emoji" use:contextMenuTrigger={openMenu(reaction)}>
 						{#if reaction.bluemoji && !unavailable.includes(reaction.bluemoji.uri)}
 							<BluemojiMedia
 								class="reaction-image"
@@ -214,6 +246,7 @@
 							{labelOf(reaction)}
 						{/if}
 					</span>{:else}<button
+						use:contextMenuTrigger={openMenu(reaction)}
 						class="reaction-emoji"
 						class:active={reactedByViewer(reaction)}
 						aria-pressed={reactedByViewer(reaction)}
@@ -277,4 +310,26 @@
 			top={stamp.top}
 		/>
 	{/key}
+{/if}
+
+{#if menu}
+	<EmojiContextMenu
+		label={labelOf(menu.reaction)}
+		x={menu.x}
+		y={menu.y}
+		favorite={isFavorite(loadFavorites(), menuEmoji(menu.reaction))}
+		canReport={Boolean($session) &&
+			Boolean(menu.reaction.bluemoji) &&
+			menu.reaction.bluemoji?.did !== $session?.did}
+		message={menu.message}
+		onfavorite={toggleMenuFavorite}
+		onreport={() => {
+			if (menu?.reaction.bluemoji) reportEmoji = menu.reaction.bluemoji;
+			menu = undefined;
+		}}
+		onclose={() => (menu = undefined)}
+	/>
+{/if}
+{#if reportEmoji}
+	<ReportDialog emoji={reportEmoji} onclose={() => (reportEmoji = undefined)} />
 {/if}
