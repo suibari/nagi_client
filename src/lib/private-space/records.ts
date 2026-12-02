@@ -20,6 +20,7 @@ export const PRIVATE = {
 	emojiFavorites: 'com.suibari.nagi.private.emojiFavorites',
 	tagFavorites: 'com.suibari.nagi.private.tagFavorites',
 	feedTabs: 'com.suibari.nagi.private.feedTabs',
+	reaction: 'com.suibari.nagi.private.reaction',
 } as const;
 export type PrivateCollection = (typeof PRIVATE)[keyof typeof PRIVATE];
 export const PRIVATE_COLLECTIONS = Object.values(PRIVATE) as PrivateCollection[];
@@ -54,3 +55,19 @@ export const muteRkey = (subjectType: 'actor' | 'tag', subject: string) =>
 	digest(subjectType, subject);
 export const listMemberRkey = (memberDid: string) => digest('listMember', memberDid);
 export const bookmarkRkey = (subjectUri: string) => digest('bookmark', subjectUri);
+/** emojiKey は Unicode 絵文字なら NFC 正規化した文字列、カスタム絵文字なら item の URI。 */
+export const reactionRkey = (subjectUri: string, emojiKey: string) =>
+	digest('reaction', `${subjectUri}\u0000${emojiKey}`);
+
+/** space のレコードの URI（`at:space/...`）。公開 repo の `at://` とは形で見分けられる。 */
+export const privateRecordUri = (did: string, collection: PrivateCollection, rkey: string) =>
+	`${privateSpaceUri(did)}/${did}/${collection}/${rkey}`;
+
+/** `privateRecordUri` の逆。本人の space のレコードでなければ undefined。 */
+export function parsePrivateRecordUri(uri: string, did: string) {
+	const prefix = `${privateSpaceUri(did)}/${did}/`;
+	if (!uri.startsWith(prefix)) return undefined;
+	const [collection, rkey, ...rest] = uri.slice(prefix.length).split('/');
+	if (!collection || !rkey || rest.length) return undefined;
+	return { collection, rkey };
+}

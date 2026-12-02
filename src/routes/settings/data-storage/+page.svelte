@@ -167,10 +167,12 @@
 				<li>{m.privateSpaceBenefitOwn()}</li>
 				<li>{m.privateSpaceBenefitApps()}</li>
 				<li>{m.privateSpaceBenefitDraftImages()}</li>
+				<li>{m.privateSpaceBenefitReactions()}</li>
 				<li>{m.privateSpaceBenefitRevert()}</li>
 			</ul>
 			<h3>{m.privateSpaceMovesTitle()}</h3>
 			<p>{m.privateSpaceMovesList()}</p>
+			<p>{m.privateSpaceReactionsNote()}</p>
 			<h3>{m.privateSpaceStaysTitle()}</h3>
 			<p>{m.privateSpaceStaysList()}</p>
 			<p class="visibility-note">{m.privateSpaceVisibilityNote()}</p>

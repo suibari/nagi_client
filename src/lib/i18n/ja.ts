@@ -624,6 +624,7 @@ export const ja = {
 	deletingPost: '削除中…',
 	deletePostFailed: '投稿を削除できませんでした',
 	kossoriBadge: 'こっそり',
+	reactionMigrating: 'データの保存先を移行している間は、リアクションできません。',
 	reactionKossoriHidden: 'こっそり投稿へのリアクションです。内容は表示できません。',
 	kossoriBadgeAria: 'こっそり投稿（自分とbotたんだけが読めます）',
 	editPost: '編集',
@@ -1025,10 +1026,14 @@ export const ja = {
 	privateSpaceBenefitApps:
 		'自分で許可したアプリなら、同じデータを読めます（Spacesに対応したアプリに限ります）。',
 	privateSpaceBenefitDraftImages: '下書きに画像とリンクカードのサムネイルを保存できます。',
+	privateSpaceBenefitReactions:
+		'これから付けるリアクションは、誰が誰に付けたかが、相手とNagi以外に分からなくなります。',
 	privateSpaceBenefitRevert: 'いつでもNagiに戻せます。戻しても、自分のPDSのデータは消えません。',
 	privateSpaceMovesTitle: '自分のPDSへ移るもの',
 	privateSpaceMovesList:
-		'ミュート、ホームリスト、ブックマーク、下書き、言語・モデレーション・通知の設定、自分で選んだ日記の区切り、お気に入りの絵文字とタグ、フィードのタブ',
+		'ミュート、ホームリスト、ブックマーク、下書き、言語・モデレーション・通知の設定、自分で選んだ日記の区切り、お気に入りの絵文字とタグ、フィードのタブ、これから付けるリアクション',
+	privateSpaceReactionsNote:
+		'移す前に付けたリアクションは公開のまま残り、誰が誰に付けたかを辿れます。',
 	privateSpaceStaysTitle: 'Nagiに残るもの',
 	privateSpaceStaysList: '既読、botたんの呼び名、カード、通知、Push、年齢確認',
 	privateSpaceVisibilityNote:
@@ -1052,13 +1057,14 @@ export const ja = {
 	privateSpaceMigratingNote: '移行の途中です。もう一度移すか、Nagiに戻してください。',
 	privateSpaceRevert: 'Nagiに戻す',
 	privateSpaceRevertNote:
-		'戻しても、自分のPDSに置いたデータは消えません。以後の保存はNagiに対して行います。',
-	privateSpaceRevertConfirm: 'Nagiに戻しますか？自分のPDSに置いたデータは消えません。',
+		'戻しても、自分のPDSに置いたデータは消えません。以後の保存はNagiに対して行います。これまでのリアクションは非公開のまま残り、これからのリアクションは公開されます。',
+	privateSpaceRevertConfirm:
+		'Nagiに戻しますか？自分のPDSに置いたデータは消えません。これからのリアクションは公開されます。',
 	privateSpaceRevertCancel: 'やめる',
 	privateSpaceReverted: '保存先をNagiに戻しました。',
 	privateSpaceRevertFailed: 'Nagiに戻せませんでした。時間をおいてもう一度お試しください。',
 	privateSpaceReauthNeeded:
-		'この端末のログインには、自分のPDSへ保存する許可がありません。ミュートやブックマークを変えるには、許可を更新してください。',
+		'この端末のログインには、自分のPDSへ保存する許可がありません。ミュートやブックマーク、リアクションを変えるには、許可を更新してください。',
 	privateSpaceSignInRequired: 'データの保存先を変えるにはログインしてください。',
 	privateSpaceReauth: '許可を更新',
 	settingsGroupAccount: 'アカウントとプロフィール',

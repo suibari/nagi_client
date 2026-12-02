@@ -63,10 +63,12 @@ export async function refreshPrivateStorage(): Promise<void> {
  * 終わっているので、保存としては成功しており、次の機会（開いたとき・戻ったとき）に依頼し直す。
  */
 export async function handOffPrivateSpace(
-	options: { force?: boolean } = {},
+	options: { force?: boolean; anyStorage?: boolean } = {},
 	current = get(session),
 ): Promise<void> {
-	if (!current || get(session) !== current || !privateStorage.isSpace(current.did)) return;
+	if (!current || get(session) !== current) return;
+	// Nagi に戻した人も、space のリアクションを消したら取り込ませる（API-13）。
+	if (!options.anyStorage && !privateStorage.isSpace(current.did)) return;
 	const state = handOffState.get(current) ?? { last: 0, failed: false };
 	if (!options.force && !state.failed && Date.now() - state.last < HAND_OFF_INTERVAL_MS) return;
 	state.last = Date.now();

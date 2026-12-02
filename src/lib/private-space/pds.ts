@@ -1,5 +1,6 @@
 import type { OAuthSession } from '$lib/oauth/session.svelte';
 import {
+	PRIVATE,
 	PRIVATE_SPACE_KEY,
 	PRIVATE_SPACE_TYPE,
 	privateSpaceUri,
@@ -217,7 +218,9 @@ export function mirrorWrites(
 			(write) => ({ op: have.has(key(write)) ? 'update' : 'create', ...write }) as SpaceWrite,
 		),
 		...existing
-			.filter((r) => !want.has(key(r)))
+			// リアクションは移行で移すデータではなく、AppView の書き出しにも入らない（FEED-13）。
+			// 消すと、戻して移し直したときに付けたリアクションが失われる。
+			.filter((r) => !want.has(key(r)) && r.collection !== PRIVATE.reaction)
 			.map((r) => ({ op: 'delete' as const, collection: r.collection, rkey: r.rkey })),
 	];
 }
