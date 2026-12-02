@@ -1,5 +1,5 @@
-const ANALYSIS_TAG_LIMIT = 3;
-const INTEREST_TAG_LIMIT = 3;
+const PROFILE_TAG_LIMIT = 3;
+const PREFERRED_INTEREST_TAGS = 1;
 
 function normalizeTag(value: string): string {
 	return value
@@ -22,16 +22,13 @@ function uniqueTags(values: readonly string[], excluded = new Set<string>()): st
 	return result;
 }
 
-/**
- * プロフィール表示用の6タグを作る。
- * 前半は分析タグを元の順序のまま最大3件、後半は興味テーマから最大3件を毎回選び直す。
- */
+/** PROFILE-06 */
 export function selectProfileTags(
 	analysisTags: readonly string[] = [],
 	interestKeywords: readonly string[] = [],
 	random: () => number = Math.random,
 ): string[] {
-	const analysis = uniqueTags(analysisTags).slice(0, ANALYSIS_TAG_LIMIT);
+	const analysis = uniqueTags(analysisTags);
 	const analysisKeys = new Set(analysis.map((tag) => tag.toLocaleLowerCase()));
 	const interests = uniqueTags(interestKeywords, analysisKeys);
 
@@ -40,5 +37,10 @@ export function selectProfileTags(
 		[interests[index], interests[swapIndex]] = [interests[swapIndex], interests[index]];
 	}
 
-	return [...analysis, ...interests.slice(0, INTEREST_TAG_LIMIT)];
+	const interestCount = Math.min(
+		interests.length,
+		Math.max(PREFERRED_INTEREST_TAGS, PROFILE_TAG_LIMIT - analysis.length),
+	);
+	const analysisCount = Math.min(analysis.length, PROFILE_TAG_LIMIT - interestCount);
+	return [...analysis.slice(0, analysisCount), ...interests.slice(0, interestCount)];
 }

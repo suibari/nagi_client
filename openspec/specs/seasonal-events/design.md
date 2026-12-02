@@ -30,6 +30,14 @@
 
 **理由と制約**：専用RPCの追加による既存利用者の再認可を避け、既存の設定同期に乗せる。未公開の日は画面や共有画像から先回りして内容を出さない。この仕組みを新規イベントにも必須とはしない。
 
+### D4: ツリーの飾りでも名刺を出す
+
+**課題**：ツリーの飾りにはカードを書いた人のアバターが並ぶが、誰のカードかは開くまで分からなかった。ホバーの名刺はプロフィールへのリンク（`AvatarLink`）にしか無く、クリックでダイアログを開く飾りには付けられなかった。
+
+**採用判断**：ホバーの名刺の開閉を `src/lib/card/hover.svelte.ts` の `HoverCard` に切り出し、`AvatarLink` とツリーの飾りの両方から使う（2026-12-02、[SEASON-02](spec.md#season-02)）。クリックはダイアログのままで、名刺はすぐ閉じる。
+
+**理由と制約**：待ち時間・キャッシュ・ホバーできない端末での無効化を二重に持たない。未公開の飾りは押せず、書いた人も出さない（D3の「未公開の日は先回りして内容を出さない」と同じ）。ダイアログ内のアバターは書いた人がすでに見えているため対象外とした。
+
 ## 実装の入口
 
 以下はアドベントカレンダーの暦・画面・状態管理・共有画像の実装である。
@@ -40,6 +48,7 @@
 | [src/lib/advent/notice.svelte.ts](../../../src/lib/advent/notice.svelte.ts)                   | 既読・開封状態とメニューの通知       |
 | [src/routes/advent/+page.svelte](../../../src/routes/advent/+page.svelte)                     | カレンダーの画面                     |
 | [src/lib/components/AdventCalendar.svelte](../../../src/lib/components/AdventCalendar.svelte) | カレンダー表示                       |
+| [src/lib/components/AdventTree.svelte](../../../src/lib/components/AdventTree.svelte)         | ツリーの飾りとホバーの名刺           |
 | [api/advent-card.tsx](../../../api/advent-card.tsx)                                           | 季節カードの共有画像                 |
 
 ## 出典と変更時の扱い
