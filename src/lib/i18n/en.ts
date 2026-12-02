@@ -611,6 +611,7 @@ export const en: Messages = {
 	deletingPost: 'Deleting…',
 	deletePostFailed: 'Could not delete post',
 	kossoriBadge: 'Limited',
+	reactionMigrating: 'You cannot react while your data storage is being moved.',
 	reactionKossoriHidden: 'A reaction to a Limited post. Its contents cannot be shown.',
 	kossoriBadgeAria: 'Limited post (only you and bot-tan can read it)',
 	editPost: 'Edit',
@@ -990,11 +991,15 @@ export const en: Messages = {
 		'The data is yours to keep. It stays on your PDS even if Nagi loses its data.',
 	privateSpaceBenefitApps: 'Apps you allow can read the same data (only apps that support Spaces).',
 	privateSpaceBenefitDraftImages: 'Drafts keep their images and link card thumbnails.',
+	privateSpaceBenefitReactions:
+		'For reactions you add from now on, no one but the recipient and Nagi can tell who reacted to whom.',
 	privateSpaceBenefitRevert:
 		'You can switch back to Nagi at any time. Switching back does not delete the data on your PDS.',
 	privateSpaceMovesTitle: 'Moves to your PDS',
 	privateSpaceMovesList:
-		'Mutes, home list, bookmarks, drafts, language, moderation and notification settings, the diary day boundary you chose, favorite emoji and tags, and feed tabs',
+		'Mutes, home list, bookmarks, drafts, language, moderation and notification settings, the diary day boundary you chose, favorite emoji and tags, feed tabs, and reactions you add from now on',
+	privateSpaceReactionsNote:
+		'Reactions added before moving stay public, and anyone can trace who reacted to whom.',
 	privateSpaceStaysTitle: 'Stays on Nagi',
 	privateSpaceStaysList:
 		'Read positions, the name bot-tan calls you, cards, notifications, push, and age verification',
@@ -1017,13 +1022,14 @@ export const en: Messages = {
 	privateSpaceMigratingNote: 'A move is in progress. Move again or switch back to Nagi.',
 	privateSpaceRevert: 'Switch back to Nagi',
 	privateSpaceRevertNote:
-		'Data already on your PDS is not deleted. From now on, changes are saved on Nagi.',
-	privateSpaceRevertConfirm: 'Switch back to Nagi? Data on your PDS is not deleted.',
+		'Data already on your PDS is not deleted. From now on, changes are saved on Nagi. Past reactions stay private; reactions you add from now on are public.',
+	privateSpaceRevertConfirm:
+		'Switch back to Nagi? Data on your PDS is not deleted. Reactions you add from now on will be public.',
 	privateSpaceRevertCancel: 'Cancel',
 	privateSpaceReverted: 'Switched back to Nagi.',
 	privateSpaceRevertFailed: 'Could not switch back. Please try again later.',
 	privateSpaceReauthNeeded:
-		'This sign-in cannot save to your PDS. Update permissions to change mutes or bookmarks.',
+		'This sign-in cannot save to your PDS. Update permissions to change mutes, bookmarks, or reactions.',
 	privateSpaceSignInRequired: 'Sign in to change where your data is stored.',
 	privateSpaceReauth: 'Update permissions',
 	settingsGroupAccount: 'Account and profile',

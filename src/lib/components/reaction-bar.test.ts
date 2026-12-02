@@ -71,7 +71,7 @@ describe('reaction bar presentation', () => {
 			/@media \(prefers-reduced-motion: reduce\)[\s\S]*\.reaction-stamp[\s\S]*display:\s*none;/,
 		);
 		expect(reactionBar.indexOf('popStamp(raw, reactionButtons.get(key) ?? origin);')).toBeLessThan(
-			reactionBar.indexOf('await createReaction'),
+			reactionBar.indexOf('await sendReaction'),
 		);
 	});
 

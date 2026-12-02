@@ -3,7 +3,12 @@
 	import { onDestroy, tick } from 'svelte';
 	import type { ActorView, EmojiView, ReactionView } from '$lib/api/types';
 	import { session } from '$lib/oauth/session.svelte';
-	import { createReaction, deleteRecord } from '$lib/atproto/records';
+	import {
+		ReactionMigratingError,
+		sendReaction,
+		withdrawReaction,
+	} from '$lib/private-space/reactions';
+	import { postFollowNotice } from '$lib/feed/post-follow.svelte';
 	import { displayEmojiName } from '$lib/atproto/bluemoji';
 	import { myProfile } from '$lib/profile/me.svelte';
 	import AvatarLink from './AvatarLink.svelte';
@@ -39,7 +44,6 @@
 		/** 履歴など、リアクションの表示だけを許可して追加・解除をさせない場所。 */
 		readOnly?: boolean;
 	} = $props();
-	const REACTION = 'com.suibari.nagi.reaction';
 	// The appview only learns about reactions via jetstream (a few seconds behind),
 	// so we keep an optimistic local copy and ignore prop-driven resets for a while
 	// after a local toggle — otherwise the next feed refresh would undo the click.
@@ -75,7 +79,6 @@
 		const incoming = reactions;
 		if (Date.now() >= holdUntil) local = [...incoming];
 	});
-	const rkeyOf = (u?: string) => u?.split('/').pop();
 	// カスタム絵文字は同じ :name: でも作者ごとに別物なので、item の URI で区別する。
 	const keyOf = (reaction: ReactionView) => reaction.bluemoji?.uri ?? reaction.emoji;
 	const reactedByViewer = (reaction: ReactionView) =>
@@ -134,8 +137,8 @@
 		holdUntil = Date.now() + HOLD_MS;
 		try {
 			if (existing && reactedByViewer(existing)) {
-				const rkey = rkeyOf(existing.viewerReactionUri);
-				if (!rkey) return;
+				const reactionUri = existing.viewerReactionUri;
+				if (!reactionUri) return;
 				local = local
 					.map((r) =>
 						keyOf(r) === key
@@ -149,7 +152,7 @@
 					)
 					.filter((r) => r.reactors.length > 0 || r.hasMoreReactors);
 				onchange?.(local);
-				await deleteRecord(REACTION, rkey);
+				await withdrawReaction(reactionUri);
 				ontoggled?.(local.some(reactedByViewer));
 			} else {
 				local = existing
@@ -182,16 +185,15 @@
 				// 既存ボタンの押下時も同じ基準を使い、パレットの「＋」位置へは出さない。
 				await tick();
 				popStamp(raw, reactionButtons.get(key) ?? origin);
-				const res = await createReaction({ uri, cid }, custom ?? emoji);
-				local = local.map((r) =>
-					keyOf(r) === key ? { ...r, viewerReactionUri: res.data.uri } : r,
-				);
+				const res = await sendReaction({ uri, cid }, custom ?? emoji);
+				local = local.map((r) => (keyOf(r) === key ? { ...r, viewerReactionUri: res.uri } : r));
 				ontoggled?.(true);
 				welcomeTutorial.markDone('reaction');
 			}
-		} catch {
+		} catch (error) {
 			local = snapshot;
 			onchange?.(local);
+			if (error instanceof ReactionMigratingError) postFollowNotice.notify(m.reactionMigrating());
 		}
 	}
 </script>
