@@ -5,6 +5,7 @@
 	import SettingRow from '$lib/components/SettingRow.svelte';
 	import SettingsPage from '$lib/components/SettingsPage.svelte';
 	import SettingsSection from '$lib/components/SettingsSection.svelte';
+	import Icon from '$lib/components/shell/Icon.svelte';
 	import SignedOutNotice from '$lib/components/SignedOutNotice.svelte';
 	import Spinner from '$lib/components/Spinner.svelte';
 	import { m } from '$lib/i18n/i18n.svelte';
@@ -45,6 +46,14 @@
 			verifying: m.privateSpaceStepVerifying(),
 			retrying: m.privateSpaceStepRetrying(),
 		})[value];
+
+	const benefits = [
+		{ icon: 'shield', text: m.privateSpaceBenefitOwn },
+		{ icon: 'apps', text: m.privateSpaceBenefitApps },
+		{ icon: 'image', text: m.privateSpaceBenefitDraftImages },
+		{ icon: 'hide', text: m.privateSpaceBenefitReactions },
+		{ icon: 'refresh', text: m.privateSpaceBenefitRevert },
+	];
 
 	const storageLabel = () =>
 		privateStorage.mode === 'space'
@@ -155,28 +164,52 @@
 	{:else if $session && !privateStorage.loaded}
 		<Spinner size="sm" />
 	{:else if $session}
-		<SettingsSection>
-			<SettingRow label={m.privateSpaceCurrent()}>
-				{#snippet control()}<strong>{storageLabel()}</strong>{/snippet}
-			</SettingRow>
+		<SettingsSection title={m.privateSpaceCurrent()}>
+			<div class="route" class:migrating={privateStorage.mode === 'migrating'}>
+				<p class="visually-hidden">{storageLabel()}</p>
+				<div class="place" aria-hidden="true" class:current={privateStorage.mode === 'appview'}>
+					<span class="place-icon"><Icon name="nagi" size={20} /></span>
+					<span class="place-name">{m.privateSpaceStorageAppview()}</span>
+				</div>
+				<div class="route-line" aria-hidden="true">
+					{#if privateStorage.mode === 'migrating'}
+						<span class="route-status">{m.privateSpaceStorageMigrating()}</span>
+					{/if}
+				</div>
+				<div class="place" aria-hidden="true" class:current={privateStorage.mode === 'space'}>
+					<span class="place-icon"><Icon name="user" size={20} /></span>
+					<span class="place-name">{m.privateSpaceStorageSpace()}</span>
+				</div>
+			</div>
 		</SettingsSection>
 
-		<section class="scope">
-			<h3>{m.privateSpaceBenefitsTitle()}</h3>
+		<SettingsSection title={m.privateSpaceBenefitsTitle()}>
 			<ul class="benefits">
-				<li>{m.privateSpaceBenefitOwn()}</li>
-				<li>{m.privateSpaceBenefitApps()}</li>
-				<li>{m.privateSpaceBenefitDraftImages()}</li>
-				<li>{m.privateSpaceBenefitReactions()}</li>
-				<li>{m.privateSpaceBenefitRevert()}</li>
+				{#each benefits as benefit (benefit.icon)}
+					<li>
+						<span class="benefit-icon"><Icon name={benefit.icon} size={18} /></span>
+						<span>{benefit.text()}</span>
+					</li>
+				{/each}
 			</ul>
-			<h3>{m.privateSpaceMovesTitle()}</h3>
-			<p>{m.privateSpaceMovesList()}</p>
-			<p>{m.privateSpaceReactionsNote()}</p>
-			<h3>{m.privateSpaceStaysTitle()}</h3>
-			<p>{m.privateSpaceStaysList()}</p>
-			<p class="visibility-note">{m.privateSpaceVisibilityNote()}</p>
-		</section>
+		</SettingsSection>
+
+		<div class="scope">
+			<section class="scope-card">
+				<h2><Icon name="user" size={18} />{m.privateSpaceMovesTitle()}</h2>
+				<p>{m.privateSpaceMovesList()}</p>
+				<p class="scope-note">{m.privateSpaceReactionsNote()}</p>
+			</section>
+			<section class="scope-card">
+				<h2><Icon name="nagi" size={18} />{m.privateSpaceStaysTitle()}</h2>
+				<p>{m.privateSpaceStaysList()}</p>
+			</section>
+		</div>
+
+		<p class="visibility-note">
+			<Icon name="info" size={18} />
+			<span>{m.privateSpaceVisibilityNote()}</span>
+		</p>
 
 		<SettingsSection>
 			{#if step}
@@ -250,28 +283,177 @@
 </SettingsPage>
 
 <style>
-	.scope h3 {
-		margin: 1rem 0 0.25rem;
+	.route {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) minmax(32px, 96px) minmax(0, 1fr);
+		align-items: center;
+		padding: 20px 16px;
+	}
+	.place {
+		display: grid;
+		justify-items: center;
+		gap: 8px;
+		padding: 16px 8px;
+		color: var(--text-muted);
+		border: 1px solid var(--line);
+		border-radius: 10px;
+		transition:
+			color 0.2s ease,
+			border-color 0.2s ease,
+			background-color 0.2s ease;
+	}
+	.place-icon {
+		display: grid;
+		place-items: center;
+		inline-size: 40px;
+		block-size: 40px;
+		background: var(--surface-2);
+		border-radius: 50%;
+	}
+	.place-name {
 		font-size: 0.9rem;
+		font-weight: 500;
 	}
+	.place.current {
+		color: var(--text-strong);
+		background: var(--accent-weak);
+		border-color: var(--accent-border);
+	}
+	.place.current .place-icon {
+		color: var(--text-on-accent);
+		background: var(--accent);
+	}
+	/* 今の保存先の印。経路図以外では使わない。 */
+	.place.current .place-name::before {
+		content: '';
+		display: inline-block;
+		inline-size: 8px;
+		block-size: 8px;
+		margin-inline-end: 8px;
+		vertical-align: 0.1em;
+		background: var(--accent-strong);
+		border-radius: 50%;
+	}
+	.route-line {
+		position: relative;
+		display: grid;
+		place-items: center;
+		block-size: 24px;
+		margin-inline: 8px;
+	}
+	.route-line::before {
+		content: '';
+		position: absolute;
+		inset-inline: 0;
+		inset-block-start: 50%;
+		border-top: 1px dashed var(--line-strong);
+	}
+	.migrating .route-line::before {
+		border-top-color: var(--accent-strong);
+	}
+	.route-status {
+		position: relative;
+		padding: 0 8px;
+		color: var(--accent-strong);
+		font-size: 0.75rem;
+		background: var(--surface-1);
+	}
+
 	.benefits {
-		margin: 0 0 0.5rem;
-		padding-left: 1.25rem;
+		display: grid;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		background: var(--surface-1);
+		border: 1px solid var(--line);
+		border-radius: 12px;
+	}
+	.benefits li {
+		display: grid;
+		grid-template-columns: 32px minmax(0, 1fr);
+		align-items: start;
+		gap: 12px;
+		padding: 12px 16px;
+		color: var(--text-strong);
+		font-size: 0.9rem;
 		line-height: 1.6;
 	}
-	.scope p {
-		margin: 0 0 0.5rem;
-		line-height: 1.6;
+	/* 1行のときに32pxのアイコン枠と中心を揃える。 */
+	.benefits li > span:last-child {
+		padding-block-start: 4px;
 	}
-	.visibility-note,
+	.benefits li + li {
+		border-top: 1px solid var(--line);
+	}
+	.benefit-icon {
+		display: grid;
+		place-items: center;
+		inline-size: 32px;
+		block-size: 32px;
+		color: var(--text-muted);
+		background: var(--surface-2);
+		border-radius: 8px;
+	}
+
+	.scope {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+		gap: 12px;
+	}
+	.scope-card {
+		display: grid;
+		align-content: start;
+		gap: 8px;
+		padding: 16px;
+		background: var(--surface-1);
+		border: 1px solid var(--line);
+		border-radius: 12px;
+	}
+	.scope-card h2 {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		margin: 0;
+		color: var(--text);
+		font-size: 0.875rem;
+		font-weight: 600;
+	}
+	.scope-card h2 :global(.icon) {
+		color: var(--text-muted);
+	}
+	.scope-card p {
+		margin: 0;
+		color: var(--text-strong);
+		font-size: 0.9rem;
+		line-height: 1.7;
+	}
+	.scope-card .scope-note {
+		color: var(--text-muted);
+		font-size: 0.8rem;
+	}
+
+	.visibility-note {
+		display: grid;
+		grid-template-columns: 18px minmax(0, 1fr);
+		gap: 12px;
+		margin: 0;
+		padding: 12px 16px;
+		color: var(--text);
+		font-size: 0.85rem;
+		line-height: 1.6;
+		background: var(--surface-2);
+		border-radius: 12px;
+	}
+	.visibility-note :global(.icon) {
+		margin-block-start: 2px;
+		color: var(--text-muted);
+	}
+
 	.note,
 	.message {
 		color: var(--text-muted);
 		font-size: 0.85rem;
 		line-height: 1.6;
-	}
-	.visibility-note {
-		margin: 0.5rem 0;
 	}
 	/* 面（SettingsSection）の中に直に置く行。SettingRow と同じ内側の余白にして、枠の線に付かないようにする。 */
 	.note,
@@ -283,11 +465,16 @@
 	}
 	.confirm-actions {
 		display: flex;
-		gap: 0.5rem;
+		gap: 8px;
 	}
 	.progress {
 		display: flex;
 		align-items: center;
-		gap: 0.5rem;
+		gap: 8px;
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.place {
+			transition: none;
+		}
 	}
 </style>
