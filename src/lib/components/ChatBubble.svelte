@@ -245,13 +245,9 @@
 	// 他人の投稿（botたんを含む）は運営に伝えられる。自分の投稿は、他人が付けたリアクションを伝えられる。
 	// 端末保存のゲスト投稿は運営の手が届かないので出さない。
 	let canReportPost = $derived(Boolean($session) && !mine && !managementOnly);
+	// ミュートで隠れたリアクションも通報できるよう、表示中のリアクションに関わらず出す（MOD-04）。
 	let canReportReactions = $derived(
-		Boolean($session) &&
-			!localGuest &&
-			$session?.did === post.author.did &&
-			(post.reactions ?? []).some((reaction) =>
-				reaction.reactors.some((actor) => actor.did !== $session?.did),
-			),
+		Boolean($session) && !localGuest && $session?.did === post.author.did,
 	);
 	let hasSecondaryActions = $derived(
 		canTranslateExternally || mine || canReportPost || canReportReactions,
@@ -867,7 +863,7 @@
 {#if reportOpen}
 	<ReportDialog
 		{post}
-		reactions={reportOpen === 'reaction' ? post.reactions : undefined}
+		reactionMode={reportOpen === 'reaction'}
 		onclose={() => (reportOpen = undefined)}
 	/>
 {/if}

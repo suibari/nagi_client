@@ -7,6 +7,7 @@ import {
 	adventSlots,
 	adventYear,
 	garlandPath,
+	hideMutedAdventCards,
 	isAdventMenuSeason,
 	parseAdventDayParam,
 	treeHalfWidth,
@@ -84,5 +85,34 @@ describe('letter animation', () => {
 		const cards = [card(5, 'did:me'), card(2, 'did:me'), card(3, 'did:other'), card(1, 'did:me')];
 		expect(unopenedOwnDays(cards, 'did:me', [1])).toEqual([2, 5]);
 		expect(unopenedOwnDays(cards, undefined, [])).toEqual([]);
+	});
+});
+
+describe('hideMutedAdventCards', () => {
+	const card = (day: number, did: string) =>
+		({
+			year: 2026,
+			day,
+			actor: { did, handle: `${did}.test` },
+			titleJa: '',
+			titleEn: '',
+			commentJa: '',
+			commentEn: '',
+			publishedAt: '',
+		}) as AdventCardView;
+
+	it('AppViewの伏せた日と、手元のミュートで伏せる日を合わせる', () => {
+		const result = hideMutedAdventCards(
+			{ cards: [card(1, 'a'), card(3, 'muted')], mutedDays: [2] },
+			(did) => did === 'muted',
+		);
+		expect(result.cards.map((c) => c.day)).toEqual([1]);
+		expect(result.mutedDays).toEqual([2, 3]);
+	});
+
+	it('ミュートが無ければそのまま返す', () => {
+		const result = hideMutedAdventCards({ cards: [card(1, 'a')] }, () => false);
+		expect(result.cards.map((c) => c.day)).toEqual([1]);
+		expect(result.mutedDays).toEqual([]);
 	});
 });

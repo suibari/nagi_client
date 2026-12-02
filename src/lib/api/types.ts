@@ -46,6 +46,11 @@ export type UnicodeEmojiView = {
 	labelJa: string;
 	labelEn: string;
 };
+/** リアクションの通報で選ぶ送り手（API-16）。reactions は付けた絵文字。 */
+export type ReactionSenderView = {
+	actor: ActorView;
+	reactions: { emoji: string; bluemoji?: EmojiView }[];
+};
 export type ReactionView = {
 	emoji: string;
 	bluemoji?: EmojiView;
@@ -1114,6 +1119,8 @@ export type AdventCalendarView = {
 	/** 次の日が開く時刻。12/25 が開いたあとは付かない。 */
 	nextOpenAt?: string;
 	cards: AdventCardView[];
+	/** 閲覧者がミュートした相手のカードを伏せた日（SEASON-03）。閲覧者付きの応答にだけ付く。 */
+	mutedDays?: number[];
 };
 export type AdventReadState = {
 	year: number;

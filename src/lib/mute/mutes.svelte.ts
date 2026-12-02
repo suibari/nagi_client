@@ -104,3 +104,11 @@ class Mutes {
 }
 
 export const mutes = new Mutes();
+
+/**
+ * ミュートした相手が登録した絵文字を候補から除く（PROFILE-05）。絵文字の検索は打鍵ごとの
+ * 応答のために認証なしで呼ぶので、AppView ではなく手元のミュート一覧で除く。
+ */
+export function withoutMutedEmojis<T extends { did: string }>(emojis: T[]): T[] {
+	return mutes.actors.length ? emojis.filter((emoji) => !mutes.hasActor(emoji.did)) : emojis;
+}

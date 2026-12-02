@@ -1869,6 +1869,9 @@ export const en: Messages = {
 	reportTitleBot: "Feedback on Bot-tan's reply",
 	reportTitleReaction: 'Report a reaction',
 	reportPrivacyNote: 'Only the moderators see this. The other person is never told',
+	reportReactorsLoading: 'Loading reactions…',
+	reportReactorsEmpty: 'There are no reactions you can report',
+	reportReactorsFailed: 'Could not load the reactions. Please try again later',
 	reportReactorLabel: 'Which reaction?',
 	reportReasonLabel: 'Reason',
 	reportReasonSpam: 'Spam or advertising',
@@ -1954,6 +1957,9 @@ export const en: Messages = {
 	adventOrnamentPreparingAria: (p: { day: number }) =>
 		`The card for December ${p.day} is on its way`,
 	adventOrnamentLockedAria: (p: { day: number }) => `December ${p.day} (not open yet)`,
+	adventMutedOrnamentAria: (p: { day: number }) =>
+		`December ${p.day} (a card from someone you muted)`,
+	adventMutedBody: 'This card is hidden because it is from someone you muted.',
 	adventDialogTitle: (p: { day: number }) => `Christmas card for December ${p.day}`,
 	adventDialogTitleMine: (p: { day: number }) => `December ${p.day} is from your post`,
 	adventMineNote: 'Your happy moment became a present for everyone on Nagi.',

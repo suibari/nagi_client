@@ -1,4 +1,4 @@
-import type { AdventCardView } from '$lib/api/types';
+import type { AdventCalendarView, AdventCardView } from '$lib/api/types';
 
 /**
  * アドベントカレンダー（12/1〜12/25）の表示まわりの純粋な計算。
@@ -137,4 +137,20 @@ export function unopenedOwnDays(
 		.filter((card) => card.actor.did === viewerDid && !openedDays.includes(card.day))
 		.map((card) => card.day)
 		.sort((a, b) => a - b);
+}
+
+/**
+ * ミュートした相手のカードを伏せる（SEASON-03）。AppView の mutedDays に、手元のミュート一覧で
+ * 伏せる日を足す。公開の取得へ落ちたときや、ミュートした直後の古い結果でも中身を出さないため。
+ */
+export function hideMutedAdventCards(
+	calendar: Pick<AdventCalendarView, 'cards' | 'mutedDays'>,
+	isMuted: (did: string) => boolean,
+): { cards: AdventCardView[]; mutedDays: number[] } {
+	const cards = calendar.cards.filter((card) => !isMuted(card.actor.did));
+	const hidden = calendar.cards.filter((card) => isMuted(card.actor.did)).map((card) => card.day);
+	const mutedDays = [...new Set([...(calendar.mutedDays ?? []), ...hidden])]
+		.filter((day) => !cards.some((card) => card.day === day))
+		.sort((a, b) => a - b);
+	return { cards, mutedDays };
 }

@@ -4,6 +4,7 @@ import { session } from '$lib/oauth/session.svelte';
 import type { BluemojiFacetFormats, EmojiView } from '$lib/api/types';
 import { APPVIEW_URL, searchEmojis } from '$lib/api/appview';
 import { listRecords as pdsListRecords, resolvePdsUrl } from '$lib/atproto/pds';
+import { withoutMutedEmojis } from '$lib/mute/mutes.svelte';
 
 /** Bluemoji の絵文字定義レコード。カスタム絵文字はユーザー自身の PDS に置く。 */
 export const BLUEMOJI_ITEM = 'blue.moji.collection.item';
@@ -434,7 +435,7 @@ export async function searchAvailableBluemoji(opts: {
 				cursor: appviewCursor,
 				signal: opts.signal,
 			});
-			emojis.push(...result.emojis);
+			emojis.push(...withoutMutedEmojis(result.emojis));
 			appviewCursor = result.cursor;
 		}
 	} catch {

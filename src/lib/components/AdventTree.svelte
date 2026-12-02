@@ -18,11 +18,14 @@
 	 */
 	let {
 		cards,
+		mutedDays = [],
 		openedDay,
 		viewerDid,
 		onselect,
 	}: {
 		cards: AdventCardView[];
+		/** ミュートした相手のカードを伏せた日。日付だけの無地の飾りにする（SEASON-03）。 */
+		mutedDays?: readonly number[];
 		openedDay: number;
 		viewerDid?: string;
 		onselect: (day: number) => void;
@@ -55,9 +58,11 @@
 	const label = (day: number, card?: AdventCardView) =>
 		card
 			? m.adventOrnamentAria({ day, name: card.actor.displayName || card.actor.handle })
-			: day <= openedDay
-				? m.adventOrnamentPreparingAria({ day })
-				: m.adventOrnamentLockedAria({ day });
+			: mutedDays.includes(day)
+				? m.adventMutedOrnamentAria({ day })
+				: day <= openedDay
+					? m.adventOrnamentPreparingAria({ day })
+					: m.adventOrnamentLockedAria({ day });
 </script>
 
 <div class="tree-box">
@@ -71,12 +76,14 @@
 	{#each slots as slot (slot.day)}
 		{@const card = byDay.get(slot.day)}
 		{@const star = slot.day === ADVENT_DAYS}
-		{@const open = Boolean(card)}
+		{@const muted = !card && mutedDays.includes(slot.day)}
+		{@const open = Boolean(card) || muted}
 		<button
 			type="button"
 			class="ornament"
 			class:star
 			class:open
+			class:muted
 			class:mine={card && card.actor.did === viewerDid}
 			class:latest={open && slot.day === openedDay}
 			style:left={`${slot.x}%`}
@@ -108,7 +115,7 @@
 					<span class="number">{slot.day}</span>
 				{/if}
 			</span>
-			{#if open}<span class="tag">{slot.day}</span>{/if}
+			{#if open && !muted}<span class="tag">{slot.day}</span>{/if}
 		</button>
 	{/each}
 </div>
@@ -198,6 +205,10 @@
 		box-shadow:
 			inset 0 0 0 0.6cqw var(--advent-gold),
 			0 0.8cqw 1.6cqw var(--advent-shadow);
+	}
+	/* 伏せた日は開いた日として押せるが、色もアバターも付けない無地の飾り。 */
+	.open.muted .ball {
+		background: var(--advent-pine-dark);
 	}
 	.open:hover .ball {
 		transform: scale(1.08);

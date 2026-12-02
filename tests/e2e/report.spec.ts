@@ -61,26 +61,76 @@ test('bot replies default to feedback on the reply', async ({ page }) => {
 	expect(bodies[0]).toMatchObject({ reason: 'botResponse' });
 });
 
-test('reactions on your own post are reported per reactor', async ({ page }) => {
-	const bodies = await captureReports(page);
-	await page.goto('/dev/e2e/report');
-	// 自分の投稿には「運営に伝える」は出さず、リアクションだけを伝えられる。
+const sender = (id: string, name: string, emojis: string[]) => ({
+	actor: { did: `did:plc:report-reactor-${id}`, handle: `${id}.nagi.example`, displayName: name },
+	reactions: emojis.map((emoji) => ({ emoji })),
+});
+
+async function serveSenders(page: Page, response: { status?: number; senders?: unknown[] }) {
+	await page.route('**/xrpc/com.suibari.nagi.getReactionSenders**', (route) =>
+		route.fulfill(
+			response.status
+				? { status: response.status, json: { error: 'internal', message: 'failed' } }
+				: { json: { senders: response.senders ?? [] } },
+		),
+	);
+}
+
+async function openReactionReport(page: Page) {
 	await page.getByTestId('own-post').getByRole('button', { name: 'その他の投稿操作' }).click();
 	await expect(page.getByRole('menuitem', { name: '運営に伝える', exact: true })).toHaveCount(0);
 	await page.getByRole('menuitem', { name: 'リアクションを運営に伝える' }).click();
-	const dialog = page.getByRole('dialog');
+	return page.getByRole('dialog');
+}
+
+test('reactions on your own post are reported per reactor from the full list', async ({ page }) => {
+	const bodies = await captureReports(page);
+	// 表示中のリアクションに出ていない人（6人目以降・ミュートした相手）も、一覧から選べる（MOD-04）。
+	await serveSenders(page, {
+		senders: [
+			sender('a', 'あおい', ['💢', '👍']),
+			...['b', 'c', 'd', 'e', 'f'].map((id) => sender(id, `送り手${id}`, ['👍'])),
+			sender('muted', 'ミュート中の人', ['😡']),
+		],
+	});
+	await page.goto('/dev/e2e/report');
+	const dialog = await openReactionReport(page);
 	await expect(dialog.getByText('💢 👍')).toBeVisible();
-	await dialog.getByLabel(/あおい/).check();
+	await expect(dialog.getByLabel(/ミュート中の人/)).toBeVisible();
+	await dialog.getByLabel(/ミュート中の人/).check();
 	await dialog.getByLabel('攻撃的・いやがらせ').check();
 	await dialog.getByRole('button', { name: '送る' }).click();
 	await expect(dialog.getByRole('heading', { name: '運営に届けました' })).toBeVisible();
 	expect(bodies[0]).toEqual({
 		subject: {
 			uri: 'at://did:plc:report-viewer/com.suibari.nagi.post/own',
-			reactor: 'did:plc:report-reactor-a',
+			reactor: 'did:plc:report-reactor-muted',
 		},
 		reason: 'harassment',
 	});
+});
+
+test('a lone reactor is preselected', async ({ page }) => {
+	await serveSenders(page, { senders: [sender('a', 'あおい', ['💢'])] });
+	await page.goto('/dev/e2e/report');
+	const dialog = await openReactionReport(page);
+	await expect(dialog.getByLabel(/あおい/)).toBeChecked();
+});
+
+test('no reportable reactions shows a note without a send button', async ({ page }) => {
+	await serveSenders(page, { senders: [] });
+	await page.goto('/dev/e2e/report');
+	const dialog = await openReactionReport(page);
+	await expect(dialog.getByText('通報できるリアクションはありません')).toBeVisible();
+	await expect(dialog.getByRole('button', { name: '送る' })).toHaveCount(0);
+});
+
+test('a failed sender list blocks sending', async ({ page }) => {
+	await serveSenders(page, { status: 500 });
+	await page.goto('/dev/e2e/report');
+	const dialog = await openReactionReport(page);
+	await expect(dialog.getByRole('alert')).toHaveText(/リアクションを読み込めませんでした/);
+	await expect(dialog.getByRole('button', { name: '送る' })).toHaveCount(0);
 });
 
 test('rate limiting keeps the dialog open with a message', async ({ page }) => {

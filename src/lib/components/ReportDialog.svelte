@@ -4,10 +4,11 @@
 	import {
 		ApiRequestError,
 		createReport,
+		getReactionSenders,
 		isAuthorizationError,
 		type ReportReason,
 	} from '$lib/api/appview';
-	import type { ActorView, PostView, ReactionView } from '$lib/api/types';
+	import type { ActorView, PostView, ReactionSenderView } from '$lib/api/types';
 	import { m } from '$lib/i18n/i18n.svelte';
 	import { session, setOAuthReturnTo, signIn } from '$lib/oauth/session.svelte';
 	import { grantedOptIns } from '$lib/optin/scope-optin';
@@ -20,33 +21,33 @@
 	 */
 	let {
 		post,
-		reactions,
+		reactionMode = false,
 		onclose,
 	}: {
 		post: PostView;
-		/** 渡したときはリアクションの通報になる（自分の投稿に付いたもの）。 */
-		reactions?: ReactionView[];
+		/** リアクションの通報（自分の投稿に付いたもの）。送り手は AppView の全件から選ぶ（MOD-04）。 */
+		reactionMode?: boolean;
 		onclose: () => void;
 	} = $props();
 
 	const COMMENT_MAX = 1000;
-	const reactionMode = $derived(Boolean(reactions));
 	const kind = $derived(reactionMode ? 'reaction' : post.isBot ? 'bot' : 'post');
 
+	// 表示中の reactions は5人までしか入らず、ミュートした相手も除かれているので使わない。
+	let senders = $state<ReactionSenderView[] | undefined>();
+	let sendersError = $state(false);
+
 	/** 誰が・どの絵文字を付けたか。自分のリアクションは選べない。 */
-	const reactors = $derived.by(() => {
-		const byDid = new Map<string, { actor: ActorView; emojis: string[] }>();
-		for (const reaction of reactions ?? []) {
-			const label = reaction.bluemoji ? `:${reaction.bluemoji.name}:` : reaction.emoji;
-			for (const actor of reaction.reactors) {
-				if (actor.did === $session?.did) continue;
-				const entry = byDid.get(actor.did) ?? { actor, emojis: [] };
-				entry.emojis.push(label);
-				byDid.set(actor.did, entry);
-			}
-		}
-		return [...byDid.values()];
-	});
+	const reactors = $derived(
+		(senders ?? [])
+			.filter((sender) => sender.actor.did !== $session?.did)
+			.map((sender): { actor: ActorView; emojis: string[] } => ({
+				actor: sender.actor,
+				emojis: sender.reactions.map((reaction) =>
+					reaction.bluemoji ? `:${reaction.bluemoji.name.replace(/^:|:$/g, '')}:` : reaction.emoji,
+				),
+			})),
+	);
 
 	const reasonOptions = $derived<{ id: ReportReason; label: () => string }[]>(
 		kind === 'bot'
@@ -84,8 +85,11 @@
 		if (reactionMode && !reactorDid && reactors.length === 1) reactorDid = reactors[0].actor.did;
 	});
 
+	/** リアクションの通報で、選べる送り手が揃っている。 */
+	const reactorsReady = $derived(!reactionMode || (senders !== undefined && reactors.length > 0));
 	const canSubmit = $derived(
 		!busy &&
+			reactorsReady &&
 			Boolean(reason) &&
 			(!reactionMode || Boolean(reactorDid)) &&
 			comment.length <= COMMENT_MAX,
@@ -98,7 +102,19 @@
 				: m.reportTitlePost(),
 	);
 
+	async function loadSenders() {
+		sendersError = false;
+		needsAuthorization = false;
+		try {
+			senders = (await getReactionSenders(post.uri)).senders;
+		} catch (cause) {
+			if (isAuthorizationError(cause)) needsAuthorization = true;
+			else sendersError = true;
+		}
+	}
+
 	onMount(() => {
+		if (reactionMode) void loadSenders();
 		const previousFocus = document.activeElement;
 		dialog?.focus({ preventScroll: true });
 		return () => {
@@ -172,43 +188,53 @@
 				<p class="note">{m.reportPrivacyNote()}</p>
 			</header>
 			{#if reactionMode}
+				{#if sendersError}
+					<p class="error" role="alert">{m.reportReactorsFailed()}</p>
+				{:else if senders === undefined}
+					{#if !needsAuthorization}<p class="note">{m.reportReactorsLoading()}</p>{/if}
+				{:else if !reactors.length}
+					<p class="note">{m.reportReactorsEmpty()}</p>
+				{:else}
+					<fieldset>
+						<legend>{m.reportReactorLabel()}</legend>
+						{#each reactors as entry (entry.actor.did)}
+							<label class="option">
+								<input
+									type="radio"
+									name="report-reactor"
+									value={entry.actor.did}
+									bind:group={reactorDid}
+								/>
+								<Avatar actor={entry.actor} size="small" />
+								<span class="option-text">
+									<span class="option-name">{entry.actor.displayName || entry.actor.handle}</span>
+									<span class="option-meta">{entry.emojis.join(' ')}</span>
+								</span>
+							</label>
+						{/each}
+					</fieldset>
+				{/if}
+			{/if}
+			{#if reactorsReady}
 				<fieldset>
-					<legend>{m.reportReactorLabel()}</legend>
-					{#each reactors as entry (entry.actor.did)}
+					<legend>{m.reportReasonLabel()}</legend>
+					{#each reasonOptions as option (option.id)}
 						<label class="option">
-							<input
-								type="radio"
-								name="report-reactor"
-								value={entry.actor.did}
-								bind:group={reactorDid}
-							/>
-							<Avatar actor={entry.actor} size="small" />
-							<span class="option-text">
-								<span class="option-name">{entry.actor.displayName || entry.actor.handle}</span>
-								<span class="option-meta">{entry.emojis.join(' ')}</span>
-							</span>
+							<input type="radio" name="report-reason" value={option.id} bind:group={reason} />
+							<span class="option-name">{option.label()}</span>
 						</label>
 					{/each}
 				</fieldset>
+				<label class="comment">
+					<span class="legend">{m.reportCommentLabel()}</span>
+					<textarea
+						bind:value={comment}
+						rows="3"
+						maxlength={COMMENT_MAX}
+						placeholder={m.reportCommentPlaceholder()}
+					></textarea>
+				</label>
 			{/if}
-			<fieldset>
-				<legend>{m.reportReasonLabel()}</legend>
-				{#each reasonOptions as option (option.id)}
-					<label class="option">
-						<input type="radio" name="report-reason" value={option.id} bind:group={reason} />
-						<span class="option-name">{option.label()}</span>
-					</label>
-				{/each}
-			</fieldset>
-			<label class="comment">
-				<span class="legend">{m.reportCommentLabel()}</span>
-				<textarea
-					bind:value={comment}
-					rows="3"
-					maxlength={COMMENT_MAX}
-					placeholder={m.reportCommentPlaceholder()}
-				></textarea>
-			</label>
 			{#if needsAuthorization}
 				<p class="error" role="alert">{m.reportAuthorizationNeeded()}</p>
 			{:else if error}
@@ -222,7 +248,7 @@
 					<Button variant="primary" type="button" disabled={busy} onclick={reauthorize}
 						>{m.zenkatsuReauthorize()}</Button
 					>
-				{:else}
+				{:else if reactorsReady}
 					<Button variant="primary" type="button" disabled={!canSubmit} onclick={submit}
 						>{busy ? m.reportSending() : m.reportSubmit()}</Button
 					>
