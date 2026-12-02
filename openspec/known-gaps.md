@@ -237,5 +237,5 @@ change [fix-mute-coverage](changes/fix-mute-coverage/proposal.md)・[limit-emoji
 - 確認済み: AppViewの結合テスト（使い捨てのローカルDB）とクライアントのユニットテスト・E2E（モックのAppView）。
 - 未確認: 本番のAppView・lexiconの公開・Discordへの実際の投稿とボタンの押下。iOSの長押しで絵文字のメニューが開くこと。
 - 未実施: 本番での `emoji:restore-moderated`（過去にrejectで消えた絵文字の取り直しとlegacyの再判定）。件数を確かめてから実行する。
-- 本人の非表示（MOD-06）はAppViewにだけ保存し、データの保存先を自分のPDSへ移す機能（PREF-04）の対象にしていない。プライバシーポリシーへの記載の要否は未確認。 [MOD-06](specs/moderation-privacy/spec.md#mod-06)
+- 本人の非表示（MOD-06）は、change [treat-report-hides-as-mutes](changes/treat-report-hides-as-mutes/proposal.md) でミュートの種類にし、保存先に従うようにした。自分のPDSへ移した人の書き込み・取り込みは単体テストで確かめ、本物のPDSでは確かめていない。プライバシーポリシーのミュート設定の説明（日英）には「本サービスのサーバにのみ保存」という旧説明が残っており、移行後の保存先の説明は別途揃える（上の「非公開データの保存先」と同じ課題）。 [MOD-06](specs/moderation-privacy/spec.md#mod-06)
 - 全体非表示にした絵文字の画像は、配信を止めてもCDNに残ったものは消えない。 [API-19](specs/appview-protocol/spec.md#api-19)
