@@ -6,11 +6,11 @@ export const THEME_PALETTE_STORAGE_KEY = 'nagi-theme-palette';
 export const DEFAULT_THEME_PALETTE: ThemePalette = 'bot-mint';
 
 const THEME_COLORS: Record<ThemePalette, { light: string; dark: string }> = {
-	'bot-mint': { light: '#f7f9f9', dark: '#090d0c' },
-	'latte-pink': { light: '#fafafa', dark: '#101010' },
-	'kotomi-orange': { light: '#f8f8f8', dark: '#101010' },
-	'morpho-blue': { light: '#f7f9fc', dark: '#090e14' },
-	simple: { light: '#ffffff', dark: '#000000' },
+	'bot-mint': { light: '#f7f9f9', dark: '#171c1c' },
+	'latte-pink': { light: '#fafafa', dark: '#1b1a1b' },
+	'kotomi-orange': { light: '#f8f8f8', dark: '#1b1a19' },
+	'morpho-blue': { light: '#f7f9fc', dark: '#161b21' },
+	simple: { light: '#f7f7f7', dark: '#1a1a1a' },
 };
 
 function resolvedMode(preference: ThemePreference): 'light' | 'dark' {

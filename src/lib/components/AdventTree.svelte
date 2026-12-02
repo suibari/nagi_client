@@ -8,7 +8,9 @@
 		garlandPath,
 		treeHalfWidth,
 	} from '$lib/advent/advent';
+	import { HoverCard } from '$lib/card/hover.svelte';
 	import { m } from '$lib/i18n/i18n.svelte';
+	import ActorHoverCard from './ActorHoverCard.svelte';
 
 	/**
 	 * 大きなクリスマスツリー。下から 1 日、てっぺんの星が 25 日。
@@ -25,6 +27,13 @@
 		viewerDid?: string;
 		onselect: (day: number) => void;
 	} = $props();
+
+	const hover = new HoverCard();
+	$effect(() => () => hover.destroy());
+
+	function openCard(event: Event, card?: AdventCardView) {
+		if (card) hover.open(card.actor.did, event.currentTarget as HTMLElement);
+	}
 
 	const slots = adventSlots();
 	const garland = garlandPath(slots);
@@ -74,7 +83,14 @@
 			style:top={`${slot.y}%`}
 			disabled={!open}
 			aria-label={label(slot.day, card)}
-			onclick={() => onselect(slot.day)}
+			onclick={() => {
+				hover.closeNow();
+				onselect(slot.day);
+			}}
+			onmouseenter={(event) => openCard(event, card)}
+			onmouseleave={hover.close}
+			onfocus={(event) => openCard(event, card)}
+			onblur={hover.close}
 		>
 			{#if star}
 				<svg class="star-shape" viewBox="0 0 100 100" aria-hidden="true">
@@ -96,6 +112,15 @@
 		</button>
 	{/each}
 </div>
+
+{#if hover.card && hover.anchor}
+	<ActorHoverCard
+		data={hover.card}
+		anchor={hover.anchor}
+		onenter={hover.keep}
+		onleave={hover.close}
+	/>
+{/if}
 
 <style>
 	.tree-box {

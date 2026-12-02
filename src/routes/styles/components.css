@@ -4155,9 +4155,9 @@ a.notification-main::before {
 	--preview-light-surface: #eaf5f5;
 	--preview-light-line: #b9d3d6;
 	--preview-light-accent: #00ced1;
-	--preview-dark-bg: #08110f;
-	--preview-dark-surface: #17282a;
-	--preview-dark-line: #2f4e52;
+	--preview-dark-bg: #171c1c;
+	--preview-dark-surface: #262d2d;
+	--preview-dark-line: #3f4a4a;
 	--preview-dark-accent: #3fc8da;
 }
 .palette-preview[data-preview-palette='latte-pink'] {
@@ -4165,9 +4165,9 @@ a.notification-main::before {
 	--preview-light-surface: #f2f2f2;
 	--preview-light-line: #c8c8c8;
 	--preview-light-accent: #db7093;
-	--preview-dark-bg: #101010;
-	--preview-dark-surface: #242424;
-	--preview-dark-line: #404040;
+	--preview-dark-bg: #1b1a1b;
+	--preview-dark-surface: #2c2a2b;
+	--preview-dark-line: #464243;
 	--preview-dark-accent: #ef83a8;
 }
 .palette-preview[data-preview-palette='kotomi-orange'] {
@@ -4175,9 +4175,9 @@ a.notification-main::before {
 	--preview-light-surface: #f0f0f0;
 	--preview-light-line: #c4c4c4;
 	--preview-light-accent: #ed7b2f;
-	--preview-dark-bg: #101010;
-	--preview-dark-surface: #232323;
-	--preview-dark-line: #414141;
+	--preview-dark-bg: #1b1a19;
+	--preview-dark-surface: #2c2a28;
+	--preview-dark-line: #46423f;
 	--preview-dark-accent: #f39a55;
 }
 .palette-preview[data-preview-palette='morpho-blue'] {
@@ -4185,20 +4185,20 @@ a.notification-main::before {
 	--preview-light-surface: #eef2f6;
 	--preview-light-line: #becbd8;
 	--preview-light-accent: #1185fe;
-	--preview-dark-bg: #090e14;
-	--preview-dark-surface: #19232d;
-	--preview-dark-line: #374756;
+	--preview-dark-bg: #161b21;
+	--preview-dark-surface: #252c34;
+	--preview-dark-line: #3d4854;
 	--preview-dark-accent: #4ba5f5;
 }
 .palette-preview[data-preview-palette='simple'] {
-	--preview-light-bg: #ffffff;
-	--preview-light-surface: #f3f6f6;
-	--preview-light-line: #becfcf;
-	--preview-light-accent: #0aabb0;
-	--preview-dark-bg: #000000;
-	--preview-dark-surface: #141b1b;
-	--preview-dark-line: #394b4c;
-	--preview-dark-accent: #35bec2;
+	--preview-light-bg: #f7f7f7;
+	--preview-light-surface: #efefef;
+	--preview-light-line: #c6c6c6;
+	--preview-light-accent: #333333;
+	--preview-dark-bg: #1a1a1a;
+	--preview-dark-surface: #2a2a2a;
+	--preview-dark-line: #474747;
+	--preview-dark-accent: #d0d0d0;
 }
 .preview-pane {
 	--preview-bg: var(--preview-light-bg);
