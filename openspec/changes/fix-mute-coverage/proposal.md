@@ -30,7 +30,7 @@
 
 ### Modified Capabilities
 
-- `preferences-profile`：PROFILE-05をミュートの原則と例外の形に改める。
+- `preferences-profile`：PROFILE-05をミュートの原則と例外の形に改め、反映の時機と仮の除外をPROFILE-07に分ける。
 - `moderation-privacy`：MOD-04の送り手の選択肢を、表示用の一覧からAppViewの全件へ変える。
 - `seasonal-events`：アドカレでミュートした相手のカードを表示する方法（SEASON-03）を加える。
 - `appview-protocol`：AppViewの応答でのミュートの除外（API-15）と、通報用の送り手一覧（API-16）を加える。
