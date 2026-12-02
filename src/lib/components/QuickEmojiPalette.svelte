@@ -21,6 +21,7 @@
 		type ReactionUsage,
 	} from '$lib/emoji/reactionUsage';
 	import {
+		addFavorite,
 		favoritesFull,
 		insertFavorite,
 		loadFavorites,
@@ -34,7 +35,10 @@
 		type UnicodeEmoji,
 	} from '$lib/emoji/unicodeSearch';
 	import BluemojiMedia from './BluemojiMedia.svelte';
+	import EmojiContextMenu from './EmojiContextMenu.svelte';
 	import EmojiPicker from './EmojiPicker.svelte';
+	import ReportDialog from './ReportDialog.svelte';
+	import { contextMenuTrigger } from '$lib/actions/context-menu';
 	import Icon from './shell/Icon.svelte';
 
 	let {
@@ -84,6 +88,9 @@
 	const dragHintId = $props.id();
 	let flashKey = $state<string>();
 	let announcement = $state('');
+	// EMOJI-06: 絵文字の右クリック／長押しメニューと、そこから開く通報。
+	let menu = $state<{ choice: ReactionChoice; x: number; y: number; message?: string }>();
+	let reportEmoji = $state<EmojiView>();
 	let finePointer = $state(false);
 	// ドラッグでお気に入りを編集したら、開いた時点のスナップショットで
 	// localStorage を上書きさせない（下の prepareReactionPalette 参照）。
@@ -299,6 +306,37 @@
 		favorites = next;
 	}
 
+	const canReportChoice = (choice: ReactionChoice) =>
+		Boolean($session) && choice.kind === 'custom' && choice.emoji.did !== $session?.did;
+
+	function toggleMenuFavorite() {
+		if (!menu) return;
+		const { choice } = menu;
+		const key = reactionChoiceKey(choice);
+		if (favorites.some((item) => reactionChoiceKey(item) === key)) {
+			commitFavorites(removeFavorite(favorites, key));
+			announcement = m.emojiFavoriteRemoved({ emoji: labelOf(choice) });
+			menu = undefined;
+			return;
+		}
+		const next = addFavorite(favorites, choice.emoji);
+		// 満杯なら元の配列が返る。既存のお気に入りは落とさず、追加できないことを示す。
+		if (next === favorites) {
+			menu = { ...menu, message: m.emojiFavoritesFull() };
+			return;
+		}
+		commitFavorites(next);
+		announcement = m.emojiFavoriteAdded({ emoji: labelOf(choice) });
+		menu = undefined;
+	}
+
+	function reportMenuEmoji() {
+		if (!menu || menu.choice.kind !== 'custom') return;
+		reportEmoji = menu.choice.emoji;
+		menu = undefined;
+		closePalette(false);
+	}
+
 	/**
 	 * ドロップ位置を「お気に入り配列の何番目に差し込むか」に直す。
 	 * タイルの右半分に落としたらその次。末尾タイルの右半分＝末尾追加になる。
@@ -416,6 +454,7 @@
 		onpointercancel={drag.end}
 		onlostpointercapture={drag.end}
 		onkeydown={(event) => favoriteKeydown(event, source, item)}
+		use:contextMenuTrigger={{ onopen: (x, y) => (menu = { choice: item, x, y }) }}
 	>
 		{#if item.kind === 'custom'}
 			<BluemojiMedia
@@ -557,4 +596,21 @@
 			</div>
 		{/if}
 	</div>
+{/if}
+
+{#if menu}
+	<EmojiContextMenu
+		label={labelOf(menu.choice)}
+		x={menu.x}
+		y={menu.y}
+		favorite={favorites.some((item) => reactionChoiceKey(item) === reactionChoiceKey(menu!.choice))}
+		canReport={canReportChoice(menu.choice)}
+		message={menu.message}
+		onfavorite={toggleMenuFavorite}
+		onreport={reportMenuEmoji}
+		onclose={() => (menu = undefined)}
+	/>
+{/if}
+{#if reportEmoji}
+	<ReportDialog emoji={reportEmoji} onclose={() => (reportEmoji = undefined)} />
 {/if}

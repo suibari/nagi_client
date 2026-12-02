@@ -39,12 +39,24 @@ export type EmojiView = {
 	mediaType: `image/${string}` | 'application/lottie+zip';
 	/** 他クライアントでも本文内Bluemojiを描画できる、公式richtext facet用スナップショット。 */
 	formats?: BluemojiFacetFormats;
+	/** 運営が全体非表示にした絵文字（MOD-07）。画像の代わりに名前で表示する。 */
+	operatorHidden?: boolean;
 };
 /** 絵文字の意味検索（searchEmojis の semantic + includeUnicode）が返す Unicode 絵文字。 */
 export type UnicodeEmojiView = {
 	emoji: string;
 	labelJa: string;
 	labelEn: string;
+};
+/** 通報して自分にだけ見えなくしたもの（MOD-06）。設定画面の一覧の1件。 */
+export type ReportHideView = {
+	subjectType: 'post' | 'reaction' | 'emoji';
+	subject: string;
+	reactor?: ActorView;
+	post?: { author: ActorView; text: string };
+	emoji?: EmojiView;
+	emojiName?: string;
+	createdAt: string;
 };
 /** リアクションの通報で選ぶ送り手（API-16）。reactions は付けた絵文字。 */
 export type ReactionSenderView = {
@@ -58,6 +70,8 @@ export type ReactionView = {
 	hasMoreReactors?: boolean;
 	reactedByMe?: boolean;
 	viewerReactionUri?: string;
+	/** 自分のリアクションが、運営の判断で他の人に表示されていない（MOD-07）。 */
+	viewerReactionHidden?: boolean;
 };
 export type AspectRatio = { width: number; height: number };
 export type PostImage = {
@@ -183,7 +197,9 @@ export type PostView = {
 	/** 投稿後に編集された（AppView が cid 変化を観測した）か。UI の「編集済み」バッジ用。 */
 	edited?: boolean;
 	deleted?: boolean;
-	unavailableReason?: 'moderation-policy' | 'processing-failed';
+	unavailableReason?: 'moderation-policy' | 'processing-failed' | 'operator-hidden';
+	/** 自分の投稿が、運営の判断で他の人に表示されていない（MOD-07）。 */
+	operatorHidden?: boolean;
 	/** Client-only state; never returned by the AppView API. */
 	optimisticState?: 'sending' | 'indexing';
 	/** Client-only stable DOM key used while an optimistic post changes URI/CID. */

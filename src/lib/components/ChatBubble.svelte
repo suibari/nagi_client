@@ -205,11 +205,13 @@
 	);
 	let moderationDisplay = $derived(contentModerationDisplay(post));
 	let moderationWarningText = $derived(
-		moderationDisplay.reason === 'automatic'
-			? m.moderationAutomaticWarning()
-			: moderationDisplay.reason === 'selfNsfw'
-				? m.moderationSelfNsfwWarning()
-				: m.moderationSelfAiWarning(),
+		moderationDisplay.operator
+			? m.moderationOperatorWarning()
+			: moderationDisplay.reason === 'automatic'
+				? m.moderationAutomaticWarning()
+				: moderationDisplay.reason === 'selfNsfw'
+					? m.moderationSelfNsfwWarning()
+					: m.moderationSelfAiWarning(),
 	);
 	let moderationReasons = $derived(
 		moderationDisplay.reason === 'automatic'
@@ -599,6 +601,9 @@
 			title={moderationWarningText}
 			reasons={moderationReasons}
 		>
+			{#if post.operatorHidden && !post.deleted}<p class="operator-hidden-note" role="note">
+					{m.postOperatorHiddenForAuthor()}
+				</p>{/if}
 			{#if editing}
 				<div class="inline-edit" use:editEscape>
 					{#snippet editTools()}
@@ -963,5 +968,10 @@
 		margin: 8px 0 0;
 		color: var(--text-muted);
 		font-size: 0.75rem;
+	}
+	.operator-hidden-note {
+		margin: 4px 0 8px;
+		color: var(--danger);
+		font-size: 0.8rem;
 	}
 </style>

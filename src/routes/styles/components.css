@@ -2049,6 +2049,11 @@ button.reaction-emoji:active {
 	z-index: 1;
 	transform: translateY(-1px);
 }
+.reaction-hidden-note {
+	display: inline-flex;
+	align-items: center;
+	color: var(--danger);
+}
 .reaction-more {
 	margin-left: 3px;
 	color: var(--text-faint);

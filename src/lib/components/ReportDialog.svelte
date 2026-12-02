@@ -8,7 +8,8 @@
 		isAuthorizationError,
 		type ReportReason,
 	} from '$lib/api/appview';
-	import type { ActorView, PostView, ReactionSenderView } from '$lib/api/types';
+	import type { ActorView, EmojiView, PostView, ReactionSenderView } from '$lib/api/types';
+	import { mutes } from '$lib/mute/mutes.svelte';
 	import { m } from '$lib/i18n/i18n.svelte';
 	import { session, setOAuthReturnTo, signIn } from '$lib/oauth/session.svelte';
 	import { grantedOptIns } from '$lib/optin/scope-optin';
@@ -21,17 +22,21 @@
 	 */
 	let {
 		post,
+		emoji,
 		reactionMode = false,
 		onclose,
 	}: {
-		post: PostView;
+		/** 通報する投稿。emoji を渡すときは不要。 */
+		post?: PostView;
+		/** カスタム絵文字そのものの通報（MOD-08）。 */
+		emoji?: EmojiView;
 		/** リアクションの通報（自分の投稿に付いたもの）。送り手は AppView の全件から選ぶ（MOD-04）。 */
 		reactionMode?: boolean;
 		onclose: () => void;
 	} = $props();
 
 	const COMMENT_MAX = 1000;
-	const kind = $derived(reactionMode ? 'reaction' : post.isBot ? 'bot' : 'post');
+	const kind = $derived(emoji ? 'emoji' : reactionMode ? 'reaction' : post?.isBot ? 'bot' : 'post');
 
 	// 表示中の reactions は5人までしか入らず、ミュートした相手も除かれているので使わない。
 	let senders = $state<ReactionSenderView[] | undefined>();
@@ -62,15 +67,25 @@
 						{ id: 'spam', label: m.reportReasonSpam },
 						{ id: 'other', label: m.reportReasonOther },
 					]
-				: [
-						{ id: 'harassment', label: m.reportReasonHarassment },
-						{ id: 'spam', label: m.reportReasonSpam },
-						{ id: 'sensitive', label: m.reportReasonSensitive },
-						{ id: 'other', label: m.reportReasonOther },
-					],
+				: kind === 'emoji'
+					? [
+							{ id: 'sensitive', label: m.reportReasonSensitive },
+							{ id: 'harassment', label: m.reportReasonHarassment },
+							{ id: 'spam', label: m.reportReasonSpam },
+							{ id: 'other', label: m.reportReasonOther },
+						]
+					: [
+							{ id: 'harassment', label: m.reportReasonHarassment },
+							{ id: 'spam', label: m.reportReasonSpam },
+							{ id: 'sensitive', label: m.reportReasonSensitive },
+							{ id: 'other', label: m.reportReasonOther },
+						],
 	);
 
 	let reason = $state<ReportReason | undefined>(undefined);
+	// MOD-06: botたんの返答へのFBは改善の材料を送る用途なので、最初は表示したままにする。
+	// svelte-ignore state_referenced_locally
+	let hideForMe = $state(kind !== 'bot');
 	let reactorDid = $state<string | undefined>(undefined);
 	let comment = $state('');
 	let busy = $state(false);
@@ -95,17 +110,20 @@
 			comment.length <= COMMENT_MAX,
 	);
 	const title = $derived(
-		kind === 'reaction'
-			? m.reportTitleReaction()
-			: kind === 'bot'
-				? m.reportTitleBot()
-				: m.reportTitlePost(),
+		kind === 'emoji'
+			? m.reportTitleEmoji()
+			: kind === 'reaction'
+				? m.reportTitleReaction()
+				: kind === 'bot'
+					? m.reportTitleBot()
+					: m.reportTitlePost(),
 	);
 
 	async function loadSenders() {
 		sendersError = false;
 		needsAuthorization = false;
 		try {
+			if (!post) return;
 			senders = (await getReactionSenders(post.uri)).senders;
 		} catch (cause) {
 			if (isAuthorizationError(cause)) needsAuthorization = true;
@@ -129,12 +147,17 @@
 		error = '';
 		needsAuthorization = false;
 		try {
+			const subject = emoji
+				? { emoji: emoji.uri }
+				: { uri: post!.uri, ...(reactionMode && reactorDid ? { reactor: reactorDid } : {}) };
 			await createReport({
-				subject: { uri: post.uri, ...(reactionMode && reactorDid ? { reactor: reactorDid } : {}) },
+				subject,
 				reason,
 				...(comment.trim() ? { comment: comment.trim() } : {}),
+				...(hideForMe ? { hideForMe: true } : {}),
 			});
 			sent = true;
+			if (hideForMe) void mutes.reportHidden();
 		} catch (cause) {
 			if (isAuthorizationError(cause)) needsAuthorization = true;
 			else if (cause instanceof ApiRequestError && cause.status === 429)
@@ -225,6 +248,13 @@
 						</label>
 					{/each}
 				</fieldset>
+				<label class="hide-for-me">
+					<input type="checkbox" bind:checked={hideForMe} />
+					<span class="option-text">
+						<span class="option-name">{m.reportHideForMe()}</span>
+						<span class="option-meta">{m.reportHideForMeNote()}</span>
+					</span>
+				</label>
 				<label class="comment">
 					<span class="legend">{m.reportCommentLabel()}</span>
 					<textarea
@@ -262,7 +292,8 @@
 	.report-backdrop {
 		position: fixed;
 		inset: 0;
-		z-index: 110;
+		/* 絵文字パレット（141）から開くこともあるので、その上に出す。 */
+		z-index: 160;
 		display: grid;
 		place-items: center;
 		padding: 16px;
@@ -351,6 +382,17 @@
 	}
 	.comment {
 		display: grid;
+	}
+	.hide-for-me {
+		display: flex;
+		align-items: flex-start;
+		gap: 10px;
+		cursor: pointer;
+	}
+	.hide-for-me input {
+		flex: 0 0 auto;
+		margin: 4px 0 0;
+		accent-color: var(--accent-strong);
 	}
 	textarea {
 		inline-size: 100%;

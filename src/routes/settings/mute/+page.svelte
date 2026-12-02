@@ -11,7 +11,9 @@
 	import SettingsPage from '$lib/components/SettingsPage.svelte';
 	import SettingsSection from '$lib/components/SettingsSection.svelte';
 	import { mutes } from '$lib/mute/mutes.svelte';
-	import type { ActorView } from '$lib/api/types';
+	import type { ActorView, ReportHideView } from '$lib/api/types';
+	import BluemojiMedia from '$lib/components/BluemojiMedia.svelte';
+	import { displayEmojiName } from '$lib/atproto/bluemoji';
 	import TagMuteSection from '$lib/components/TagMuteSection.svelte';
 
 	let error = $state('');
@@ -31,6 +33,23 @@
 		await mutes.load();
 		if (!mutes.loaded) error = m.muteLoadFailed();
 		loading = false;
+	}
+
+	let unhiding = $state<string[]>([]);
+	const hideKey = (item: ReportHideView) =>
+		`${item.subjectType} ${item.subject} ${item.reactor?.did ?? ''}`;
+
+	async function unhide(item: ReportHideView) {
+		error = '';
+		const key = hideKey(item);
+		unhiding = [...unhiding, key];
+		try {
+			await mutes.unhide(item);
+		} catch {
+			error = m.muteUpdateFailed();
+		} finally {
+			unhiding = unhiding.filter((value) => value !== key);
+		}
 	}
 
 	async function unmuteActor(actor: ActorView) {
@@ -87,6 +106,59 @@
 		</SettingsSection>
 
 		<TagMuteSection {loading} onerror={(message) => (error = message)} />
+
+		<!-- MOD-06: 通報して自分にだけ見えなくしたもの。 -->
+		<SettingsSection title={m.reportHidesLegend()}>
+			{#if !mutes.reportHides.length}
+				<SettingRow description={m.reportHidesEmpty()} />
+			{:else}
+				{#each mutes.reportHides as item (hideKey(item))}
+					<div class="setting-row has-control">
+						<span class="mute-subject">
+							{#if item.subjectType === 'emoji'}
+								<span class="hide-emoji">
+									{#if item.emoji}<BluemojiMedia emoji={item.emoji} />{/if}
+								</span>
+								<span class="mute-names">
+									<strong>
+										{item.emoji
+											? `:${displayEmojiName(item.emoji.name)}:`
+											: (item.emojiName ?? m.reportHidesEmoji())}
+									</strong>
+									<span class="muted">{m.reportHidesEmoji()}</span>
+								</span>
+							{:else if item.subjectType === 'reaction' && item.reactor}
+								<Avatar actor={item.reactor} size="small" />
+								<span class="mute-names">
+									<strong>{item.reactor.displayName ?? item.reactor.handle}</strong>
+									<span class="muted">{m.reportHidesReaction({ text: item.post?.text ?? '' })}</span
+									>
+								</span>
+							{:else}
+								{#if item.post}<Avatar actor={item.post.author} size="small" />{/if}
+								<span class="mute-names">
+									<strong
+										>{item.post?.author.displayName ??
+											item.post?.author.handle ??
+											m.reportHidesPost()}</strong
+									>
+									<span class="muted">{item.post?.text || m.reportHidesPost()}</span>
+								</span>
+							{/if}
+						</span>
+						<Button
+							variant="secondary"
+							size="sm"
+							type="button"
+							disabled={unhiding.includes(hideKey(item))}
+							onclick={() => void unhide(item)}
+						>
+							{m.reportHidesShow()}
+						</Button>
+					</div>
+				{/each}
+			{/if}
+		</SettingsSection>
 	{/if}
 </SettingsPage>
 
@@ -123,5 +195,12 @@
 	}
 	.mute-names .muted {
 		font-size: 0.8rem;
+	}
+	.hide-emoji {
+		display: grid;
+		place-items: center;
+		inline-size: 32px;
+		block-size: 32px;
+		font-size: 1.4rem;
 	}
 </style>

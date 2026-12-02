@@ -260,6 +260,9 @@ const baseScopes = [
 	'rpc:com.suibari.nagi.createReport?aud=*',
 	// リアクションの通報で送り手の全件を選ぶ（API-16）。
 	'rpc:com.suibari.nagi.getReactionSenders?aud=*',
+	// 通報して自分にだけ見えなくしたものの一覧と解除（MOD-06）。
+	'rpc:com.suibari.nagi.getReportHides?aud=*',
+	'rpc:com.suibari.nagi.deleteReportHide?aud=*',
 	// アドカレはログイン中だけミュートした相手のカードを伏せた結果を取る（SEASON-03）。
 	'rpc:com.suibari.nagi.getAdventCalendar?aud=*',
 	'rpc:com.suibari.nagi.setPostMood?aud=*',

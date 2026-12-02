@@ -3,6 +3,7 @@
 	import wasmUrl from '@lottiefiles/dotlottie-web/dotlottie-player.wasm?url';
 	import { resolveEmojiUrl, displayEmojiName } from '$lib/atproto/bluemoji';
 	import type { EmojiView } from '$lib/api/types';
+	import { mutes } from '$lib/mute/mutes.svelte';
 
 	let {
 		emoji,
@@ -20,7 +21,9 @@
 	let canvas = $state<HTMLCanvasElement>();
 	let nearViewport = $state(false);
 	const label = $derived(emoji.alt ?? displayEmojiName(emoji.name));
-	const lottie = $derived(emoji.mediaType === 'application/lottie+zip');
+	// 運営の全体非表示と、通報して自分にだけ見えなくした絵文字は、画像の代わりに名前で出す（MOD-06・MOD-07）。
+	const hidden = $derived(Boolean(emoji.operatorHidden) || mutes.hidesEmoji(emoji.uri));
+	const lottie = $derived(!hidden && emoji.mediaType === 'application/lottie+zip');
 
 	onMount(() => {
 		if (loading === 'eager') {
@@ -98,9 +101,19 @@
 </script>
 
 <span bind:this={host} class={`bluemoji-media ${className}`} title={displayEmojiName(emoji.name)}>
-	{#if lottie}
+	{#if hidden}
+		<span class="bluemoji-name">:{displayEmojiName(emoji.name)}:</span>
+	{:else if lottie}
 		{#if nearViewport}<canvas bind:this={canvas} aria-label={label}>{label}</canvas>{/if}
 	{:else if nearViewport}
 		<img src={resolveEmojiUrl(emoji.url)} alt={label} {loading} onerror={onunavailable} />
 	{/if}
 </span>
+
+<style>
+	.bluemoji-name {
+		font-size: 0.85em;
+		white-space: nowrap;
+		color: var(--text-sub);
+	}
+</style>

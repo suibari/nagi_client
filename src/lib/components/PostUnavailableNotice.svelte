@@ -7,21 +7,28 @@
 		reason,
 		authorDid,
 	}: {
-		reason?: 'moderation-policy' | 'processing-failed';
+		reason?: 'moderation-policy' | 'processing-failed' | 'operator-hidden';
 		authorDid?: string;
 	} = $props();
 
 	let title = $derived(
 		reason === 'moderation-policy'
 			? m.postModerationRejected()
-			: reason === 'processing-failed'
-				? m.postProcessingFailed()
-				: m.postDeleted(),
+			: reason === 'operator-hidden'
+				? m.postOperatorHidden()
+				: reason === 'processing-failed'
+					? m.postProcessingFailed()
+					: m.postDeleted(),
 	);
 
 	// 「あなたのPDS」は投稿者本人にしか成り立たない。スレッド内の他人の返信や引用先でも
 	// 出てしまわないよう、ここで絞る。ゲスト投稿には PDS が無いので mine 相当は使わない。
-	let showPdsNote = $derived(Boolean(reason) && Boolean(authorDid) && $session?.did === authorDid);
+	let showPdsNote = $derived(
+		Boolean(reason) &&
+			reason !== 'operator-hidden' &&
+			Boolean(authorDid) &&
+			$session?.did === authorDid,
+	);
 </script>
 
 <div class="post-unavailable" class:warning={Boolean(reason)} role="status">

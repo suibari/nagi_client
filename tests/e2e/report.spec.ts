@@ -46,6 +46,7 @@ for (const width of [375, 1280]) {
 				subject: { uri: 'at://did:plc:report-other/com.suibari.nagi.post/other' },
 				reason: 'harassment',
 				comment: '言い方がきつかった',
+				hideForMe: true,
 			},
 		]);
 	});
@@ -56,9 +57,12 @@ test('bot replies default to feedback on the reply', async ({ page }) => {
 	await page.goto('/dev/e2e/report');
 	const dialog = await openMenu(page, 'bot-post', 'botたんの返答について伝える');
 	await expect(dialog.getByLabel('返答が気になった')).toBeChecked();
+	// botたんへのFBは、最初は自分にも表示したままにする（MOD-06）。
+	await expect(dialog.getByLabel(/自分には表示しない/)).not.toBeChecked();
 	await dialog.getByRole('button', { name: '送る' }).click();
 	await expect(dialog.getByRole('heading', { name: '運営に届けました' })).toBeVisible();
 	expect(bodies[0]).toMatchObject({ reason: 'botResponse' });
+	expect(bodies[0]).not.toHaveProperty('hideForMe');
 });
 
 const sender = (id: string, name: string, emojis: string[]) => ({
@@ -107,6 +111,7 @@ test('reactions on your own post are reported per reactor from the full list', a
 			reactor: 'did:plc:report-reactor-muted',
 		},
 		reason: 'harassment',
+		hideForMe: true,
 	});
 });
 
