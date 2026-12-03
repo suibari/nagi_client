@@ -2053,7 +2053,6 @@ export const en: Messages = {
 		`Row ${p.row}, spot ${p.knot} (empty)`,
 	hatsunagiReservedKnotAria: 'Someone is tying a fortune here',
 	hatsunagiRowAria: (p: { row: number }) => `Rope ${p.row}`,
-	hatsunagiShare: 'Share',
 	hatsunagiShareText: (p: { title: string }) => `My Hatsunagi fortune: “${p.title}”`,
 	hatsunagiNotFound: "This fortune couldn't be found.",
 	hatsunagiLoadError: "Couldn't load Hatsunagi",

@@ -2078,7 +2078,6 @@ export const ja = {
 		`${p.row}段目 ${p.knot}番目（空いています）`,
 	hatsunagiReservedKnotAria: 'いま結ばれているところ',
 	hatsunagiRowAria: (p: { row: number }) => `${p.row}段目の紐`,
-	hatsunagiShare: 'シェア',
 	hatsunagiShareText: (p: { title: string }) => `初凪のおみくじは「${p.title}」でした`,
 	hatsunagiNotFound: 'このおみくじは見つかりませんでした。',
 	hatsunagiLoadError: '初凪を読み込めませんでした',
