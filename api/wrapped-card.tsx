@@ -34,9 +34,8 @@ type Wrapped = {
 	year: number;
 	status: string;
 	actor: { did: string; handle: string; displayName?: string; avatar?: string };
-	weeks?: Array<{ start: string; median?: number }>;
-	words?: Array<{ term: string }>;
-	emojis?: Array<{ emoji: string; emojiUri?: string }>;
+	words?: Array<{ term: string; weight?: number }>;
+	emojis?: Array<{ emoji: string; emojiUri?: string; weight?: number }>;
 };
 
 /**
@@ -62,25 +61,15 @@ async function customEmojiImage(uri: string): Promise<string | undefined> {
 	}
 }
 
-/** 週ごとの気分の中央値を折れ線にする。目盛りは付けない。 */
-function moodPath(weeks: Wrapped['weeks'], width: number, height: number): string {
-	const list = weeks ?? [];
-	if (!list.length) return '';
-	const step = width / Math.max(list.length - 1, 1);
-	let path = '';
-	let pen = false;
-	list.forEach((week, i) => {
-		if (week.median === undefined) {
-			pen = false;
-			return;
-		}
-		const x = i * step;
-		const y = height / 2 - (week.median / 5) * (height / 2 - 6);
-		path += `${pen ? 'L' : 'M'}${x.toFixed(1)},${y.toFixed(1)} `;
-		pen = true;
-	});
-	return path.trim();
+/** 画面と同じ並び（1位を中央に、左右へ交互に積む）。 */
+function cloudOrder<T>(ranked: T[]): T[] {
+	const out: T[] = [];
+	ranked.forEach((item, i) => (i % 2 === 0 ? out.push(item) : out.unshift(item)));
+	return out;
 }
+
+/** 大きさの段階（1〜5）ごとの文字の大きさ。 */
+const WORD_PX = [0, 24, 30, 38, 48, 64];
 
 export default async function handler(request: FunctionRequest, response: ImageFunctionResponse) {
 	if (request.method !== 'GET' && request.method !== 'HEAD') return response.status(405).end();
@@ -99,23 +88,23 @@ export default async function handler(request: FunctionRequest, response: ImageF
 		const avatar = await prepareOgpAvatar(absoluteAvatar(wrapped.actor.avatar));
 		const name = flatten(wrapped.actor.displayName || wrapped.actor.handle, 20);
 		const title = en ? `${name}'s ${year} on Nagi` : `${name}さんの${year}年のふりかえり`;
-		const words = (wrapped.words ?? []).slice(0, 3).map((w) => flatten(w.term, 12));
+		const words = cloudOrder((wrapped.words ?? []).slice(0, 18)).map((w) => ({
+			term: flatten(w.term, 12),
+			weight: Math.min(5, Math.max(1, w.weight ?? 1)),
+		}));
 		const emojis = await Promise.all(
-			(wrapped.emojis ?? []).slice(0, 5).map(async (item) => ({
+			(wrapped.emojis ?? []).slice(0, 6).map(async (item) => ({
 				text: item.emojiUri ? undefined : item.emoji,
 				image: item.emojiUri ? await customEmojiImage(item.emojiUri) : undefined,
 			})),
 		);
 		const shownEmojis = emojis.filter((e) => e.text || e.image);
 		const labels = en
-			? { words: 'Words', emojis: 'Emoji', mood: 'Mood through the year' }
-			: { words: 'よく使った言葉', emojis: 'よく使った絵文字', mood: '1年の気分' };
+			? { words: 'Words', emojis: 'Emoji' }
+			: { words: 'よく使った言葉', emojis: 'よく使った絵文字' };
 		const fonts = await loadFonts(
-			[title, ...words, labels.words, labels.emojis, labels.mood, 'Nagi'].join(''),
+			[title, ...words.map((w) => w.term), labels.words, labels.emojis, 'Nagi'].join(''),
 		);
-		const chartWidth = 520;
-		const chartHeight = 300;
-		const path = moodPath(wrapped.weeks, chartWidth, chartHeight);
 
 		const image = new ImageResponse(
 			<div
@@ -163,68 +152,56 @@ export default async function handler(request: FunctionRequest, response: ImageF
 						</div>
 					</div>
 				</div>
-				<div style={{ display: 'flex', marginTop: 40, flex: 1 }}>
-					<div style={{ display: 'flex', flexDirection: 'column', width: 520, marginRight: 50 }}>
-						<div style={{ display: 'flex', fontSize: 22, color: COLOR.muted }}>{labels.mood}</div>
-						<svg
-							width={chartWidth}
-							height={chartHeight}
-							viewBox={`0 0 ${chartWidth} ${chartHeight}`}
-							style={{ marginTop: 14 }}
-						>
-							<line
-								x1="0"
-								x2={chartWidth}
-								y1={chartHeight / 2}
-								y2={chartHeight / 2}
-								stroke={COLOR.line}
-								strokeWidth="2"
-								strokeDasharray="6 6"
-							/>
-							{path ? (
-								<path
-									d={path}
-									fill="none"
-									stroke={COLOR.accent}
-									strokeWidth="5"
-									strokeLinejoin="round"
-									strokeLinecap="round"
-								/>
-							) : null}
-						</svg>
-					</div>
-					<div style={{ display: 'flex', flexDirection: 'column', flex: 1 }}>
+				<div style={{ display: 'flex', marginTop: 28, flex: 1 }}>
+					<div style={{ display: 'flex', flexDirection: 'column', width: 760, marginRight: 40 }}>
 						<div style={{ display: 'flex', fontSize: 22, color: COLOR.muted }}>{labels.words}</div>
-						<div style={{ display: 'flex', flexDirection: 'column', marginTop: 8 }}>
-							{words.map((word, i) => (
+						<div
+							style={{
+								display: 'flex',
+								flexWrap: 'wrap',
+								alignItems: 'center',
+								justifyContent: 'center',
+								alignContent: 'center',
+								flex: 1,
+								marginTop: 8,
+							}}
+						>
+							{words.map((word) => (
 								<div
-									key={word}
+									key={word.term}
 									style={{
 										display: 'flex',
-										fontSize: i === 0 ? 44 : 32,
-										fontWeight: 700,
-										lineHeight: 1.3,
+										margin: '2px 12px',
+										fontSize: WORD_PX[word.weight],
+										fontWeight: word.weight >= 4 ? 700 : 400,
+										lineHeight: 1.2,
+										color:
+											word.weight === 5
+												? COLOR.accent
+												: word.weight >= 3
+													? COLOR.text
+													: COLOR.muted,
 									}}
 								>
-									{word}
+									{word.term}
 								</div>
 							))}
 						</div>
-						<div style={{ display: 'flex', fontSize: 22, color: COLOR.muted, marginTop: 22 }}>
-							{labels.emojis}
-						</div>
-						<div style={{ display: 'flex', alignItems: 'center', marginTop: 10 }}>
+					</div>
+					<div style={{ display: 'flex', flexDirection: 'column', flex: 1 }}>
+						<div style={{ display: 'flex', fontSize: 22, color: COLOR.muted }}>{labels.emojis}</div>
+						<div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', marginTop: 12 }}>
 							{shownEmojis.map((emoji, i) =>
 								emoji.image ? (
 									<img
 										key={i}
 										src={emoji.image}
-										width={56}
-										height={56}
-										style={{ marginRight: 14, objectFit: 'contain' }}
+										width={64}
+										height={64}
+										style={{ margin: '0 14px 14px 0', objectFit: 'contain' }}
 									/>
 								) : (
-									<div key={i} style={{ display: 'flex', fontSize: 52, marginRight: 14 }}>
+									<div key={i} style={{ display: 'flex', fontSize: 56, margin: '0 14px 14px 0' }}>
 										{emoji.text}
 									</div>
 								),

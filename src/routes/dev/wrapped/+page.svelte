@@ -28,30 +28,34 @@
 			(_, h) => Math.round((0.2 + 0.8 * Math.abs(Math.sin((h - 3) / 7))) * 100) / 100,
 		),
 		words: [
-			{ term: 'カレー', count: 42 },
-			{ term: '散歩', count: 31 },
-			{ term: 'ねこ', count: 28 },
-			{ term: '仕事', count: 20 },
-			{ term: '映画', count: 12 },
+			{ term: 'カレー', count: 42, weight: 5 },
+			{ term: '散歩', count: 31, weight: 5 },
+			{ term: 'ねこ', count: 28, weight: 5 },
+			{ term: '仕事', count: 20, weight: 5 },
+			{ term: '映画', count: 12, weight: 5 },
 		],
 		emojis: [
-			{ emoji: '🎉', count: 50 },
-			{ emoji: '🙏', count: 33 },
-			{ emoji: '☀', count: 20 },
-			{ emoji: '🍛', count: 11 },
-			{ emoji: '🐈', count: 9 },
+			{ emoji: '🎉', count: 50, weight: 3 },
+			{ emoji: '🙏', count: 33, weight: 3 },
+			{ emoji: '☀', count: 20, weight: 3 },
+			{ emoji: '🍛', count: 11, weight: 3 },
+			{ emoji: '🐈', count: 9, weight: 3 },
 		],
 		review:
 			'プレビューさん、2026年も本当におつかれさま！\n\n夏はたくさん歩いて、秋はカレーを作りまくってたね。\n\n来年もいっしょにのんびり過ごそうね。',
 		reviewLang: 'ja',
 	};
 	const owner: WrappedView = Object.values(local)[0]?.default ?? sample;
+	// AppView のシェア向けの応答と同じ形（気分と時間帯なし、回数なし）。
 	const shared: WrappedView = {
 		...owner,
+		weeks: undefined,
+		hours: undefined,
 		shared: true,
-		words: owner.words?.map(({ term }) => ({ term })),
-		emojis: owner.emojis?.map(({ emoji, emojiUri }) => ({
+		words: owner.words?.map(({ term, weight }) => ({ term, weight })),
+		emojis: owner.emojis?.map(({ emoji, emojiUri, weight }) => ({
 			emoji,
+			weight,
 			...(emojiUri ? { emojiUri } : {}),
 		})),
 	};

@@ -4,6 +4,8 @@
 	import OmikujiDialog from '$lib/components/seasonal/OmikujiDialog.svelte';
 	import OmikujiPaper from '$lib/components/seasonal/OmikujiPaper.svelte';
 	import OmikujiRope from '$lib/components/seasonal/OmikujiRope.svelte';
+	import OmikujiShake from '$lib/components/seasonal/OmikujiShake.svelte';
+	import { omikujiNumber } from '$lib/seasonal/omikuji';
 	import { m } from '$lib/i18n/i18n.svelte';
 
 	/**
@@ -57,6 +59,15 @@
 
 	let step = $state<'before' | 'choosing' | 'tied'>('choosing');
 	let selected = $state<number>();
+	let shaking = $state(false);
+	let drawnNumber = $state<number>();
+	let unfold = $state(false);
+	/** API の待ち時間の代わり。結果が届くまで箱を振り続けることも確かめられる。 */
+	function draw() {
+		shaking = true;
+		drawnNumber = undefined;
+		setTimeout(() => (drawnNumber = omikujiNumber(paper.title)), 900);
+	}
 	let opened = $state<{ paper?: OmikujiPaperView; actor?: ActorView; muted?: boolean }>();
 
 	const board = $derived<OmikujiBoardView>({
@@ -97,11 +108,9 @@
 	<p class="lead">{m.hatsunagiDescription()}</p>
 	<section class="status">
 		{#if step === 'before'}
-			<Button variant="primary" size="lg" onclick={() => (step = 'choosing')}
-				>{m.hatsunagiDraw()}</Button
-			>
+			<Button variant="primary" size="lg" onclick={draw}>{m.hatsunagiDraw()}</Button>
 		{:else if step === 'choosing'}
-			<OmikujiPaper {paper} />
+			<OmikujiPaper {paper} {unfold} />
 			<p class="choose">{m.hatsunagiChoosePlace()}</p>
 			<Button variant="primary" disabled={selected === undefined} onclick={() => (step = 'tied')}
 				>{m.hatsunagiTieHere()}</Button
@@ -120,6 +129,17 @@
 		onchoose={(slot) => (selected = slot)}
 	/>
 </div>
+
+{#if shaking}
+	<OmikujiShake
+		number={drawnNumber}
+		onfinish={() => {
+			shaking = false;
+			unfold = true;
+			step = 'choosing';
+		}}
+	/>
+{/if}
 
 {#if opened}
 	<OmikujiDialog

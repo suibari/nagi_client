@@ -24,7 +24,7 @@
 </script>
 
 {#if custom}
-	<BluemojiMedia emoji={custom} class="wrapped-emoji-media" />
+	<BluemojiMedia emoji={custom} class="wrapped-emoji-media" loading="eager" />
 {:else if item.emojiUri}
 	<span class="name">{item.emoji}</span>
 {:else}
@@ -33,7 +33,7 @@
 
 <style>
 	.glyph {
-		font-size: 2rem;
+		font-size: inherit;
 		line-height: 1;
 	}
 	.name {
@@ -42,7 +42,7 @@
 		word-break: break-all;
 	}
 	:global(.wrapped-emoji-media) {
-		width: 2.4rem;
-		height: 2.4rem;
+		width: var(--wrapped-emoji-size, 2.4rem);
+		height: var(--wrapped-emoji-size, 2.4rem);
 	}
 </style>

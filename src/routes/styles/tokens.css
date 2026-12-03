@@ -1,3 +1,11 @@
+/* 初凪のおみくじの紙だけに使う明朝体。紙に固定で出る文字だけのサブセット（static/fonts/README.md）。 */
+@font-face {
+	font-family: 'Omikuji Mincho';
+	src: url('/fonts/omikuji-mincho-600.woff2') format('woff2');
+	font-weight: 600;
+	font-display: swap;
+}
+
 /* ---------------------------------------------------------------
  * Design tokens — the only file where raw colors may appear.
  * Explicit data-theme values override the operating-system setting.
@@ -50,6 +58,11 @@
 	--hatsunagi-rope-dark: #8f6d3c;
 	--hatsunagi-sky: #f3efe6;
 	--hatsunagi-sky-deep: #e6dccb;
+	--hatsunagi-wood: #b98a52;
+	--hatsunagi-wood-dark: #8a6136;
+	--hatsunagi-wood-light: #d4a96f;
+	--hatsunagi-mincho: 'Omikuji Mincho', 'Hiragino Mincho ProN', 'Yu Mincho', 'Noto Serif JP', serif;
+	--hatsunagi-serif: 'Hiragino Mincho ProN', 'Yu Mincho', 'Noto Serif JP', serif;
 	color-scheme: light;
 
 	/* supplied palette */

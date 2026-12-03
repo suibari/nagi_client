@@ -21,6 +21,8 @@
 	import OmikujiDialog from '$lib/components/seasonal/OmikujiDialog.svelte';
 	import OmikujiPaper from '$lib/components/seasonal/OmikujiPaper.svelte';
 	import OmikujiRope from '$lib/components/seasonal/OmikujiRope.svelte';
+	import OmikujiShake from '$lib/components/seasonal/OmikujiShake.svelte';
+	import { omikujiNumber } from '$lib/seasonal/omikuji';
 	import { m } from '$lib/i18n/i18n.svelte';
 	import { mutes } from '$lib/mute/mutes.svelte';
 	import { oauthReady, session } from '$lib/oauth/session.svelte';
@@ -48,6 +50,10 @@
 	let selected = $state<number>();
 	let opened = $state<{ paper?: OmikujiPaperView; actor?: ActorView; muted?: boolean }>();
 	let justTied = $state(false);
+	// 箱を振る演出（SEASON-09）。結果が届いたら番号を渡し、演出が終わったら紙を開く。
+	let shaking = $state(false);
+	let drawnNumber = $state<number>();
+	let unfold = $state(false);
 
 	const mine = $derived(board.mine);
 	const choosing = $derived(
@@ -84,18 +90,29 @@
 		actionError = fallback;
 	}
 
+	let pendingMine: OmikujiBoardView['mine'];
 	async function draw() {
 		if (busy) return;
 		busy = true;
 		actionError = '';
+		drawnNumber = undefined;
+		shaking = true;
 		try {
-			const result = await drawOmikuji();
-			board = { ...board, mine: result };
+			pendingMine = await drawOmikuji();
+			drawnNumber = omikujiNumber(pendingMine.paper.title);
 		} catch (cause) {
+			shaking = false;
 			fail(cause, m.hatsunagiDrawFailed());
 		} finally {
 			busy = false;
 		}
+	}
+
+	function revealPaper() {
+		shaking = false;
+		if (!pendingMine) return;
+		board = { ...board, mine: pendingMine };
+		unfold = true;
 	}
 
 	async function saveRecord(slot: number) {
@@ -204,7 +221,7 @@
 				</div>
 			{/if}
 		{:else if mine}
-			<OmikujiPaper paper={mine.paper} />
+			<OmikujiPaper paper={mine.paper} {unfold} />
 			{#if choosing}
 				<p class="choose">{m.hatsunagiChoosePlace()}</p>
 				<Button variant="primary" disabled={busy || selected === undefined} onclick={tie}>
@@ -236,6 +253,10 @@
 		onchoose={(slot) => (selected = slot)}
 	/>
 </div>
+
+{#if shaking}
+	<OmikujiShake number={drawnNumber} onfinish={revealPaper} />
+{/if}
 
 {#if opened}
 	<OmikujiDialog

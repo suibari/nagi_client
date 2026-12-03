@@ -71,24 +71,28 @@
 							onfocus={(event) => openCard(event, knot)}
 							onblur={hover.close}
 						>
-							<span class="tie" aria-hidden="true"></span>
-							<span class="fold" aria-hidden="true">
-								{#if knot.actor}<Avatar actor={knot.actor} size="small" />{/if}
-							</span>
+							<!-- 細く折った紙を、紐にひと結びした形。 -->
+							<svg class="knot" viewBox="0 0 44 56" aria-hidden="true">
+								<polygon class="tail" points="14,22 21,24 12,54 5,51" />
+								<polygon class="tail" points="23,24 30,22 39,51 32,54" />
+								<rect class="band" x="8" y="1" width="28" height="26" rx="3" />
+								<path class="fold" d="M8 22 L36 27" />
+							</svg>
+							{#if knot.actor}
+								<span class="face"><Avatar actor={knot.actor} size="small" /></span>
+							{/if}
 						</button>
 					{:else if reserved.has(slot)}
-						<span class="slip reserved" aria-label={m.hatsunagiReservedKnotAria()}></span>
+						<span class="slot reserved" aria-label={m.hatsunagiReservedKnotAria()}></span>
 					{:else if choosing}
 						<button
 							type="button"
-							class="empty"
+							class="slot empty"
 							class:selected={selected === slot}
 							aria-pressed={selected === slot}
 							aria-label={m.hatsunagiEmptyKnotAria({ row: row + 1, knot: i + 1 })}
 							onclick={() => onchoose?.(slot)}
 						></button>
-					{:else}
-						<span class="knot-dot" aria-hidden="true"></span>
 					{/if}
 				</div>
 			{/each}
@@ -108,111 +112,127 @@
 <style>
 	.rope-board {
 		display: grid;
-		gap: 0.6rem;
-		padding: 1rem 0.5rem 1.5rem;
-		border-radius: var(--radius-m, 12px);
-		background: linear-gradient(180deg, var(--hatsunagi-sky), var(--hatsunagi-sky-deep));
+		gap: 8px;
+		padding: 16px 8px 24px;
+		border-radius: 16px;
+		background: var(--hatsunagi-sky);
 	}
 	.row {
 		position: relative;
 		display: grid;
 		grid-template-columns: repeat(8, 1fr);
-		min-block-size: 6.2rem;
+		min-block-size: 72px;
 	}
+	/* 注連縄のような撚った紐。結び目はこの線の上に結わえる。 */
 	.rope {
 		position: absolute;
 		inset-inline: 0;
-		top: 0.6rem;
-		height: 6px;
-		border-radius: 3px;
+		top: 10px;
+		height: 10px;
+		border-radius: 5px;
 		background: repeating-linear-gradient(
-			110deg,
-			var(--hatsunagi-rope) 0 6px,
-			var(--hatsunagi-rope-dark) 6px 9px
+			120deg,
+			var(--hatsunagi-rope) 0 7px,
+			var(--hatsunagi-rope-dark) 7px 9px,
+			var(--hatsunagi-wood-light) 9px 14px
 		);
-		box-shadow: 0 2px 2px rgba(80, 50, 20, 0.2);
+		box-shadow:
+			inset 0 -2px 0 rgba(80, 50, 20, 0.25),
+			0 2px 2px rgba(80, 50, 20, 0.18);
 	}
 	.cell {
 		position: relative;
 		display: flex;
 		justify-content: center;
-		padding-top: 0.4rem;
 	}
 	.slip {
 		position: relative;
 		display: grid;
 		justify-items: center;
-		inline-size: min(2.6rem, 90%);
+		inline-size: 44px;
+		max-inline-size: 100%;
 		padding: 0;
 		border: 0;
 		background: none;
 		cursor: pointer;
 	}
-	.tie {
-		inline-size: 70%;
-		block-size: 0.7rem;
-		border-radius: 2px;
-		background: var(--hatsunagi-paper);
-		border: 1px solid var(--hatsunagi-paper-edge);
+	.knot {
+		inline-size: 44px;
+		max-inline-size: 100%;
+		block-size: 56px;
+		overflow: visible;
+		filter: drop-shadow(0 2px 2px rgba(60, 40, 20, 0.18));
+	}
+	.band,
+	.tail {
+		fill: var(--hatsunagi-paper);
+		stroke: var(--hatsunagi-paper-edge);
+		stroke-width: 1;
 	}
 	.fold {
+		stroke: var(--hatsunagi-paper-edge);
+		stroke-width: 1;
+	}
+	.slip.mine .band {
+		stroke: var(--hatsunagi-red);
+		stroke-width: 2;
+	}
+	.slip.muted .band,
+	.slip.muted .tail {
+		fill: var(--hatsunagi-sky-deep);
+	}
+	/* 結び目に貼った小さな顔。紙の両端が見えるよう、結び目の中に収める。 */
+	.face {
+		position: absolute;
+		top: 3px;
+		left: 50%;
 		display: grid;
 		place-items: center;
-		inline-size: 100%;
-		block-size: 4.2rem;
-		margin-top: -2px;
-		border: 1px solid var(--hatsunagi-paper-edge);
-		border-top: 3px solid var(--hatsunagi-red);
-		border-radius: 0 0 3px 3px;
-		background: var(--hatsunagi-paper);
-		box-shadow: 0 3px 6px rgba(60, 40, 20, 0.12);
-		transition: transform 0.15s ease;
-	}
-	.slip:hover .fold,
-	.slip:focus-visible .fold {
-		transform: rotate(-3deg);
-	}
-	.slip.mine .fold {
-		border-color: var(--hatsunagi-red);
-		box-shadow: 0 0 0 2px var(--hatsunagi-red);
-	}
-	.slip.muted .fold {
-		border-top-color: var(--hatsunagi-paper-edge);
-	}
-	.slip.reserved {
-		cursor: default;
-		opacity: 0.45;
-		block-size: 4.6rem;
-		border: 1px dashed var(--hatsunagi-rope-dark);
-		border-radius: 3px;
-	}
-	.empty {
-		inline-size: min(2.6rem, 90%);
-		block-size: 4.6rem;
-		border: 2px dashed var(--hatsunagi-rope-dark);
-		border-radius: 3px;
-		background: transparent;
-		cursor: pointer;
-	}
-	.empty:hover,
-	.empty:focus-visible {
-		background: rgba(255, 255, 255, 0.6);
-	}
-	.empty.selected {
-		border-style: solid;
-		border-color: var(--hatsunagi-red);
-		background: var(--hatsunagi-paper);
-	}
-	.knot-dot {
-		inline-size: 8px;
-		block-size: 8px;
-		margin-top: 0.15rem;
+		inline-size: 22px;
+		block-size: 22px;
+		overflow: hidden;
 		border-radius: 50%;
-		background: var(--hatsunagi-rope-dark);
+		transform: translateX(-50%);
+	}
+	.face :global(.avatar) {
+		inline-size: 22px;
+		block-size: 22px;
+		min-inline-size: 0;
+		font-size: 0.625rem;
+	}
+	.slip:hover .knot,
+	.slip:focus-visible .knot {
+		transform: rotate(-4deg);
+		transform-origin: 22px 12px;
+	}
+	.knot {
+		transition: transform 150ms ease;
+	}
+	.slot {
+		inline-size: 24px;
+		block-size: 24px;
+		margin-top: 3px;
+		border-radius: 50%;
+	}
+	.slot.reserved {
+		border: 1px dashed var(--hatsunagi-rope-dark);
 		opacity: 0.6;
 	}
+	.slot.empty {
+		border: 2px dashed var(--hatsunagi-rope-dark);
+		background: var(--hatsunagi-paper);
+		cursor: pointer;
+	}
+	.slot.empty:hover,
+	.slot.empty:focus-visible {
+		border-style: solid;
+	}
+	.slot.empty.selected {
+		border: 2px solid var(--hatsunagi-red);
+		background: var(--hatsunagi-red);
+	}
 	@media (prefers-reduced-motion: reduce) {
-		.fold {
+		.knot {
 			transition: none;
 		}
 	}

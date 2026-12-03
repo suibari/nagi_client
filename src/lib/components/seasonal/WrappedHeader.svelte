@@ -30,20 +30,25 @@
 	.head {
 		display: flex;
 		align-items: center;
-		gap: 0.9rem;
-		padding: 1.2rem 1.1rem;
-		border-radius: var(--radius-m, 12px);
-		background: linear-gradient(145deg, var(--accent-softer), var(--decorative-accent-soft));
+		gap: 16px;
+		padding: 8px 0 4px;
 	}
 	h2 {
 		margin: 0;
-		font-size: 1.2rem;
+		font-size: 1.5rem;
+		font-weight: 600;
+		line-height: 1.3;
 		color: var(--text-strong);
 	}
-	.period,
+	.period {
+		margin: 4px 0 0;
+		font-size: 0.8125rem;
+		font-variant-numeric: tabular-nums;
+		color: var(--text-muted);
+	}
 	.lead {
-		margin: 0.2rem 0 0;
-		font-size: 0.82rem;
+		margin: 4px 0 0;
+		font-size: 0.875rem;
 		color: var(--text-muted);
 	}
 </style>
