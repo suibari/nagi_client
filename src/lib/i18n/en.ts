@@ -2010,7 +2010,7 @@ export const en: Messages = {
 	wrappedPrivateNote: 'Only you can see this review.',
 	wrappedShareConfirmTitle: 'Share your year in review',
 	wrappedShareConfirmBody:
-		"Sharing creates a link anyone can open and adds a “See year in review” button to your profile. Weekly mood, times, weekdays and counts aren't shown, but the emoji from reactions you sent are included in “Emoji you used often”.",
+		"Sharing creates a link anyone can open and adds a “See year in review” button to your profile. Weekly mood, times, weekdays and counts aren't shown, but the emoji from reactions you sent are included in “Emoji you used often”. Who you sent them to cannot be identified.",
 	wrappedShareConfirmCache:
 		'You can stop sharing later, but preview images other services have already fetched cannot be removed.',
 	wrappedShareFailed: "Couldn't change the sharing setting",
