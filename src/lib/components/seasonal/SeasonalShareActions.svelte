@@ -5,9 +5,27 @@
 	import Button from '../Button.svelte';
 	import Icon from '../shell/Icon.svelte';
 
-	/** 季節イベントの結果のリンクを Nagi・Bluesky へシェアする（アドカレのカードと同じ3つ）。 */
-	let { url, text, onshared }: { url: string; text: string; onshared?: () => void } = $props();
+	/**
+	 * 季節イベントの結果のリンクをシェアする。
+	 * - compose: Nagi・Bluesky の投稿欄とリンクのコピー（アドカレのカードと同じ3つ。ふりかえり）
+	 * - sheet: 端末の共有シートとリンクのコピー（おみくじ、SEASON-12）。共有シートが無ければコピーだけ
+	 */
+	let {
+		url,
+		text,
+		mode = 'compose',
+		onshared,
+	}: { url: string; text: string; mode?: 'compose' | 'sheet'; onshared?: () => void } = $props();
 	let copied = $state(false);
+	const canShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
+
+	async function shareSheet() {
+		try {
+			await navigator.share({ text, url });
+		} catch {
+			// キャンセルされたときも何もしない。
+		}
+	}
 
 	function shareToNagi() {
 		composerHost.showWithText(`${text}\n${url}`);
@@ -34,14 +52,22 @@
 </script>
 
 <div class="actions">
-	{#if $session}
+	{#if mode === 'sheet'}
+		{#if canShare}
+			<Button variant="primary" onclick={shareSheet}>
+				<Icon name="share" size={18} />{m.hatsunagiShare()}
+			</Button>
+		{/if}
+	{:else if $session}
 		<Button variant="primary" onclick={shareToNagi}>
 			<Icon name="nagi" size={18} />{m.seasonalShareNagi()}
 		</Button>
 	{/if}
-	<Button variant="secondary" onclick={shareToBluesky}>
-		<Icon name="bluesky" size={18} />{m.seasonalShareBluesky()}
-	</Button>
+	{#if mode === 'compose'}
+		<Button variant="secondary" onclick={shareToBluesky}>
+			<Icon name="bluesky" size={18} />{m.seasonalShareBluesky()}
+		</Button>
+	{/if}
 	<Button variant="ghost" onclick={copyLink}>
 		<Icon name={copied ? 'check' : 'link'} size={18} />{copied
 			? m.seasonalLinkCopied()

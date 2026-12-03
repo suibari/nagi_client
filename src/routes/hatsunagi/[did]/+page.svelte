@@ -56,6 +56,7 @@
 		<SeasonalShareActions
 			url={omikujiShareUrl(location.origin, omikuji.actor.did, omikuji.year)}
 			text={m.hatsunagiShareText({ title: omikuji.title })}
+			mode="sheet"
 		/>
 	{/if}
 	<Button variant="ghost" href="/hatsunagi">{m.hatsunagiOpenBoard()}</Button>

@@ -55,6 +55,7 @@
 				<SeasonalShareActions
 					{url}
 					text={m.hatsunagiShareText({ title: paper.title })}
+					mode="sheet"
 					onshared={onclose}
 				/>
 			{/if}
