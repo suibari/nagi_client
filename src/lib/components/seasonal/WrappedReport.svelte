@@ -189,8 +189,7 @@
 		top: 0;
 	}
 	.mood-label.down {
-		bottom: 1.4rem;
-		transform: translateY(100%);
+		bottom: 1.5rem;
 	}
 	.zero {
 		stroke: var(--line-strong);

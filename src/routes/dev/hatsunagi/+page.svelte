@@ -1,0 +1,160 @@
+<script lang="ts">
+	import type { ActorView, OmikujiBoardView, OmikujiPaperView } from '$lib/api/types';
+	import Button from '$lib/components/Button.svelte';
+	import OmikujiDialog from '$lib/components/seasonal/OmikujiDialog.svelte';
+	import OmikujiPaper from '$lib/components/seasonal/OmikujiPaper.svelte';
+	import OmikujiRope from '$lib/components/seasonal/OmikujiRope.svelte';
+	import { m } from '$lib/i18n/i18n.svelte';
+
+	/**
+	 * 初凪を API も DB も無しで確かめる開発専用ページ。
+	 * demo.local.json（おみくじの紙）があればそれを、無ければ見本を描く。
+	 * 「引く前 → 結ぶ場所を選ぶ → 結んだあと」を切り替えて、紐と紙の見え方を確かめる。
+	 */
+	const local = import.meta.glob<{ default: OmikujiPaperView }>('./demo.local.json', {
+		eager: true,
+	});
+	const paper: OmikujiPaperView = Object.values(local)[0]?.default ?? {
+		year: 2027,
+		title: 'ご注文は大吉ですか？',
+		items: [
+			{ key: 'wish', labelJa: '願望', labelEn: 'Wishes' },
+			{ key: 'love', labelJa: '恋愛', labelEn: 'Love' },
+			{ key: 'study', labelJa: '学問', labelEn: 'Study' },
+		],
+		commentJa: '今年のあなたは、願いも恋も学びもぜんぶ追い風だよ！',
+		commentStatus: 'ready',
+	};
+	const me: ActorView = { did: 'did:plc:me', handle: 'me.test', displayName: 'わたし' };
+	const names = [
+		'あお',
+		'みどり',
+		'そら',
+		'ゆき',
+		'はる',
+		'なつ',
+		'あき',
+		'ふゆ',
+		'つき',
+		'ほし',
+		'うみ',
+		'かぜ',
+		'もも',
+		'りん',
+		'こはる',
+		'ひなた',
+		'しずく',
+		'ゆず',
+		'さくら',
+		'すず',
+		'あかり',
+		'なぎ',
+	];
+	const others = names.map((name, i) => ({
+		slot: [0, 1, 2, 3, 5, 6, 7, 8, 9, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23][i],
+		actor: { did: `did:plc:demo${i}`, handle: `demo${i}.test`, displayName: name },
+	}));
+
+	let step = $state<'before' | 'choosing' | 'tied'>('choosing');
+	let selected = $state<number>();
+	let opened = $state<{ paper?: OmikujiPaperView; actor?: ActorView; muted?: boolean }>();
+
+	const board = $derived<OmikujiBoardView>({
+		year: 2027,
+		rows: step === 'tied' ? 4 : 3,
+		knotsPerRow: 8,
+		drawOpen: true,
+		knots: [
+			...others.slice(0, 20),
+			{ slot: 22, muted: true },
+			...(step === 'tied' ? [{ slot: 4, actor: me }] : []),
+		],
+		reservedSlots: [10],
+		...(step === 'before'
+			? {}
+			: { mine: { paper, ...(step === 'tied' ? { slot: 4 } : {}), recordSaved: step === 'tied' } }),
+	});
+</script>
+
+<div class="page">
+	<div class="steps">
+		<Button
+			size="sm"
+			variant={step === 'before' ? 'primary' : 'secondary'}
+			onclick={() => (step = 'before')}>引く前</Button
+		>
+		<Button
+			size="sm"
+			variant={step === 'choosing' ? 'primary' : 'secondary'}
+			onclick={() => (step = 'choosing')}>結ぶ場所を選ぶ</Button
+		>
+		<Button
+			size="sm"
+			variant={step === 'tied' ? 'primary' : 'secondary'}
+			onclick={() => (step = 'tied')}>結んだあと</Button
+		>
+	</div>
+	<p class="lead">{m.hatsunagiDescription()}</p>
+	<section class="status">
+		{#if step === 'before'}
+			<Button variant="primary" size="lg" onclick={() => (step = 'choosing')}
+				>{m.hatsunagiDraw()}</Button
+			>
+		{:else if step === 'choosing'}
+			<OmikujiPaper {paper} />
+			<p class="choose">{m.hatsunagiChoosePlace()}</p>
+			<Button variant="primary" disabled={selected === undefined} onclick={() => (step = 'tied')}
+				>{m.hatsunagiTieHere()}</Button
+			>
+		{:else}
+			<p>{m.hatsunagiTied()}</p>
+		{/if}
+	</section>
+	<OmikujiRope
+		{board}
+		myDid={me.did}
+		choosing={step === 'choosing'}
+		{selected}
+		onopen={(knot) =>
+			(opened = knot.muted || !knot.actor ? { muted: true } : { paper, actor: knot.actor })}
+		onchoose={(slot) => (selected = slot)}
+	/>
+</div>
+
+{#if opened}
+	<OmikujiDialog
+		paper={opened.paper}
+		actor={opened.actor}
+		muted={opened.muted}
+		onclose={() => (opened = undefined)}
+	/>
+{/if}
+
+<style>
+	.page {
+		display: grid;
+		gap: 1rem;
+		padding: 1rem;
+		max-width: 760px;
+	}
+	.steps {
+		display: flex;
+		gap: 0.5rem;
+		flex-wrap: wrap;
+	}
+	.lead {
+		margin: 0;
+		color: var(--text-muted);
+		font-size: 0.9rem;
+	}
+	.status {
+		display: grid;
+		gap: 0.7rem;
+		justify-items: center;
+		text-align: center;
+	}
+	.choose {
+		margin: 0;
+		font-weight: 700;
+	}
+</style>

@@ -3,7 +3,6 @@ import React from 'react';
 import { CARD_HEIGHT, CARD_WIDTH } from '../src/lib/card/design.js';
 import { isSafeDid } from '../src/lib/og/html.js';
 import {
-	APPVIEW_ORIGIN,
 	absoluteAvatar,
 	appViewJson,
 	fallback,
@@ -40,16 +39,24 @@ type Wrapped = {
 	emojis?: Array<{ emoji: string; emojiUri?: string }>;
 };
 
-/** カスタム絵文字の画像。AppView の自前の配信経路だけを取りに行く（SSRF 防止）。 */
+/**
+ * カスタム絵文字の画像。satori は WebP を描けないので、本人の PDS の blob を Bluesky の CDN で
+ * PNG に変えてもらう（透過を保つ）。DID と CID を検証してから組み立てる（SSRF 防止）。
+ */
 async function customEmojiImage(uri: string): Promise<string | undefined> {
 	try {
-		const { emoji } = await appViewJson<{ emoji: { url?: string; mediaType?: string } }>(
-			`/xrpc/com.suibari.nagi.getEmoji?uri=${encodeURIComponent(uri)}`,
-		);
-		if (!emoji.url || emoji.mediaType === 'application/lottie+zip') return undefined;
-		if (!emoji.url.startsWith('/api/emoji-asset/') && !emoji.url.startsWith('/api/blob/'))
+		const { emoji } = await appViewJson<{
+			emoji: { did?: string; mediaType?: string; formats?: Record<string, unknown> };
+		}>(`/xrpc/com.suibari.nagi.getEmoji?uri=${encodeURIComponent(uri)}`);
+		if (!emoji.did || !isSafeDid(emoji.did) || emoji.mediaType === 'application/lottie+zip')
 			return undefined;
-		return await prepareOgpAvatar(`${APPVIEW_ORIGIN}${emoji.url}`);
+		const cid = [emoji.formats?.png_128, emoji.formats?.webp_128, emoji.formats?.gif_128].find(
+			(value): value is string => typeof value === 'string' && /^[a-z0-9]{20,100}$/.test(value),
+		);
+		if (!cid) return undefined;
+		return await prepareOgpAvatar(
+			`https://cdn.bsky.app/img/feed_thumbnail/plain/${emoji.did}/${cid}@png`,
+		);
 	} catch {
 		return undefined;
 	}
@@ -107,7 +114,7 @@ export default async function handler(request: FunctionRequest, response: ImageF
 			[title, ...words, labels.words, labels.emojis, labels.mood, 'Nagi'].join(''),
 		);
 		const chartWidth = 520;
-		const chartHeight = 150;
+		const chartHeight = 300;
 		const path = moodPath(wrapped.weeks, chartWidth, chartHeight);
 
 		const image = new ImageResponse(
