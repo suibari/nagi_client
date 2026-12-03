@@ -302,6 +302,8 @@ export type ProfileDetail = ActorView & {
 	interestKeywords?: string[];
 	/** 名刺の更新日（= 分析の更新日時）。 */
 	cardUpdatedAt?: string;
+	/** 本人がシェアしている最新のふりかえりの年（SEASON-07）。 */
+	sharedWrappedYear?: number;
 };
 export type ProfileNewsReactionItem = { kind: 'news'; news: NewsView };
 /**
@@ -591,6 +593,10 @@ export type PreferencesView = {
 	chronicleReadYears?: ChronicleReadYear[];
 	/** 今年のアドカレの既読。旧 AppView は返さない。 */
 	adventRead?: AdventReadState;
+	/** ふりかえり・初凪の既読（見た年）。旧 AppView は返さない。 */
+	seasonalSeen?: SeasonalSeen[];
+	/** 本人のふりかえりの結果ができている年。未読の点はこれがあるときだけ出す（SEASON-06）。 */
+	wrappedReadyYear?: number;
 	readPositions: RemoteReadPosition[];
 	emojiFavorites: EmojiFavorite[];
 	/** 省略＝このアカウントのお気に入りがまだ一度も同期されていない（初回同期の合図）。 */
@@ -690,6 +696,8 @@ export type PutPreferencesInput = {
 	chronicleReadYears?: ChronicleReadYear[];
 	/** 送った項目だけを進める。既読の日は戻らず、開封済みの日は消えない。 */
 	adventRead?: { year: number; lastSeenDay?: number; openedDay?: number };
+	/** 見た季節イベント。既読に足すだけで、未読へは戻せない。 */
+	seasonalSeen?: SeasonalSeen[];
 	readPositions?: RemoteReadPosition[];
 	emojiFavorites?: EmojiFavorite[];
 	/** emojiFavorites を送るときは必須。保存済みより古ければサーバは書き込まない。 */
@@ -1148,4 +1156,61 @@ export type AdventReadState = {
 	lastSeenDay: number;
 	/** 開封演出を見終えた自分のカードの日。 */
 	openedDays: number[];
+};
+
+/** 季節イベントの既読（SEASON-06 / SEASON-08）。 */
+export type SeasonalEvent = 'wrapped' | 'hatsunagi';
+export type SeasonalSeen = { event: SeasonalEvent; year: number };
+
+/** ふりかえりの1週。気分は -5〜+5（本人の修正を優先）の中央値と中央50%帯。 */
+export type WrappedWeekView = { start: string; median?: number; q1?: number; q3?: number };
+/** 回数は本人にだけ付く（SEASON-05）。 */
+export type WrappedTermView = { term: string; count?: number };
+export type WrappedEmojiView = { emoji: string; emojiUri?: string; count?: number };
+export type WrappedView = {
+	year: number;
+	actor: ActorView;
+	/** preparing: botたんがまとめている / empty: その年の公開投稿が無い。 */
+	status: 'preparing' | 'ready' | 'empty';
+	shared: boolean;
+	from?: string;
+	to?: string;
+	weeks?: WrappedWeekView[];
+	/** 0〜23時の多さ。最大を1とした相対値で、件数ではない。 */
+	hours?: number[];
+	words?: WrappedTermView[];
+	emojis?: WrappedEmojiView[];
+	review?: string;
+	reviewLang?: 'ja' | 'en';
+};
+
+export type OmikujiItemView = { key: string; labelJa: string; labelEn: string };
+export type OmikujiPaperView = {
+	year: number;
+	title: string;
+	items: OmikujiItemView[];
+	commentJa?: string;
+	commentEn?: string;
+	commentStatus: 'writing' | 'ready' | 'failed';
+};
+export type OmikujiView = OmikujiPaperView & { actor: ActorView; slot: number; tiedAt: string };
+export type OmikujiMutedView = { muted: true };
+/** 結び目。閲覧者がミュートした相手なら actor を付けず muted を立てる（SEASON-11）。 */
+export type OmikujiKnotView = { slot: number; actor?: ActorView; muted?: boolean };
+export type OmikujiMineView = {
+	paper: OmikujiPaperView;
+	slot?: number;
+	/** 本人の repo に控えが保存されて紐に並んでいるか。 */
+	recordSaved: boolean;
+	/** 結んだあとに本人が控えを消した。 */
+	removed?: boolean;
+};
+export type OmikujiBoardView = {
+	year: number;
+	rows: number;
+	knotsPerRow: number;
+	drawOpen: boolean;
+	knots: OmikujiKnotView[];
+	reservedSlots: number[];
+	mine?: OmikujiMineView;
 };

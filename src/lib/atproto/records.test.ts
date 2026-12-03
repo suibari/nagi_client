@@ -619,6 +619,8 @@ describe('deleteAllNagiRecords', () => {
 			'com.suibari.nagi.cardGet',
 			// ラジオの公開。消せば引用カードも出なくなる。
 			'com.suibari.nagi.radio',
+			// 初凪のおみくじの控え。消せば紐からも外れる。
+			'com.suibari.nagi.omikuji',
 		]);
 
 		await deleteAllNagiRecords();

@@ -35,6 +35,7 @@ const NEWS = 'com.suibari.nagi.news';
 const ZENKATSU = 'com.suibari.nagi.zenkatsu';
 const CARD_GET = 'com.suibari.nagi.cardGet';
 const RADIO = 'com.suibari.nagi.radio';
+const OMIKUJI = 'com.suibari.nagi.omikuji';
 export const NAGI_ACCOUNT_DATA_COLLECTIONS = [
 	POST,
 	REACTION,
@@ -45,6 +46,7 @@ export const NAGI_ACCOUNT_DATA_COLLECTIONS = [
 	ZENKATSU,
 	CARD_GET,
 	RADIO,
+	OMIKUJI,
 ] as const;
 const current = () => {
 	const value = get(session);
@@ -867,6 +869,24 @@ export async function createRadioRecord(slotKey: string) {
 			rkey: slotKey,
 			validate: false,
 			record: { $type: RADIO, slotKey, createdAt: new Date().toISOString() },
+		}),
+	);
+	return { uri: data.uri, cid: data.cid };
+}
+
+/**
+ * 初凪のおみくじを結んだ控え（SEASON-09）。rkey は年。内容は AppView が持つので書かない。
+ * 書いた直後に ensureRecord で AppView へ取り込ませる（紐に並ぶのはそれから）。
+ */
+export async function createOmikujiRecord(year: number, slot: number) {
+	const s = current();
+	const { data } = await indexed(
+		new Agent(s).com.atproto.repo.putRecord({
+			repo: s.did,
+			collection: OMIKUJI,
+			rkey: String(year),
+			validate: false,
+			record: { $type: OMIKUJI, year, slot, createdAt: new Date().toISOString() },
 		}),
 	);
 	return { uri: data.uri, cid: data.cid };

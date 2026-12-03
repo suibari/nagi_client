@@ -52,6 +52,11 @@ import type {
 	ChroniclePage,
 	IndexableBlog,
 	AdventCalendarView,
+	OmikujiBoardView,
+	OmikujiMineView,
+	OmikujiMutedView,
+	OmikujiView,
+	WrappedView,
 	ReactionSenderView,
 } from './types';
 const base = PUBLIC_APPVIEW_URL || 'http://localhost:3002';
@@ -774,6 +779,56 @@ export const getAdventCalendar = (year?: number) => {
 		? withPublicFallback<AdventCalendarView>(lxm, path)
 		: call<AdventCalendarView>(lxm, path, {}, 'none');
 };
+/**
+ * ふりかえり（SEASON-04〜07）。本人には回数込みで返り、ほかの人にはシェア中だけ回数抜きで返る。
+ * 本人の結果は認証が要るので、権限不足は呼び出し側で再認可へ案内する。
+ */
+export const getWrapped = (
+	actor: string,
+	year?: number,
+	auth: 'optional' | 'required' | 'none' = 'optional',
+) => {
+	const lxm = 'com.suibari.nagi.getWrapped';
+	const query = new URLSearchParams({ actor, ...(year ? { year: String(year) } : {}) });
+	return call<WrappedView>(lxm, `/xrpc/${lxm}?${query}`, {}, auth);
+};
+export const putWrappedShare = (year: number, shared: boolean) =>
+	call<{ shared: boolean }>(
+		'com.suibari.nagi.putWrappedShare',
+		'/xrpc/com.suibari.nagi.putWrappedShare',
+		{ method: 'POST', body: JSON.stringify({ year, shared }) },
+		'required',
+	);
+/** 初凪の紐（SEASON-11）。公開情報なので、権限不足なら公開の取得へ落とす。 */
+export const getOmikujiBoard = (year?: number) => {
+	const lxm = 'com.suibari.nagi.getOmikujiBoard';
+	const path = `/xrpc/${lxm}${year ? `?year=${year}` : ''}`;
+	return get(session)
+		? withPublicFallback<OmikujiBoardView>(lxm, path)
+		: call<OmikujiBoardView>(lxm, path, {}, 'none');
+};
+export const getOmikuji = (actor: string, year?: number) => {
+	const lxm = 'com.suibari.nagi.getOmikuji';
+	const query = new URLSearchParams({ actor, ...(year ? { year: String(year) } : {}) });
+	const path = `/xrpc/${lxm}?${query}`;
+	return get(session)
+		? withPublicFallback<OmikujiView | OmikujiMutedView>(lxm, path)
+		: call<OmikujiView | OmikujiMutedView>(lxm, path, {}, 'none');
+};
+export const drawOmikuji = () =>
+	call<OmikujiMineView>(
+		'com.suibari.nagi.drawOmikuji',
+		'/xrpc/com.suibari.nagi.drawOmikuji',
+		{ method: 'POST', body: '{}' },
+		'required',
+	);
+export const tieOmikuji = (slot: number) =>
+	call<OmikujiMineView>(
+		'com.suibari.nagi.tieOmikuji',
+		'/xrpc/com.suibari.nagi.tieOmikuji',
+		{ method: 'POST', body: JSON.stringify({ slot }) },
+		'required',
+	);
 /**
  * ゼンカツ！の、ある1日のお題と全回答（新着順）。
  *

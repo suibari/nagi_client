@@ -52,6 +52,7 @@
 	import { startCardDrawNotice } from '$lib/cards/draw-notice.svelte';
 	import { startRadioNotice } from '$lib/radio/radio.svelte';
 	import { startAdventNotice } from '$lib/advent/notice.svelte';
+	import { startSeasonalNotice } from '$lib/seasonal/notice.svelte';
 	import { startSpaceLiveNotice } from '$lib/space/live-notice';
 	import { migrateLegacyStandardSite } from '$lib/standardsite/publication';
 
@@ -218,6 +219,7 @@
 		const stopCardDrawNotice = startCardDrawNotice();
 		const stopChronicleNotice = startChronicleNotice();
 		const stopAdventNotice = startAdventNotice();
+		const stopSeasonalNotice = startSeasonalNotice();
 		const stopSpaceLiveNotice = startSpaceLiveNotice();
 		const stopPrivateSpaceHandOff = startPrivateSpaceHandOff();
 		// プリレンダリングは日本語で固定し、hydration 完了後に端末の言語設定へ追従する。
@@ -249,6 +251,7 @@
 			stopCardDrawNotice();
 			stopChronicleNotice();
 			stopAdventNotice();
+			stopSeasonalNotice();
 			stopSpaceLiveNotice();
 			stopPrivateSpaceHandOff();
 			window.removeEventListener('online', repairPush);
