@@ -2,6 +2,7 @@ import { ImageResponse } from '@vercel/og';
 import React from 'react';
 import { CARD_HEIGHT, CARD_WIDTH } from '../src/lib/card/design.js';
 import { isSafeDid } from '../src/lib/og/html.js';
+import { CLOUD_WORD_PX, layoutWords } from '../src/lib/og/cloud.js';
 import {
 	absoluteAvatar,
 	appViewJson,
@@ -61,15 +62,8 @@ async function customEmojiImage(uri: string): Promise<string | undefined> {
 	}
 }
 
-/** 画面と同じ並び（1位を中央に、左右へ交互に積む）。 */
-function cloudOrder<T>(ranked: T[]): T[] {
-	const out: T[] = [];
-	ranked.forEach((item, i) => (i % 2 === 0 ? out.push(item) : out.unshift(item)));
-	return out;
-}
-
-/** 大きさの段階（1〜5）ごとの文字の大きさ。 */
-const WORD_PX = [0, 24, 30, 38, 48, 64];
+/** ワードクラウドを描く枠（px）。 */
+const CLOUD_BOX = { width: 760, height: 400 };
 
 export default async function handler(request: FunctionRequest, response: ImageFunctionResponse) {
 	if (request.method !== 'GET' && request.method !== 'HEAD') return response.status(405).end();
@@ -88,10 +82,15 @@ export default async function handler(request: FunctionRequest, response: ImageF
 		const avatar = await prepareOgpAvatar(absoluteAvatar(wrapped.actor.avatar));
 		const name = flatten(wrapped.actor.displayName || wrapped.actor.handle, 20);
 		const title = en ? `${name}'s ${year} on Nagi` : `${name}さんの${year}年のふりかえり`;
-		const words = cloudOrder((wrapped.words ?? []).slice(0, 18)).map((w) => ({
+		// 画面と同じ渦巻き状の配置。画像の枠に収まるよう全体を縮める。
+		const words = (wrapped.words ?? []).slice(0, 30).map((w) => ({
 			term: flatten(w.term, 12),
 			weight: Math.min(5, Math.max(1, w.weight ?? 1)),
 		}));
+		const layout = layoutWords(words, CLOUD_BOX.width / CLOUD_BOX.height);
+		const scale = Math.min(CLOUD_BOX.width / layout.width, CLOUD_BOX.height / layout.height, 1.6);
+		const offsetX = (CLOUD_BOX.width - layout.width * scale) / 2;
+		const offsetY = (CLOUD_BOX.height - layout.height * scale) / 2;
 		const emojis = await Promise.all(
 			(wrapped.emojis ?? []).slice(0, 6).map(async (item) => ({
 				text: item.emojiUri ? undefined : item.emoji,
@@ -158,34 +157,42 @@ export default async function handler(request: FunctionRequest, response: ImageF
 						<div
 							style={{
 								display: 'flex',
-								flexWrap: 'wrap',
-								alignItems: 'center',
-								justifyContent: 'center',
-								alignContent: 'center',
-								flex: 1,
+								position: 'relative',
+								width: CLOUD_BOX.width,
+								height: CLOUD_BOX.height,
 								marginTop: 8,
 							}}
 						>
-							{words.map((word) => (
-								<div
-									key={word.term}
-									style={{
-										display: 'flex',
-										margin: '2px 12px',
-										fontSize: WORD_PX[word.weight],
-										fontWeight: word.weight >= 4 ? 700 : 400,
-										lineHeight: 1.2,
-										color:
-											word.weight === 5
-												? COLOR.accent
-												: word.weight >= 3
-													? COLOR.text
-													: COLOR.muted,
-									}}
-								>
-									{word.term}
-								</div>
-							))}
+							{words.map((word, i) => {
+								const spot = layout.placed[i];
+								return (
+									<div
+										key={word.term}
+										style={{
+											position: 'absolute',
+											left: offsetX + spot.x * scale,
+											top: offsetY + spot.y * scale,
+											width: spot.width * scale,
+											height: spot.height * scale,
+											display: 'flex',
+											alignItems: 'center',
+											justifyContent: 'center',
+											fontSize: CLOUD_WORD_PX[word.weight] * scale,
+											fontWeight: word.weight >= 4 ? 700 : 400,
+											lineHeight: 1,
+											whiteSpace: 'nowrap',
+											color:
+												word.weight === 5
+													? COLOR.accent
+													: word.weight >= 3
+														? COLOR.text
+														: COLOR.muted,
+										}}
+									>
+										{word.term}
+									</div>
+								);
+							})}
 						</div>
 					</div>
 					<div style={{ display: 'flex', flexDirection: 'column', flex: 1 }}>

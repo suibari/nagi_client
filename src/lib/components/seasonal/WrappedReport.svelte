@@ -1,7 +1,8 @@
 <script lang="ts">
 	import type { WrappedView, WrappedWeekView } from '$lib/api/types';
 	import { i18n, m } from '$lib/i18n/i18n.svelte';
-	import { cloudOrder, weekRange } from '$lib/seasonal/cloud';
+	import { weekRange } from '$lib/seasonal/cloud';
+	import { CLOUD_EMOJI_PX, CLOUD_WORD_PX, layoutEmojis, layoutWords } from '$lib/og/cloud';
 	import Icon from '../shell/Icon.svelte';
 	import WrappedEmoji from './WrappedEmoji.svelte';
 
@@ -15,8 +16,25 @@
 	const hours = $derived(view.hours ?? []);
 	const peakHour = $derived(hours.length ? hours.indexOf(Math.max(...hours)) : undefined);
 	const maxHour = $derived(Math.max(1, ...hours));
-	const words = $derived(cloudOrder(view.words ?? []));
-	const emojis = $derived(cloudOrder(view.emojis ?? []));
+	const weekdays = $derived(view.weekdays ?? []);
+	const peakDay = $derived(weekdays.length ? weekdays.indexOf(Math.max(...weekdays)) : undefined);
+	const maxDay = $derived(Math.max(1, ...weekdays));
+	const words = $derived(view.words ?? []);
+	const emojis = $derived(view.emojis ?? []);
+	// 渦巻き状の配置（共有画像と同じ計算）。大きさは配置の幅に対する比で描き、画面幅に合わせて縮む。
+	// 狭い画面では縦長に並べて、小さい言葉が読めない大きさまで縮まないようにする。
+	let narrow = $state(false);
+	$effect(() => {
+		const query = window.matchMedia('(max-width: 520px)');
+		narrow = query.matches;
+		const update = () => (narrow = query.matches);
+		query.addEventListener('change', update);
+		return () => query.removeEventListener('change', update);
+	});
+	const wordLayout = $derived(layoutWords(words, narrow ? 0.8 : 1.6));
+	const emojiLayout = $derived(layoutEmojis(emojis, narrow ? 0.9 : 1.3));
+	const pct = (value: number, total: number) => `${(value / total) * 100}%`;
+	const cq = (px: number, total: number) => `${(px / total) * 100}cqw`;
 	const paragraphs = $derived(
 		(view.review ?? '')
 			.split(/\n\s*\n/)
@@ -81,11 +99,13 @@
 
 	let activeWeek = $state<number>();
 	let activeHour = $state<number>();
+	let activeDay = $state<number>();
+	const dayLabels = $derived(
+		i18n.locale === 'ja'
+			? ['月', '火', '水', '木', '金', '土', '日']
+			: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+	);
 	const fmt = (v: number) => (v > 0 ? `+${v}` : `${v}`);
-
-	// 大きさの段階（1〜5）。
-	const wordSize = [0, 0.875, 1.0625, 1.375, 1.75, 2.375];
-	const emojiSize = [0, 1.5, 1.875, 2.25, 2.75, 3.25];
 </script>
 
 <div class="report">
@@ -218,47 +238,107 @@
 		</section>
 	{/if}
 
+	{#if weekdays.length}
+		<section class="block">
+			<header class="block-head">
+				<h3>{m.wrappedWeekdaysTitle()}</h3>
+				<span class="private"><Icon name="lock" size={14} />{m.wrappedOnlyYou()}</span>
+			</header>
+			<div class="days">
+				{#each weekdays as count, day (day)}
+					<button
+						type="button"
+						class="day-col"
+						aria-label={m.wrappedWeekdayTip({ day: dayLabels[day], count })}
+						onpointerenter={() => (activeDay = day)}
+						onpointerleave={() => (activeDay = undefined)}
+						onfocus={() => (activeDay = day)}
+						onblur={() => (activeDay = undefined)}
+						onclick={() => (activeDay = activeDay === day ? undefined : day)}
+					>
+						<span class="day-bar-wrap">
+							<span
+								class="bar"
+								class:peak={day === peakDay}
+								class:active={day === activeDay}
+								style:height="{Math.max((count / maxDay) * 100, 2)}%"
+							></span>
+							{#if activeDay === day}
+								<span class="tip small" class:flip={day > 4} role="status"
+									>{m.wrappedWeekdayTip({ day: dayLabels[day], count })}</span
+								>
+							{/if}
+						</span>
+						<span class="day-label">{dayLabels[day]}</span>
+					</button>
+				{/each}
+			</div>
+			{#if peakDay !== undefined}<p class="note">
+					{m.wrappedWeekdaysPeak({ day: dayLabels[peakDay] })}
+				</p>{/if}
+		</section>
+	{/if}
+
 	<section class="block">
 		<header class="block-head"><h3>{m.wrappedWordsTitle()}</h3></header>
-		<ul class="cloud words">
-			{#each words as word (word.term)}
-				<li class="w{word.weight}" style:font-size="{wordSize[word.weight] ?? 1}rem">
-					{#if word.count !== undefined}
-						<!-- 回数は本人だけ。ホバー・タップ（フォーカス）で出す。 -->
-						<button
-							type="button"
-							class="tip-target"
-							data-tip={m.wrappedCount({ count: word.count })}
-							aria-label={`${word.term} ${m.wrappedCount({ count: word.count })}`}
-							>{word.term}</button
-						>
-					{:else}
-						{word.term}
-					{/if}
-				</li>
-			{/each}
-		</ul>
+		<div class="cloud-wrap">
+			<ul class="cloud words" style:aspect-ratio="{wordLayout.width} / {wordLayout.height}">
+				{#each words as word, i (word.term)}
+					{@const spot = wordLayout.placed[i]}
+					<li
+						class="w{word.weight}"
+						style:left={pct(spot.x, wordLayout.width)}
+						style:top={pct(spot.y, wordLayout.height)}
+						style:width={pct(spot.width, wordLayout.width)}
+						style:height={pct(spot.height, wordLayout.height)}
+						style:font-size={cq(CLOUD_WORD_PX[word.weight] ?? CLOUD_WORD_PX[1], wordLayout.width)}
+					>
+						{#if word.count !== undefined}
+							<!-- 回数は本人だけ。ホバー・タップ（フォーカス）で出す。 -->
+							<button
+								type="button"
+								class="tip-target"
+								data-tip={m.wrappedCount({ count: word.count })}
+								aria-label={`${word.term} ${m.wrappedCount({ count: word.count })}`}
+								>{word.term}</button
+							>
+						{:else}
+							{word.term}
+						{/if}
+					</li>
+				{/each}
+			</ul>
+		</div>
 	</section>
 
 	<section class="block">
 		<header class="block-head"><h3>{m.wrappedEmojisTitle()}</h3></header>
-		<ul class="cloud emojis">
-			{#each emojis as item (item.emojiUri ?? item.emoji)}
-				<li style:--size="{emojiSize[item.weight] ?? 2}rem">
-					{#if item.count !== undefined}
-						<button
-							type="button"
-							class="tip-target"
-							data-tip={m.wrappedCount({ count: item.count })}
-							aria-label={`${item.emoji} ${m.wrappedCount({ count: item.count })}`}
-							><WrappedEmoji {item} /></button
-						>
-					{:else}
-						<WrappedEmoji {item} />
-					{/if}
-				</li>
-			{/each}
-		</ul>
+		<div class="cloud-wrap">
+			<ul class="cloud emojis" style:aspect-ratio="{emojiLayout.width} / {emojiLayout.height}">
+				{#each emojis as item, i (item.emojiUri ?? item.emoji)}
+					{@const spot = emojiLayout.placed[i]}
+					<li
+						style:left={pct(spot.x, emojiLayout.width)}
+						style:top={pct(spot.y, emojiLayout.height)}
+						style:width={pct(spot.width, emojiLayout.width)}
+						style:height={pct(spot.height, emojiLayout.height)}
+						style:--size={cq(CLOUD_EMOJI_PX[item.weight] ?? CLOUD_EMOJI_PX[1], emojiLayout.width)}
+					>
+						{#if item.count !== undefined}
+							<button
+								type="button"
+								class="tip-target"
+								data-tip={m.wrappedCount({ count: item.count })}
+								aria-label={`${item.emoji} ${m.wrappedCount({ count: item.count })}`}
+								><WrappedEmoji {item} /></button
+							>
+						{:else}
+							<WrappedEmoji {item} />
+						{/if}
+					</li>
+				{/each}
+			</ul>
+		</div>
 		<p class="note">{m.wrappedEmojisNote()}</p>
 	</section>
 
@@ -454,6 +534,36 @@
 		transform: translateX(-85%);
 	}
 
+	/* 曜日 */
+	.days {
+		display: flex;
+		gap: 8px;
+		height: 112px;
+	}
+	.day-col {
+		display: grid;
+		grid-template-rows: 1fr auto;
+		gap: 4px;
+		flex: 1;
+		padding: 0;
+		border: 0;
+		background: none;
+		cursor: default;
+	}
+	.day-col:focus-visible {
+		outline: 2px solid var(--focus-ring);
+		outline-offset: 2px;
+	}
+	.day-bar-wrap {
+		position: relative;
+		display: flex;
+		align-items: flex-end;
+	}
+	.day-label {
+		font-size: 0.75rem;
+		color: var(--text-faint);
+	}
+
 	/* 時間帯 */
 	.hours {
 		display: flex;
@@ -497,21 +607,23 @@
 		color: var(--text-faint);
 	}
 
-	/* ワードクラウド */
+	/* ワードクラウド（位置と大きさは配置の幅に対する比。cqw で画面幅に合わせて縮む） */
+	.cloud-wrap {
+		container-type: inline-size;
+	}
 	.cloud {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: baseline;
-		justify-content: center;
-		gap: 4px 16px;
-		margin: 0;
-		padding: 8px 0;
+		position: relative;
+		width: 100%;
+		margin: 8px 0;
+		padding: 0;
 		list-style: none;
 	}
 	.cloud li {
-		position: relative;
-		line-height: 1.3;
-		outline: none;
+		position: absolute;
+		display: grid;
+		place-items: center;
+		line-height: 1;
+		white-space: nowrap;
 	}
 	.words li {
 		color: var(--text-muted);
@@ -527,13 +639,7 @@
 		color: var(--accent-strong);
 		font-weight: 600;
 	}
-	.emojis {
-		align-items: center;
-		gap: 12px 16px;
-	}
 	.emojis li {
-		display: grid;
-		place-items: center;
 		font-size: var(--size);
 		--wrapped-emoji-size: var(--size);
 	}

@@ -18,14 +18,36 @@
 	const timers: ReturnType<typeof setTimeout>[] = [];
 	const after = (ms: number, run: () => void) => timers.push(setTimeout(run, ms));
 
+	/**
+	 * 振っている間の振動（SEASON-09）。箱が揺れる周期（380ms）に合わせて短く震わせる。
+	 * vibrate を持たない端末（iOS の Safari など）では何もしない。
+	 */
+	let buzz: ReturnType<typeof setInterval> | undefined;
+	const vibrate = (pattern: number | number[]) => {
+		if (!reduced && typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function')
+			navigator.vibrate(pattern);
+	};
+	function stopBuzz() {
+		if (buzz) clearInterval(buzz);
+		buzz = undefined;
+		vibrate(0);
+	}
+
 	onMount(() => {
 		reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+		if (!reduced) {
+			vibrate([40, 50, 60]);
+			buzz = setInterval(() => vibrate([40, 50, 60]), 380);
+		}
 		after(reduced ? 0 : MIN_SHAKE_MS, () => {
 			shookEnough = true;
 			advance();
 		});
 	});
-	onDestroy(() => timers.forEach(clearTimeout));
+	onDestroy(() => {
+		timers.forEach(clearTimeout);
+		stopBuzz();
+	});
 
 	$effect(() => {
 		if (number !== undefined) advance();
@@ -34,7 +56,10 @@
 	function advance() {
 		if (phase !== 'shaking' || !shookEnough || number === undefined) return;
 		if (reduced) return finish();
+		stopBuzz();
 		phase = 'turning';
+		// 棒が出る瞬間に、ひとつだけ強めに。
+		after(480, () => vibrate(90));
 		after(480, () => (phase = 'stick'));
 		after(1700, finish);
 	}
@@ -43,6 +68,7 @@
 		if (phase === 'done') return;
 		phase = 'done';
 		timers.forEach(clearTimeout);
+		stopBuzz();
 		onfinish();
 	}
 

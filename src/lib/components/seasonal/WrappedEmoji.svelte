@@ -5,6 +5,12 @@
 
 	/** ふりかえりの絵文字1つ。カスタム絵文字は定義を引いて画像で出し、引けなければ名前で出す。 */
 	let { item }: { item: WrappedEmojiView } = $props();
+	// 以前の集計は異体字セレクタを外していた。文字表示が既定の1文字（☀ など）は絵文字として出す。
+	const glyph = $derived(
+		[...item.emoji].length === 1 && !/\p{Emoji_Presentation}/u.test(item.emoji)
+			? `${item.emoji}\uFE0F`
+			: item.emoji,
+	);
 	let custom = $state<EmojiView>();
 
 	$effect(() => {
@@ -28,7 +34,7 @@
 {:else if item.emojiUri}
 	<span class="name">{item.emoji}</span>
 {:else}
-	<span class="glyph">{item.emoji}</span>
+	<span class="glyph">{glyph}</span>
 {/if}
 
 <style>
