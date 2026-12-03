@@ -2,7 +2,7 @@ import { ImageResponse } from '@vercel/og';
 import React from 'react';
 import { CARD_HEIGHT, CARD_WIDTH } from '../src/lib/card/design.js';
 import { isSafeDid } from '../src/lib/og/html.js';
-import { CLOUD_WORD_PX, layoutWords } from '../src/lib/og/cloud.js';
+import { CLOUD_EMOJI_PX, layoutEmojis } from '../src/lib/og/cloud.js';
 import {
 	absoluteAvatar,
 	appViewJson,
@@ -17,8 +17,9 @@ import {
 import { prepareOgpAvatar } from './_profile-card-image.js';
 
 /**
- * ふりかえりの共有画像（SEASON-07）。シェアしていない結果は AppView が返さないので、
- * そのときは既定の画像へ落ちる。回数などの数値は載せない（SEASON-05）。
+ * ふりかえりの共有画像（SEASON-07）。Nagi の名物の絵文字のクラウドを左に大きく置き、
+ * よく使った言葉を右に縦に並べる。シェアしていない結果は AppView が返さないので、
+ * そのときは既定の画像へ落ちる。回数などの数値は載せない（SEASON-13）。
  */
 
 const COLOR = {
@@ -63,7 +64,7 @@ async function customEmojiImage(uri: string): Promise<string | undefined> {
 }
 
 /** ワードクラウドを描く枠（px）。 */
-const CLOUD_BOX = { width: 760, height: 400 };
+const CLOUD_BOX = { width: 720, height: 430 };
 
 export default async function handler(request: FunctionRequest, response: ImageFunctionResponse) {
 	if (request.method !== 'GET' && request.method !== 'HEAD') return response.status(405).end();
@@ -82,28 +83,26 @@ export default async function handler(request: FunctionRequest, response: ImageF
 		const avatar = await prepareOgpAvatar(absoluteAvatar(wrapped.actor.avatar));
 		const name = flatten(wrapped.actor.displayName || wrapped.actor.handle, 20);
 		const title = en ? `${name}'s ${year} on Nagi` : `${name}さんの${year}年のふりかえり`;
+		const words = (wrapped.words ?? []).slice(0, 8).map((w) => flatten(w.term, 10));
 		// 画面と同じ渦巻き状の配置。画像の枠に収まるよう全体を縮める。
-		const words = (wrapped.words ?? []).slice(0, 30).map((w) => ({
-			term: flatten(w.term, 12),
-			weight: Math.min(5, Math.max(1, w.weight ?? 1)),
+		const emojiItems = (wrapped.emojis ?? []).slice(0, 15).map((item) => ({
+			...item,
+			weight: Math.min(5, Math.max(1, item.weight ?? 1)),
 		}));
-		const layout = layoutWords(words, CLOUD_BOX.width / CLOUD_BOX.height);
-		const scale = Math.min(CLOUD_BOX.width / layout.width, CLOUD_BOX.height / layout.height, 1.6);
-		const offsetX = (CLOUD_BOX.width - layout.width * scale) / 2;
-		const offsetY = (CLOUD_BOX.height - layout.height * scale) / 2;
 		const emojis = await Promise.all(
-			(wrapped.emojis ?? []).slice(0, 6).map(async (item) => ({
+			emojiItems.map(async (item) => ({
 				text: item.emojiUri ? undefined : item.emoji,
 				image: item.emojiUri ? await customEmojiImage(item.emojiUri) : undefined,
 			})),
 		);
-		const shownEmojis = emojis.filter((e) => e.text || e.image);
+		const layout = layoutEmojis(emojiItems, CLOUD_BOX.width / CLOUD_BOX.height);
+		const scale = Math.min(CLOUD_BOX.width / layout.width, CLOUD_BOX.height / layout.height, 1.4);
+		const offsetX = (CLOUD_BOX.width - layout.width * scale) / 2;
+		const offsetY = (CLOUD_BOX.height - layout.height * scale) / 2;
 		const labels = en
 			? { words: 'Words', emojis: 'Emoji' }
 			: { words: 'よく使った言葉', emojis: 'よく使った絵文字' };
-		const fonts = await loadFonts(
-			[title, ...words.map((w) => w.term), labels.words, labels.emojis, 'Nagi'].join(''),
-		);
+		const fonts = await loadFonts([title, ...words, labels.words, labels.emojis, 'Nagi'].join(''));
 
 		const image = new ImageResponse(
 			<div
@@ -151,68 +150,73 @@ export default async function handler(request: FunctionRequest, response: ImageF
 						</div>
 					</div>
 				</div>
-				<div style={{ display: 'flex', marginTop: 28, flex: 1 }}>
-					<div style={{ display: 'flex', flexDirection: 'column', width: 760, marginRight: 40 }}>
-						<div style={{ display: 'flex', fontSize: 22, color: COLOR.muted }}>{labels.words}</div>
+				<div style={{ display: 'flex', marginTop: 20, flex: 1 }}>
+					<div
+						style={{
+							display: 'flex',
+							flexDirection: 'column',
+							width: CLOUD_BOX.width,
+							marginRight: 48,
+						}}
+					>
+						<div style={{ display: 'flex', fontSize: 22, color: COLOR.muted }}>{labels.emojis}</div>
 						<div
 							style={{
 								display: 'flex',
 								position: 'relative',
 								width: CLOUD_BOX.width,
 								height: CLOUD_BOX.height,
-								marginTop: 8,
+								marginTop: 4,
 							}}
 						>
-							{words.map((word, i) => {
+							{emojis.map((emoji, i) => {
 								const spot = layout.placed[i];
-								return (
-									<div
-										key={word.term}
-										style={{
-											position: 'absolute',
-											left: offsetX + spot.x * scale,
-											top: offsetY + spot.y * scale,
-											width: spot.width * scale,
-											height: spot.height * scale,
-											display: 'flex',
-											alignItems: 'center',
-											justifyContent: 'center',
-											fontSize: CLOUD_WORD_PX[word.weight] * scale,
-											fontWeight: word.weight >= 4 ? 700 : 400,
-											lineHeight: 1,
-											whiteSpace: 'nowrap',
-											color:
-												word.weight === 5
-													? COLOR.accent
-													: word.weight >= 3
-														? COLOR.text
-														: COLOR.muted,
-										}}
-									>
-										{word.term}
+								const size = (CLOUD_EMOJI_PX[emojiItems[i].weight] ?? CLOUD_EMOJI_PX[1]) * scale;
+								const box = {
+									position: 'absolute' as const,
+									left: offsetX + spot.x * scale,
+									top: offsetY + spot.y * scale,
+									width: spot.width * scale,
+									height: spot.height * scale,
+									display: 'flex',
+									alignItems: 'center',
+									justifyContent: 'center',
+								};
+								return emoji.image ? (
+									<div key={i} style={box}>
+										<img
+											src={emoji.image}
+											width={size}
+											height={size}
+											style={{ objectFit: 'contain' }}
+										/>
+									</div>
+								) : (
+									<div key={i} style={{ ...box, fontSize: size * 0.9, lineHeight: 1 }}>
+										{emoji.text}
 									</div>
 								);
 							})}
 						</div>
 					</div>
 					<div style={{ display: 'flex', flexDirection: 'column', flex: 1 }}>
-						<div style={{ display: 'flex', fontSize: 22, color: COLOR.muted }}>{labels.emojis}</div>
-						<div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', marginTop: 12 }}>
-							{shownEmojis.map((emoji, i) =>
-								emoji.image ? (
-									<img
-										key={i}
-										src={emoji.image}
-										width={64}
-										height={64}
-										style={{ margin: '0 14px 14px 0', objectFit: 'contain' }}
-									/>
-								) : (
-									<div key={i} style={{ display: 'flex', fontSize: 56, margin: '0 14px 14px 0' }}>
-										{emoji.text}
-									</div>
-								),
-							)}
+						<div style={{ display: 'flex', fontSize: 22, color: COLOR.muted }}>{labels.words}</div>
+						<div style={{ display: 'flex', flexDirection: 'column', marginTop: 10 }}>
+							{words.map((word, i) => (
+								<div
+									key={word}
+									style={{
+										display: 'flex',
+										fontSize: i === 0 ? 46 : i < 3 ? 36 : 28,
+										fontWeight: i < 3 ? 700 : 400,
+										lineHeight: 1.35,
+										color: i === 0 ? COLOR.accent : i < 3 ? COLOR.text : COLOR.muted,
+										whiteSpace: 'nowrap',
+									}}
+								>
+									{word}
+								</div>
+							))}
 						</div>
 					</div>
 				</div>

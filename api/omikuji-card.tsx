@@ -2,6 +2,7 @@ import { ImageResponse } from '@vercel/og';
 import React from 'react';
 import { CARD_HEIGHT, CARD_WIDTH } from '../src/lib/card/design.js';
 import { isSafeDid } from '../src/lib/og/html.js';
+import { omikujiNumber, toKanjiNumber } from '../src/lib/og/omikuji.js';
 import {
 	absoluteAvatar,
 	appViewJson,
@@ -10,15 +11,16 @@ import {
 	flatten,
 	initials,
 	loadFonts,
+	loadMinchoFont,
 	type FunctionRequest,
 	type ImageFunctionResponse,
 } from './_ogp.js';
 import { prepareOgpAvatar } from './_profile-card-image.js';
 
 /**
- * 初凪のおみくじの共有画像（SEASON-12）。紙は縦長、画像は横長なので、紙を左に縦のまま置き、
- * タイトルを縦書きで見せる。右にタイトル・3項目・結んだ人を横書きで並べる。
- * 解説は長いので画像には載せない。
+ * 初凪のおみくじの共有画像（SEASON-12）。左に画面と同じ明朝体の紙（番号・縦書きの題・
+ * 二重の朱枠・朱印）を縦長のまま置き、右に3項目の欄とその一言、結んだ人を並べる。
+ * 締めの一言は長いので画像には載せない。
  */
 
 /** tokens.css の --hatsunagi-* と同じ値。共有画像は閲覧者のテーマに左右されない。 */
@@ -37,7 +39,13 @@ const COLOR = {
 type Omikuji = {
 	year: number;
 	title: string;
-	items: Array<{ key: string; labelJa: string; labelEn: string }>;
+	items: Array<{
+		key: string;
+		labelJa: string;
+		labelEn: string;
+		commentJa?: string;
+		commentEn?: string;
+	}>;
 	actor: { did: string; handle: string; displayName?: string; avatar?: string };
 };
 
@@ -45,8 +53,7 @@ type Omikuji = {
 const verticalChars = (text: string) =>
 	[...text].map((char) => (char === 'ー' || char === '－' || char === '-' ? '｜' : char));
 
-const PAPER_WIDTH = 230;
-const PAPER_LEFT = 120;
+const PAPER = { left: 70, top: 30, width: 300, height: 570 };
 
 export default async function handler(request: FunctionRequest, response: ImageFunctionResponse) {
 	if (request.method !== 'GET' && request.method !== 'HEAD') return response.status(405).end();
@@ -68,13 +75,26 @@ export default async function handler(request: FunctionRequest, response: ImageF
 		const handle = `@${flatten(omikuji.actor.handle, 40)}`;
 		const title = flatten(omikuji.title, 24);
 		const chars = verticalChars(title).slice(0, 14);
-		const items = omikuji.items.map((item) => (en ? item.labelEn : item.labelJa));
-		const label = en ? `Hatsunagi ${year} — Nagi` : `初凪 ${year} — Nagi`;
-		const heading = en ? 'Especially lucky' : '特によかったこと';
-		const fonts = await loadFonts(
-			[title, ...chars, ...items, label, heading, '御神籤', name, handle, '—'].join(''),
-		);
-		const charSize = chars.length > 10 ? 34 : 40;
+		const number = omikujiNumber(omikuji.title);
+		const numberLabel = en ? `No. ${number}` : `第${toKanjiNumber(number)}番`;
+		const items = omikuji.items.map((item) => ({
+			label: en ? item.labelEn : item.labelJa,
+			line: flatten(en ? (item.commentEn ?? '') : (item.commentJa ?? ''), en ? 90 : 46),
+		}));
+		const label = en ? `Hatsunagi ${year}` : `初凪 ${year}`;
+		const sansText = [label, 'Nagi', name, handle, ...items.map((i) => i.line)].join('');
+		const minchoText = [
+			'御神籤',
+			'凪',
+			numberLabel,
+			title,
+			...chars,
+			...items.map((i) => i.label),
+		].join('');
+		const [sans, mincho] = await Promise.all([loadFonts(sansText), loadMinchoFont(minchoText)]);
+		const fonts = [...(sans ?? []), ...(mincho ? [mincho] : [])];
+		const serif = mincho ? 'Shippori Mincho' : sans ? 'Noto Sans JP' : 'serif';
+		const charSize = chars.length > 11 ? 34 : chars.length > 8 ? 40 : 46;
 
 		const image = new ImageResponse(
 			<div
@@ -83,140 +103,198 @@ export default async function handler(request: FunctionRequest, response: ImageF
 					height: '100%',
 					display: 'flex',
 					position: 'relative',
-					fontFamily: fonts ? 'Noto Sans JP' : 'sans-serif',
+					fontFamily: sans ? 'Noto Sans JP' : 'sans-serif',
 					color: COLOR.ink,
 					background: `linear-gradient(180deg, ${COLOR.sky} 0%, ${COLOR.skyDeep} 100%)`,
 				}}
 			>
-				{/* 紐。紙はここに結ばれている。 */}
+				{/* 注連縄のような紐。紙はここに結ばれている。 */}
 				<div
 					style={{
 						position: 'absolute',
 						left: 0,
 						right: 0,
-						top: 44,
-						height: 14,
+						top: 40,
+						height: 18,
 						display: 'flex',
-						background: `repeating-linear-gradient(110deg, ${COLOR.rope} 0px, ${COLOR.rope} 12px, ${COLOR.ropeDark} 12px, ${COLOR.ropeDark} 18px)`,
+						borderRadius: 9,
+						background: `repeating-linear-gradient(120deg, ${COLOR.rope} 0px, ${COLOR.rope} 14px, ${COLOR.ropeDark} 14px, ${COLOR.ropeDark} 18px)`,
 					}}
 				/>
+				{/* 紙。外の白い余白、二重の朱枠、番号と「御神籤」、縦書きの題、朱印。 */}
 				<div
 					style={{
 						position: 'absolute',
-						left: PAPER_LEFT,
-						top: 30,
-						width: PAPER_WIDTH,
-						height: 560,
+						left: PAPER.left,
+						top: PAPER.top,
+						width: PAPER.width,
+						height: PAPER.height,
 						display: 'flex',
-						flexDirection: 'column',
-						alignItems: 'center',
+						padding: 14,
 						background: COLOR.paper,
-						border: `2px solid ${COLOR.paperEdge}`,
-						borderRadius: 6,
-						boxShadow: '0 10px 24px rgba(60,40,20,0.18)',
+						borderRadius: 3,
+						boxShadow: '0 14px 30px rgba(60,40,20,0.2)',
 					}}
 				>
 					<div
 						style={{
-							width: '100%',
 							display: 'flex',
-							justifyContent: 'center',
-							padding: '12px 0',
-							background: COLOR.red,
-							color: COLOR.paper,
-							fontSize: 26,
-							fontWeight: 700,
-							letterSpacing: 12,
+							flex: 1,
+							padding: 3,
+							border: `3px solid ${COLOR.red}`,
 						}}
 					>
-						御神籤
-					</div>
-					<div
-						style={{
-							display: 'flex',
-							flexDirection: 'column',
-							alignItems: 'center',
-							marginTop: 22,
-							fontSize: charSize,
-							fontWeight: 700,
-							lineHeight: 1.12,
-						}}
-					>
-						{chars.map((char, i) => (
-							<div key={i} style={{ display: 'flex' }}>
-								{char}
+						<div
+							style={{
+								display: 'flex',
+								flexDirection: 'column',
+								flex: 1,
+								padding: '16px 18px',
+								border: `1px solid ${COLOR.red}`,
+								position: 'relative',
+								fontFamily: serif,
+							}}
+						>
+							<div
+								style={{
+									display: 'flex',
+									justifyContent: 'space-between',
+									alignItems: 'baseline',
+									paddingBottom: 10,
+									borderBottom: `2px solid ${COLOR.red}`,
+									color: COLOR.red,
+									fontWeight: 600,
+								}}
+							>
+								<div style={{ display: 'flex', fontSize: 20 }}>{numberLabel}</div>
+								<div style={{ display: 'flex', fontSize: 28, letterSpacing: 10 }}>御神籤</div>
 							</div>
-						))}
+							<div
+								style={{
+									display: 'flex',
+									flexDirection: 'column',
+									alignItems: 'center',
+									marginTop: 22,
+									fontSize: charSize,
+									fontWeight: 600,
+									lineHeight: 1.12,
+								}}
+							>
+								{chars.map((char, i) => (
+									<div key={i} style={{ display: 'flex' }}>
+										{char}
+									</div>
+								))}
+							</div>
+							<div
+								style={{
+									position: 'absolute',
+									right: 14,
+									bottom: 14,
+									width: 58,
+									height: 58,
+									display: 'flex',
+									alignItems: 'center',
+									justifyContent: 'center',
+									border: `3px solid ${COLOR.red}`,
+									borderRadius: 6,
+									color: COLOR.red,
+									fontSize: 34,
+									fontWeight: 600,
+									transform: 'rotate(-6deg)',
+									opacity: 0.85,
+								}}
+							>
+								凪
+							</div>
+						</div>
 					</div>
 				</div>
 				<div
 					style={{
 						position: 'absolute',
-						left: PAPER_LEFT + PAPER_WIDTH + 80,
-						right: 70,
-						top: 110,
-						bottom: 60,
+						left: PAPER.left + PAPER.width + 56,
+						right: 64,
+						top: 96,
+						bottom: 52,
 						display: 'flex',
 						flexDirection: 'column',
 					}}
 				>
-					<div style={{ display: 'flex', fontSize: 24, fontWeight: 700, color: COLOR.red }}>
+					<div style={{ display: 'flex', fontSize: 22, fontWeight: 700, color: COLOR.red }}>
 						{label}
 					</div>
+					{/* 3項目の欄。画面の紙と同じく、見出しの朱の欄と一言。 */}
 					<div
 						style={{
-							display: 'block',
+							display: 'flex',
+							flexDirection: 'column',
 							marginTop: 18,
-							fontSize: title.length > 14 ? 50 : 60,
-							fontWeight: 700,
-							lineHeight: 1.25,
-							lineClamp: 2,
-							overflow: 'hidden',
-							wordBreak: 'break-word',
+							border: `2px solid ${COLOR.red}`,
+							background: COLOR.paper,
 						}}
 					>
-						{title}
-					</div>
-					<div style={{ display: 'flex', marginTop: 30, fontSize: 22, color: COLOR.inkMuted }}>
-						{heading}
-					</div>
-					<div style={{ display: 'flex', marginTop: 12 }}>
-						{items.map((item) => (
+						{items.map((item, i) => (
 							<div
-								key={item}
+								key={item.label}
 								style={{
 									display: 'flex',
-									marginRight: 14,
-									padding: '6px 18px',
-									border: `3px solid ${COLOR.red}`,
-									borderRadius: 4,
-									color: COLOR.red,
-									fontSize: 30,
-									fontWeight: 700,
+									alignItems: 'center',
+									borderTop: i ? `2px solid ${COLOR.red}` : 'none',
 								}}
 							>
-								{item}
+								<div
+									style={{
+										display: 'flex',
+										alignItems: 'center',
+										justifyContent: 'center',
+										alignSelf: 'stretch',
+										width: en ? 150 : 96,
+										padding: '0 8px',
+										borderRight: `2px solid ${COLOR.red}`,
+										color: COLOR.red,
+										fontFamily: serif,
+										fontSize: en ? 22 : 30,
+										fontWeight: 600,
+										letterSpacing: en ? 0 : 6,
+									}}
+								>
+									{item.label}
+								</div>
+								<div
+									style={{
+										display: 'block',
+										flex: 1,
+										padding: '14px 18px',
+										fontSize: 22,
+										lineHeight: 1.5,
+										lineClamp: 2,
+										overflow: 'hidden',
+									}}
+								>
+									{item.line}
+								</div>
 							</div>
 						))}
 					</div>
-					<div style={{ display: 'flex', alignItems: 'center', marginTop: 'auto', fontSize: 28 }}>
+					<div style={{ display: 'flex', alignItems: 'center', marginTop: 'auto', fontSize: 26 }}>
 						<div
 							style={{
-								width: 56,
-								height: 56,
-								marginRight: 16,
+								width: 52,
+								height: 52,
+								marginRight: 14,
 								display: 'flex',
 								alignItems: 'center',
 								justifyContent: 'center',
-								borderRadius: 28,
+								borderRadius: 26,
 								overflow: 'hidden',
 								background: COLOR.paperEdge,
-								fontSize: 26,
+								fontSize: 24,
 								fontWeight: 700,
 							}}
 						>
 							{avatar ? (
-								<img src={avatar} width={56} height={56} style={{ objectFit: 'cover' }} />
+								<img src={avatar} width={52} height={52} style={{ objectFit: 'cover' }} />
 							) : (
 								initials(omikuji.actor)
 							)}
@@ -225,7 +303,7 @@ export default async function handler(request: FunctionRequest, response: ImageF
 						<div
 							style={{
 								display: 'flex',
-								fontSize: 20,
+								fontSize: 18,
 								color: COLOR.inkMuted,
 								overflow: 'hidden',
 								whiteSpace: 'nowrap',
