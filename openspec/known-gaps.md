@@ -247,3 +247,11 @@ change [add-yearly-wrapped](changes/archive/2026-12-03-add-yearly-wrapped/propos
 - 確認済み：AppViewの集計・シェア・おみくじの引く／結ぶ／控えの照合を使い捨てのPostgresで検証した。ローカルのAppViewでふりかえりの取得・シェア・取り消し・既読と、期間外のおみくじが閉じていることをHTTPで確かめた。本番DBを読み取り専用で使い、実データで集計と総評の生成を試した。画面と共有画像は開発用デモページと、AppViewの応答を差し替えた画像生成で確かめた。
 - 未確認：本番への反映（新しい3テーブルの作成、lexiconとpermission setの公開、AppView・botたん・クライアントのデプロイ）。実際のPDSへのおみくじの控えの書き込みと取り込み、古いセッションでの再認可の案内、期間中（12月26日・1月1日）の実機での表示。
 - 期間の判定は実時刻に依存するため、期間中の画面の確認は開発用デモページ（`/dev/wrapped`・`/dev/hatsunagi`）で行う。
+
+## ふりかえりの「よく関わった人」と日記の「関わった人」
+
+change [add-wrapped-circle](changes/archive/2026-12-04-add-wrapped-circle/proposal.md) で、ふりかえりに本人だけの「よく関わった人」を加えた（[SEASON-05](specs/seasonal-events/spec.md#season-05)）。2026-12-04時点の確認境界と、日記との違いは次のとおり。
+
+- 確認済み：AppViewの集計（こっそりの除外を含む）とミュートの除外を使い捨てのPostgresで検証した。AppViewの開発用DBを読み取りだけで集計し、開発用デモページ（`/dev/wrapped`）で表示とホバー、シェアした画面に出ないことを確かめた。
+- 未確認：本番への反映（lexiconの公開、AppView・botたん・クライアントのデプロイ）と、12月26日の本番の集計での表示。
+- 日記の「関わった人」（AppViewの `getDiaries` が返す `involvedActors`）は、本人からのリアクション・返信・引用を数える点でふりかえりと同じだが、相手の投稿がこっそり投稿でも数えている。ふりかえりはこっそりの作者を出さないため外している。日記の数え方は日記の仕様（[diary-trilines](specs/diary-trilines/spec.md)）に要件が無く、型のコメントにだけ書かれている。どちらに揃えるかは未決定。

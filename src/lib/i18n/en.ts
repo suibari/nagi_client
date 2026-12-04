@@ -2002,6 +2002,10 @@ export const en: Messages = {
 	wrappedEmojisTitle: 'Emoji you used often',
 	wrappedEmojisNote: 'Counted from the emoji in your posts and the reactions you sent',
 	wrappedCount: (p: { count: number }) => `${p.count}×`,
+	wrappedPeopleTitle: 'People you engaged with',
+	wrappedPeopleNote:
+		'The more you reacted to, replied to or quoted someone, the larger they appear',
+	wrappedPersonTip: (p: { name: string; count: number }) => `${p.name} ${p.count}×`,
 	wrappedReviewTitle: "Bot-tan's review",
 	wrappedReviewMissing: "I couldn't write the review this time. Sorry!",
 	wrappedShare: 'Share',
@@ -2010,7 +2014,7 @@ export const en: Messages = {
 	wrappedPrivateNote: 'Only you can see this review.',
 	wrappedShareConfirmTitle: 'Share your year in review',
 	wrappedShareConfirmBody:
-		"Sharing creates a link anyone can open and adds a “See year in review” button to your profile. Weekly mood, times, weekdays and counts aren't shown, but the emoji from reactions you sent are included in “Emoji you used often”. Who you sent them to cannot be identified.",
+		"Sharing creates a link anyone can open and adds a “See year in review” button to your profile. Weekly mood, times, weekdays, the people you engaged with and counts aren't shown, but the emoji from reactions you sent are included in “Emoji you used often”. Who you sent them to cannot be identified.",
 	wrappedShareConfirmCache:
 		'You can stop sharing later, but preview images other services have already fetched cannot be removed.',
 	wrappedShareFailed: "Couldn't change the sharing setting",

@@ -2027,6 +2027,9 @@ export const ja = {
 	wrappedEmojisTitle: 'よく使った絵文字',
 	wrappedEmojisNote: '投稿の絵文字と、送ったリアクションをあわせて数えています',
 	wrappedCount: (p: { count: number }) => `${p.count}回`,
+	wrappedPeopleTitle: 'よく関わった人',
+	wrappedPeopleNote: 'あなたからのリアクション・返信・引用が多かった人ほど大きく表示しています',
+	wrappedPersonTip: (p: { name: string; count: number }) => `${p.name} ${p.count}回`,
 	wrappedReviewTitle: 'botたんの総評',
 	wrappedReviewMissing: '総評を書けませんでした。',
 	wrappedShare: 'シェアする',
@@ -2035,7 +2038,7 @@ export const ja = {
 	wrappedPrivateNote: 'このふりかえりは、あなただけが見られます。',
 	wrappedShareConfirmTitle: 'ふりかえりをシェアする',
 	wrappedShareConfirmBody:
-		'シェアすると、誰でも見られるリンクができ、プロフィールに「ふりかえりを見る」ボタンが出ます。週ごとの気分・時間帯・曜日と回数は表示されませんが、送ったリアクションの絵文字も「よく使った絵文字」に含まれて表示されます。ただし、誰に送ったかは特定できません。',
+		'シェアすると、誰でも見られるリンクができ、プロフィールに「ふりかえりを見る」ボタンが出ます。週ごとの気分・時間帯・曜日・よく関わった人と回数は表示されませんが、送ったリアクションの絵文字も「よく使った絵文字」に含まれて表示されます。ただし、誰に送ったかは特定できません。',
 	wrappedShareConfirmCache:
 		'あとから取り消せますが、ほかのサービスがすでに読み込んだプレビュー画像は消せません。',
 	wrappedShareFailed: 'シェアの設定を変えられませんでした',
