@@ -5,7 +5,6 @@ import { createReaction, deleteRecord as deletePublicRecord } from '$lib/atproto
 import { session, type OAuthSession } from '$lib/oauth/session.svelte';
 import { handOffPrivateSpace, loadPrivateStorage } from './controller';
 import { deleteRecord, putRecord, SpaceCallError } from './pds';
-import { rememberedPrivateSpaceAccounts } from './remembered';
 import { PRIVATE, parsePrivateRecordUri, privateRecordUri, reactionRkey, record } from './records';
 import { privateStorage } from './state.svelte';
 
@@ -27,8 +26,7 @@ export class ReactionMigratingError extends Error {
 }
 
 /**
- * 保存先から書き先を決める。保存先を読めていなければ一度読み直す。それでも読めないとき、
- * この端末で自分の PDS へ移したと覚えている人は、公開へ書かずに失敗させる。
+ * FEED-13: 保存先を確認できた場合だけ公開 repo へ書ける。
  */
 export async function reactionDestination(current: OAuthSession): Promise<ReactionDestination> {
 	if (privateStorage.did !== current.did || !privateStorage.loaded)
@@ -37,11 +35,9 @@ export async function reactionDestination(current: OAuthSession): Promise<Reacti
 	if (privateStorage.did === current.did && privateStorage.loaded) {
 		if (privateStorage.mode === 'space') return 'space';
 		if (privateStorage.mode === 'migrating') return 'migrating';
-		return 'public';
+		if (privateStorage.mode === 'appview') return 'public';
 	}
-	if (rememberedPrivateSpaceAccounts().includes(current.did))
-		throw new Error('Private storage status is unavailable');
-	return 'public';
+	throw new Error('Private storage status is unavailable');
 }
 
 const markReauth = (current: OAuthSession, error: unknown) => {
