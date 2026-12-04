@@ -72,6 +72,37 @@ for (const width of [375, 1280]) {
 	});
 }
 
+test('closes a pending report when its session ends', async ({ page }) => {
+	const pending = Promise.withResolvers<void>();
+	const started = Promise.withResolvers<void>();
+	await page.route('**/xrpc/com.suibari.nagi.createReport', async (route) => {
+		started.resolve();
+		await pending.promise;
+		await route.fulfill({ json: {} });
+	});
+	const mutes = await captureMutes(page);
+	await page.goto('/dev/e2e/report');
+	const dialog = await openMenu(page, 'other-post', '運営に伝える');
+	await dialog.getByLabel('攻撃的・いやがらせ').check();
+	await dialog.getByRole('button', { name: '送る' }).click();
+
+	try {
+		await started.promise;
+		await page.evaluate(async () => {
+			const sessionPath = '/src/lib/oauth/session.svelte.ts';
+			const { session } = await import(/* @vite-ignore */ sessionPath);
+			session.set(null);
+		});
+		await expect(dialog).toHaveCount(0);
+		const response = page.waitForResponse('**/xrpc/com.suibari.nagi.createReport');
+		pending.resolve();
+		await response;
+		expect(mutes).toEqual([]);
+	} finally {
+		pending.resolve();
+	}
+});
+
 test('bot replies default to feedback on the reply', async ({ page }) => {
 	const bodies = await captureReports(page);
 	await page.goto('/dev/e2e/report');

@@ -11,9 +11,10 @@ vi.mock('$lib/api/appview', () => ({
 }));
 vi.mock('$lib/atproto/pds', () => ({ getRecord: vi.fn().mockResolvedValue(null) }));
 
-const { listIndexableBlogs, setMute } = await import('$lib/api/appview');
+const { getMutes, listIndexableBlogs, setMute } = await import('$lib/api/appview');
 const { mutes } = await import('$lib/mute/mutes.svelte');
-const { fetchBlogDirectory, visibleBlogItems } = await import('./directory');
+const { buildBlogDirectoryItem, fetchBlogDirectory, visibleBlogItems } =
+	await import('./directory');
 
 const blog = (did: string, rkey: string): IndexableBlog => ({
 	uri: `at://${did}/com.suibari.nagi.post/${rkey}`,
@@ -31,7 +32,6 @@ describe('fetchBlogDirectory', () => {
 		vi.mocked(setMute)
 			.mockReset()
 			.mockResolvedValue({ muted: true } as never);
-		mutes.clear();
 		session.set(undefined);
 	});
 
@@ -68,5 +68,28 @@ describe('fetchBlogDirectory', () => {
 		const after = await fetchBlogDirectory();
 		expect(after).not.toBe(before);
 		expect(after.mutesVersion).toBe(mutes.version);
+	});
+
+	it('uses only the current account mutes when displaying public results', async () => {
+		const first = { did: 'did:plc:first-author', handle: 'first-author.test' };
+		const second = { did: 'did:plc:second-author', handle: 'second-author.test' };
+		const directory = {
+			items: [blog(first.did, 'a'), blog(second.did, 'b')].map((post) =>
+				buildBlogDirectoryItem(post),
+			),
+		};
+		vi.mocked(getMutes)
+			.mockResolvedValueOnce({ actors: [first], tags: [] })
+			.mockResolvedValueOnce({ actors: [second], tags: [] });
+
+		session.set({ did: 'did:plc:first-viewer' });
+		await mutes.load();
+		expect(visibleBlogItems(directory).map((item) => item.author.did)).toEqual([second.did]);
+
+		session.set({ did: 'did:plc:second-viewer' });
+		expect(mutes.loaded).toBe(false);
+		expect(visibleBlogItems(directory)).toHaveLength(2);
+		await mutes.load();
+		expect(visibleBlogItems(directory).map((item) => item.author.did)).toEqual([first.did]);
 	});
 });

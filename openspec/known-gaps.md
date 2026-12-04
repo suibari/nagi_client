@@ -243,6 +243,8 @@ change [fix-mute-coverage](changes/archive/2026-12-03-fix-mute-coverage/proposal
 - 通報して非表示にした絵文字・全体非表示の絵文字のリアクション通知は、クライアントの一覧からは除くが、未読の印はAppViewが数えるため、それだけが未読のときも印が付く。通知画面を開けば除いた分も既読になる（change [hide-reported-emojis](changes/archive/2026-12-04-hide-reported-emojis/proposal.md)）。 [MOD-06](specs/moderation-privacy/spec.md#mod-06)
 - プライバシーポリシー（第7節）は端末に保存する情報が「ログアウトで消去される」と書くが、お気に入りなどの同期データの端末キャッシュと、通報して非表示にした絵文字の控え（change [hide-reported-emojis](changes/archive/2026-12-04-hide-reported-emojis/proposal.md)）、全体非表示の絵文字の照会の控え（change [unify-emoji-moderation](changes/archive/2026-12-04-unify-emoji-moderation/proposal.md)）はアカウントごとのキーで残り、ログアウトでは消さない（全データ削除では消す）。説明とどちらに揃えるかは未決定。 [MOD-05](specs/moderation-privacy/spec.md#mod-05)
 
+ミュート一覧・絵文字の控え・通報後のミュート保存を、操作を始めたOAuthセッションに限定した。同じDIDの別セッションと取得順の確認には合成データを使用し、実際のOAuth再認可を伴う確認は未実施。 [PROFILE-07](specs/preferences-profile/spec.md#profile-07) [MOD-06](specs/moderation-privacy/spec.md#mod-06)
+
 ## ふりかえり・初凪の確認境界
 
 change [add-yearly-wrapped](changes/archive/2026-12-03-add-yearly-wrapped/proposal.md) と [add-hatsunagi-omikuji](changes/archive/2026-12-03-add-hatsunagi-omikuji/proposal.md) で、クライアントとAppView（別リポジトリ、bsky-affirmative-bot）を実装した（[SEASON-04](specs/seasonal-events/spec.md#season-04)〜[SEASON-12](specs/seasonal-events/spec.md#season-12)）。2026-12-03時点で確認できた範囲と、できていない範囲を分けて記録する。

@@ -2,6 +2,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as appview from '$lib/api/appview';
 import type { MutesView } from '$lib/api/types';
 import { session } from '$lib/oauth/session.svelte';
+import {
+	operatorHiddenEmojiCacheKey,
+	operatorHiddenEmojis,
+} from '$lib/emoji/operatorHidden.svelte';
 import { hiddenEmojiCacheKey } from './hiddenEmojiCache';
 import { mutes, withoutMutedEmojis } from './mutes.svelte';
 
@@ -127,5 +131,98 @@ describe('通報して非表示にした絵文字の端末の控え（MOD-06）'
 		} as const;
 		await expect(mutes.muteEmoji(emoji)).rejects.toThrow('offline');
 		expect(mutes.hidesEmoji(URI)).toBe(false);
+	});
+
+	it.each(['fulfilled', 'rejected'] as const)(
+		'uses the latest list when the earlier read is %s',
+		async (outcome) => {
+			const earlier = Promise.withResolvers<MutesView>();
+			session.set({ did: DID } as never);
+			vi.spyOn(appview, 'getMutes')
+				.mockReturnValueOnce(earlier.promise)
+				.mockResolvedValueOnce({ actors: [], tags: ['current'], contents: [] });
+			const pending = mutes.load();
+			await mutes.load();
+			if (outcome === 'fulfilled') earlier.resolve({ actors: [], tags: ['earlier'], contents: [] });
+			else earlier.reject(new Error('offline'));
+			await pending;
+
+			expect(mutes.loaded).toBe(true);
+			expect(mutes.tags).toEqual(['current']);
+		},
+	);
+
+	it('keeps the same DID’s confirmed emoji cache while starting a new session', async () => {
+		const initial = Promise.withResolvers<MutesView>();
+		localStorage.setItem(hiddenEmojiCacheKey(DID), JSON.stringify([URI]));
+		session.set({ did: DID } as never);
+		vi.spyOn(appview, 'getMutes').mockReturnValueOnce(initial.promise);
+		const pending = mutes.load();
+
+		session.set({ did: DID } as never);
+		expect(mutes.loaded).toBe(false);
+		expect(mutes.hidesEmoji(URI)).toBe(true);
+		initial.resolve({ actors: [], tags: [], contents: [] });
+		await pending;
+
+		expect(mutes.loaded).toBe(false);
+		expect(mutes.hidesEmoji(URI)).toBe(true);
+		expect(localStorage.getItem(hiddenEmojiCacheKey(DID))).toBe(JSON.stringify([URI]));
+	});
+
+	it.each(['fulfilled', 'rejected'] as const)(
+		'keeps the current session’s pending save when the earlier save is %s',
+		async (outcome) => {
+			const earlier = Promise.withResolvers<{ muted: boolean }>();
+			const current = Promise.withResolvers<{ muted: boolean }>();
+			session.set({ did: DID } as never);
+			const version = mutes.version;
+			vi.spyOn(appview, 'setMute')
+				.mockReturnValueOnce(earlier.promise)
+				.mockReturnValueOnce(current.promise);
+			const firstSave = mutes.toggleTag('shared', true);
+			expect(mutes.pending).toEqual(['shared']);
+
+			session.set({ did: 'did:plc:other' } as never);
+			vi.spyOn(appview, 'getMutes').mockResolvedValueOnce({
+				actors: [],
+				tags: ['current'],
+				contents: [],
+			});
+			await mutes.load();
+			const currentSave = mutes.toggleTag('shared', true);
+			if (outcome === 'fulfilled') {
+				earlier.resolve({ muted: true });
+				await firstSave;
+			} else {
+				earlier.reject(new Error('offline'));
+				await expect(firstSave).rejects.toThrow('offline');
+			}
+
+			expect(mutes.tags).toEqual(['current', 'shared']);
+			expect(mutes.pending).toEqual(['shared']);
+			expect(mutes.version).toBe(version);
+			current.resolve({ muted: true });
+			await currentSave;
+			expect(mutes.pending).toEqual([]);
+			expect(mutes.version).toBe(version + 1);
+		},
+	);
+
+	it('preserves the latest operator lookup for an emoji and its account cache', async () => {
+		const earlier = Promise.withResolvers<{ uris: string[] }>();
+		session.set({ did: DID } as never);
+		vi.spyOn(appview, 'getOperatorHiddenEmojis')
+			.mockReturnValueOnce(earlier.promise)
+			.mockResolvedValueOnce({ uris: [URI] });
+		const pending = operatorHiddenEmojis.refresh([URI]);
+		await operatorHiddenEmojis.refresh([URI], { force: true });
+		earlier.resolve({ uris: [] });
+		await pending;
+		expect(operatorHiddenEmojis.has(URI)).toBe(true);
+		expect(localStorage.getItem(operatorHiddenEmojiCacheKey(DID))).toBe(JSON.stringify([URI]));
+
+		session.set({ did: 'did:plc:other' } as never);
+		expect(operatorHiddenEmojis.has(URI)).toBe(false);
 	});
 });

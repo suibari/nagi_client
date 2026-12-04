@@ -1,6 +1,5 @@
-import { get } from 'svelte/store';
 import { getOperatorHiddenEmojis } from '$lib/api/appview';
-import { session } from '$lib/oauth/session.svelte';
+import { muteSession, type MuteSession } from '$lib/mute/session-scope';
 
 /**
  * 運営が全体非表示にした絵文字（作者単位を含む）のうち、手元で確かめたもの（MOD-07・API-21）。
@@ -33,28 +32,23 @@ function saveCache(did: string, uris: string[]) {
 }
 
 class OperatorHiddenEmojis {
-	uris = $state<string[]>([]);
-	#did: string | undefined;
+	#uris = $state<string[]>([]);
+	#owner: MuteSession | null = null;
+	#request = 0;
 	/** 照会中または照会済みの URI。同じ画面を開き直すたびに問い合わせない。 */
-	#checked = new Set<string>();
+	#checked = new Map<string, number>();
 
-	#ensureAccount(): string | undefined {
-		const did = get(session)?.did;
-		if (did !== this.#did) {
-			this.#did = did;
-			this.#checked = new Set();
-			this.uris = did ? loadCache(did) : [];
-		}
-		return did;
+	constructor() {
+		muteSession.subscribe((owner) => {
+			this.#owner = owner;
+			this.#checked.clear();
+			this.#uris = owner ? loadCache(owner.did) : [];
+		});
 	}
 
 	/** 表示の判定（$derived の中）からも呼ぶので、状態は書き換えない。 */
 	has(uri: string): boolean {
-		// 照会の結果が届いたら判定し直せるよう、先に状態を読んで依存に入れる。
-		const current = this.uris;
-		const did = get(session)?.did;
-		if (!did) return false;
-		return (did === this.#did ? current : loadCache(did)).includes(uri);
+		return this.#uris.includes(uri);
 	}
 
 	/**
@@ -62,29 +56,34 @@ class OperatorHiddenEmojis {
 	 * force を付けると照会済みでも問い直す。
 	 */
 	async refresh(uris: readonly string[], { force = false } = {}) {
-		const did = this.#ensureAccount();
-		if (!did) return;
+		const owner = this.#owner;
+		if (!owner) return;
 		const pending = [...new Set(uris)].filter((uri) => force || !this.#checked.has(uri));
 		if (!pending.length) return;
-		for (const uri of pending) this.#checked.add(uri);
+		const request = ++this.#request;
+		for (const uri of pending) this.#checked.set(uri, request);
 		for (let i = 0; i < pending.length; i += QUERY_CHUNK) {
-			const chunk = pending.slice(i, i + QUERY_CHUNK);
+			const chunk = pending
+				.slice(i, i + QUERY_CHUNK)
+				.filter((uri) => this.#checked.get(uri) === request);
+			if (!chunk.length) continue;
 			try {
 				const { uris: hidden } = await getOperatorHiddenEmojis(chunk);
-				if (this.#did !== did) return;
-				const asked = new Set(chunk);
-				this.uris = [...this.uris.filter((uri) => !asked.has(uri)), ...hidden];
-				saveCache(did, this.uris);
+				if (owner !== this.#owner) return;
+				const current = new Set(chunk.filter((uri) => this.#checked.get(uri) === request));
+				if (!current.size) continue;
+				this.#uris = [
+					...this.#uris.filter((uri) => !current.has(uri)),
+					...hidden.filter((uri) => current.has(uri)),
+				];
+				saveCache(owner.did, this.#uris);
 			} catch {
-				for (const uri of chunk) this.#checked.delete(uri);
+				if (owner !== this.#owner) return;
+				for (const uri of chunk) {
+					if (this.#checked.get(uri) === request) this.#checked.delete(uri);
+				}
 			}
 		}
-	}
-
-	clear() {
-		this.#did = undefined;
-		this.#checked = new Set();
-		this.uris = [];
 	}
 }
 
