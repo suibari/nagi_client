@@ -40,18 +40,29 @@
 
 **理由と制約**：詳細内のクリックやタブ切替では選択を消さず、外側・Escで解除する。架空サンプルには実在しない投稿のリンクを作らない。
 
+### D5: botたんの日記はノートのページとして読む
+
+**課題**：日記は350〜500文字（英語は1,000文字前後）あり、チャットの吹き出しでは長文が読みづらい。日付を選び直さないと前後の日記を読めない。
+
+**採用判断**：罫線ノートのページに日付・称号・本文・署名を載せ、Blueskyの日記画像と同じbotたんのイラストを背景に敷く。紙はテーマに関わらず明るくし、前後の日記へはページめくりで移る。めくった日は選択日としてURL・カレンダー・感情グラフに反映する。
+
+**理由と制約**：イラストは白い紙に載せる前提の淡い色で、暗い紙に半透明で重ねると濁るため、ダークテーマでも紙は生成り色にする。手書き風フォントはCSPの `font-src` が自サイトだけで、本文が任意の文字なので、文字範囲ごとに分割されたFontsourceのKlee Oneを同梱する。めくる先は読み込み済みの1年分から引き、範囲の端では表示月を範囲の外へ移して取得する。前方向は1年分空振りしたら遡るのをやめ、後方向は今日を含む範囲までで止まる。左右キーは感情グラフなどの矢印キー操作と衝突しないよう日記欄の中だけで受ける。本文は投稿と同じ翻訳・Markdown描画を通す。
+
 ## 実装の入口
 
 現在のコードを調べるための入口。行番号は管理せず、ファイル内の処理名・責務で探す。ファイル移動時はこの一覧を更新する。
 
-| ファイル                                                                                          | 探す処理・責務                           |
-| ------------------------------------------------------------------------------------------------- | ---------------------------------------- |
-| [src/lib/diary/mood.ts](../../../src/lib/diary/mood.ts)                                           | summarizeMoodDaysと日の窓                |
-| [src/lib/diary/calendar.ts](../../../src/lib/diary/calendar.ts)                                   | 月と投稿量の計算                         |
-| [src/lib/trilines/date.ts](../../../src/lib/trilines/date.ts)                                     | 3行日記の日付と材料範囲                  |
-| [src/lib/trilines/records.ts](../../../src/lib/trilines/records.ts)                               | 共通レコードの保存                       |
-| [src/lib/components/TrilinesComposer.svelte](../../../src/lib/components/TrilinesComposer.svelte) | ファイル選択と貼り付けによる行画像の添付 |
-| [src/lib/components/MonthlyActivity.svelte](../../../src/lib/components/MonthlyActivity.svelte)   | 活動表示の共有選択                       |
+| ファイル                                                                                          | 探す処理・責務                               |
+| ------------------------------------------------------------------------------------------------- | -------------------------------------------- |
+| [src/lib/diary/mood.ts](../../../src/lib/diary/mood.ts)                                           | summarizeMoodDaysと日の窓                    |
+| [src/lib/diary/calendar.ts](../../../src/lib/diary/calendar.ts)                                   | 月と投稿量の計算                             |
+| [src/lib/trilines/date.ts](../../../src/lib/trilines/date.ts)                                     | 3行日記の日付と材料範囲                      |
+| [src/lib/trilines/records.ts](../../../src/lib/trilines/records.ts)                               | 共通レコードの保存                           |
+| [src/lib/components/TrilinesComposer.svelte](../../../src/lib/components/TrilinesComposer.svelte) | ファイル選択と貼り付けによる行画像の添付     |
+| [src/lib/components/MonthlyActivity.svelte](../../../src/lib/components/MonthlyActivity.svelte)   | 活動表示の共有選択                           |
+| [src/lib/components/DiaryDayDetail.svelte](../../../src/lib/components/DiaryDayDetail.svelte)     | 日記のノート表示とめくり操作                 |
+| [src/lib/diary/pages.ts](../../../src/lib/diary/pages.ts)                                         | 前後の日記と範囲外の取得月                   |
+| [src/routes/dev/diary/+page.svelte](../../../src/routes/dev/diary/+page.svelte)                   | 架空の日記でノート表示を確かめる開発用ページ |
 
 ## 出典と変更時の扱い
 

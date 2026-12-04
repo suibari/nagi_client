@@ -16,6 +16,7 @@
 		summarizeMoodDays,
 		type MoodClock,
 	} from '$lib/diary/mood';
+	import { adjacentDiaryDate, monthOutsideGraph, type PageDirection } from '$lib/diary/pages';
 	import { m, dateLocale } from '$lib/i18n/i18n.svelte';
 	import { tick, untrack } from 'svelte';
 	import DiaryDayDetail from './DiaryDayDetail.svelte';
@@ -38,11 +39,14 @@
 		month = $bindable(),
 		selected = $bindable(),
 		botActor,
+		loadDiaries = getDiaries,
 	}: {
 		did: string;
 		month: string;
 		selected?: string;
 		botActor?: ActorView;
+		/** 開発用のプレビューで架空の日記を渡すときだけ差し替える。 */
+		loadDiaries?: typeof getDiaries;
 	} = $props();
 
 	type Loaded = {
@@ -53,11 +57,26 @@
 		clock?: MoodClock;
 	};
 
-	const graph = $derived(buildDiaryGraphForMonth(month));
+	/**
+	 * 取得する1年の範囲。表示月がいまの範囲に収まるうちは取り直さない
+	 * （ページめくりで月をまたぐたびに読み込みが挟まらないようにする）。
+	 */
+	let graph = $state(buildDiaryGraphForMonth(untrack(() => month)));
+	$effect(() => {
+		const next = month;
+		untrack(() => {
+			const inside =
+				`${next}-01` >= graph.from &&
+				(monthLastDate(next) <= graph.to || next === monthOf(graph.to));
+			if (!inside) graph = buildDiaryGraphForMonth(next);
+		});
+	});
 	const thisMonth = currentMonth();
 	let loaded = $state<Loaded>({ moods: [], entries: [], pending: 0 });
 	let loading = $state(true);
 	let error = $state('');
+	/** loaded がどの範囲のものか。ページめくりで範囲の外を取得した結果を待つのに使う。 */
+	let loadedKey = $state('');
 	let loadVersion = 0;
 	const cache = new Map<string, Loaded>();
 
@@ -69,6 +88,7 @@
 		const cached = cache.get(key);
 		if (cached) {
 			loaded = cached;
+			loadedKey = key;
 			loading = false;
 			error = '';
 			return;
@@ -76,7 +96,7 @@
 		const version = ++loadVersion;
 		loading = true;
 		error = '';
-		getDiaries(actor, { from, to, moods: true })
+		loadDiaries(actor, { from, to, moods: true })
 			.then((page) => {
 				if (version !== loadVersion) return;
 				const value = {
@@ -87,6 +107,7 @@
 				};
 				cache.set(key, value);
 				loaded = value;
+				loadedKey = key;
 			})
 			.catch((cause) => {
 				if (version === loadVersion)
@@ -164,6 +185,89 @@
 	const focusDate = $derived(selected ?? latestDiary?.date);
 	const focusDiary = $derived(focusDate ? diaryByDate.get(focusDate) : undefined);
 	const focusMood = $derived(focusDate ? summary.get(focusDate) : undefined);
+
+	/**
+	 * ページめくり（DIARY-08）。読み込み済みの範囲に前後の日記が無ければ、表示月を範囲の外へ移して
+	 * 取得させ、届いた範囲から最も近い日記を選ぶ。
+	 */
+	let pendingFlip = $state<{ direction: PageDirection; from: string }>();
+	/** この日付より前の日記は無いと確かめた日付。前方向で1年分空振りしたら、それ以上は遡らない。 */
+	let noDiaryBefore = $state<string>();
+	/** この日付より後の日記は無いと、今日まで取得して確かめた日付。 */
+	let noDiaryAfter = $state<string>();
+	$effect(() => {
+		void did;
+		noDiaryBefore = undefined;
+		noDiaryAfter = undefined;
+		pendingFlip = undefined;
+	});
+	const diaryDates = $derived(loaded.entries.map((entry) => entry.date));
+	const prevLoaded = $derived(
+		focusDiary ? adjacentDiaryDate(diaryDates, focusDiary.date, -1) : undefined,
+	);
+	const nextLoaded = $derived(
+		focusDiary ? adjacentDiaryDate(diaryDates, focusDiary.date, 1) : undefined,
+	);
+	const canPrev = $derived(
+		Boolean(
+			focusDiary &&
+			!pendingFlip &&
+			(prevLoaded || noDiaryBefore === undefined || focusDiary.date > noDiaryBefore),
+		),
+	);
+	const canNext = $derived(
+		Boolean(
+			focusDiary &&
+			!pendingFlip &&
+			(nextLoaded ||
+				(monthOutsideGraph(graph, 1) &&
+					(noDiaryAfter === undefined || focusDiary.date < noDiaryAfter))),
+		),
+	);
+
+	function flipDiary(direction: PageDirection) {
+		if (!focusDiary || pendingFlip) return;
+		const target = direction < 0 ? prevLoaded : nextLoaded;
+		if (target) {
+			selected = target;
+			return;
+		}
+		const outside = monthOutsideGraph(graph, direction);
+		if (!outside) return;
+		pendingFlip = { direction, from: focusDiary.date };
+		month = outside;
+	}
+
+	// 範囲の外を取りに行った結果が届いたら、めくった方向で最も近い日記を開く。
+	$effect(() => {
+		const pending = pendingFlip;
+		if (!pending) return;
+		const failed = Boolean(error);
+		if (!failed && (loading || loadedKey !== `${did}:${graph.from}:${graph.to}`)) return;
+		untrack(() => {
+			if (failed) {
+				pendingFlip = undefined;
+				return;
+			}
+			const target = adjacentDiaryDate(diaryDates, pending.from, pending.direction);
+			if (target) {
+				pendingFlip = undefined;
+				month = monthOf(target);
+				selected = target;
+				return;
+			}
+			const further = pending.direction > 0 ? monthOutsideGraph(graph, 1) : undefined;
+			if (further) {
+				month = further;
+				return;
+			}
+			if (pending.direction < 0) noDiaryBefore = pending.from;
+			else noDiaryAfter = pending.from;
+			pendingFlip = undefined;
+			month = monthOf(pending.from);
+			selected = pending.from;
+		});
+	});
 
 	/** その日の投稿一覧の開閉。日記がある日は日記を主役にして閉じておく。 */
 	let postsOpen = $state(false);
@@ -253,7 +357,7 @@
 		/>
 
 		<section id="activity-diary" class="detail card" data-activity-keep aria-live="polite">
-			{#if loading}
+			{#if loading && !pendingFlip}
 				<Spinner />
 			{:else if focusDate}
 				<!-- 日付・気分の投稿数・中央値は感情グラフのステータス行が見出しとして出す。
@@ -261,7 +365,7 @@
 				<header class="detail-head">
 					{#if !selected}<p class="detail-eyebrow">{m.activityLatestDiary()}</p>{/if}
 					{#if focusDiary}
-						<DiaryDayDetail summary={focusDiary} showDate={false} />
+						<DiaryDayDetail summary={focusDiary} showDate={false} showTitle={false} />
 					{/if}
 					<p class="detail-stats">
 						{focusDiary?.postCount === undefined
@@ -270,7 +374,7 @@
 					</p>
 				</header>
 				{#if focusDiary}
-					<DiaryDayDetail entry={focusDiary} {botActor} />
+					<DiaryDayDetail entry={focusDiary} {botActor} {canPrev} {canNext} onflip={flipDiary} />
 				{:else}
 					<p class="detail-hint">{m.activityNoDiary()}</p>
 				{/if}

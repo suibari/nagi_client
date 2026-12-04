@@ -913,6 +913,8 @@ export const ja = {
 	// 回数の多い少ないを評価する言い方はしない（docs/chronicle.md と同じ方針）。
 	activityMonthPrev: '前の月',
 	activityMonthNext: '次の月',
+	diaryPagePrev: '前の日記',
+	diaryPageNext: '次の日記',
 	activityThisMonth: '今月',
 	activityMonthSummary: (p: { diaries: number; posts: number }) =>
 		`日記 ${p.diaries}日 · 気分が読み取れた投稿 ${p.posts}件`,
