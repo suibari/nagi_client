@@ -1,3 +1,11 @@
+/* 初凪のおみくじの紙だけに使う明朝体。紙に固定で出る文字だけのサブセット（static/fonts/README.md）。 */
+@font-face {
+	font-family: 'Omikuji Mincho';
+	src: url('/fonts/omikuji-mincho-600.woff2') format('woff2');
+	font-weight: 600;
+	font-display: swap;
+}
+
 /* ---------------------------------------------------------------
  * Design tokens — the only file where raw colors may appear.
  * Explicit data-theme values override the operating-system setting.
@@ -40,6 +48,21 @@
 	--advent-shadow: rgba(0, 0, 0, 0.35);
 	--advent-glow: rgba(243, 201, 107, 0.45);
 	--advent-veil: rgba(4, 10, 18, 0.82);
+	/* 初凪（SEASON-08〜12）。紙は紙の色のまま、テーマで反転させない。 */
+	--hatsunagi-paper: #fbf7ee;
+	--hatsunagi-paper-edge: #e8dfcc;
+	--hatsunagi-ink: #2a2420;
+	--hatsunagi-ink-muted: #6b5f55;
+	--hatsunagi-red: #c0333b;
+	--hatsunagi-rope: #c8a266;
+	--hatsunagi-rope-dark: #8f6d3c;
+	--hatsunagi-sky: #f3efe6;
+	--hatsunagi-sky-deep: #e6dccb;
+	--hatsunagi-wood: #b98a52;
+	--hatsunagi-wood-dark: #8a6136;
+	--hatsunagi-wood-light: #d4a96f;
+	--hatsunagi-mincho: 'Omikuji Mincho', 'Hiragino Mincho ProN', 'Yu Mincho', 'Noto Serif JP', serif;
+	--hatsunagi-serif: 'Hiragino Mincho ProN', 'Yu Mincho', 'Noto Serif JP', serif;
 	color-scheme: light;
 
 	/* supplied palette */

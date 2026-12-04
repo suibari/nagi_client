@@ -12,5 +12,5 @@
 		"skipLibCheck": true,
 		"noEmit": true
 	},
-	"include": ["./*.ts", "./*.tsx", "../src/lib/og/html.ts"]
+	"include": ["./*.ts", "./*.tsx", "../src/lib/og/html.ts", "../src/lib/og/cloud.ts", "../src/lib/og/omikuji.ts"]
 }

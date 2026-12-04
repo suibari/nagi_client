@@ -265,6 +265,14 @@ const baseScopes = [
 	'rpc:com.suibari.nagi.setPostMood?aud=*',
 	'repo:com.suibari.nagi.cardGet',
 	RADIO_COLLECTION_SCOPE,
+	// ふりかえり（SEASON-04〜07）と初凪（SEASON-08〜12）。
+	'rpc:com.suibari.nagi.getWrapped?aud=*',
+	'rpc:com.suibari.nagi.putWrappedShare?aud=*',
+	'rpc:com.suibari.nagi.getOmikujiBoard?aud=*',
+	'rpc:com.suibari.nagi.getOmikuji?aud=*',
+	'rpc:com.suibari.nagi.drawOmikuji?aud=*',
+	'rpc:com.suibari.nagi.tieOmikuji?aud=*',
+	'repo:com.suibari.nagi.omikuji',
 	// 動画は video.bsky.app に変換を任せる。PDS から service auth を取るための権限で、
 	// どちらも Nagi namespace ではないので permission set に入れられない。
 	// 真実源は nagi-lexicon の NAGI_VIDEO_SCOPES。

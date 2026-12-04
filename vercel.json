@@ -33,6 +33,14 @@
 			"headers": [{ "key": "X-Robots-Tag", "value": "noindex, follow" }]
 		},
 		{
+			"source": "/hatsunagi/:path*",
+			"headers": [{ "key": "X-Robots-Tag", "value": "noindex, follow" }]
+		},
+		{
+			"source": "/wrapped/:path*",
+			"headers": [{ "key": "X-Robots-Tag", "value": "noindex, follow" }]
+		},
+		{
 			"source": "/channels/:path*",
 			"headers": [{ "key": "X-Robots-Tag", "value": "noindex, follow" }]
 		},
@@ -136,6 +144,12 @@
 			"destination": "/api/spa?did=:did&rkey=:rkey&kind=blog"
 		},
 		{ "source": "/advent", "destination": "/api/spa?kind=advent" },
+		{
+			"source": "/wrapped/:did/:year",
+			"destination": "/api/spa?did=:did&year=:year&kind=wrapped"
+		},
+		{ "source": "/hatsunagi/:did", "destination": "/api/spa?did=:did&kind=omikuji" },
+		{ "source": "/hatsunagi", "destination": "/200" },
 		{ "source": "/affirmation", "destination": "/200" },
 		{ "source": "/cards", "destination": "/200" },
 		{ "source": "/channels/:path*", "destination": "/200" },

@@ -1,0 +1,62 @@
+<script lang="ts">
+	import { page } from '$app/state';
+	import { getWrapped } from '$lib/api/appview';
+	import type { WrappedView } from '$lib/api/types';
+	import PageHeader from '$lib/components/PageHeader.svelte';
+	import SeasonalShareActions from '$lib/components/seasonal/SeasonalShareActions.svelte';
+	import WrappedHeader from '$lib/components/seasonal/WrappedHeader.svelte';
+	import WrappedReport from '$lib/components/seasonal/WrappedReport.svelte';
+	import { m } from '$lib/i18n/i18n.svelte';
+	import { oauthReady, session } from '$lib/oauth/session.svelte';
+
+	/** シェアされたふりかえり（SEASON-07）。シェアしていなければ AppView が NotFound を返す。 */
+	const did = $derived(page.params.did ?? '');
+	const year = $derived(Number(page.params.year));
+	let view = $state<WrappedView>();
+	let status = $state<'loading' | 'ready' | 'missing'>('loading');
+
+	$effect(() => {
+		if (!$oauthReady) return;
+		const target = `${did}/${year}`;
+		status = 'loading';
+		getWrapped(did, Number.isInteger(year) ? year : undefined)
+			.then((result) => {
+				if (target !== `${did}/${year}`) return;
+				view = result;
+				status = result.status === 'ready' ? 'ready' : 'missing';
+			})
+			.catch(() => (status = 'missing'));
+	});
+
+	const owner = $derived(Boolean(view && $session?.did === view.actor.did));
+	const shareUrl = $derived(typeof location === 'undefined' ? '' : location.href.split('?')[0]);
+</script>
+
+<PageHeader title={m.diaryTabWrapped()} />
+<div class="page">
+	{#if status === 'loading'}
+		<p class="status" role="status">…</p>
+	{:else if status === 'missing' || !view}
+		<p class="status">{m.wrappedNotFound()}</p>
+	{:else}
+		<WrappedHeader {view} {owner} />
+		{#if view.shared}
+			<SeasonalShareActions url={shareUrl} text={m.wrappedShareText({ year: view.year })} />
+		{/if}
+		<WrappedReport {view} />
+	{/if}
+</div>
+
+<style>
+	.page {
+		display: grid;
+		gap: 1rem;
+		padding: 1rem;
+		max-width: 720px;
+	}
+	.status {
+		margin: 2rem 0;
+		text-align: center;
+		color: var(--text-muted);
+	}
+</style>

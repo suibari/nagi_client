@@ -65,7 +65,11 @@
 			createdAt: iso(-1),
 		});
 		generations =
-			state === 'fresh' ? [pending] : state === 'done' || state === 'failed' ? [latest] : [pending, latest];
+			state === 'fresh'
+				? [pending]
+				: state === 'done' || state === 'failed'
+					? [latest]
+					: [pending, latest];
 	});
 
 	const api = {

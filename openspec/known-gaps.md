@@ -239,3 +239,11 @@ change [fix-mute-coverage](changes/archive/2026-12-03-fix-mute-coverage/proposal
 - 未実施: 本番での `emoji:restore-moderated`（過去にrejectで消えた絵文字の取り直しとlegacyの再判定）。件数を確かめてから実行する。
 - 本人の非表示（MOD-06）は、change [treat-report-hides-as-mutes](changes/archive/2026-12-03-treat-report-hides-as-mutes/proposal.md) でミュートの種類にし、保存先に従うようにした。自分のPDSへ移した人の書き込み・取り込みは単体テストで確かめ、本物のPDSでは確かめていない。プライバシーポリシーのミュート設定の説明（日英）には「本サービスのサーバにのみ保存」という旧説明が残っており、移行後の保存先の説明は別途揃える（上の「非公開データの保存先」と同じ課題）。 [MOD-06](specs/moderation-privacy/spec.md#mod-06)
 - 全体非表示にした絵文字の画像は、配信を止めてもCDNに残ったものは消えない。 [API-19](specs/appview-protocol/spec.md#api-19)
+
+## ふりかえり・初凪の確認境界
+
+change [add-yearly-wrapped](changes/archive/2026-12-03-add-yearly-wrapped/proposal.md) と [add-hatsunagi-omikuji](changes/archive/2026-12-03-add-hatsunagi-omikuji/proposal.md) で、クライアントとAppView（別リポジトリ、bsky-affirmative-bot）を実装した（[SEASON-04](specs/seasonal-events/spec.md#season-04)〜[SEASON-12](specs/seasonal-events/spec.md#season-12)）。2026-12-03時点で確認できた範囲と、できていない範囲を分けて記録する。
+
+- 確認済み：AppViewの集計・シェア・おみくじの引く／結ぶ／控えの照合を使い捨てのPostgresで検証した。ローカルのAppViewでふりかえりの取得・シェア・取り消し・既読と、期間外のおみくじが閉じていることをHTTPで確かめた。本番DBを読み取り専用で使い、実データで集計と総評の生成を試した。画面と共有画像は開発用デモページと、AppViewの応答を差し替えた画像生成で確かめた。
+- 未確認：本番への反映（新しい3テーブルの作成、lexiconとpermission setの公開、AppView・botたん・クライアントのデプロイ）。実際のPDSへのおみくじの控えの書き込みと取り込み、古いセッションでの再認可の案内、期間中（12月26日・1月1日）の実機での表示。
+- 期間の判定は実時刻に依存するため、期間中の画面の確認は開発用デモページ（`/dev/wrapped`・`/dev/hatsunagi`）で行う。

@@ -1,4 +1,4 @@
-import { derived, writable, type Readable } from 'svelte/store';
+import { derived, get, writable, type Readable } from 'svelte/store';
 import { m } from '$lib/i18n/i18n.svelte';
 import { unreadCount } from '$lib/notifications/unread.svelte';
 import { unplayedToday } from '$lib/zenkatsu/notice';
@@ -6,6 +6,8 @@ import { chronicleUnread } from '$lib/chronicle/notice';
 import { cardUndrawn } from '$lib/cards/draw-notice.svelte';
 import { adventUnread } from '$lib/advent/notice.svelte';
 import { isAdventMenuSeason } from '$lib/advent/advent';
+import { hatsunagiUnread, wrappedUnread } from '$lib/seasonal/notice.svelte';
+import { isHatsunagiMenuSeason } from '$lib/seasonal/calendar';
 import { spaceLive } from '$lib/space/live-notice';
 import { SSO_APPS } from '$lib/sso/links';
 
@@ -64,12 +66,21 @@ const notifications: NavItem = {
 };
 const blog: NavItem = { href: '/blog', label: m.navBlog, icon: 'blog' };
 const news: NavItem = { href: '/news', label: m.navNews, icon: 'newspaper' };
-// アクティビティ（日記 / 感情グラフ / 年表の3タブ）。URL は通知の ?date= と互換のため /diary のまま。
+// アクティビティ（日記 / 年表 / 期間中はふりかえり）。URL は通知の ?date= と互換のため /diary のまま。
+// 点は年表の更新とふりかえり（SEASON-06）のどちらでも出す。
+const activityUnread = derived([chronicleUnread, wrappedUnread], ([chronicle, wrapped]) =>
+	chronicle > 0 || wrapped > 0 ? 1 : 0,
+);
 const diary: NavItem = {
 	href: '/diary',
 	label: m.navActivity,
 	icon: 'draft',
-	badge: { unread: chronicleUnread, style: 'dot', aria: () => m.chronicleUnreadBadgeAria() },
+	badge: {
+		unread: activityUnread,
+		style: 'dot',
+		aria: () =>
+			get(wrappedUnread) > 0 ? m.wrappedUnreadBadgeAria() : m.chronicleUnreadBadgeAria(),
+	},
 };
 const space: NavItem = {
 	href: `${SSO_APPS.space}/`,
@@ -97,8 +108,18 @@ const advent: NavItem = {
 	icon: 'gift',
 	badge: { unread: adventUnread, style: 'dot', aria: () => m.adventUnreadBadgeAria() },
 };
-/** 読み込んだ時点の暦で決める。メニューの出し入れは年2回なので、日をまたいだタブは再読込で追従する。 */
-const seasonal: NavItem[] = isAdventMenuSeason() ? [advent] : [];
+// 初凪。1/1〜1/15 だけメニューに出す（SEASON-08、ページはいつでも開ける）。
+const hatsunagi: NavItem = {
+	href: '/hatsunagi',
+	label: m.navHatsunagi,
+	icon: 'omikuji',
+	badge: { unread: hatsunagiUnread, style: 'dot', aria: () => m.hatsunagiUnreadBadgeAria() },
+};
+/** 読み込んだ時点の暦で決める。メニューの出し入れは年数回なので、日をまたいだタブは再読込で追従する。 */
+const seasonal: NavItem[] = [
+	...(isAdventMenuSeason() ? [advent] : []),
+	...(isHatsunagiMenuSeason() ? [hatsunagi] : []),
+];
 const emoji: NavItem = { href: '/emoji', label: m.emojiSettingsTitle, icon: 'emoji' };
 const settings: NavItem = { href: '/settings', label: m.navSettings, icon: 'settings' };
 
@@ -135,9 +156,17 @@ export const mobileMenuGroups: NavItem[][] = [
 	[settings],
 ];
 export const mobileMenuItems: NavItem[] = mobileMenuGroups.flat();
-/** カード未プレイ・未ドロー・年表更新・アドカレ・Space開催中のいずれかで、スマホのメニューに1つの点を出す。 */
+/** カード未プレイ・未ドロー・年表更新・ふりかえり・アドカレ・初凪・Space開催中のいずれかで、スマホのメニューに1つの点を出す。 */
 export const mobileMenuNotice = derived(
-	[unplayedToday, cardUndrawn, chronicleUnread, adventUnread, spaceLive],
+	[
+		unplayedToday,
+		cardUndrawn,
+		chronicleUnread,
+		wrappedUnread,
+		adventUnread,
+		hatsunagiUnread,
+		spaceLive,
+	],
 	(counts) => (counts.some((count) => count > 0) ? 1 : 0),
 );
 /** `/feed`（未サインインのフィード）と旧フィード URL（`/global` `/affirmation` は互換ルート）もフィード扱い。 */
