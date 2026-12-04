@@ -102,3 +102,42 @@ test('タッチの長押しでメニューを開き、離してもリアクシ�
 	expect(calls.some((call) => /putRecord|createRecord|deleteRecord/.test(call.method))).toBe(false);
 	await context.close();
 });
+
+test('通報して自分には表示しないにした絵文字は、リアクションから名前も含めて消える（MOD-06）', async ({
+	page,
+}) => {
+	let reported = false;
+	await page.addInitScript(() => localStorage.setItem('nagi-locale', 'ja'));
+	await page.route('**/api/emoji-asset/**', (route) =>
+		route.fulfill({
+			status: 200,
+			contentType: 'image/svg+xml',
+			body: '<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>',
+		}),
+	);
+	await page.route('**/xrpc/**', async (route) => {
+		const method = new URL(route.request().url()).pathname.split('/').pop() ?? '';
+		if (method.endsWith('createReport')) reported = true;
+		if (method.endsWith('getMutes'))
+			return route.fulfill({
+				json: {
+					actors: [],
+					tags: [],
+					contents: reported
+						? [{ subjectType: 'emoji', subject: EMOJI_URI, createdAt: '2026-12-04T00:00:00Z' }]
+						: [],
+				},
+			});
+		await route.fulfill({ json: method.endsWith('createReport') ? {} : { muted: true } });
+	});
+	await page.goto('/dev/e2e/report');
+	await reactionButton(page, /neko/).click({ button: 'right' });
+	await page.getByRole('menuitem', { name: '通報' }).click();
+	const dialog = page.getByRole('dialog');
+	await dialog.getByLabel('不適切・センシティブ').check();
+	await dialog.getByRole('button', { name: '送る' }).click();
+	await expect(dialog.getByRole('heading', { name: '運営に届けました' })).toBeVisible();
+	await expect(reactionButton(page, /neko/)).toHaveCount(0);
+	await expect(page.getByTestId('other-post').getByText(':neko:')).toHaveCount(0);
+	await expect(reactionButton(page, /🎉/)).toBeVisible();
+});

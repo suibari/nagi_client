@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { withoutMutedChoices } from '$lib/emoji/hiddenEmoji';
 	import PreferencesSyncNotice from './PreferencesSyncNotice.svelte';
 	import { preferences } from '$lib/preferences/preferences.svelte';
 	import { untrack } from 'svelte';
@@ -67,13 +68,17 @@
 	let quickItems = $state<ReactionChoice[]>([]);
 	let favorites = $state<ReactionChoice[]>([]);
 	const visibleFavorites = $derived(
-		unicodeEmojiOnly ? favorites.filter((item) => item.kind === 'unicode') : favorites,
+		withoutMutedChoices(
+			unicodeEmojiOnly ? favorites.filter((item) => item.kind === 'unicode') : favorites,
+		),
 	);
 	const QUICK_COLUMNS = 6;
 	let usage = $state<ReactionUsage[]>([]);
 	const recentItems = $derived(
 		recentReactionChoices(
-			unicodeEmojiOnly ? usage.filter((item) => item.kind === 'unicode') : usage,
+			withoutMutedChoices(
+				unicodeEmojiOnly ? usage.filter((item) => item.kind === 'unicode') : usage,
+			),
 			QUICK_COLUMNS,
 			failedCustomUris,
 			new Set(favorites.map(reactionChoiceKey)),
@@ -161,12 +166,14 @@
 		const did = $session?.did;
 		const preparedPool =
 			did && !unicodeEmojiOnly ? getPreparedCustomSuggestionPool(did) : undefined;
-		const displayFavorites = unicodeEmojiOnly
-			? favoriteSnapshot.filter((item) => item.kind === 'unicode')
-			: favoriteSnapshot;
-		const displayUsage = unicodeEmojiOnly
-			? usageSnapshot.filter((item) => item.kind === 'unicode')
-			: usageSnapshot;
+		const displayFavorites = withoutMutedChoices(
+			unicodeEmojiOnly
+				? favoriteSnapshot.filter((item) => item.kind === 'unicode')
+				: favoriteSnapshot,
+		);
+		const displayUsage = withoutMutedChoices(
+			unicodeEmojiOnly ? usageSnapshot.filter((item) => item.kind === 'unicode') : usageSnapshot,
+		);
 		const favoriteKeys = new Set(favoriteSnapshot.map(reactionChoiceKey));
 		const localRecent = recentReactionChoices(
 			displayUsage,

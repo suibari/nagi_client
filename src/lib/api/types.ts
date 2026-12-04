@@ -39,7 +39,7 @@ export type EmojiView = {
 	mediaType: `image/${string}` | 'application/lottie+zip';
 	/** 他クライアントでも本文内Bluemojiを描画できる、公式richtext facet用スナップショット。 */
 	formats?: BluemojiFacetFormats;
-	/** 運営が全体非表示にした絵文字（MOD-07）。画像の代わりに名前で表示する。 */
+	/** 運営が全体非表示にした絵文字（MOD-07）。 */
 	operatorHidden?: boolean;
 };
 /** 絵文字の意味検索（searchEmojis の semantic + includeUnicode）が返す Unicode 絵文字。 */

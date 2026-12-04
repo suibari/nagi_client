@@ -1,4 +1,8 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import * as appview from '$lib/api/appview';
+import type { MutesView } from '$lib/api/types';
+import { session } from '$lib/oauth/session.svelte';
+import { hiddenEmojiCacheKey } from './hiddenEmojiCache';
 import { mutes, withoutMutedEmojis } from './mutes.svelte';
 
 describe('withoutMutedEmojis', () => {
@@ -28,5 +32,58 @@ describe('withoutMutedEmojis', () => {
 	it('ミュートが無ければ同じ配列を返す', () => {
 		const emojis = [{ did: 'did:plc:friend', name: ':b:' }];
 		expect(withoutMutedEmojis(emojis)).toBe(emojis);
+	});
+});
+
+describe('通報して非表示にした絵文字の端末の控え（MOD-06）', () => {
+	const DID = 'did:plc:viewer';
+	const URI = 'at://did:plc:a/blue.moji.collection.item/okotta';
+
+	let storage: Map<string, string>;
+	beforeEach(() => {
+		storage = new Map();
+		vi.stubGlobal('localStorage', {
+			getItem: (key: string) => storage.get(key) ?? null,
+			setItem: (key: string, value: string) => storage.set(key, value),
+			removeItem: (key: string) => storage.delete(key),
+		});
+	});
+	afterEach(() => {
+		mutes.clear();
+		session.set(null);
+		vi.unstubAllGlobals();
+		vi.restoreAllMocks();
+	});
+
+	it('一覧が届く前から控えで除き、届いたら一覧で控えを置き換える', async () => {
+		localStorage.setItem(hiddenEmojiCacheKey(DID), JSON.stringify([URI]));
+		session.set({ did: DID } as never);
+		let resolve!: (value: MutesView) => void;
+		vi.spyOn(appview, 'getMutes').mockReturnValue(new Promise((r) => (resolve = r)));
+		const loading = mutes.load();
+		expect(mutes.hidesEmoji(URI)).toBe(true);
+		resolve({ actors: [], tags: [], contents: [] });
+		await loading;
+		expect(mutes.hidesEmoji(URI)).toBe(false);
+		expect(localStorage.getItem(hiddenEmojiCacheKey(DID))).toBeNull();
+	});
+
+	it('一覧の取得に失敗しても控えで除き続ける', async () => {
+		localStorage.setItem(hiddenEmojiCacheKey(DID), JSON.stringify([URI]));
+		session.set({ did: DID } as never);
+		vi.spyOn(appview, 'getMutes').mockRejectedValue(new Error('offline'));
+		await mutes.load();
+		expect(mutes.hidesEmoji(URI)).toBe(true);
+	});
+
+	it('一覧が届いたら控えに書く', async () => {
+		session.set({ did: DID } as never);
+		vi.spyOn(appview, 'getMutes').mockResolvedValue({
+			actors: [],
+			tags: [],
+			contents: [{ subjectType: 'emoji', subject: URI, createdAt: '2026-12-04T00:00:00Z' }],
+		});
+		await mutes.load();
+		expect(JSON.parse(localStorage.getItem(hiddenEmojiCacheKey(DID)) ?? '[]')).toEqual([URI]);
 	});
 });

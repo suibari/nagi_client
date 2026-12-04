@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { withoutMutedChoices } from '$lib/emoji/hiddenEmoji';
 	import PreferencesSyncNotice from './PreferencesSyncNotice.svelte';
 	import { preferences } from '$lib/preferences/preferences.svelte';
 	import { session } from '$lib/oauth/session.svelte';
@@ -57,9 +58,9 @@
 	// パレットを開いた時点のお気に入りを編集対象にし、並び替えのたびに保存する。
 	const pickerFavorites = () =>
 		showFavorites
-			? loadFavorites()
-					.filter((choice) => !unicodeEmojiOnly || choice.kind === 'unicode')
-					.map((choice) => ({ id: reactionChoiceKey(choice), choice }))
+			? withoutMutedChoices(
+					loadFavorites().filter((choice) => !unicodeEmojiOnly || choice.kind === 'unicode'),
+				).map((choice) => ({ id: reactionChoiceKey(choice), choice }))
 			: [];
 	const initialFavorites = pickerFavorites();
 	let favorites = $state<FavoriteItem[]>(initialFavorites);
@@ -126,11 +127,8 @@
 		typeof emoji === 'string' ? { kind: 'unicode', emoji } : { kind: 'custom', emoji };
 
 	function persistFavorites(items: FavoriteItem[]) {
+		// 表示していないお気に入り（Unicode限定の場面やミュートした絵文字）は位置ごと残す。
 		const ordered = items.map((item) => item.choice);
-		if (!unicodeEmojiOnly) {
-			saveFavorites(ordered);
-			return;
-		}
 		const keys = new Set(items.map((item) => item.id));
 		let index = 0;
 		saveFavorites(

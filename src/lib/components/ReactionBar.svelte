@@ -22,6 +22,7 @@
 	import { contextMenuTrigger } from '$lib/actions/context-menu';
 	import { addFavorite, isFavorite, loadFavorites, removeFavorite } from '$lib/emoji/favorites';
 	import { reactionChoiceKey } from '$lib/emoji/reactionUsage';
+	import { visibleReactions } from '$lib/emoji/hiddenEmoji';
 	let {
 		uri,
 		cid,
@@ -90,6 +91,7 @@
 	const reactedByViewer = (reaction: ReactionView) =>
 		reaction.reactedByMe ||
 		Boolean($session?.did && reaction.reactors.some((actor) => actor.did === $session?.did));
+	const shown = $derived(visibleReactions(local, reactedByViewer));
 	// EMOJI-06: リアクションの絵文字の右クリック／長押しメニュー。送り手の通報は置かない（MOD-04）。
 	let menu = $state<{ reaction: ReactionView; x: number; y: number; message?: string }>();
 	let reportEmoji = $state<EmojiView>();
@@ -231,9 +233,9 @@
 	}
 </script>
 
-{#if local.length}
+{#if shown.length}
 	<div class="reactions">
-		{#each local as reaction (keyOf(reaction))}
+		{#each shown as reaction (keyOf(reaction))}
 			<div class="reaction-group">
 				{#if readOnly}<span class="reaction-emoji" use:contextMenuTrigger={openMenu(reaction)}>
 						{#if reaction.bluemoji && !unavailable.includes(reaction.bluemoji.uri)}
@@ -264,7 +266,7 @@
 							{labelOf(reaction)}
 						{/if}
 					</button>{/if}
-				{#if reaction.viewerReactionHidden}<span
+				{#if reaction.viewerReactionHidden || reaction.bluemoji?.operatorHidden}<span
 						class="reaction-hidden-note"
 						role="note"
 						title={m.reactionOperatorHidden()}

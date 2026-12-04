@@ -3,6 +3,7 @@ import { getMutes, setMute } from '$lib/api/appview';
 import type { ActorView, ContentMuteType, MutedContentView, MuteSubjectType } from '$lib/api/types';
 import { session } from '$lib/oauth/session.svelte';
 import { normalizeTag } from '$lib/tags';
+import { loadHiddenEmojiCache, saveHiddenEmojiCache } from './hiddenEmojiCache';
 
 /**
  * 自分のミュート一覧。除外そのものは AppView が SQL でやるので、ここでフィードを絞ることは
@@ -21,13 +22,19 @@ class Mutes {
 	version = $state(0);
 	/**
 	 * ミュートした投稿・リアクション・絵文字（通報時の「自分には表示しない」、MOD-06）。
-	 * 投稿とリアクションの除外は AppView が行い、ここは設定画面の一覧と、絵文字（候補・
-	 * 名前での表示）の手元の判定に使う。
+	 * 投稿とリアクションの除外は AppView が行い、ここは設定画面の一覧と、絵文字の手元の
+	 * 除外（$lib/emoji/hiddenEmoji）に使う。
 	 */
 	contents = $state<MutedContentView[]>([]);
-	hiddenEmojis = $derived(
-		this.contents.flatMap((item) => (item.subjectType === 'emoji' ? [item.subject] : [])),
-	);
+	/** 一覧が届くまで使う端末の控え。届いたら一覧の内容で置き換える。 */
+	#cachedEmojis = $state<string[]>([]);
+	#cacheDid: string | undefined;
+	hiddenEmojis = $derived.by(() => {
+		const listed = this.contents.flatMap((item) =>
+			item.subjectType === 'emoji' ? [item.subject] : [],
+		);
+		return this.loaded ? listed : [...new Set([...this.#cachedEmojis, ...listed])];
+	});
 
 	hasActor(did: string) {
 		return this.actors.some((actor) => actor.did === did);
@@ -51,17 +58,27 @@ class Mutes {
 
 	/** サインイン後に1回だけ読む。未ログインなら空のままにする。 */
 	async load() {
-		if (!get(session)) {
+		const did = get(session)?.did;
+		if (!did) {
 			this.clear();
 			return;
 		}
+		// await より前に控えを読み、一覧が届くまでの表示にも効かせる。
+		if (this.#cacheDid !== did) {
+			// アカウントを切り替えたら、前の人の一覧を新しい人の一覧が届くまで使わない。
+			this.clear();
+			this.#cacheDid = did;
+			this.#cachedEmojis = loadHiddenEmojiCache(did);
+		}
 		try {
 			const view = await getMutes();
+			if (get(session)?.did !== did) return;
 			// 一覧の欠けで、仮の除外を使う画面ごと落とさない。
 			this.actors = view.actors ?? [];
 			this.tags = view.tags ?? [];
 			this.contents = view.contents ?? [];
 			this.loaded = true;
+			this.#saveEmojiCache();
 		} catch {
 			// 取得できなくてもサーバ側のフィルタは効くので、閲覧自体は止めない。
 			this.loaded = false;
@@ -87,13 +104,25 @@ class Mutes {
 		try {
 			await setMute(item.subjectType, item.subject, false);
 			this.version += 1;
+			this.#saveEmojiCache();
 		} catch (error) {
 			this.contents = previous;
 			throw error;
 		}
 	}
 
+	#saveEmojiCache() {
+		if (!this.#cacheDid) return;
+		const listed = this.contents.flatMap((item) =>
+			item.subjectType === 'emoji' ? [item.subject] : [],
+		);
+		this.#cachedEmojis = listed;
+		saveHiddenEmojiCache(this.#cacheDid, listed);
+	}
+
 	clear() {
+		this.#cacheDid = undefined;
+		this.#cachedEmojis = [];
 		this.contents = [];
 		this.actors = [];
 		this.tags = [];

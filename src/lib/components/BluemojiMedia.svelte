@@ -3,7 +3,6 @@
 	import wasmUrl from '@lottiefiles/dotlottie-web/dotlottie-player.wasm?url';
 	import { resolveEmojiUrl, displayEmojiName } from '$lib/atproto/bluemoji';
 	import type { EmojiView } from '$lib/api/types';
-	import { mutes } from '$lib/mute/mutes.svelte';
 
 	let {
 		emoji,
@@ -21,8 +20,8 @@
 	let canvas = $state<HTMLCanvasElement>();
 	let nearViewport = $state(false);
 	const label = $derived(emoji.alt ?? displayEmojiName(emoji.name));
-	// 運営の全体非表示と、通報して自分にだけ見えなくした絵文字は、画像の代わりに名前で出す（MOD-06・MOD-07）。
-	const hidden = $derived(Boolean(emoji.operatorHidden) || mutes.hidesEmoji(emoji.uri));
+	// 全体非表示の絵文字は画像を配信しないので名前で出す（MOD-07）。本人のミュートは呼び出し側で除く（MOD-06）。
+	const hidden = $derived(Boolean(emoji.operatorHidden));
 	const lottie = $derived(!hidden && emoji.mediaType === 'application/lottie+zip');
 
 	onMount(() => {
