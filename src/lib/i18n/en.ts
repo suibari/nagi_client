@@ -886,6 +886,8 @@ export const en: Messages = {
 	// mood
 	activityMonthPrev: 'Previous month',
 	activityMonthNext: 'Next month',
+	diaryPagePrev: 'Previous entry',
+	diaryPageNext: 'Next entry',
 	activityThisMonth: 'This month',
 	activityMonthSummary: (p: { diaries: number; posts: number }) =>
 		`${p.diaries} diary ${p.diaries === 1 ? 'day' : 'days'} · ${p.posts} ${p.posts === 1 ? 'post' : 'posts'} with a mood`,
