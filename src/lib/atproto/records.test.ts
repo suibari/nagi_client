@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const did = 'did:plc:account-data-test';
+const did = vi.hoisted(() => 'did:plc:account-data-test');
 const listRecords = vi.fn();
 const deleteRecord = vi.fn();
 const createRecord = vi.fn();
@@ -10,7 +10,6 @@ const uploadBlob = vi.fn();
 const createKossoriPost = vi.hoisted(() => vi.fn());
 const ensureRecord = vi.hoisted(() => vi.fn());
 
-vi.mock('svelte/store', () => ({ get: () => ({ did }) }));
 vi.mock('@atproto/api', () => ({
 	Agent: class {
 		app = { bsky: { actor: { getProfile: vi.fn(async () => ({ data: {} })) } } };
@@ -21,7 +20,10 @@ vi.mock('@atproto/api', () => ({
 		};
 	},
 }));
-vi.mock('$lib/oauth/session.svelte', () => ({ session: {} }));
+vi.mock('$lib/oauth/session.svelte', async () => {
+	const { readable } = await import('svelte/store');
+	return { session: readable({ did }) };
+});
 vi.mock('$lib/i18n/languagePreferences.svelte', () => ({ languagePreferences: {} }));
 vi.mock('$lib/optin/scope-optin', () => ({ hasOptInScope: vi.fn(async () => false) }));
 vi.mock('$lib/standardsite/cache', () => ({ forgetPublicationCache: vi.fn() }));
@@ -619,6 +621,8 @@ describe('deleteAllNagiRecords', () => {
 			'com.suibari.nagi.cardGet',
 			// ラジオの公開。消せば引用カードも出なくなる。
 			'com.suibari.nagi.radio',
+			// 初凪のおみくじの控え。消せば紐からも外れる。
+			'com.suibari.nagi.omikuji',
 		]);
 
 		await deleteAllNagiRecords();

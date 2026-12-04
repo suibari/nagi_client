@@ -9,6 +9,7 @@ import { createSsoTicket } from '$lib/api/appview';
 export const SSO_APPS = {
 	room: 'https://room.bot-tan.com',
 	space: 'https://nagi-space.suibari.com',
+	emojiat: 'https://emojiat.suibari.com',
 } as const;
 
 export type SsoApp = keyof typeof SSO_APPS;

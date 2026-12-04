@@ -42,6 +42,39 @@
 		{ emoji: '👍', reactors: [reactors[0], reactors[1]] },
 	];
 
+	// 他人の投稿に、他人のカスタム絵文字のリアクションが付いた状態（EMOJI-06）。
+	const otherReactions: ReactionView[] = [
+		{
+			emoji: ':neko:',
+			bluemoji: {
+				uri: 'at://did:plc:emoji-maker/blue.moji.collection.item/neko',
+				cid: 'bafy-neko',
+				did: 'did:plc:emoji-maker',
+				name: ':neko:',
+				url: '/api/emoji-asset/neko',
+				mediaType: 'image/png',
+			},
+			reactors: [],
+			hasMoreReactors: true,
+		},
+		{ emoji: '🎉', reactors: [], hasMoreReactors: true },
+		// 運営が全体非表示にした絵文字で、自分が付けたリアクション（MOD-07：本人にも出さない）。
+		{
+			emoji: ':okotta:',
+			bluemoji: {
+				uri: 'at://did:plc:emoji-maker/blue.moji.collection.item/okotta',
+				cid: 'bafy-okotta',
+				did: 'did:plc:emoji-maker',
+				name: ':okotta:',
+				url: '/api/emoji-asset/okotta',
+				mediaType: 'image/png',
+				operatorHidden: true,
+			},
+			reactors: [],
+			reactedByMe: true,
+		},
+	];
+
 	onMount(() => {
 		let fake = false;
 		const unsubscribe = oauthReady.subscribe((isReady) => {
@@ -69,7 +102,11 @@
 
 {#if ready}
 	<section data-testid="other-post">
-		<ChatBubble post={post('did:plc:report-other', 'other', 'ちょっと気になる投稿')} />
+		<ChatBubble
+			post={post('did:plc:report-other', 'other', 'ちょっと気になる投稿', {
+				reactions: otherReactions,
+			})}
+		/>
 	</section>
 	<section data-testid="bot-post">
 		<ChatBubble

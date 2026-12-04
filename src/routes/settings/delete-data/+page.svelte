@@ -16,6 +16,7 @@
 	import { drafts } from '$lib/drafts/drafts.svelte';
 	import { clearLocalPreferenceCache } from '$lib/preferences/sync.svelte';
 	import { clearBookmarkPreferenceCache } from '$lib/bookmarks/bookmarks.svelte';
+	import { rememberPrivateSpace } from '$lib/private-space/remembered';
 
 	let confirmation = $state('');
 	let dialogOpen = $state(false);
@@ -24,16 +25,21 @@
 	let matches = $derived(confirmation === m.deleteDataPhrase());
 
 	async function removeEverything() {
-		if (busy || !$session) return;
+		const current = $session;
+		if (busy || !current) return;
 		busy = true;
 		error = '';
-		const did = $session.did;
+		const { did } = current;
 		try {
 			await prepareDeleteAccountData();
+			if ($session !== current) return;
 			await deleteAllNagiRecords();
+			if ($session !== current) return;
 			await deleteAccountData();
+			rememberPrivateSpace(did, false);
 			// AppViewの下書きはサーバ削除済み。移行未完了の画像付き旧下書きも端末から消す。
 			await drafts.clear(did).catch(() => undefined);
+			if ($session !== current) return;
 			clearThemePreference();
 			clearModerationPreferences(did);
 			clearLanguagePreferences();
@@ -48,10 +54,11 @@
 			} catch {
 				/* 端末側の掃除なので失敗しても続ける。 */
 			}
-			await signOut().catch(() => undefined);
+			await signOut('data-deletion').catch(() => undefined);
 			await goto('/');
 		} catch (e) {
 			error = e instanceof Error ? e.message : m.deleteDataFailed();
+		} finally {
 			busy = false;
 			dialogOpen = false;
 		}

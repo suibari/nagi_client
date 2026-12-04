@@ -8,9 +8,7 @@
 	import { m, dateLocale } from '$lib/i18n/i18n.svelte';
 	import TranslateToggle from './TranslateToggle.svelte';
 	import Icon from './shell/Icon.svelte';
-	import QuoteCard from './QuoteCard.svelte';
-	import NewsQuoteCard from './NewsQuoteCard.svelte';
-	import RadioQuoteCard from '$lib/radio/RadioQuoteCard.svelte';
+	import PostQuote from './PostQuote.svelte';
 	import ActorBadges from './ActorBadges.svelte';
 	import PostDeleteDialog from './PostDeleteDialog.svelte';
 	import ReportDialog from './ReportDialog.svelte';
@@ -207,11 +205,13 @@
 	);
 	let moderationDisplay = $derived(contentModerationDisplay(post));
 	let moderationWarningText = $derived(
-		moderationDisplay.reason === 'automatic'
-			? m.moderationAutomaticWarning()
-			: moderationDisplay.reason === 'selfNsfw'
-				? m.moderationSelfNsfwWarning()
-				: m.moderationSelfAiWarning(),
+		moderationDisplay.operator
+			? m.moderationOperatorWarning()
+			: moderationDisplay.reason === 'automatic'
+				? m.moderationAutomaticWarning()
+				: moderationDisplay.reason === 'selfNsfw'
+					? m.moderationSelfNsfwWarning()
+					: m.moderationSelfAiWarning(),
 	);
 	let moderationReasons = $derived(
 		moderationDisplay.reason === 'automatic'
@@ -247,13 +247,9 @@
 	// 他人の投稿（botたんを含む）は運営に伝えられる。自分の投稿は、他人が付けたリアクションを伝えられる。
 	// 端末保存のゲスト投稿は運営の手が届かないので出さない。
 	let canReportPost = $derived(Boolean($session) && !mine && !managementOnly);
+	// ミュートで隠れたリアクションも通報できるよう、表示中のリアクションに関わらず出す（MOD-04）。
 	let canReportReactions = $derived(
-		Boolean($session) &&
-			!localGuest &&
-			$session?.did === post.author.did &&
-			(post.reactions ?? []).some((reaction) =>
-				reaction.reactors.some((actor) => actor.did !== $session?.did),
-			),
+		Boolean($session) && !localGuest && $session?.did === post.author.did,
 	);
 	let hasSecondaryActions = $derived(
 		canTranslateExternally || mine || canReportPost || canReportReactions,
@@ -293,7 +289,7 @@
 	}
 	function openComposer(mode: 'reply' | 'quote') {
 		if (!$session) {
-			location.href = '/login';
+			void goto('/login', { state: { loginReason: mode } });
 			return;
 		}
 		const defaultScope = replyIsKossori ? 'kossori' : 'feed';
@@ -303,9 +299,12 @@
 			composerHost.openQuote(post, defaultScope);
 		}
 	}
+	function openReactionLogin() {
+		void goto('/login', { state: { loginReason: 'reaction' } });
+	}
 	function toggleReactionPicker() {
 		if (!$session) {
-			location.href = '/login';
+			openReactionLogin();
 			return;
 		}
 		reactionPickerOpen = !reactionPickerOpen;
@@ -518,7 +517,7 @@
 			<span class="guest-avatar" aria-hidden="true"><Icon name="hide" size={22} /></span>
 		{:else}
 			<!-- ホバーで名刺、クリックで従来どおりプロフィールへ。 -->
-			<AvatarLink actor={post.author} />
+			<AvatarLink actor={post.author} userMenu={!post.isBot} />
 		{/if}
 	{/if}
 	<div
@@ -602,6 +601,9 @@
 			title={moderationWarningText}
 			reasons={moderationReasons}
 		>
+			{#if post.operatorHidden && !post.deleted}<p class="operator-hidden-note" role="note">
+					{m.postOperatorHiddenForAuthor()}
+				</p>{/if}
 			{#if editing}
 				<div class="inline-edit" use:editEscape>
 					{#snippet editTools()}
@@ -718,15 +720,8 @@
 						class="read"
 						onclick={() => (showAllLinkCards = !showAllLinkCards)}
 						>{showAllLinkCards ? m.readLess() : m.showAllMedia()}</button
-					>{/if}{/if}{#if !managementOnly && post.quote?.kind === 'post'}<QuoteCard
-					post={post.quote.post}
-				/>
-			{:else if !managementOnly && post.quote?.kind === 'news'}<NewsQuoteCard
-					news={post.quote.news}
-					{botActor}
-				/>
-			{:else if !managementOnly && post.quote?.kind === 'radio'}<RadioQuoteCard
-					radio={post.quote.radio}
+					>{/if}{/if}{#if !managementOnly && post.quote}<PostQuote
+					quote={post.quote}
 					{botActor}
 				/>{/if}
 		</ContentWarningMask>
@@ -746,6 +741,7 @@
 					cid={post.cid}
 					reactions={post.reactions}
 					showReactors={mine}
+					onloginrequired={openReactionLogin}
 					bind:pickerOpen={reactionPickerOpen}
 					pickerAnchor={reactionButton}
 				/>
@@ -872,7 +868,7 @@
 {#if reportOpen}
 	<ReportDialog
 		{post}
-		reactions={reportOpen === 'reaction' ? post.reactions : undefined}
+		reactionMode={reportOpen === 'reaction'}
 		onclose={() => (reportOpen = undefined)}
 	/>
 {/if}
@@ -972,5 +968,10 @@
 		margin: 8px 0 0;
 		color: var(--text-muted);
 		font-size: 0.75rem;
+	}
+	.operator-hidden-note {
+		margin: 4px 0 8px;
+		color: var(--danger);
+		font-size: 0.8rem;
 	}
 </style>

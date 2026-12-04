@@ -1,16 +1,173 @@
-import { BrowserOAuthClient } from '@atproto/oauth-client-browser';
-import { trackSignupEvent } from '$lib/analytics/umami';
+import {
+	BrowserOAuthClient,
+	OAuthResponseError,
+	TokenRefreshError,
+	TokenRevokedError,
+	type BrowserOAuthClientOptions,
+	type OAuthSession,
+} from '@atproto/oauth-client-browser';
+import {
+	parseSignupCtaPageType,
+	type SignupAttribution,
+	type SignupCtaPageType,
+} from '$lib/analytics/signup-page-type';
+import { parseSignupAuthPath, trackSignupEvent, type SignupAuthPath } from '$lib/analytics/umami';
+import { dev } from '$app/environment';
+import { env } from '$env/dynamic/public';
 import { createOAuthClientMetadata } from './deployment';
+import { reportOAuthDiagnostic } from './diagnostics';
 
 /** Bluesky が提供する PDS 群の共通 OAuth / アカウント作成入口。 */
 export const BLUESKY_ENTRYWAY_URL = 'https://bsky.social';
-export const SIGNUP_OAUTH_STATE = 'nagi-signup';
+const LEGACY_SIGNUP_STATE = 'nagi-signup';
+const AUTH_STATE_PREFIX = 'nagi-auth:';
+export type SignupOAuthData = {
+	authPath: SignupAuthPath;
+	ctaPageType: SignupAttribution;
+	legacy?: true;
+};
+
+export function createSignupOAuthState(
+	authPath: SignupAuthPath,
+	pageType?: SignupCtaPageType,
+): string {
+	return AUTH_STATE_PREFIX + authPath + ':' + (parseSignupCtaPageType(pageType) ?? 'unattributed');
+}
+
+export function parseSignupOAuthState(state?: string | null): SignupOAuthData | undefined {
+	if (state?.startsWith(AUTH_STATE_PREFIX)) {
+		const [path, page, ...extra] = state.slice(AUTH_STATE_PREFIX.length).split(':');
+		const authPath = parseSignupAuthPath(path);
+		const ctaPageType = page === 'unattributed' ? page : parseSignupCtaPageType(page);
+		if (authPath && ctaPageType && !extra.length) return { authPath, ctaPageType };
+	} else if (state === LEGACY_SIGNUP_STATE || state?.startsWith(LEGACY_SIGNUP_STATE + ':')) {
+		const ctaPageType =
+			state === LEGACY_SIGNUP_STATE
+				? 'unattributed'
+				: parseSignupCtaPageType(state.slice(LEGACY_SIGNUP_STATE.length + 1));
+		if (ctaPageType) return { authPath: 'create_account', ctaPageType, legacy: true };
+	}
+}
+
+export type SignOutReason = 'manual' | 'data-deletion';
+
+type SessionObjectStore = {
+	getKey(key: IDBValidKey | IDBKeyRange): Promise<IDBValidKey | undefined>;
+	delete(key: IDBValidKey | IDBKeyRange): Promise<undefined>;
+};
+
+type BrowserOAuthDatabase = {
+	run<Result>(
+		storeName: string,
+		mode: IDBTransactionMode,
+		operation: (store: SessionObjectStore) => Result | Promise<Result>,
+	): Promise<Result>;
+};
 
 class NagiOAuthClient extends BrowserOAuthClient {
+	private readonly signOuts = new Map<string, { reason: SignOutReason; done: Promise<void> }>();
+
+	constructor(options: BrowserOAuthClientOptions) {
+		super(options);
+		this.observeLocalSessionDeletion();
+	}
+
+	signOutSession(session: OAuthSession, reason: SignOutReason): Promise<void> {
+		const { did } = session;
+		const pending = this.signOuts.get(did);
+		if (pending) return pending.done;
+		const done = Promise.resolve()
+			.then(() => session.signOut())
+			.finally(() => this.signOuts.delete(did));
+		this.signOuts.set(did, { reason, done });
+		return done;
+	}
+
+	private observeLocalSessionDeletion(): void {
+		const database = this['database'] as BrowserOAuthDatabase | undefined;
+		if (typeof database?.run !== 'function') return;
+		const run = database.run.bind(database) as BrowserOAuthDatabase['run'];
+		const delStored = this.sessionGetter.delStored.bind(this.sessionGetter);
+		let observeCommit: ((committed: Promise<boolean>) => void) | undefined;
+
+		database.run = (storeName, mode, operation) => {
+			const observe = observeCommit;
+			if (!observe || storeName !== 'session' || mode !== 'readwrite') {
+				return run(storeName, mode, operation);
+			}
+			let existed = false;
+			const transaction = run(storeName, mode, (store) => {
+				const deleteKey = store.delete.bind(store);
+				store.delete = async (key) => {
+					// IndexedDB serializes this check with the delete even without Web Locks.
+					let storedKey: Promise<IDBValidKey | undefined> | undefined;
+					try {
+						storedKey = store.getKey(key).catch(() => undefined);
+					} catch {
+						// A failed probe must still allow the SDK's delete request.
+					}
+					const deleted = await deleteKey(key);
+					existed = (await storedKey) !== undefined;
+					return deleted;
+				};
+				return operation(store);
+			});
+			observe(
+				transaction.then(
+					() => existed,
+					() => false,
+				),
+			);
+			return transaction;
+		};
+
+		this.sessionGetter.delStored = async (sub, cause) => {
+			let committed: Promise<boolean> | undefined;
+			let deletion: Promise<void>;
+			// The SDK opens its deletion transaction before yielding from delStored.
+			observeCommit = (result) => (committed = result);
+			try {
+				deletion = delStored(sub, cause);
+			} finally {
+				observeCommit = undefined;
+			}
+			try {
+				await deletion;
+			} finally {
+				if (committed && (await committed)) {
+					try {
+						this.reportSessionDeletion(sub, cause);
+					} catch {
+						// Analytics must preserve the SDK's deletion result.
+					}
+				}
+			}
+		};
+	}
+
+	private reportSessionDeletion(sub: string, cause: unknown): void {
+		const signOut = this.signOuts.get(sub);
+		if (cause instanceof TokenRevokedError && signOut) {
+			if (signOut.reason === 'manual') reportOAuthDiagnostic('sign-out');
+		} else if (
+			cause instanceof TokenRefreshError &&
+			cause.cause instanceof OAuthResponseError &&
+			cause.cause.status === 400 &&
+			cause.cause.error === 'invalid_grant'
+		) {
+			reportOAuthDiagnostic('session-refresh-rejected');
+		} else {
+			reportOAuthDiagnostic('session-lost-other', cause);
+		}
+	}
+
 	override async authorize(...args: Parameters<BrowserOAuthClient['authorize']>): Promise<URL> {
 		const url = await super.authorize(...args);
 		// signInRedirect はこの戻り値で遷移し、戻る操作時の中断も SDK が扱う。
-		if (args[1]?.state === SIGNUP_OAUTH_STATE) trackSignupEvent('signup_oauth_start', '/login');
+		const signup = parseSignupOAuthState(args[1]?.state);
+		if (signup && !signup.legacy) {
+			trackSignupEvent('signup_oauth_start', '/login', signup.ctaPageType, signup.authPath);
+		}
 		return url;
 	}
 }
@@ -101,9 +258,21 @@ const baseScopes = [
 	'rpc:com.suibari.nagi.getRadioHistory?aud=*',
 	'rpc:com.suibari.nagi.markRadioSeen?aud=*',
 	'rpc:com.suibari.nagi.createReport?aud=*',
+	// リアクションの通報で送り手の全件を選ぶ（API-16）。
+	'rpc:com.suibari.nagi.getReactionSenders?aud=*',
+	// アドカレはログイン中だけミュートした相手のカードを伏せた結果を取る（SEASON-03）。
+	'rpc:com.suibari.nagi.getAdventCalendar?aud=*',
 	'rpc:com.suibari.nagi.setPostMood?aud=*',
 	'repo:com.suibari.nagi.cardGet',
 	RADIO_COLLECTION_SCOPE,
+	// ふりかえり（SEASON-04〜07）と初凪（SEASON-08〜12）。
+	'rpc:com.suibari.nagi.getWrapped?aud=*',
+	'rpc:com.suibari.nagi.putWrappedShare?aud=*',
+	'rpc:com.suibari.nagi.getOmikujiBoard?aud=*',
+	'rpc:com.suibari.nagi.getOmikuji?aud=*',
+	'rpc:com.suibari.nagi.drawOmikuji?aud=*',
+	'rpc:com.suibari.nagi.tieOmikuji?aud=*',
+	'repo:com.suibari.nagi.omikuji',
 	// 動画は video.bsky.app に変換を任せる。PDS から service auth を取るための権限で、
 	// どちらも Nagi namespace ではないので permission set に入れられない。
 	// 真実源は nagi-lexicon の NAGI_VIDEO_SCOPES。
@@ -114,8 +283,16 @@ const baseScopes = [
 	TRILINES_COLLECTION_SCOPE,
 	'rpc:com.suibari.nagi.generateTrilinesAssist?aud=*',
 ];
+/**
+ * 非公開データの space（AUTH-09）。移行を選んだ人と、保存先がすでに自分の PDS の人にだけ要求する。
+ * manage=create は space の作成に要る。collection は付けない（PDS がトークンの発行時に、
+ * space type の宣言 com.suibari.nagi.private の collections へ展開する）。
+ * 真実源は nagi-lexicon の NAGI_PRIVATE_SPACE_SCOPE。
+ */
+export const PRIVATE_SPACE_SCOPE_NAME = 'space:com.suibari.nagi.private';
+export const PRIVATE_SPACE_SCOPE = `${PRIVATE_SPACE_SCOPE_NAME}?manage=create`;
 /** standardSite は旧呼び出し元との互換用。standard.site 権限は常に base に含む。 */
-export type ScopeOptIns = { crosspost?: boolean; standardSite?: boolean };
+export type ScopeOptIns = { crosspost?: boolean; standardSite?: boolean; privateSpace?: boolean };
 
 /**
  * オプトインの組み合わせからスコープ文字列を組み立てる。
@@ -126,16 +303,17 @@ export function buildScope(optIns: ScopeOptIns = {}): string {
 	const scopes = [...baseScopes];
 	if (optIns.crosspost)
 		scopes.push(CROSSPOST_SCOPE, ...BLUESKY_VIEW_SCOPES, ...BLUESKY_INTERACTION_SCOPES);
+	if (optIns.privateSpace) scopes.push(PRIVATE_SPACE_SCOPE);
 	return scopes.join(' ');
 }
 
 // standard.site は必須、Bluesky 連携（クロスポスト・閲覧・操作）だけがオプトイン。
 export const BASE_SCOPE = buildScope();
-export const FULL_SCOPE = buildScope({ crosspost: true, standardSite: true });
+export const FULL_SCOPE = buildScope({ crosspost: true, standardSite: true, privateSpace: true });
 const scope = FULL_SCOPE;
 
-let oauthClient: BrowserOAuthClient | undefined;
-type SessionDeletedHandler = (sub: string, cause: unknown) => void;
+let oauthClient: NagiOAuthClient | undefined;
+type SessionDeletedHandler = (sub: string) => void;
 const sessionDeletedHandlers = new Set<SessionDeletedHandler>();
 
 export function onOAuthSessionDeleted(handler: SessionDeletedHandler): () => void {
@@ -147,7 +325,7 @@ export function onOAuthSessionDeleted(handler: SessionDeletedHandler): () => voi
  * BrowserOAuthClient は生成時に IndexedDB を開くため、プリレンダリング中には生成しない。
  * 公開ページを静的HTMLにしつつ、ブラウザでは従来どおり単一のクライアントを共有する。
  */
-export function getOAuthClient(): BrowserOAuthClient {
+export function getOAuthClient(): NagiOAuthClient {
 	if (typeof location === 'undefined') {
 		throw new Error('OAuth client is only available in the browser');
 	}
@@ -165,8 +343,8 @@ export function getOAuthClient(): BrowserOAuthClient {
 	}
 
 	oauthClient = new NagiOAuthClient({
-		onSessionDeleted: (sub, cause) => {
-			for (const handler of sessionDeletedHandlers) handler(sub, cause);
+		onSessionDeleted: (sub) => {
+			for (const handler of sessionDeletedHandlers) handler(sub);
 		},
 		// 本番だけでなく preview(develop) でもサインインできるよう、client metadata は
 		// デプロイ先から組み立てる。ローカル開発だけは loopback client を使う。
@@ -185,6 +363,20 @@ export function getOAuthClient(): BrowserOAuthClient {
 					dpop_bound_access_tokens: true,
 				},
 		handleResolver: BLUESKY_ENTRYWAY_URL,
+		...localNetworkOptions(localDevelopment),
 	});
 	return oauthClient;
+}
+
+/**
+ * 開発専用: ローカルの PLC と PDS（@atproto/dev-env）へログインする。Spaces の通し確認のように、
+ * 本番の PDS がまだ持たない機能を試すときに使う。PUBLIC_DEV_PLC_URL を設定したローカル開発だけで効く。
+ */
+function localNetworkOptions(localDevelopment: boolean) {
+	if (!dev || !localDevelopment || !env.PUBLIC_DEV_PLC_URL) return {};
+	return {
+		plcDirectoryUrl: env.PUBLIC_DEV_PLC_URL,
+		handleResolver: env.PUBLIC_DEV_PDS_URL || BLUESKY_ENTRYWAY_URL,
+		allowHttp: true,
+	};
 }

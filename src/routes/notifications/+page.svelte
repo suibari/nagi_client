@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { visibleNotifications } from '$lib/emoji/hiddenEmoji';
 	import PageHeader from '$lib/components/PageHeader.svelte';
 	import Spinner from '$lib/components/Spinner.svelte';
 	import { onMount, untrack } from 'svelte';
@@ -84,6 +85,8 @@
 		if (tab === 'nagi' && items.length) untrack(() => void markAllSeen(items[0].createdAt));
 	});
 	let items = $state<NotificationView[]>([]);
+	// 既読の境界は取得したままの items で決め、除いた通知も既読にする。
+	const shownItems = $derived(visibleNotifications(items));
 	let error = $state('');
 	let loading = $state(true);
 	let notificationCard = $state<BusinessCardData>();
@@ -326,9 +329,9 @@
 <section class="timeline" hidden={tab !== 'nagi'}>
 	{#if error}<div class="state error">{error}</div>
 	{:else if loading}<Spinner />
-	{:else if !items.length}<div class="state">{m.notifEmpty()}</div>
+	{:else if !shownItems.length}<div class="state">{m.notifEmpty()}</div>
 	{:else}
-		{#each items as item (item.id)}
+		{#each shownItems as item (item.id)}
 			{#if item.type === 'analysis' && notificationCard}
 				<div class="notification card" class:unread={item.readAt == null}>
 					<AvatarLink actor={item.actor} size="small" />

@@ -26,3 +26,6 @@ vite.config.ts.timestamp-*
 
 # カード背景の原本（変換して static/card-art/*.webp にしたもの）。配信もビルドもしない。
 /art-src
+
+# 開発用デモページに置く実データ（/dev/wrapped・/dev/hatsunagi）。個人データなのでコミットしない。
+*.local.json

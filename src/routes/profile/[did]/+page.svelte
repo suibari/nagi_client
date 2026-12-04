@@ -13,7 +13,7 @@
 		reactionItemUri,
 	} from '$lib/profile/reaction-feed.svelte';
 	import ThreadUnit from '$lib/components/ThreadUnit.svelte';
-	import NewsCard from '$lib/components/NewsCard.svelte';
+	import NewsCard from '$lib/news/NewsCard.svelte';
 	import KossoriReactionBubble from '$lib/components/KossoriReactionBubble.svelte';
 	import Avatar from '$lib/components/Avatar.svelte';
 	import BusinessCardDialog from '$lib/components/BusinessCardDialog.svelte';
@@ -306,6 +306,16 @@
 		{#if profile?.description}<ProfileDescription text={profile.description} />{/if}
 		<ProfileWebsiteCard did={profile?.did} />
 		<ProfileAppLinks did={profile?.did} />
+		<!-- SEASON-07: 本人がシェアしているふりかえり。閲覧者がミュートした相手には出さない。 -->
+		{#if profile?.sharedWrappedYear && !mutes.hasActor(did)}
+			<Button
+				variant="secondary"
+				size="sm"
+				class="wrapped-link"
+				href="/wrapped/{encodeURIComponent(did)}/{profile.sharedWrappedYear}"
+				>{m.wrappedProfileButton({ year: profile.sharedWrappedYear })}</Button
+			>
+		{/if}
 		<div class="profile-stats">
 			<span
 				><strong>{profile?.postCount ?? 0}</strong>

@@ -5,6 +5,8 @@
 	import { drafts } from '$lib/drafts/drafts.svelte';
 	import type { DraftEntry } from '$lib/drafts/drafts.svelte';
 	import Icon from './shell/Icon.svelte';
+	import { privateStorage } from '$lib/private-space/state.svelte';
+	import { session } from '$lib/oauth/session.svelte';
 
 	let {
 		cansave,
@@ -146,6 +148,8 @@
 				{/each}
 			</ul>
 		{/if}
-		<p class="draft-note">{m.draftSyncedNote()}</p>
+		<p class="draft-note">
+			{privateStorage.isSpace($session?.did) ? m.draftSyncedNoteSpace() : m.draftSyncedNote()}
+		</p>
 	</div>
 </div>

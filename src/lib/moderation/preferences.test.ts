@@ -59,6 +59,18 @@ describe('post moderation preferences', () => {
 		).toEqual({ hidden: true, warn: false, reason: 'selfAi' });
 	});
 
+	it('keeps an operator blur as a warning even when automatic moderation is ignored (MOD-07)', () => {
+		setModerationPreference('automatic', 'ignore');
+		expect(contentModerationDisplay({ moderationLabels: ['operator'] })).toEqual({
+			hidden: false,
+			warn: true,
+			reason: 'automatic',
+			operator: true,
+		});
+		setModerationPreference('automatic', 'hide');
+		expect(contentModerationDisplay({ moderationLabels: ['operator'] }).hidden).toBe(true);
+	});
+
 	it('keeps cached choices separate for each signed-in account', () => {
 		setModerationPreferencesScope('did:plc:alice');
 		setModerationPreference('selfNsfw', 'hide');

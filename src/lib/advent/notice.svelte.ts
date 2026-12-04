@@ -4,25 +4,20 @@ import type { AdventCalendarView, AdventReadState } from '$lib/api/types';
 import { session } from '$lib/oauth/session.svelte';
 import { adventYear, isAdventMenuSeason } from './advent';
 
-/**
- * アドカレのメニューのバッジ（新しいカードが開いた）と、既読・開封済みの状態。
- *
- * 既読は AppView の preferences（adventRead）に持つ。専用の XRPC を作らないのは、
- * OAuth の権限を増やすと既存の利用者全員に再認可を求めることになるため。
- */
 export const adventUnread = writable(0);
 /** 最後に取れたカレンダー。ページを開いたときの初回描画に使う。 */
 export const adventCalendar = writable<AdventCalendarView | undefined>(undefined);
 export const adventReadState = writable<AdventReadState | undefined>(undefined);
 
 let viewer: string | undefined;
+let readStateLoaded = false;
 let request = 0;
 
 function update() {
 	const calendar = get(adventCalendar);
 	const read = get(adventReadState);
 	const lastSeen = read && read.year === calendar?.year ? read.lastSeenDay : 0;
-	adventUnread.set(viewer && calendar && calendar.openedDay > lastSeen ? 1 : 0);
+	adventUnread.set(viewer && readStateLoaded && calendar && calendar.openedDay > lastSeen ? 1 : 0);
 }
 
 export async function loadAdventCalendar(): Promise<AdventCalendarView> {
@@ -36,6 +31,7 @@ async function loadReadState(did: string): Promise<AdventReadState | undefined> 
 	const preferences = await getPreferences();
 	if (get(session)?.did !== did) return undefined;
 	adventReadState.set(preferences.adventRead);
+	readStateLoaded = true;
 	update();
 	return preferences.adventRead;
 }
@@ -115,6 +111,7 @@ export function startAdventNotice(): () => void {
 	const unsubscribe = session.subscribe((value) => {
 		if (viewer === value?.did) return;
 		viewer = value?.did;
+		readStateLoaded = false;
 		adventReadState.set(undefined);
 		update();
 		void refresh();
@@ -128,6 +125,7 @@ export function startAdventNotice(): () => void {
 		unsubscribe();
 		if (timer) clearTimeout(timer);
 		viewer = undefined;
+		readStateLoaded = false;
 		request++;
 		adventUnread.set(0);
 		document.removeEventListener('visibilitychange', onVisible);

@@ -21,7 +21,7 @@
 <div class="card-bot-review" aria-label={m.zenkatsuBotReview()}>
 	<div class="review-avatar">
 		{#if botActor}
-			<AvatarLink actor={botActor} size="small" />
+			<AvatarLink actor={botActor} size="small" userMenu={false} />
 		{:else}
 			<Avatar size="small" />
 		{/if}

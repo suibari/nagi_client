@@ -79,8 +79,8 @@ export function fallback(response: ImageFunctionResponse) {
  * カードに載る文字だけを Noto Sans JP からサブセット取得する（@vercel/og の動的読込と同じ方式）。
  * 取れなければ既定フォントで描く。
  */
-async function loadFont(weight: 400 | 700, text: string) {
-	const query = `family=Noto+Sans+JP:wght@${weight}&text=${encodeURIComponent(text)}`;
+async function loadFont(weight: 400 | 600 | 700, text: string, family = 'Noto Sans JP') {
+	const query = `family=${family.replaceAll(' ', '+')}:wght@${weight}&text=${encodeURIComponent(text)}`;
 	const css = await fetch(`https://fonts.googleapis.com/css2?${query}`, {
 		// TTF を返させるための古い Safari の UA。satori は WOFF2 を読めない。
 		headers: {
@@ -93,7 +93,7 @@ async function loadFont(weight: 400 | 700, text: string) {
 	if (!url) throw new Error('font css has no TTF source');
 	const font = await fetch(url, { signal: AbortSignal.timeout(5_000) });
 	if (!font.ok) throw new Error(`font returned ${font.status}`);
-	return { name: 'Noto Sans JP', data: await font.arrayBuffer(), weight, style: 'normal' as const };
+	return { name: family, data: await font.arrayBuffer(), weight, style: 'normal' as const };
 }
 
 export async function loadFonts(text: string) {
@@ -101,6 +101,16 @@ export async function loadFonts(text: string) {
 		return await Promise.all([loadFont(400, text), loadFont(700, text)]);
 	} catch (error) {
 		console.warn('Failed to load OGP fonts:', error);
+		return undefined;
+	}
+}
+
+/** おみくじの紙に使う明朝体（画面の紙と同じしっぽり明朝）。取れなければ undefined。 */
+export async function loadMinchoFont(text: string) {
+	try {
+		return await loadFont(600, text, 'Shippori Mincho');
+	} catch (error) {
+		console.warn('Failed to load OGP mincho font:', error);
 		return undefined;
 	}
 }

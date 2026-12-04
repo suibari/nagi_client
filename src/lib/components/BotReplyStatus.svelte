@@ -38,7 +38,7 @@
 	<div class="thread-reply" style:--reply-indent={indent}>
 		<div class="bot-pending">
 			{#if botActor}
-				<AvatarLink actor={botActor} />
+				<AvatarLink actor={botActor} userMenu={false} />
 			{:else}
 				<Avatar />
 			{/if}

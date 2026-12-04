@@ -6,7 +6,7 @@ export interface PushInstallationCredential {
 
 const DB_NAME = 'nagi-push-installation';
 const STORE_NAME = 'credentials';
-const CURRENT_KEY = 'current';
+const LEGACY_KEY = 'current';
 
 function openDatabase(): Promise<IDBDatabase> {
 	return new Promise((resolve, reject) => {
@@ -47,29 +47,61 @@ async function withStore<T>(
 	}
 }
 
-export async function loadPushInstallation(): Promise<PushInstallationCredential | null> {
-	if (typeof indexedDB === 'undefined') return null;
-	const value = await withStore<PushInstallationCredential | undefined>('readonly', (store) =>
-		store.get(CURRENT_KEY),
+function isCredential(value: unknown): value is PushInstallationCredential {
+	const item = value as Partial<PushInstallationCredential> | undefined;
+	return (
+		typeof item?.installationId === 'string' &&
+		typeof item.capability === 'string' &&
+		typeof item.recipientDid === 'string'
 	);
-	if (
-		!value ||
-		typeof value.installationId !== 'string' ||
-		typeof value.capability !== 'string' ||
-		typeof value.recipientDid !== 'string'
-	) {
-		return null;
+}
+
+/**
+ * この端末のinstallationを全アカウント分返す（NOTIFY-10）。アカウントごとにDIDをキーに保存する。
+ * 複数アカウント対応前は `current` に1件だけ置いていたので、それも同じDIDの分として読む。
+ */
+export async function listPushInstallations(): Promise<PushInstallationCredential[]> {
+	if (typeof indexedDB === 'undefined') return [];
+	const values = await withStore<unknown[]>('readonly', (store) => store.getAll());
+	const byDid = new Map<string, PushInstallationCredential>();
+	for (const value of values) {
+		if (isCredential(value) && !byDid.has(value.recipientDid)) byDid.set(value.recipientDid, value);
 	}
-	return value;
+	return [...byDid.values()];
+}
+
+export async function loadPushInstallation(
+	recipientDid: string,
+): Promise<PushInstallationCredential | null> {
+	if (typeof indexedDB === 'undefined') return null;
+	const value = await withStore<unknown>('readonly', (store) => store.get(recipientDid));
+	if (isCredential(value)) return value;
+	const legacy = await withStore<unknown>('readonly', (store) => store.get(LEGACY_KEY));
+	return isCredential(legacy) && legacy.recipientDid === recipientDid ? legacy : null;
 }
 
 export async function savePushInstallation(credential: PushInstallationCredential): Promise<void> {
-	await withStore<IDBValidKey>('readwrite', (store) => store.put(credential, CURRENT_KEY));
+	await withStore<IDBValidKey>('readwrite', (store) =>
+		store.put(credential, credential.recipientDid),
+	);
+	await clearLegacy(credential.recipientDid);
 }
 
-export async function clearPushInstallation(): Promise<void> {
+export async function clearPushInstallation(recipientDid: string): Promise<void> {
 	if (typeof indexedDB === 'undefined') return;
-	await withStore<undefined>('readwrite', (store) => store.delete(CURRENT_KEY));
+	await withStore<undefined>('readwrite', (store) => store.delete(recipientDid));
+	await clearLegacy(recipientDid);
+}
+
+export async function clearAllPushInstallations(): Promise<void> {
+	if (typeof indexedDB === 'undefined') return;
+	await withStore<undefined>('readwrite', (store) => store.clear());
+}
+
+async function clearLegacy(recipientDid: string): Promise<void> {
+	const legacy = await withStore<unknown>('readonly', (store) => store.get(LEGACY_KEY));
+	if (isCredential(legacy) && legacy.recipientDid !== recipientDid) return;
+	await withStore<undefined>('readwrite', (store) => store.delete(LEGACY_KEY));
 }
 
 function base64Url(bytes: Uint8Array): string {

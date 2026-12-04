@@ -1,7 +1,13 @@
-import { track } from '@vercel/analytics';
-import { trackUmami } from '$lib/analytics/umami';
+import { track, type BeforeSendEvent } from '@vercel/analytics';
+import { OAUTH_DIAGNOSTIC_PATH, trackUmami } from '$lib/analytics/umami';
 
 const LAST_SUCCESS_KEY = 'nagi.oauth.last-success-at';
+
+export function redactOAuthAnalyticsUrl(event: BeforeSendEvent): BeforeSendEvent {
+	return event.type === 'event'
+		? { ...event, url: new URL(OAUTH_DIAGNOSTIC_PATH, location.origin).href }
+		: event;
+}
 
 export type OAuthFailureKind =
 	| 'network'
@@ -80,11 +86,21 @@ export async function requestPersistentOAuthStorage(): Promise<string> {
 }
 
 export function reportOAuthDiagnostic(
-	event: 'restore-failed' | 'restore-recovered' | 'session-deleted',
+	event:
+		| 'restore-failed'
+		| 'restore-recovered'
+		| 'sign-out'
+		| 'session-refresh-rejected'
+		| 'session-lost-other',
 	error?: unknown,
 ): void {
 	const properties = {
-		failure: error ? classifyOAuthFailure(error) : 'none',
+		failure:
+			event === 'session-refresh-rejected'
+				? 'refresh-rejected'
+				: error
+					? classifyOAuthFailure(error)
+					: 'none',
 		online: typeof navigator === 'undefined' ? false : navigator.onLine,
 		locks: typeof navigator !== 'undefined' && !!navigator.locks,
 		display: displayMode(),
@@ -92,6 +108,10 @@ export function reportOAuthDiagnostic(
 	};
 	console.warn(`[oauth] ${event}`, properties);
 	const name = `oauth_${event.replaceAll('-', '_')}`;
-	track(name, properties);
-	trackUmami(name, properties);
+	try {
+		track(name, properties);
+	} catch {
+		// Vercelの送信に失敗してもUmamiへは送る。
+	}
+	trackUmami(name, OAUTH_DIAGNOSTIC_PATH, properties);
 }

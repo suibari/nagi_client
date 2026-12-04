@@ -6,7 +6,7 @@ const componentsCss = read('../../routes/styles/components.css');
 const reactionBar = read('./ReactionBar.svelte');
 const reactionStamp = read('./ReactionStamp.svelte');
 const chatBubble = read('./ChatBubble.svelte');
-const newsCard = read('./NewsCard.svelte');
+const newsCard = read('../news/NewsCard.svelte');
 const kossoriReactionBubble = read('./KossoriReactionBubble.svelte');
 
 function cssRule(selector: string): string {
@@ -71,7 +71,7 @@ describe('reaction bar presentation', () => {
 			/@media \(prefers-reduced-motion: reduce\)[\s\S]*\.reaction-stamp[\s\S]*display:\s*none;/,
 		);
 		expect(reactionBar.indexOf('popStamp(raw, reactionButtons.get(key) ?? origin);')).toBeLessThan(
-			reactionBar.indexOf('await createReaction'),
+			reactionBar.indexOf('await sendReaction'),
 		);
 	});
 

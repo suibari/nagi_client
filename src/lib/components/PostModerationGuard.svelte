@@ -15,11 +15,13 @@
 	} = $props();
 	let display = $derived(contentModerationDisplay(post));
 	let title = $derived(
-		display.reason === 'automatic'
-			? m.moderationAutomaticWarning()
-			: display.reason === 'selfNsfw'
-				? m.moderationSelfNsfwWarning()
-				: m.moderationSelfAiWarning(),
+		display.operator
+			? m.moderationOperatorWarning()
+			: display.reason === 'automatic'
+				? m.moderationAutomaticWarning()
+				: display.reason === 'selfNsfw'
+					? m.moderationSelfNsfwWarning()
+					: m.moderationSelfAiWarning(),
 	);
 	let reasons = $derived(
 		display.reason === 'automatic' ? automaticModerationReasons(post.moderationLabels) : [],

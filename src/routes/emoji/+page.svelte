@@ -17,6 +17,7 @@
 	import BluemojiMedia from '$lib/components/BluemojiMedia.svelte';
 	import InfiniteScroll from '$lib/components/InfiniteScroll.svelte';
 	import Icon from '$lib/components/shell/Icon.svelte';
+	import { decorateSiblingUrl } from '$lib/sso/links';
 	import EmojiGeneratePanel from '$lib/components/EmojiGeneratePanel.svelte';
 
 	type EmojiTab = 'create' | 'generate' | 'mine';
@@ -158,7 +159,7 @@
 						</ul>
 						<Button
 							variant="primary"
-							href={EMOJIAT_URL}
+							href={$session ? decorateSiblingUrl(EMOJIAT_URL) : EMOJIAT_URL}
 							target="_blank"
 							rel="noopener"
 							class="emojiat-open"
@@ -187,6 +188,9 @@
 									<div class="emoji-settings-meta">
 										<strong>{emoji.name}</strong>
 										{#if emoji.alt}<small>{emoji.alt}</small>{/if}
+										{#if emoji.operatorHidden}<small class="emoji-operator-hidden" role="note"
+												>{m.emojiOperatorHiddenNote()}</small
+											>{/if}
 									</div>
 									<button
 										type="button"

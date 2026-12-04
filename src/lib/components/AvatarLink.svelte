@@ -1,16 +1,16 @@
 <script lang="ts">
-	import { cachedCard, loadCard } from '$lib/card/cache.svelte';
-	import type { BusinessCardData } from '$lib/card/data';
+	import { contextMenuTrigger } from '$lib/actions/context-menu';
+	import { HoverCard } from '$lib/card/hover.svelte';
 	import { m } from '$lib/i18n/i18n.svelte';
+	import { session } from '$lib/oauth/session.svelte';
 	import ActorHoverCard from './ActorHoverCard.svelte';
 	import Avatar from './Avatar.svelte';
+	import UserContextMenu from './UserContextMenu.svelte';
 
 	/**
 	 * プロフィールへ飛ぶアバターリンク。デスクトップではホバーで名刺を出す。
 	 *
-	 * クリック＝プロフィール遷移は据え置きで、ホバーは足すだけ。タッチ端末には
-	 * ホバーが無く、代替として長押しなどを充てると本来の遷移を邪魔するので、
-	 * (hover: hover) and (pointer: fine) のときだけ有効化する。
+	 * クリック＝プロフィール遷移は据え置きで、ホバーは足すだけ。
 	 */
 	let {
 		actor,
@@ -19,8 +19,15 @@
 		ariaLabel = m.viewProfileAria(),
 		title,
 		showName = false,
+		userMenu = true,
 	}: {
-		actor: { did: string; displayName?: string; handle?: string; avatar?: string };
+		actor: {
+			did: string;
+			displayName?: string;
+			handle?: string;
+			avatar?: string;
+			isBot?: boolean;
+		};
 		size?: 'small' | 'large';
 		/** 呼び出し元固有の配置・重なりスタイルを保つための追加クラス。 */
 		className?: string;
@@ -28,53 +35,24 @@
 		title?: string;
 		/** アバターと名前をひとつのプロフィールリンクにする。 */
 		showName?: boolean;
+		/** ユーザーの文脈メニュー（PROFILE-08）。botたんの印がアクターに無い箇所では呼び出し側で切る。 */
+		userMenu?: boolean;
 	} = $props();
 
-	/** 通り過ぎるだけのカーソルで取得を走らせないための待ち時間。 */
-	const OPEN_DELAY_MS = 150;
-	/** アバターからカード本体へマウスを移す間、閉じないでおく猶予。 */
-	const CLOSE_DELAY_MS = 200;
-
 	let anchor = $state<HTMLElement>();
-	let card = $state<BusinessCardData>();
-	let openTimer: ReturnType<typeof setTimeout> | undefined;
-	let closeTimer: ReturnType<typeof setTimeout> | undefined;
+	const hover = new HoverCard();
+	const open = () => anchor && hover.open(actor.did, anchor);
 
-	const canHover = () =>
-		typeof window !== 'undefined' &&
-		window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+	$effect(() => () => hover.destroy());
 
-	function open() {
-		if (!canHover()) return;
-		clearTimeout(closeTimer);
-		// 取得済みなら待たずに出す。2回目以降のホバーで間が空くのは鬱陶しい。
-		const hit = cachedCard(actor.did);
-		if (hit) {
-			card = hit;
-			return;
-		}
-		clearTimeout(openTimer);
-		openTimer = setTimeout(async () => {
-			card = await loadCard(actor.did);
-		}, OPEN_DELAY_MS);
+	let menu = $state<{ x: number; y: number }>();
+	const menuEnabled = $derived(
+		userMenu && !actor.isBot && Boolean($session) && $session?.did !== actor.did,
+	);
+	function closeMenu(restoreFocus = false) {
+		menu = undefined;
+		if (restoreFocus) anchor?.focus({ preventScroll: true });
 	}
-
-	function close() {
-		clearTimeout(openTimer);
-		clearTimeout(closeTimer);
-		closeTimer = setTimeout(() => (card = undefined), CLOSE_DELAY_MS);
-	}
-
-	function closeNow() {
-		clearTimeout(openTimer);
-		clearTimeout(closeTimer);
-		card = undefined;
-	}
-
-	$effect(() => () => {
-		clearTimeout(openTimer);
-		clearTimeout(closeTimer);
-	});
 </script>
 
 <a
@@ -85,18 +63,35 @@
 	aria-label={showName ? undefined : ariaLabel}
 	{title}
 	onmouseenter={open}
-	onmouseleave={close}
+	onmouseleave={hover.close}
 	onfocus={open}
-	onblur={close}
-	onclick={closeNow}
+	onblur={hover.close}
+	onclick={hover.closeNow}
+	use:contextMenuTrigger={menuEnabled
+		? {
+				onopen: (x, y) => {
+					hover.closeNow();
+					menu = { x, y };
+				},
+			}
+		: undefined}
 >
 	<Avatar {actor} {size} />
 	{#if showName}<span class="actor-name">{actor.displayName || actor.handle || actor.did}</span
 		>{/if}
 </a>
 
-{#if card && anchor}
-	<ActorHoverCard data={card} {anchor} onenter={() => clearTimeout(closeTimer)} onleave={close} />
+{#if menu && menuEnabled}
+	<UserContextMenu {actor} x={menu.x} y={menu.y} onclose={closeMenu} />
+{/if}
+
+{#if hover.card && hover.anchor}
+	<ActorHoverCard
+		data={hover.card}
+		anchor={hover.anchor}
+		onenter={hover.keep}
+		onleave={hover.close}
+	/>
 {/if}
 
 <style>

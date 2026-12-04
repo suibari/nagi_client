@@ -1,6 +1,7 @@
 import { ApiRequestError, getEmoji, searchEmojis } from '$lib/api/appview';
 import { listMyBluemoji } from '$lib/atproto/bluemoji';
 import type { EmojiView } from '$lib/api/types';
+import { withoutMutedEmojis } from '$lib/mute/mutes.svelte';
 
 const USAGE_KEY = 'nagi:reaction-usage:v2';
 const LEGACY_RECENTS_KEY = 'nagi:reaction-recents:v1';
@@ -319,14 +320,17 @@ export function loadCustomSuggestionPool(did: string): Promise<EmojiView[]> {
 	const promise = (async () => {
 		const own = await listMyBluemoji().catch(() => undefined);
 		// PDS取得に失敗してもAppViewの公開候補は利用できる。
-		if (!own) return (await searchEmojis({ excludeRepo: did, limit: 100 })).emojis;
-		const availableOwn = own.filter((emoji) => !emoji.adultOnly);
-		const others = (
-			await searchEmojis({
-				excludeRepo: did,
-				limit: 100,
-			})
-		).emojis;
+		if (!own)
+			return withoutMutedEmojis((await searchEmojis({ excludeRepo: did, limit: 100 })).emojis);
+		const availableOwn = own.filter((emoji) => !emoji.adultOnly && !emoji.operatorHidden);
+		const others = withoutMutedEmojis(
+			(
+				await searchEmojis({
+					excludeRepo: did,
+					limit: 100,
+				})
+			).emojis,
+		);
 		return [...availableOwn, ...others];
 	})()
 		.then((pool) => {

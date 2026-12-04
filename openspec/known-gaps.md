@@ -174,9 +174,21 @@ Bluesky連携設定の日本語・英語の説明に、現行のクロスポス�
 - 返信は対象外と案内しているが、本人のクロスポスト済み投稿に既存コピーがある場合、Blueskyへ返信を続けられる。 [BSKY-04](specs/bluesky-integration/spec.md#bsky-04)
 - 長文はBlueskyで複数投稿に分割すると案内しているが、Nagiのクロスポストでは冒頭と「もっと見る」のリンクを1件投稿する。Bluesky専用の返信・引用では分割する。 [BSKY-05](specs/bluesky-integration/spec.md#bsky-05)
 
+## OAuthセッション終了の集計境界
+
+旧 `oauth_session_deleted` は別タブの削除通知でも記録された。過去の件数から手動ログアウトと更新拒否の内訳や影響人数は確定できない。SEO-11では、手動ログアウト・更新拒否・その他のセッション喪失を、削除が成立したタブで別のイベントとして記録する。デプロイ後も旧版を開いたままのタブから旧イベントが届き得る。新旧の集計は各イベントの定義と発生期間に従う。Chromiumでは実SDKとスタブの認可サーバー・解析送信先を使い、複数タブ、Web Locksなしの同時削除、通信障害からの復元を確認した。本番の両サービスでの集計は未確認。 [SEO-11](specs/seo-deployment/spec.md#seo-11) · [Issue #275](https://github.com/suibari/nagi_client/issues/275)
+
+## ログイン画面の小型端末での初期表示
+
+導入時の設計D6には、iPhone SE相当では新規登録ボタンが初期画面に収まらないと記録されていた。Issue #272の対応で余白と入力欄の配置を見直した。登録先の選択を追加した後、320×568のChromiumのE2Eテストで、日英ともログインとアカウント作成の両ボタン全体が初期表示で下部ナビより上に収まることを確認した。直接アクセス、参加CTA経由、旧ハッシュ付きURLと、同じ欄での登録先の表示・戻る操作も確認した。実機での確認は未実施。 [AUTH-07](specs/auth-session/spec.md#auth-07) [設計D6](specs/auth-session/design.md#d6-既存アカウントと新規登録の経路を初期表示する)
+
 ## 登録計測の確認範囲
 
-[track-signup-funnel](changes/track-signup-funnel/design.md) は登録OAuthを経たNagiプロフィール初回保存を集計する。EntrywayのOAuth結果にはAT Protocolアカウントの新規作成有無が含まれないため、既存のAT Protocolアカウントで初めてNagiプロフィールを作成した場合も、登録経路を通れば計上される。Umami Cloudでの集計と本番Entrywayでの往復は未確認。
+[track-signup-funnel](changes/track-signup-funnel/design.md) は登録OAuthを経たNagiプロフィール初回保存を集計する。EntrywayのOAuth結果にはAT Protocolアカウントの新規作成有無が含まれないため、既存のAT Protocolアカウントで初めてNagiプロフィールを作成した場合も、登録経路を通れば計上される。[track-signup-cta-page-type](changes/track-signup-cta-page-type/design.md) は設置ページ別の表示・クリック・認可開始・完了の比較を追加する。Umami Cloudでの実データ集計と本番Entrywayでの往復は未確認。
+
+[track-signup-auth-path](changes/archive/2026-12-01-track-signup-auth-path/design.md) では、ハンドル入力とアカウント作成ボタンの経路で受付・OAuth開始・成功を計測し、Nagiプロフィールの初回保存が成功した場合に登録完了を送る。OAuthとUmamiをモックしたChromiumで、両経路の属性の引き継ぎ、既存プロフィール、保存失敗と競合、コールバック再訪を検証した。本番での受信確認と約2週間の件数比較は本番反映後に行う。
+
+Issue #272の対応後、OAuthとUmamiをモックしたChromiumで、選択欄を開く操作とBluesky選択を別々に計上し、「戻る」では計上しないことを確認した。CTAの設置ページ種別は認証受付まで保持した。両経路の認可開始と連携スコープ、登録コールバックとプロフィール初回保存時の完了イベントも確認した。追加した2イベントの本番受信と、設置ページ別の件数は未確認。 [Issue #272](https://github.com/suibari/nagi_client/issues/272)
 
 ## ニュース個別ページの紹介位置
 
@@ -186,10 +198,65 @@ Bluesky連携設定の日本語・英語の説明に、現行のクロスポス�
 
 [apply-mutes-to-blog-and-zenkatsu](changes/archive/2026-11-28-apply-mutes-to-blog-and-zenkatsu/design.md) で、ブログ一覧とゼンカツの回答一覧にミュートを効かせ、ミュート直後にフィードを取り直すようにした（PROFILE-05）。AppView（`bsky-affirmative-bot/apps/nagi_appview`）の変更は、条件の組み立てを単体テストで確かめたが、実際のPostgreSQLでの取得は確認していない。クライアントはモックによる単体テストとChromiumのテストで確認した。閲覧者付きのブログ一覧に要るpermission setの更新は、公開（`pnpm lex:publish`）するまで反映されない。公開前も、クライアントが要求スコープに明示しているため、新しくログインしたセッションでは取得できる。
 
+## 「もっと見る」の重なり順とフォーカス
+
+左メニューの「もっと見る」を開くと、フィードの吹き出しがポップアップより前面に描画され、重なった場所のクリックも投稿に届いていた。メニューを開いている間の重なり順を修正した。外側をクリックして閉じたときも、UI-09のとおり「もっと見る」へフォーカスを戻す。ダークテーマのフィードにモックの投稿を表示し、重なる位置でラジオへのリンクが操作できることを Playwright で確認する。 [UI-09](specs/ui-platform/spec.md#ui-09)
+
 ## Space開催中とミュート
 
 [reorganize-side-nav](changes/archive/2026-11-29-reorganize-side-nav/design.md) で、左メニューの「Space」に開催中を出すようにした（UI-10）。開催状況はNagi Spaceの公開API（別リポジトリ `nagi_space` のLIFE-10）から資格情報なしで真偽値だけを取るため、閲覧者のミュートは反映しない。ミュートしている人のパブリックSpaceだけが開催中のとき、Nagiには「開催中」が出るが、Nagi Spaceを開くと一覧は空になる（Nagi Space PART-09）。利用者が承知のうえで許容した制約で、解消予定は無い。APIの公開前、または問い合わせに失敗したときは「開催中」を出さない。
 
-## アカウント切替とミュート一覧
+## アドカレの初回バッジ表示
 
-以前はミュート一覧の取得や保存が終わるまでにセッションが変わると、元のセッションの一覧や保存中の状態を引き継ぐ場合があった。セッション変更時に状態を破棄し、元のセッションの応答から現在の状態を更新しないよう修正した。 [PROFILE-05](specs/preferences-profile/spec.md#profile-05)
+本人の既読情報が届く前に公開日だけで未読と判定し、受け取り済みでも「もっと見る」に一時的に点が出ていた。初回の既読取得に成功してから判定するよう修正した。モックの既読応答を遅らせたChromiumのテストで再現し、修正後は受け取り済みなら点が出ず、未読なら応答後に点が出ることを確認した。 [SEASON-01](specs/seasonal-events/spec.md#season-01) [UI-09](specs/ui-platform/spec.md#ui-09)
+
+## 非公開データの保存先（PREF-04〜07、AUTH-09）
+
+change [move-private-data-to-pds](changes/archive/2026-12-01-move-private-data-to-pds/proposal.md) で追加した。2026-12-01時点の確認境界は次のとおり。
+
+- 確認済み: ローカルの `@atproto/pds` 0.6.0・AppView・クライアントで、ブラウザから移行・移行後の保存・戻す・再認可後の続きを通した。
+- 未確認: Spacesに未対応のPDSが `listSpaces` に返す応答の形。404・501・`MethodNotImplemented`・`XRPCNotSupported` を未対応とみなし、それ以外は「確かめられなかった」として扱う。Blueskyのホストは0.6.0前の版で動いており、ログインした利用者の実機で確かめる。
+- lexicon: space typeの宣言 `com.suibari.nagi.private`、レコードのlexicon（`com.suibari.nagi.private.*`、権限者は `private.nagi.suibari.com`）、移行用のXRPCはすべて公開済み（2026-12-01）。
+- AUTH-09の再認可の案内は、PDSが権限不足で書き込みを断ったときに画面上部へ出す。
+- 初期実装では、移行の継続を戻り先のクエリで判断し、移行・取り込み・下書きにまたがる処理の一部で後続のセッションを取り直していた。再認可の継続と処理のアカウントを開始元に結び付け、合成アカウントで確認した。 [AUTH-09](specs/auth-session/spec.md#auth-09) [PREF-05](specs/preferences-profile/spec.md#pref-05) [POST-06](specs/post-composer/spec.md#post-06)
+- 日英のプライバシーポリシーには、ミュート・ホームリスト・ブックマークをNagiのサーバーにだけ保存し、下書き画像を保存しないという旧説明が残っている。移行後の保存先とPDS運営者のアクセス範囲は設定画面で説明している。全データ削除時に本人のPDS上のspaceに残るデータの説明も揃える必要がある。 [PREF-04](specs/preferences-profile/spec.md#pref-04) [POST-13](specs/post-composer/spec.md#post-13)
+
+## 自分のPDSに置く下書きの画像（POST-13）
+
+change [private-space-draft-images](changes/archive/2026-12-01-private-space-draft-images/design.md) で追加した。2026-12-01時点の確認境界は次のとおり。
+
+- 確認済み: ローカルの `@atproto/pds` 0.6.0・AppView・クライアントで、下書きの画像とALT・CWの保存と復元を通した。
+- 未実施: 本番のlexicon再公開（`private/draft.json` に画像とサムネイルを足した版）。マージ時にAppViewのdeploy.shが行う。
+- 保存先をNagiに戻すと、下書きの画像は戻らない（AppViewの下書きは画像を持てない）。
+- こっそり投稿は自分のPDSに置かない（見送り。理由はchangeのdesign.md）。
+
+## ミュートの適用漏れと通報の措置（#299）
+
+change [fix-mute-coverage](changes/archive/2026-12-03-fix-mute-coverage/proposal.md)・[limit-emoji-moderation-to-suggestions](changes/archive/2026-12-03-limit-emoji-moderation-to-suggestions/proposal.md)・[add-report-actions](changes/archive/2026-12-03-add-report-actions/proposal.md) で追加した。2026-12-03時点の確認境界は次のとおり。
+
+- 確認済み: AppViewの結合テスト（使い捨てのローカルDB）とクライアントのユニットテスト・E2E（モックのAppView）。
+- 未確認: 本番のAppView・lexiconの公開・Discordへの実際の投稿とボタンの押下。iOSの長押しで絵文字のメニューが開くこと。
+- 未実施: 本番での `emoji:restore-moderated`（過去にrejectで消えた絵文字の取り直しとlegacyの再判定）。件数を確かめてから実行する。
+- 本人の非表示（MOD-06）は、change [treat-report-hides-as-mutes](changes/archive/2026-12-03-treat-report-hides-as-mutes/proposal.md) でミュートの種類にし、保存先に従うようにした。自分のPDSへ移した人の書き込み・取り込みは単体テストで確かめ、本物のPDSでは確かめていない。プライバシーポリシーのミュート設定の説明（日英）には「本サービスのサーバにのみ保存」という旧説明が残っており、移行後の保存先の説明は別途揃える（上の「非公開データの保存先」と同じ課題）。 [MOD-06](specs/moderation-privacy/spec.md#mod-06)
+- 全体非表示にした絵文字の画像は、配信を止めてもCDNに残ったものは消えない。 [API-19](specs/appview-protocol/spec.md#api-19)
+- 作者単位の措置を全体非表示に改めた（change [unify-emoji-moderation](changes/archive/2026-12-04-unify-emoji-moderation/proposal.md)）が、AppViewは未反映（本番に既存の `emoji_author` の記録は無いことを2026-12-04に確認済み）。反映までは、作者単位の措置は本人以外の候補から外すだけで、照会（API-21）も使えない。 [API-20](specs/appview-protocol/spec.md#api-20)
+- 通報して非表示にした絵文字・全体非表示の絵文字のリアクション通知は、クライアントの一覧からは除くが、未読の印はAppViewが数えるため、それだけが未読のときも印が付く。通知画面を開けば除いた分も既読になる（change [hide-reported-emojis](changes/archive/2026-12-04-hide-reported-emojis/proposal.md)）。 [MOD-06](specs/moderation-privacy/spec.md#mod-06)
+- プライバシーポリシー（第7節）は端末に保存する情報が「ログアウトで消去される」と書くが、お気に入りなどの同期データの端末キャッシュと、通報して非表示にした絵文字の控え（change [hide-reported-emojis](changes/archive/2026-12-04-hide-reported-emojis/proposal.md)）、全体非表示の絵文字の照会の控え（change [unify-emoji-moderation](changes/archive/2026-12-04-unify-emoji-moderation/proposal.md)）はアカウントごとのキーで残り、ログアウトでは消さない（全データ削除では消す）。説明とどちらに揃えるかは未決定。 [MOD-05](specs/moderation-privacy/spec.md#mod-05)
+
+ミュート一覧・絵文字の控え・通報後のミュート保存を、操作を始めたOAuthセッションに限定した。同じDIDの別セッションと取得順の確認には合成データを使用し、実際のOAuth再認可を伴う確認は未実施。 [PROFILE-07](specs/preferences-profile/spec.md#profile-07) [MOD-06](specs/moderation-privacy/spec.md#mod-06)
+
+## ふりかえり・初凪の確認境界
+
+change [add-yearly-wrapped](changes/archive/2026-12-03-add-yearly-wrapped/proposal.md) と [add-hatsunagi-omikuji](changes/archive/2026-12-03-add-hatsunagi-omikuji/proposal.md) で、クライアントとAppView（別リポジトリ、bsky-affirmative-bot）を実装した（[SEASON-04](specs/seasonal-events/spec.md#season-04)〜[SEASON-12](specs/seasonal-events/spec.md#season-12)）。2026-12-03時点で確認できた範囲と、できていない範囲を分けて記録する。
+
+- 確認済み：AppViewの集計・シェア・おみくじの引く／結ぶ／控えの照合を使い捨てのPostgresで検証した。ローカルのAppViewでふりかえりの取得・シェア・取り消し・既読と、期間外のおみくじが閉じていることをHTTPで確かめた。本番DBを読み取り専用で使い、実データで集計と総評の生成を試した。画面と共有画像は開発用デモページと、AppViewの応答を差し替えた画像生成で確かめた。
+- 未確認：本番への反映（新しい3テーブルの作成、lexiconとpermission setの公開、AppView・botたん・クライアントのデプロイ）。実際のPDSへのおみくじの控えの書き込みと取り込み、古いセッションでの再認可の案内、期間中（12月26日・1月1日）の実機での表示。
+- 期間の判定は実時刻に依存するため、期間中の画面の確認は開発用デモページ（`/dev/wrapped`・`/dev/hatsunagi`）で行う。
+
+## ふりかえりの「よく関わった人」と日記の「関わった人」
+
+change [add-wrapped-circle](changes/archive/2026-12-04-add-wrapped-circle/proposal.md) で、ふりかえりに本人だけの「よく関わった人」を加えた（[SEASON-05](specs/seasonal-events/spec.md#season-05)）。2026-12-04時点の確認境界と、日記との違いは次のとおり。
+
+- 確認済み：AppViewの集計（こっそりの除外を含む）とミュートの除外を使い捨てのPostgresで検証した。AppViewの開発用DBを読み取りだけで集計し、開発用デモページ（`/dev/wrapped`）で表示とホバー、シェアした画面に出ないことを確かめた。
+- 未確認：本番への反映（lexiconの公開、AppView・botたん・クライアントのデプロイ）と、12月26日の本番の集計での表示。
+- 日記の「関わった人」（AppViewの `getDiaries` が返す `involvedActors`）は、本人からのリアクション・返信・引用を数える点でふりかえりと同じだが、相手の投稿がこっそり投稿でも数えている。ふりかえりはこっそりの作者を出さないため外している。日記の数え方は日記の仕様（[diary-trilines](specs/diary-trilines/spec.md)）に要件が無く、型のコメントにだけ書かれている。どちらに揃えるかは未決定。

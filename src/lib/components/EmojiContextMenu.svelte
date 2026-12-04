@@ -1,0 +1,166 @@
+<script lang="ts">
+	import { tick } from 'svelte';
+	import { portal } from '$lib/actions/portal';
+	import { m } from '$lib/i18n/i18n.svelte';
+	import { mutes } from '$lib/mute/mutes.svelte';
+	import type { EmojiView } from '$lib/api/types';
+
+	/**
+	 * 絵文字の右クリック／長押しメニュー（EMOJI-06）。お気に入りの追加・解除と、
+	 * 他人のカスタム絵文字の絵文字ミュート（EMOJI-07）・通報を出す。お気に入りの持ち方は呼び出し側が渡す。
+	 */
+	let {
+		label,
+		x,
+		y,
+		favorite,
+		canReport,
+		muteTarget,
+		message = '',
+		onfavorite,
+		onreport,
+		onclose,
+	}: {
+		/** 読み上げ用の絵文字の名前。 */
+		label: string;
+		x: number;
+		y: number;
+		favorite: boolean;
+		canReport: boolean;
+		/** 絵文字ミュートできる他人のカスタム絵文字。無ければ項目を出さない。 */
+		muteTarget?: EmojiView;
+		/** 満杯などで追加できなかったときの案内。 */
+		message?: string;
+		onfavorite: () => void;
+		onreport: () => void;
+		onclose: (restoreFocus?: boolean) => void;
+	} = $props();
+
+	let popup = $state<HTMLDivElement>();
+	let style = $state('');
+	let muteMessage = $state('');
+	let muting = $state(false);
+	const MUTED_NOTICE_MS = 1200;
+
+	async function mute() {
+		if (!muteTarget || muting) return;
+		muting = true;
+		try {
+			await mutes.muteEmoji(muteTarget);
+			muteMessage = m.emojiMenuMuted();
+			setTimeout(() => onclose(), MUTED_NOTICE_MS);
+		} catch {
+			muteMessage = m.emojiMenuMuteFailed();
+			muting = false;
+		}
+	}
+
+	$effect(() => {
+		if (!popup) return;
+		const target = popup;
+		const margin = 8;
+		const width = target.offsetWidth;
+		const height = target.offsetHeight;
+		const left = Math.max(margin, Math.min(x, window.innerWidth - margin - width));
+		// 下に入らなければ指の上へ出す（長押しの指でメニューが隠れないように）。
+		const top = y + height + margin <= window.innerHeight ? y : Math.max(margin, y - height);
+		style = `left:${left}px;top:${top}px;`;
+		void tick().then(() =>
+			target.querySelector<HTMLButtonElement>('[role="menuitem"]')?.focus({ preventScroll: true }),
+		);
+	});
+
+	$effect(() => {
+		const outside = (event: PointerEvent) => {
+			if (!popup?.contains(event.target as Node)) onclose();
+		};
+		const keydown = (event: KeyboardEvent) => {
+			if (event.key === 'Escape') {
+				event.stopPropagation();
+				onclose(true);
+			}
+		};
+		document.addEventListener('pointerdown', outside, true);
+		document.addEventListener('keydown', keydown, true);
+		return () => {
+			document.removeEventListener('pointerdown', outside, true);
+			document.removeEventListener('keydown', keydown, true);
+		};
+	});
+
+	function keydown(event: KeyboardEvent) {
+		const items = [...(popup?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]') ?? [])];
+		if (!items.length) return;
+		const current = Math.max(0, items.indexOf(document.activeElement as HTMLButtonElement));
+		let next: number | undefined;
+		if (event.key === 'ArrowDown') next = (current + 1) % items.length;
+		if (event.key === 'ArrowUp') next = (current - 1 + items.length) % items.length;
+		if (event.key === 'Tab') {
+			onclose();
+			return;
+		}
+		if (next === undefined) return;
+		event.preventDefault();
+		items[next]?.focus();
+	}
+</script>
+
+<div
+	class="emoji-context-menu"
+	role="menu"
+	tabindex="-1"
+	aria-label={m.emojiMenuAria({ emoji: label })}
+	bind:this={popup}
+	{style}
+	use:portal
+	onkeydown={keydown}
+>
+	<button type="button" role="menuitem" onclick={onfavorite}>
+		{favorite ? m.emojiMenuRemoveFavorite() : m.emojiMenuAddFavorite()}
+	</button>
+	{#if muteTarget}
+		<button type="button" role="menuitem" disabled={muting} onclick={mute}>
+			{m.emojiMenuMute()}
+		</button>
+	{/if}
+	{#if canReport}
+		<button type="button" role="menuitem" onclick={onreport}>{m.emojiMenuReport()}</button>
+	{/if}
+	{#if muteMessage || message}<p class="message" role="status">{muteMessage || message}</p>{/if}
+</div>
+
+<style>
+	.emoji-context-menu {
+		position: fixed;
+		z-index: 160;
+		display: grid;
+		min-inline-size: 180px;
+		padding: 4px;
+		border: 1px solid var(--line-strong);
+		border-radius: var(--r-md);
+		background: var(--surface-1);
+		box-shadow: var(--shadow-pop);
+	}
+	button {
+		min-block-size: 40px;
+		padding: 8px 12px;
+		border: 0;
+		border-radius: 8px;
+		background: transparent;
+		color: var(--text);
+		font: inherit;
+		font-size: 0.9rem;
+		text-align: start;
+		cursor: pointer;
+	}
+	button:hover,
+	button:focus-visible {
+		background: var(--bg);
+		outline: none;
+	}
+	.message {
+		margin: 4px 8px;
+		color: var(--text-faint);
+		font-size: 0.8rem;
+	}
+</style>

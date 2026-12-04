@@ -1,9 +1,16 @@
 <script lang="ts">
 	import type { AdventCalendarView } from '$lib/api/types';
-	import { ADVENT_DAYS, unopenedOwnDays, type AdventLocale } from '$lib/advent/advent';
+	import {
+		ADVENT_DAYS,
+		hideMutedAdventCards,
+		unopenedOwnDays,
+		type AdventLocale,
+	} from '$lib/advent/advent';
 	import { dateLocale, i18n, m } from '$lib/i18n/i18n.svelte';
+	import { mutes } from '$lib/mute/mutes.svelte';
 	import AdventCardDialog from './AdventCardDialog.svelte';
 	import AdventLetter from './AdventLetter.svelte';
+	import AdventMutedDialog from './AdventMutedDialog.svelte';
 	import AdventTree from './AdventTree.svelte';
 
 	/**
@@ -31,7 +38,11 @@
 	} = $props();
 
 	const locale = $derived<AdventLocale>(i18n.locale === 'ja' ? 'ja' : 'en');
-	const byDay = $derived(new Map(calendar.cards.map((card) => [card.day, card])));
+	// SEASON-03: ミュートした相手のカードは伏せた日にする。
+	const visible = $derived(
+		hideMutedAdventCards(calendar, (did) => Boolean(viewerDid) && mutes.hasActor(did)),
+	);
+	const byDay = $derived(new Map(visible.cards.map((card) => [card.day, card])));
 
 	// svelte-ignore state_referenced_locally
 	let selectedDay = $state<number | undefined>(initialDay);
@@ -42,7 +53,7 @@
 	$effect(() => {
 		if (letterDecided || openedDays === null) return;
 		letterDecided = true;
-		const pending = unopenedOwnDays(calendar.cards, viewerDid, openedDays);
+		const pending = unopenedOwnDays(visible.cards, viewerDid, openedDays);
 		if (!pending.length) return;
 		// 何枚も溜まっていたら、いちばん新しい1枚だけ手紙で開ける（毎回開け続けさせない）。
 		letterDay = pending[pending.length - 1];
@@ -50,6 +61,9 @@
 	});
 
 	const selected = $derived(selectedDay ? byDay.get(selectedDay) : undefined);
+	const selectedMuted = $derived(
+		selectedDay !== undefined && visible.mutedDays.includes(selectedDay) ? selectedDay : undefined,
+	);
 	const letterCard = $derived(letterDay ? byDay.get(letterDay) : undefined);
 
 	function select(day: number) {
@@ -65,7 +79,7 @@
 		const day = letterDay;
 		letterDay = undefined;
 		if (!day) return;
-		onopened?.(unopenedOwnDays(calendar.cards, viewerDid, openedDays ?? []));
+		onopened?.(unopenedOwnDays(visible.cards, viewerDid, openedDays ?? []));
 		arrivedFromLetter = true;
 		selectedDay = day;
 		ondaychange?.(day);
@@ -96,7 +110,8 @@
 	</p>
 	<div class="tree-wrap">
 		<AdventTree
-			cards={calendar.cards}
+			cards={visible.cards}
+			mutedDays={visible.mutedDays}
 			openedDay={calendar.openedDay}
 			{viewerDid}
 			onselect={select}
@@ -108,6 +123,8 @@
 	<AdventLetter card={letterCard} {locale} onfinish={letterFinished} />
 {:else if selected}
 	<AdventCardDialog card={selected} arrived={arrivedFromLetter} onclose={closeCard} />
+{:else if selectedMuted !== undefined}
+	<AdventMutedDialog day={selectedMuted} onclose={closeCard} />
 {/if}
 
 <style>

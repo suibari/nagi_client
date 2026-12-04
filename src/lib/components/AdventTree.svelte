@@ -8,7 +8,9 @@
 		garlandPath,
 		treeHalfWidth,
 	} from '$lib/advent/advent';
+	import { HoverCard } from '$lib/card/hover.svelte';
 	import { m } from '$lib/i18n/i18n.svelte';
+	import ActorHoverCard from './ActorHoverCard.svelte';
 
 	/**
 	 * 大きなクリスマスツリー。下から 1 日、てっぺんの星が 25 日。
@@ -16,15 +18,25 @@
 	 */
 	let {
 		cards,
+		mutedDays = [],
 		openedDay,
 		viewerDid,
 		onselect,
 	}: {
 		cards: AdventCardView[];
+		/** ミュートした相手のカードを伏せた日。日付だけの無地の飾りにする（SEASON-03）。 */
+		mutedDays?: readonly number[];
 		openedDay: number;
 		viewerDid?: string;
 		onselect: (day: number) => void;
 	} = $props();
+
+	const hover = new HoverCard();
+	$effect(() => () => hover.destroy());
+
+	function openCard(event: Event, card?: AdventCardView) {
+		if (card) hover.open(card.actor.did, event.currentTarget as HTMLElement);
+	}
 
 	const slots = adventSlots();
 	const garland = garlandPath(slots);
@@ -46,9 +58,11 @@
 	const label = (day: number, card?: AdventCardView) =>
 		card
 			? m.adventOrnamentAria({ day, name: card.actor.displayName || card.actor.handle })
-			: day <= openedDay
-				? m.adventOrnamentPreparingAria({ day })
-				: m.adventOrnamentLockedAria({ day });
+			: mutedDays.includes(day)
+				? m.adventMutedOrnamentAria({ day })
+				: day <= openedDay
+					? m.adventOrnamentPreparingAria({ day })
+					: m.adventOrnamentLockedAria({ day });
 </script>
 
 <div class="tree-box">
@@ -62,19 +76,28 @@
 	{#each slots as slot (slot.day)}
 		{@const card = byDay.get(slot.day)}
 		{@const star = slot.day === ADVENT_DAYS}
-		{@const open = Boolean(card)}
+		{@const muted = !card && mutedDays.includes(slot.day)}
+		{@const open = Boolean(card) || muted}
 		<button
 			type="button"
 			class="ornament"
 			class:star
 			class:open
+			class:muted
 			class:mine={card && card.actor.did === viewerDid}
 			class:latest={open && slot.day === openedDay}
 			style:left={`${slot.x}%`}
 			style:top={`${slot.y}%`}
 			disabled={!open}
 			aria-label={label(slot.day, card)}
-			onclick={() => onselect(slot.day)}
+			onclick={() => {
+				hover.closeNow();
+				onselect(slot.day);
+			}}
+			onmouseenter={(event) => openCard(event, card)}
+			onmouseleave={hover.close}
+			onfocus={(event) => openCard(event, card)}
+			onblur={hover.close}
 		>
 			{#if star}
 				<svg class="star-shape" viewBox="0 0 100 100" aria-hidden="true">
@@ -92,10 +115,19 @@
 					<span class="number">{slot.day}</span>
 				{/if}
 			</span>
-			{#if open}<span class="tag">{slot.day}</span>{/if}
+			{#if open && !muted}<span class="tag">{slot.day}</span>{/if}
 		</button>
 	{/each}
 </div>
+
+{#if hover.card && hover.anchor}
+	<ActorHoverCard
+		data={hover.card}
+		anchor={hover.anchor}
+		onenter={hover.keep}
+		onleave={hover.close}
+	/>
+{/if}
 
 <style>
 	.tree-box {
@@ -173,6 +205,10 @@
 		box-shadow:
 			inset 0 0 0 0.6cqw var(--advent-gold),
 			0 0.8cqw 1.6cqw var(--advent-shadow);
+	}
+	/* 伏せた日は開いた日として押せるが、色もアバターも付けない無地の飾り。 */
+	.open.muted .ball {
+		background: var(--advent-pine-dark);
 	}
 	.open:hover .ball {
 		transform: scale(1.08);

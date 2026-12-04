@@ -100,9 +100,10 @@
 								{#if item.iconBadge}<NavBadge {...item.iconBadge} />{/if}
 							</span>
 							<span>{item.label()}</span>
-							<!-- Space の開催中は未読ではないので、点にせず文字のまま出す（UI-10）。 -->
-							{#if item.badge && item.external}<NavBadge {...item.badge} />{/if}
-							<Icon name="chevron" size={17} />
+							<span class="mobile-menu-item-end">
+								{#if item.badge && item.external}<NavBadge {...item.badge} />{/if}
+								<Icon name={item.external ? 'external' : 'chevron'} size={17} />
+							</span>
 						</a>
 					{/each}
 				{/each}
@@ -242,6 +243,12 @@
 
 		.mobile-menu-item-icon {
 			display: inline-flex;
+		}
+
+		.mobile-menu-item-end {
+			display: inline-flex;
+			align-items: center;
+			gap: 8px;
 		}
 	}
 </style>

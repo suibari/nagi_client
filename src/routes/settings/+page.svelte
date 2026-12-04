@@ -1,14 +1,29 @@
 <script lang="ts">
 	import PageHeader from '$lib/components/PageHeader.svelte';
-	import { goto } from '$app/navigation';
 	import SettingsCategoryCard from '$lib/components/SettingsCategoryCard.svelte';
 	import PreferencesSyncNotice from '$lib/components/PreferencesSyncNotice.svelte';
 	import { m } from '$lib/i18n/i18n.svelte';
-	import { signOut } from '$lib/oauth/session.svelte';
+	import Avatar from '$lib/components/Avatar.svelte';
+	import Icon from '$lib/components/shell/Icon.svelte';
+	import { registeredAccounts } from '$lib/oauth/accounts.svelte';
+	import { addAccount, chooseAccount, logOutCurrent } from '$lib/oauth/account-actions';
+	import { session } from '$lib/oauth/session.svelte';
 
-	async function handleSignOut() {
-		await signOut();
-		await goto('/');
+	// AUTH-11。左メニューのアカウント欄が出ないスマホ・狭い画面でも切り替えられるようにする。
+	const currentDid = $derived($session?.did);
+	const accounts = $derived([
+		...registeredAccounts.list.filter((account) => account.did === currentDid),
+		...registeredAccounts.list.filter((account) => account.did !== currentDid),
+	]);
+	let switchFailed = $state(false);
+
+	async function choose(did: string) {
+		switchFailed = false;
+		try {
+			await chooseAccount(did);
+		} catch {
+			switchFailed = true;
+		}
 	}
 </script>
 
@@ -24,6 +39,12 @@
 					icon="profile"
 					title={m.settingsProfileTitle()}
 					description={m.settingsProfileDescription()}
+				/>
+				<SettingsCategoryCard
+					href="/settings/data-storage"
+					icon="shield"
+					title={m.settingsDataStorageTitle()}
+					description={m.settingsDataStorageDescription()}
 				/>
 			</div>
 		</section>
@@ -136,12 +157,43 @@
 		>
 			<h2 id="settings-actions-heading">{m.settingsGroupAccountActions()}</h2>
 			<div class="settings-categories">
+				{#each accounts as account (account.did)}
+					{@const current = account.did === currentDid}
+					<button
+						type="button"
+						class="settings-category settings-account-choice"
+						aria-current={current ? 'true' : undefined}
+						onclick={() => void choose(account.did)}
+					>
+						<Avatar actor={account} size="small" />
+						<span class="settings-category-copy"
+							><strong>{account.displayName || account.handle || m.meFallback()}</strong><small
+								>@{account.handle ?? account.did}</small
+							></span
+						>
+						{#if current}<span class="settings-account-current"
+								><Icon name="check" size={18} /><span class="visually-hidden"
+									>{m.accountCurrent()}</span
+								></span
+							>{/if}
+					</button>
+				{/each}
+				{#if switchFailed}<p class="settings-account-error" role="alert">
+						{m.accountSwitchError()}
+					</p>{/if}
+				<SettingsCategoryCard
+					icon="plus"
+					title={m.addAccount()}
+					description={m.addAccountDescription()}
+					variant="account"
+					onclick={() => void addAccount()}
+				/>
 				<SettingsCategoryCard
 					icon="logout"
 					title={m.signOut()}
 					description={m.signOutDescription()}
 					variant="account"
-					onclick={() => void handleSignOut()}
+					onclick={() => void logOutCurrent()}
 				/>
 				<SettingsCategoryCard
 					href="/settings/delete-data"
@@ -155,3 +207,19 @@
 		</section>
 	</div>
 </section>
+
+<style>
+	.settings-account-choice {
+		grid-template-columns: 28px minmax(0, 1fr) auto;
+	}
+	.settings-account-choice .settings-account-current {
+		display: grid;
+		color: var(--accent);
+	}
+	.settings-account-error {
+		margin: 0;
+		padding: 8px 16px;
+		font-size: 0.8rem;
+		color: var(--danger);
+	}
+</style>

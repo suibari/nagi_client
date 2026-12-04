@@ -51,12 +51,15 @@ afterEach(() => {
 });
 
 describe('decorateSiblingUrl（AUTH-06）', () => {
-	it('お部屋と Nagi Space の URL に閲覧者の DID ヒントを付ける', () => {
+	it('お部屋・Nagi Space・えもじあっとの URL に閲覧者の DID ヒントを付ける', () => {
 		expect(decorateSiblingUrl('https://room.bot-tan.com/')).toBe(
 			`https://room.bot-tan.com/?did=${encodeURIComponent(DID)}`,
 		);
 		expect(decorateSiblingUrl('https://nagi-space.suibari.com/s/abc')).toBe(
 			`https://nagi-space.suibari.com/s/abc?did=${encodeURIComponent(DID)}`,
+		);
+		expect(decorateSiblingUrl('https://emojiat.suibari.com/')).toBe(
+			`https://emojiat.suibari.com/?did=${encodeURIComponent(DID)}`,
 		);
 	});
 
@@ -81,6 +84,7 @@ describe('チケットを使う先（AUTH-06）', () => {
 	it('チケットの受け口はお部屋だけにある', () => {
 		expect(ticketPathFor('https://room.bot-tan.com')).toBe('/api/sso/');
 		expect(ticketPathFor('https://nagi-space.suibari.com')).toBeUndefined();
+		expect(ticketPathFor('https://emojiat.suibari.com')).toBeUndefined();
 		expect(ticketPathFor('https://example.com')).toBeUndefined();
 	});
 
@@ -92,6 +96,12 @@ describe('チケットを使う先（AUTH-06）', () => {
 
 	it('Nagi Space 宛のクリックは横取りせず、チケットも取りに行かない', () => {
 		const event = clickOn('https://nagi-space.suibari.com/s/abc?did=x');
+		expect(event.preventDefault).not.toHaveBeenCalled();
+		expect(mocks.createSsoTicket).not.toHaveBeenCalled();
+	});
+
+	it('えもじあっと宛のクリックは横取りせず、チケットも取りに行かない', () => {
+		const event = clickOn('https://emojiat.suibari.com/?did=x');
 		expect(event.preventDefault).not.toHaveBeenCalled();
 		expect(mocks.createSsoTicket).not.toHaveBeenCalled();
 	});

@@ -20,7 +20,9 @@
 	let canvas = $state<HTMLCanvasElement>();
 	let nearViewport = $state(false);
 	const label = $derived(emoji.alt ?? displayEmojiName(emoji.name));
-	const lottie = $derived(emoji.mediaType === 'application/lottie+zip');
+	// 全体非表示の絵文字は画像を配信しないので名前で出す（MOD-07）。本人のミュートは呼び出し側で除く（MOD-06）。
+	const hidden = $derived(Boolean(emoji.operatorHidden));
+	const lottie = $derived(!hidden && emoji.mediaType === 'application/lottie+zip');
 
 	onMount(() => {
 		if (loading === 'eager') {
@@ -98,9 +100,19 @@
 </script>
 
 <span bind:this={host} class={`bluemoji-media ${className}`} title={displayEmojiName(emoji.name)}>
-	{#if lottie}
+	{#if hidden}
+		<span class="bluemoji-name">:{displayEmojiName(emoji.name)}:</span>
+	{:else if lottie}
 		{#if nearViewport}<canvas bind:this={canvas} aria-label={label}>{label}</canvas>{/if}
 	{:else if nearViewport}
 		<img src={resolveEmojiUrl(emoji.url)} alt={label} {loading} onerror={onunavailable} />
 	{/if}
 </span>
+
+<style>
+	.bluemoji-name {
+		font-size: 0.85em;
+		white-space: nowrap;
+		color: var(--text-sub);
+	}
+</style>

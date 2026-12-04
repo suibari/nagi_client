@@ -10,6 +10,8 @@
 	import SortableEmojiGrid from '$lib/components/SortableEmojiGrid.svelte';
 	import Icon from '$lib/components/shell/Icon.svelte';
 	import BluemojiMedia from '$lib/components/BluemojiMedia.svelte';
+	import { hiddenReactionEmoji, refreshChoicesOperatorHidden } from '$lib/emoji/hiddenEmoji';
+	import { untrack } from 'svelte';
 	import PreferencesSyncNotice from '$lib/components/PreferencesSyncNotice.svelte';
 
 	type FavoriteItem = { id: string; choice: ReactionChoice };
@@ -26,7 +28,9 @@
 	$effect(() => {
 		preferences.cacheVersion;
 		$session?.did;
-		items = toItems(loadFavorites());
+		const favorites = loadFavorites();
+		items = toItems(favorites);
+		untrack(() => refreshChoicesOperatorHidden(favorites));
 	});
 
 	function add(raw: string | EmojiView) {
@@ -61,7 +65,9 @@
 		{#if items.length}
 			<SortableEmojiGrid bind:items onreorder={persist}>
 				{#snippet children(item)}
-					{#if item.choice.kind === 'custom'}
+					{#if item.choice.kind === 'custom' && hiddenReactionEmoji(item.choice.emoji)}
+						<span class="emoji-favorite-muted">:{labelOf(item.choice)}:</span>
+					{:else if item.choice.kind === 'custom'}
 						<BluemojiMedia emoji={item.choice.emoji} />
 					{:else}
 						{item.choice.emoji}

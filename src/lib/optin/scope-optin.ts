@@ -5,10 +5,12 @@ import {
 	BLUESKY_VIEW_RPC_SCOPES,
 	CROSSPOST_COLLECTION_SCOPE,
 	CROSSPOST_SCOPE,
+	PRIVATE_SPACE_SCOPE_NAME,
 	STANDARD_SITE_COLLECTION_SCOPES,
 	type ScopeOptIns,
 } from '$lib/oauth/client';
 import { session } from '$lib/oauth/session.svelte';
+import { privateStorage } from '$lib/private-space/state.svelte';
 
 /**
  * 追加スコープを要する機能のオプトイン管理。
@@ -160,8 +162,41 @@ export async function hasBlueskyInteractionScope(): Promise<boolean> {
  * もう片方の権限を落とさないために signIn へ渡す。
  */
 export async function grantedOptIns(): Promise<ScopeOptIns> {
+	const current = get(session);
 	const entries = await Promise.all(KINDS.map(async (kind) => [kind, await hasOptInScope(kind)]));
-	return Object.fromEntries(entries) as ScopeOptIns;
+	const granted = Object.fromEntries(entries) as ScopeOptIns;
+	// 保存先が自分の PDS（または移行中）なら、今のセッションに無くても再認可で space の権限を求める。
+	// これが無いと、権限の無い端末で再認可しても移ったデータを変えられないまま（AUTH-09）。
+	if (
+		current &&
+		get(session) === current &&
+		privateStorage.did === current.did &&
+		(privateStorage.mode === 'space' ||
+			privateStorage.mode === 'migrating' ||
+			// Nagi に戻した人が space のリアクションを消そうとして断られた（FEED-14）。
+			privateStorage.needsReauth)
+	)
+		granted.privateSpace = true;
+	return granted;
+}
+
+/**
+ * space の権限が付与されているか。作成（移行の開始）まで要るなら manage=create も見る。
+ * PDS は発行時に collection を展開するので、付与済みの scope は
+ * `space:com.suibari.nagi.private?authority=...&collection=...&manage=create` の形になる。
+ */
+export function grantsPrivateSpace(grantedScope: string, options: { manage?: boolean } = {}) {
+	return grantedScope.split(' ').some((value) => {
+		if (value !== PRIVATE_SPACE_SCOPE_NAME && !value.startsWith(`${PRIVATE_SPACE_SCOPE_NAME}?`))
+			return false;
+		if (!options.manage) return true;
+		return new URLSearchParams(value.split('?', 2)[1] ?? '').getAll('manage').includes('create');
+	});
+}
+
+export async function hasPrivateSpaceScope(options: { manage?: boolean } = {}): Promise<boolean> {
+	const scope = await grantedScope();
+	return scope !== undefined && grantsPrivateSpace(scope, options);
 }
 
 /**

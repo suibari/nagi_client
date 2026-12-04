@@ -542,4 +542,4 @@ npx --yes @fission-ai/openspec@1.17.0 validate --all --strict --no-interactive
 
 ## 季節イベントの対応
 
-[季節イベント](specs/seasonal-events/spec.md) は、実装済みのアドカレと追加予定のおみくじを扱う。アドカレの暦・既読は `SEASON-01` で定義する。おみくじの動作要件は未定義である。
+[季節イベント](specs/seasonal-events/spec.md) は、アドカレ・ふりかえり・初凪（おみくじ）を扱う。アドカレの暦・既読は `SEASON-01` で定義する。ふりかえりと初凪は2026-12-03のchangeで加えた（`SEASON-04`〜`SEASON-12`）。

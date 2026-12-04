@@ -13,7 +13,8 @@ type ReasonKey =
 	| 'moderationReasonGraphic'
 	| 'moderationReasonHate'
 	| 'moderationReasonHarassment'
-	| 'moderationReasonSensitive';
+	| 'moderationReasonSensitive'
+	| 'moderationReasonOperator';
 
 /**
  * ラベル → 理由。
@@ -30,6 +31,8 @@ const REASONS: Record<string, ReasonKey> = {
 	hate: 'moderationReasonHate',
 	harassment: 'moderationReasonHarassment',
 	'!warn': 'moderationReasonSensitive',
+	// 運営の全体ぼかし（MOD-07）。運営が見て決めたので、可能性の表現にしない。
+	operator: 'moderationReasonOperator',
 };
 
 /** ラベルから理由のキーを引く。知らないラベルは汎用の文言に寄せ、同じ理由は1つにまとめる。 */

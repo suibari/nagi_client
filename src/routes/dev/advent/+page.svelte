@@ -45,6 +45,8 @@
 	let opened = $state(12);
 	let mineDay = $state<number | undefined>(undefined);
 	let version = $state(0);
+	/** 3日目をミュートした相手のカードとして伏せる（SEASON-03）。 */
+	let muteDay3 = $state(false);
 
 	const calendar = $derived.by<AdventCalendarView>(() => {
 		const cards: AdventCardView[] = Array.from({ length: opened }, (_, index) => {
@@ -68,13 +70,15 @@
 				publishedAt: new Date(Date.UTC(2026, 11, day) - 9 * 3600_000).toISOString(),
 			};
 		});
+		const hidden = muteDay3 && opened >= 3;
 		return {
 			year: 2026,
 			openedDay: opened,
+			...(hidden ? { mutedDays: [3] } : {}),
 			...(opened < 25
 				? { nextOpenAt: new Date(Date.UTC(2026, 11, opened + 1) - 9 * 3600_000).toISOString() }
 				: {}),
-			cards,
+			cards: hidden ? cards.filter((card) => card.day !== 3) : cards,
 		};
 	});
 
@@ -89,6 +93,10 @@
 	<label>
 		開いた日数 {opened}
 		<input type="range" min="0" max="25" bind:value={opened} />
+	</label>
+	<label>
+		<input type="checkbox" bind:checked={muteDay3} />
+		3日目をミュートした相手のカードにする
 	</label>
 	<button type="button" onclick={showLetter} disabled={!opened}>
 		{opened}日目を自分のカードにして手紙を開ける

@@ -152,7 +152,12 @@ export type ModerationDisplay = {
 	hidden: boolean;
 	warn: boolean;
 	reason: ModerationPreferenceKey | undefined;
+	/** 運営の全体ぼかし（MOD-07）。見出しを運営の判断にする。 */
+	operator?: boolean;
 };
+
+/** 運営の全体ぼかしを表すラベル。AppView の OPERATOR_BLUR_LABEL と揃えること。 */
+export const OPERATOR_BLUR_LABEL = 'operator';
 
 /**
  * 自動判定のうち、画像・動画から付きうるラベル。投稿者が全メディアをCWで伏せていれば
@@ -196,6 +201,13 @@ export function contentModerationDisplay(content: {
 		candidates.push({ preference: state.selfNsfw, reason: 'selfNsfw' });
 	if (content.selfLabels?.includes('ai-generated'))
 		candidates.push({ preference: state.selfAi, reason: 'selfAi' });
+	// MOD-07: 運営の全体ぼかしは、自動判定を「表示する」にしていても少なくとも警告にする。
+	const operator = content.moderationLabels?.includes(OPERATOR_BLUR_LABEL) ?? false;
+	if (operator)
+		candidates.push({
+			preference: state.automatic === 'hide' ? 'hide' : 'warn',
+			reason: 'automatic',
+		});
 	if (content.moderationLabels?.length)
 		candidates.push({
 			preference: unlessCovered(
@@ -206,7 +218,13 @@ export function contentModerationDisplay(content: {
 		});
 
 	const hidden = candidates.find((candidate) => candidate.preference === 'hide');
-	if (hidden) return { hidden: true, warn: false, reason: hidden.reason };
+	if (hidden)
+		return { hidden: true, warn: false, reason: hidden.reason, ...(operator ? { operator } : {}) };
 	const warning = candidates.find((candidate) => candidate.preference === 'warn');
-	return { hidden: false, warn: Boolean(warning), reason: warning?.reason };
+	return {
+		hidden: false,
+		warn: Boolean(warning),
+		reason: warning?.reason,
+		...(operator ? { operator } : {}),
+	};
 }

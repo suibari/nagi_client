@@ -10,7 +10,7 @@ const aboutPage = read('../../routes/about/+page.svelte');
 const diaryPage = read('../../routes/diary/+page.svelte');
 const componentsCss = read('../../routes/styles/components.css');
 const baseCss = read('../../routes/styles/base.css');
-const newsQuoteCard = read('./NewsQuoteCard.svelte');
+const botQuoteCard = read('./BotQuoteCard.svelte');
 const ja = read('../i18n/ja.ts');
 const en = read('../i18n/en.ts');
 
@@ -135,9 +135,10 @@ describe('chronicle motion contracts', () => {
 		expect(timeline).toContain('「{event.news?.title}」');
 	});
 
-	it('引用ニュースの botたんコメントも吹き出しで出す', () => {
-		// 一覧（NewsCard）は ChatBubble、引用だけ素のテキスト、という不揃いを無くす。
-		expect(newsQuoteCard).toContain('class="bubble bot-comment"');
+	it('引用ニュース・ラジオの botたんコメントは通常の引用と同じ位置に素のテキストで出す', () => {
+		// 吹き出しにすると親の吹き出しと同色で枠が見えず、余白だけが残って本文が奥まって見える。
+		expect(botQuoteCard).toContain('<p class="bot-comment">');
+		expect(botQuoteCard).not.toContain('bubble');
 	});
 
 	it('固定文言の kind ラベルはサーバではなく i18n から引く', () => {

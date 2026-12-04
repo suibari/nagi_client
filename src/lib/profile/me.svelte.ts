@@ -3,6 +3,7 @@ import { getProfile } from '$lib/api/appview';
 import type { ProfileDetail } from '$lib/api/types';
 import { optimisticPosts } from '$lib/feed/optimistic-posts.svelte';
 import { i18n } from '$lib/i18n/i18n.svelte';
+import { registeredAccounts } from '$lib/oauth/accounts.svelte';
 
 /**
  * ログイン中ユーザーのプロフィールを 1 回だけ取って共有する。
@@ -29,6 +30,13 @@ class MyProfile {
 			if (this.#did !== did) return;
 			this.current = profile;
 			optimisticPosts.rememberActor(profile);
+			// アカウントのメニューで、切り替え先を見分けられるようにする（AUTH-11）。
+			registeredAccounts.remember({
+				did,
+				handle: profile.handle,
+				displayName: profile.displayName,
+				avatar: profile.avatar,
+			});
 		} catch {
 			// 取れなくてもアバターがイニシャル表示になるだけなので黙って諦める
 		}

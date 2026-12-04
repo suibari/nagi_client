@@ -110,8 +110,8 @@ describe('guest post privacy boundary', () => {
 	});
 
 	it('uses one text link for the shared sign-in and start entry point', () => {
-		expect(accountCard).toMatch(/<a[^>]* href="\/login"[^>]*>\s*\{m\.loginOrStart\(\)\}/);
-		expect(section).toMatch(/<a[^>]* href="\/login"[^>]*>\s*\{m\.loginOrStart\(\)\}/);
+		expect(accountCard).toMatch(/<a[^>]*\s+href="\/login"[^>]*>\s*\{m\.loginOrStart\(\)\}/);
+		expect(section).toMatch(/<a[^>]*\s+href="\/login"[^>]*>\s*\{m\.loginOrStart\(\)\}/);
 		expect(accountCard).not.toContain('/login#signup');
 		expect(section).not.toContain('/login#signup');
 		expect(accountCard).not.toContain('{m.loginHint()}');
@@ -160,13 +160,25 @@ describe('guest post privacy boundary', () => {
 			expect(messages.loginCreateAccount).not.toBe(messages.joinFinaleCta);
 			expect(messages.loginCreateAccount).not.toBe(messages.aboutHeroCta);
 		}
-		expect(ja.loginCreateAccount).toBe('アカウントを作ってはじめる');
+		expect(ja.loginCreateAccount).toBe('アカウント作成');
 	});
 
 	it('keeps the guest hero copy with its about and join links', () => {
 		expect(guestHero).toContain('{m.heroTitle()}');
+		expect(guestHero).toContain('{m.heroBody()}');
+		expect(guestHero.indexOf('{m.heroTitle()}')).toBeLessThan(guestHero.indexOf('{m.heroBody()}'));
 		expect(guestHero).toMatch(/class="hero-about" href="\/about"\s*>\{m\.welcomeAboutLink\(\)\}/);
-		expect(guestHero).toMatch(/class="hero-join"[^>]* href="\/login"[^>]*>\s*\{m\.joinCta\(\)\}/);
+		expect(guestHero).toMatch(
+			/class="hero-join"[^>]*\s+href="\/login"[^>]*>\s*\{m\.joinFinaleCta\(\)\}/,
+		);
+	});
+
+	it('uses the FEED-12 invitation copy in the guest hero', () => {
+		expect(ja.heroTitle).toBe('ここが、あなたの居場所になるかもしれません');
+		expect(ja.heroBody).toBe(
+			'比較する場所に疲れたら、一言だけ置いていってください。フォローもいいね数もありません。投稿すれば、botたんが必ず返してくれます。',
+		);
+		expect(ja.joinFinaleCta).toBe('Nagiをはじめる');
 	});
 
 	it('keeps the guest hero on news and blog articles in their specified positions', () => {

@@ -34,7 +34,7 @@ Nagiの機能、振る舞い、設計判断をまとめる。導入時のコメ�
 | ブログ・standard.site                      | [仕様](specs/blog-publication/spec.md)     | [設計](specs/blog-publication/design.md)     |
 | 日記・気分・3行日記                        | [仕様](specs/diary-trilines/spec.md)       | [設計](specs/diary-trilines/design.md)       |
 | カード・ゼンカツ・名刺                     | [仕様](specs/cards-zenkatsu/spec.md)       | [設計](specs/cards-zenkatsu/design.md)       |
-| 季節イベント（アドカレ、おみくじ追加予定） | [仕様](specs/seasonal-events/spec.md)      | [設計](specs/seasonal-events/design.md)      |
+| 季節イベント（アドカレ・ふりかえり・初凪） | [仕様](specs/seasonal-events/spec.md)      | [設計](specs/seasonal-events/design.md)      |
 | botたんラジオ                              | [仕様](specs/radio/spec.md)                | [設計](specs/radio/design.md)                |
 | ニュース・年表                             | [仕様](specs/news-chronicle/spec.md)       | [設計](specs/news-chronicle/design.md)       |
 | 通知・Push・既読                           | [仕様](specs/notifications-unread/spec.md) | [設計](specs/notifications-unread/design.md) |

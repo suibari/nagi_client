@@ -7,11 +7,11 @@
 		var palette = localStorage.getItem('nagi-theme-palette');
 		var palettes = ['bot-mint', 'latte-pink', 'kotomi-orange', 'morpho-blue', 'simple'];
 		var colors = {
-			'bot-mint': { light: '#f7f9f9', dark: '#090d0c' },
-			'latte-pink': { light: '#fafafa', dark: '#101010' },
-			'kotomi-orange': { light: '#f8f8f8', dark: '#101010' },
-			'morpho-blue': { light: '#f7f9fc', dark: '#090e14' },
-			simple: { light: '#ffffff', dark: '#000000' },
+			'bot-mint': { light: '#f7f9f9', dark: '#171c1c' },
+			'latte-pink': { light: '#fafafa', dark: '#1b1a1b' },
+			'kotomi-orange': { light: '#f8f8f8', dark: '#1b1a19' },
+			'morpho-blue': { light: '#f7f9fc', dark: '#161b21' },
+			simple: { light: '#f7f7f7', dark: '#1a1a1a' },
 		};
 		if (palettes.indexOf(palette) === -1) palette = 'bot-mint';
 		document.documentElement.setAttribute('data-palette', palette);

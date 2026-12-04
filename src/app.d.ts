@@ -3,6 +3,11 @@ declare global {
 	const __NAGI_UMAMI_WEBSITE_ID__: string;
 
 	namespace App {
+		interface PageState {
+			signupCtaPageType?: import('$lib/analytics/signup-page-type').SignupCtaPageType;
+			loginReason?: 'reaction' | 'reply' | 'quote';
+		}
+
 		interface PageData {
 			/** ルートが返した検索向けメタデータ。無い＝索引させない。 */
 			seo?: import('$lib/seo/seo').PageSeo;

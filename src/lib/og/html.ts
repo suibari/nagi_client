@@ -128,3 +128,55 @@ export function adventYearAt(now = Date.now()): number {
 	const date = new Date(now + 9 * 60 * 60_000);
 	return date.getUTCMonth() === 0 ? date.getUTCFullYear() - 1 : date.getUTCFullYear();
 }
+
+/**
+ * シェアしたふりかえりのリンク（/wrapped/:did/:year、SEASON-07）。
+ * 本文は AppView を引かずに作れる範囲だけにし、シェアしていなければ画像関数が既定の画像を返す。
+ */
+export function withWrappedCardMeta(html: string, did: string, year: number) {
+	const title = `Nagiの${year}年のふりかえり`;
+	const description = 'botたんが、Nagiでの1年をまとめたよ。';
+	let output = replaceMeta(html, 'property', 'og:title', title);
+	output = replaceMeta(output, 'property', 'og:description', description);
+	output = replaceMeta(output, 'name', 'description', description);
+	const query = new URLSearchParams({ v: '1', did, year: String(year) });
+	return withImageMeta(output, `https://nagi.suibari.com/api/wrapped-card?${query}`, title);
+}
+
+/** 結ばれたおみくじのリンク（/hatsunagi/:did、SEASON-12）。控えを消したら画像は既定に戻る。 */
+export function withOmikujiCardMeta(
+	html: string,
+	did: string,
+	year: number,
+	lang: 'ja' | 'en' = 'ja',
+) {
+	const en = lang === 'en';
+	const title = en
+		? `Hatsunagi ${year}: a fortune tied on Nagi`
+		: `初凪 ${year} — Nagiに結ばれたおみくじ`;
+	const description = en
+		? 'Draw an omikuji fortune and tie it on the rope. Everyone can read the fortunes tied here.'
+		: 'おみくじを引いて、好きな場所に結ぼう。結ばれたおみくじは、みんなで読めるよ。';
+	let output = replaceMeta(html, 'property', 'og:title', title);
+	output = replaceMeta(output, 'property', 'og:description', description);
+	output = replaceMeta(output, 'name', 'description', description);
+	const query = new URLSearchParams({
+		v: '1',
+		did,
+		year: String(year),
+		...(en ? { lang: 'en' } : {}),
+	});
+	return withImageMeta(output, `https://nagi.suibari.com/api/omikuji-card?${query}`, title);
+}
+
+/** `/wrapped/:did/:year` の年。 */
+export function parseSeasonalYear(value: unknown, min: number): number | undefined {
+	if (typeof value !== 'string' || !/^\d{4}$/.test(value)) return undefined;
+	const year = Number(value);
+	return year >= min && year <= 2100 ? year : undefined;
+}
+
+/** おみくじの年（JST の暦年）。 */
+export function omikujiYearAt(now = Date.now()): number {
+	return new Date(now + 9 * 60 * 60_000).getUTCFullYear();
+}

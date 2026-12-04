@@ -101,6 +101,13 @@
 	</li>
 	<li><strong>Your DID, handle, and PDS URL.</strong></li>
 	<li>
+		<strong>Your registration record.</strong> Your DID, when you registered, the version (last updated
+		date) of the Terms of Service and Privacy Policy you agreed to, and the URI of your Nagi profile record.
+		We record it when you sign in to Nagi. We only index and show posts and other records from accounts
+		that have this record; if an account without it writes Nagi-format records to its PDS, Nagi does not
+		show them.
+	</li>
+	<li>
 		<strong>Semantic vectors.</strong> Derived from your posts and profile, used to power search.
 	</li>
 	<li>
@@ -116,7 +123,9 @@
 	</li>
 	<li>
 		<strong>Mute settings.</strong> Visible only to you. We keep these on our servers rather than in your
-		PDS because records there are readable by anyone, which would make public who you have muted.
+		PDS because records there are readable by anyone, which would make public who you have muted. Besides
+		people and hashtags, you can mute custom emoji by choosing “Mute emoji” in the emoji menu or when
+		reporting, and mute posts and reactions by choosing “Mute post” or “Mute reaction” when reporting.
 	</li>
 	<li>
 		<strong>Your Home list.</strong> Visible only to you. We keep it on our servers rather than in your
@@ -266,7 +275,10 @@
 	When you send something with "Tell the moderators", we send your DID, the post text or emoji you
 	reported, its author's DID, the URI, the reason you chose, and your comment to an operator-only
 	Discord channel. If you report a post in your own "Kossori" thread, its text is included too. We
-	never tell the reported person who sent it.
+	never tell the reported person who sent it. If you choose “Mute post” when reporting a post, “Mute
+	reaction” when reporting a reaction, or “Mute emoji” when reporting an emoji, we save what you
+	reported as one of your mutes once the report is delivered. Neither the person you muted nor the
+	person you reported is told.
 </p>
 <h3>How OpenAI handles it</h3>
 <ul>
@@ -341,13 +353,15 @@
 					Access records needed to serve the site, such as IP address and browser type. Vercel Web
 					Analytics also receives the page path, referrer, filtered query parameters, timestamp,
 					approximate location derived from the IP address, and device, OS, and browser type. OAuth
-					diagnostics send custom events containing recovery outcome and failure category, online
-					status, Locks API availability, browser or PWA display mode, and hours since the last
-					successful login. Passwords, email addresses, and error text are not sent. Web Analytics
-					uses no cookies; Vercel says the data is anonymous, is not associated with an individual
-					or IP address, and is used for aggregated statistics. Its daily visitor hash is discarded
-					after 24 hours. Aggregated data is subject to the reporting window for the Vercel plan and
-					may be retained longer by Vercel
+					diagnostics send custom events for manual sign-outs, session loss caused by token refresh
+					rejection, other session loss, and session recovery outcomes. Diagnostic properties
+					include failure category, online status, Locks API availability, browser or PWA display
+					mode, and hours since the last successful login. Diagnostic events use a fixed page path.
+					Passwords, email addresses, and error text are not sent. Web Analytics uses no cookies;
+					Vercel says the data is anonymous, is not associated with an individual or IP address, and
+					is used for aggregated statistics. Its daily visitor hash is discarded after 24 hours.
+					Aggregated data is subject to the reporting window for the Vercel plan and may be retained
+					longer by Vercel
 				</td>
 			</tr>
 			<tr>
@@ -363,14 +377,19 @@
 					URL), page title, referrer, timestamp, screen size, language, approximate location derived
 					from the IP address, and device, OS, and browser type. It also aggregates how pages are
 					visited in sequence and how long they are viewed within a single visit. OAuth diagnostics
-					send the same custom events as described for Vercel above. We also count clicks on join
-					buttons, the start of sign-up authorization, and the first successful save of a Nagi
-					profile during sign-up. Those events use fixed page types and external referrer origins
-					(such as https://www.google.com). Nothing linked to your account, such as your DID or
-					handle, is sent. Umami uses no cookies; visitors are distinguished by a hash of the IP
-					address and browser type combined with a value that changes monthly, and the IP address
-					itself is not stored in the analytics data. Nothing is sent if your browser has Do Not
-					Track enabled. Aggregated data is retained for the period set by the Umami plan
+					send the same custom events as described for Vercel above. We also count when join buttons
+					appear on screen, clicks on those buttons, clicks to create an account, selection of a
+					hosting provider, authentication attempts accepted on the login page, when authorization
+					starts and succeeds, and the first successful save of a Nagi profile. The create-account
+					click, hosting provider selection, and authentication events include a fixed value for the
+					path selected: signing in with a handle or creating an account. The hosting provider
+					selection also includes a fixed value for the chosen provider. These events use fixed page
+					types for the event page and the page with the join button, plus the external referrer
+					origin (such as https://www.google.com) of the event page. Nothing linked to your account,
+					such as your DID or handle, is sent. Umami uses no cookies; visitors are distinguished by
+					a hash of the IP address and browser type combined with a value that changes monthly, and
+					the IP address itself is not stored in the analytics data. Nothing is sent if your browser
+					has Do Not Track enabled. Aggregated data is retained for the period set by the Umami plan
 				</td>
 			</tr>
 			<tr>
@@ -540,6 +559,10 @@
 		folders
 	</li>
 	<li>The date of birth you declared</li>
+	<li>
+		Your registration record. If you sign in again after deleting your data, you are registered
+		anew, agreeing to the Terms and Policy in effect at that time
+	</li>
 </ul>
 <p>We also delete entries where another user had added you to their Home.</p>
 

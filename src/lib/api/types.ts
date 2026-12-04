@@ -39,12 +39,29 @@ export type EmojiView = {
 	mediaType: `image/${string}` | 'application/lottie+zip';
 	/** 他クライアントでも本文内Bluemojiを描画できる、公式richtext facet用スナップショット。 */
 	formats?: BluemojiFacetFormats;
+	/** 運営が全体非表示にした絵文字（MOD-07）。 */
+	operatorHidden?: boolean;
 };
 /** 絵文字の意味検索（searchEmojis の semantic + includeUnicode）が返す Unicode 絵文字。 */
 export type UnicodeEmojiView = {
 	emoji: string;
 	labelJa: string;
 	labelEn: string;
+};
+/** ミュートした投稿・リアクション・絵文字（MOD-06）。設定画面の一覧の1件。 */
+export type MutedContentView = {
+	subjectType: ContentMuteType;
+	subject: string;
+	reactor?: ActorView;
+	post?: { author: ActorView; text: string };
+	emoji?: EmojiView;
+	emojiName?: string;
+	createdAt: string;
+};
+/** リアクションの通報で選ぶ送り手（API-16）。reactions は付けた絵文字。 */
+export type ReactionSenderView = {
+	actor: ActorView;
+	reactions: { emoji: string; bluemoji?: EmojiView }[];
 };
 export type ReactionView = {
 	emoji: string;
@@ -53,6 +70,8 @@ export type ReactionView = {
 	hasMoreReactors?: boolean;
 	reactedByMe?: boolean;
 	viewerReactionUri?: string;
+	/** 自分のリアクションが、運営の判断で他の人に表示されていない（MOD-07）。 */
+	viewerReactionHidden?: boolean;
 };
 export type AspectRatio = { width: number; height: number };
 export type PostImage = {
@@ -178,7 +197,9 @@ export type PostView = {
 	/** 投稿後に編集された（AppView が cid 変化を観測した）か。UI の「編集済み」バッジ用。 */
 	edited?: boolean;
 	deleted?: boolean;
-	unavailableReason?: 'moderation-policy' | 'processing-failed';
+	unavailableReason?: 'moderation-policy' | 'processing-failed' | 'operator-hidden';
+	/** 自分の投稿が、運営の判断で他の人に表示されていない（MOD-07）。 */
+	operatorHidden?: boolean;
 	/** Client-only state; never returned by the AppView API. */
 	optimisticState?: 'sending' | 'indexing';
 	/** Client-only stable DOM key used while an optimistic post changes URI/CID. */
@@ -281,6 +302,8 @@ export type ProfileDetail = ActorView & {
 	interestKeywords?: string[];
 	/** 名刺の更新日（= 分析の更新日時）。 */
 	cardUpdatedAt?: string;
+	/** 本人がシェアしている最新のふりかえりの年（SEASON-07）。 */
+	sharedWrappedYear?: number;
 };
 export type ProfileNewsReactionItem = { kind: 'news'; news: NewsView };
 /**
@@ -518,9 +541,14 @@ export type SearchActorsResult = { actors: ActorView[] };
 export type TagSuggestionView = { tag: string; count?: number };
 export type SearchTagsResult = { tags: TagSuggestionView[] };
 /** ミュート対象の種別。actor は相手の DID、tag はハッシュタグ（# を除いた小文字）を指す。 */
-export type MuteSubjectType = 'actor' | 'tag';
+/**
+ * post・reaction・emoji は、通報時にミュートを選んだもの（MOD-06）。
+ * reaction の対象は "<送り手DID> <投稿URI>"。
+ */
+export type MuteSubjectType = 'actor' | 'tag' | 'post' | 'reaction' | 'emoji';
+export type ContentMuteType = 'post' | 'reaction' | 'emoji';
 /** 自分のミュート一覧。AppView は本人のリクエストにしか返さない。 */
-export type MutesView = { actors: ActorView[]; tags: string[] };
+export type MutesView = { actors: ActorView[]; tags: string[]; contents?: MutedContentView[] };
 
 // ---------------------------------------------------------------------------
 // 端末をまたいで同期する設定（既読位置・お気に入り絵文字）
@@ -565,6 +593,10 @@ export type PreferencesView = {
 	chronicleReadYears?: ChronicleReadYear[];
 	/** 今年のアドカレの既読。旧 AppView は返さない。 */
 	adventRead?: AdventReadState;
+	/** ふりかえり・初凪の既読（見た年）。旧 AppView は返さない。 */
+	seasonalSeen?: SeasonalSeen[];
+	/** 本人のふりかえりの結果ができている年。未読の点はこれがあるときだけ出す（SEASON-06）。 */
+	wrappedReadyYear?: number;
 	readPositions: RemoteReadPosition[];
 	emojiFavorites: EmojiFavorite[];
 	/** 省略＝このアカウントのお気に入りがまだ一度も同期されていない（初回同期の合図）。 */
@@ -664,6 +696,8 @@ export type PutPreferencesInput = {
 	chronicleReadYears?: ChronicleReadYear[];
 	/** 送った項目だけを進める。既読の日は戻らず、開封済みの日は消えない。 */
 	adventRead?: { year: number; lastSeenDay?: number; openedDay?: number };
+	/** 見た季節イベント。既読に足すだけで、未読へは戻せない。 */
+	seasonalSeen?: SeasonalSeen[];
 	readPositions?: RemoteReadPosition[];
 	emojiFavorites?: EmojiFavorite[];
 	/** emojiFavorites を送るときは必須。保存済みより古ければサーバは書き込まない。 */
@@ -704,9 +738,23 @@ export type DraftContent = {
 	text: string;
 	mentions: Array<{ start: number; end: number; did: string; handle: string }>;
 	emojis: Array<{ start: number; end: number; uri: string }>;
-	linkCards: DraftLinkCard[];
+	linkCards: Array<DraftLinkCard & { thumb?: DraftBlobRef }>;
 	dismissedUrls: string[];
 	quoteUri?: string;
+	/** 保存先が自分の PDS の人の下書きだけが持つ（POST-14）。AppView の下書きは blob を持てない。 */
+	images?: DraftImageRef[];
+};
+export type DraftBlobRef = {
+	$type: 'blob';
+	ref: { $link: string };
+	mimeType: string;
+	size: number;
+};
+export type DraftImageRef = {
+	image: DraftBlobRef;
+	alt: string;
+	contentWarning?: true;
+	aspectRatio?: { width: number; height: number };
 };
 export type DraftView = DraftContent & { id: string; createdAt: string; updatedAt: string };
 export type DraftSummary = {
@@ -1100,10 +1148,83 @@ export type AdventCalendarView = {
 	/** 次の日が開く時刻。12/25 が開いたあとは付かない。 */
 	nextOpenAt?: string;
 	cards: AdventCardView[];
+	/** 閲覧者がミュートした相手のカードを伏せた日（SEASON-03）。閲覧者付きの応答にだけ付く。 */
+	mutedDays?: number[];
 };
 export type AdventReadState = {
 	year: number;
 	lastSeenDay: number;
 	/** 開封演出を見終えた自分のカードの日。 */
 	openedDays: number[];
+};
+
+/** 季節イベントの既読（SEASON-06 / SEASON-08）。 */
+export type SeasonalEvent = 'wrapped' | 'hatsunagi';
+export type SeasonalSeen = { event: SeasonalEvent; year: number };
+
+/** ふりかえりの1週。気分は -5〜+5（本人の修正を優先）の中央値と中央50%帯。 */
+export type WrappedWeekView = { start: string; median?: number; q1?: number; q3?: number };
+/** weight はワードクラウドの大きさの段階（1〜5）。回数は本人にだけ付く（SEASON-05）。 */
+export type WrappedTermView = { term: string; weight: number; count?: number };
+export type WrappedEmojiView = { emoji: string; emojiUri?: string; weight: number; count?: number };
+/** よく関わった人。本人にだけ返る（SEASON-13）。weight はアバターの大きさの段階（1〜5）。 */
+export type WrappedPersonView = { actor: ActorView; weight: number; count: number };
+export type WrappedView = {
+	year: number;
+	actor: ActorView;
+	/** preparing: botたんがまとめている / empty: その年の公開投稿が無い。 */
+	status: 'preparing' | 'ready' | 'empty';
+	shared: boolean;
+	from?: string;
+	to?: string;
+	/** 週ごとの気分。本人にだけ返る（SEASON-05）。 */
+	weeks?: WrappedWeekView[];
+	/** 0〜23時の投稿数。本人にだけ返る（SEASON-13）。 */
+	hours?: number[];
+	/** 月〜日の投稿数。本人にだけ返る（SEASON-13）。 */
+	weekdays?: number[];
+	words?: WrappedTermView[];
+	emojis?: WrappedEmojiView[];
+	/** よく関わった人。本人にだけ返る（SEASON-13）。 */
+	people?: WrappedPersonView[];
+	review?: string;
+	reviewLang?: 'ja' | 'en';
+};
+
+/** 項目と、その欄に書く botたんの一言（SEASON-10）。 */
+export type OmikujiItemView = {
+	key: string;
+	labelJa: string;
+	labelEn: string;
+	commentJa?: string;
+	commentEn?: string;
+};
+export type OmikujiPaperView = {
+	year: number;
+	title: string;
+	items: OmikujiItemView[];
+	commentJa?: string;
+	commentEn?: string;
+	commentStatus: 'writing' | 'ready' | 'failed';
+};
+export type OmikujiView = OmikujiPaperView & { actor: ActorView; slot: number; tiedAt: string };
+export type OmikujiMutedView = { muted: true };
+/** 結び目。閲覧者がミュートした相手なら actor を付けず muted を立てる（SEASON-11）。 */
+export type OmikujiKnotView = { slot: number; actor?: ActorView; muted?: boolean };
+export type OmikujiMineView = {
+	paper: OmikujiPaperView;
+	slot?: number;
+	/** 本人の repo に控えが保存されて紐に並んでいるか。 */
+	recordSaved: boolean;
+	/** 結んだあとに本人が控えを消した。 */
+	removed?: boolean;
+};
+export type OmikujiBoardView = {
+	year: number;
+	rows: number;
+	knotsPerRow: number;
+	drawOpen: boolean;
+	knots: OmikujiKnotView[];
+	reservedSlots: number[];
+	mine?: OmikujiMineView;
 };

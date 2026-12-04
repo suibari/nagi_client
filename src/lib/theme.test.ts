@@ -53,12 +53,12 @@ describe('theme appearance', () => {
 		setThemePalette('latte-pink');
 		expect(values.get(THEME_PALETTE_STORAGE_KEY)).toBe('latte-pink');
 		expect(root.dataset.palette).toBe('latte-pink');
-		expect(metas.map((meta) => meta.content)).toEqual(['#fafafa', '#101010']);
+		expect(metas.map((meta) => meta.content)).toEqual(['#fafafa', '#1b1a1b']);
 
 		setThemePreference('dark');
 		expect(values.get(THEME_STORAGE_KEY)).toBe('dark');
 		expect(root.dataset.theme).toBe('dark');
-		expect(metas.map((meta) => meta.content)).toEqual(['#101010', '#101010']);
+		expect(metas.map((meta) => meta.content)).toEqual(['#1b1a1b', '#1b1a1b']);
 	});
 
 	it('clears both settings and restores the bot mint system default', () => {
@@ -68,6 +68,6 @@ describe('theme appearance', () => {
 		expect(values.size).toBe(0);
 		expect(root.dataset.palette).toBe('bot-mint');
 		expect(root.removeAttribute).toHaveBeenCalledWith('data-theme');
-		expect(metas.map((meta) => meta.content)).toEqual(['#f7f9f9', '#090d0c']);
+		expect(metas.map((meta) => meta.content)).toEqual(['#f7f9f9', '#171c1c']);
 	});
 });

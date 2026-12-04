@@ -12,6 +12,9 @@
 	import { m, i18n } from '$lib/i18n/i18n.svelte';
 	import { session, oauthReady } from '$lib/oauth/session.svelte';
 	import { untrack } from 'svelte';
+	import WrappedPanel from '$lib/components/seasonal/WrappedPanel.svelte';
+	import { isWrappedTabSeason } from '$lib/seasonal/calendar';
+	import { wrappedUnread } from '$lib/seasonal/notice.svelte';
 
 	// 日記は本人だけのページ。通知から ?date=YYYY-MM-DD で該当日を開く。
 	const urlDate = $derived(page.url.searchParams.get('date') ?? undefined);
@@ -47,14 +50,18 @@
 	 * 以前あった感情グラフのタブ（?tab=mood）は月間アクティビティに統合したので、
 	 * 古いリンクは月間アクティビティで開く。
 	 */
-	type TabId = 'activity' | 'chronicle';
+	type TabId = 'activity' | 'chronicle' | 'wrapped';
+	// ふりかえりのタブは 12/26〜1/31 だけ出す（SEASON-06）。開いた時点の暦で決める。
+	const wrappedSeason = isWrappedTabSeason();
 	const tabs: { id: TabId; label: () => string }[] = [
 		{ id: 'activity', label: () => m.diaryTabActivity() },
 		{ id: 'chronicle', label: () => m.diaryTabChronicle() },
+		...(wrappedSeason ? [{ id: 'wrapped' as const, label: () => m.diaryTabWrapped() }] : []),
 	];
 	const tab = $derived.by<TabId>(() => {
 		const requested = page.url.searchParams.get('tab');
 		if (requested === 'chronicle' && !urlDate) return 'chronicle';
+		if (requested === 'wrapped' && wrappedSeason && !urlDate) return 'wrapped';
 		return 'activity';
 	});
 
@@ -71,7 +78,7 @@
 		const url = new URL(page.url);
 		if (next === 'activity') url.searchParams.delete('tab');
 		else url.searchParams.set('tab', next);
-		if (next === 'chronicle') {
+		if (next === 'chronicle' || next === 'wrapped') {
 			url.searchParams.delete('date');
 			url.searchParams.delete('month');
 		} else {
@@ -107,10 +114,10 @@
 		const next = selectedDate;
 		const nextMonth = monthParam(month, next);
 		untrack(() => {
-			if (tab === 'chronicle' || (next === urlDate && nextMonth === urlMonth)) return;
+			if (tab !== 'activity' || (next === urlDate && nextMonth === urlMonth)) return;
 			const url = new URL(page.url);
 			// 日付付きの年表リンクから開いた後も、月や日付の操作は月間画面に留める。
-			if (url.searchParams.get('tab') === 'chronicle') url.searchParams.delete('tab');
+			if (url.searchParams.get('tab') !== null) url.searchParams.delete('tab');
 			if (next) url.searchParams.set('date', next);
 			else url.searchParams.delete('date');
 			if (nextMonth) url.searchParams.set('month', nextMonth);
@@ -158,6 +165,12 @@
 							style="dot"
 							aria={() => m.chronicleUnreadBadgeAria()}
 						/></span
+					>{:else if t.id === 'wrapped'}<span class="tab-notice"
+						><NavBadge
+							unread={wrappedUnread}
+							style="dot"
+							aria={() => m.wrappedUnreadBadgeAria()}
+						/></span
 					>{/if}</button
 			>
 		{/each}
@@ -165,6 +178,8 @@
 	<section class="timeline">
 		{#if tab === 'chronicle'}
 			<ChronicleTimeline did={$session.did} {displayName} {avatar} />
+		{:else if tab === 'wrapped'}
+			<WrappedPanel did={$session.did} />
 		{:else}
 			<MonthlyActivity did={$session.did} bind:month bind:selected={selectedDate} {botActor} />
 		{/if}

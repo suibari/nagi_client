@@ -8,7 +8,7 @@
 	} from '$lib/api/types';
 	import { dateLocale, i18n } from '$lib/i18n/i18n.svelte';
 	import ChatBubble from './ChatBubble.svelte';
-	import NewsCard from './NewsCard.svelte';
+	import NewsCard from '$lib/news/NewsCard.svelte';
 
 	let {
 		items,

@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import AdventCalendar from '$lib/components/AdventCalendar.svelte';
@@ -32,7 +31,14 @@
 		}
 	}
 
-	onMount(() => {
+	// ログインの状態が決まってから取る。閲覧者付きの結果はミュートした相手のカードを伏せる
+	// （SEASON-03）ので、アカウントが変わったら取り直す。
+	let loadedFor = $state<string | null | undefined>(undefined);
+	$effect(() => {
+		if (!$oauthReady) return;
+		const did = $session?.did ?? null;
+		if (loadedFor === did) return;
+		loadedFor = did;
 		void load();
 	});
 

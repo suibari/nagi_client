@@ -3,7 +3,8 @@
 
 import { PUBLIC_APPVIEW_URL, PUBLIC_VAPID_KEY } from '$env/static/public';
 import { isShareRequest, receiveShare } from '$lib/share-target/receive';
-import { loadPushInstallation } from '$lib/notifications/push-installation';
+import { listPushInstallations } from '$lib/notifications/push-installation';
+import { pushClickTarget, pushNotificationBody } from '$lib/notifications/push-display';
 
 const sw = self as unknown as ServiceWorkerGlobalScope;
 sw.addEventListener('fetch', (event) => {
@@ -48,6 +49,8 @@ interface PushPayload {
 	type?: string;
 	tag?: string;
 	url?: string;
+	recipientDid?: string;
+	recipientHandle?: string;
 }
 
 /**
@@ -65,6 +68,12 @@ function notificationTag(payload: PushPayload): string {
 	return `${payload.type ?? 'nagi'}-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 }
 
+async function notificationBody(payload: PushPayload): Promise<string> {
+	if (!payload.recipientHandle) return payload.body ?? '';
+	const installations = await listPushInstallations().catch(() => []);
+	return pushNotificationBody(payload, installations.length);
+}
+
 sw.addEventListener('push', (event) => {
 	let payload: PushPayload = {};
 	try {
@@ -77,14 +86,14 @@ sw.addEventListener('push', (event) => {
 	event.waitUntil(
 		(async () => {
 			await sw.registration.showNotification(title, {
-				body: payload.body ?? '',
+				body: await notificationBody(payload),
 				icon: '/nagi_icon_trans.png',
 				badge: '/nagi_icon_trans.png',
 				tag: notificationTag(payload),
 				// tag が万一衝突しても再アラートさせる保険。tag の指定が前提の項目なので、
 				// tag を空にする変更を入れるとここも壊れる。
 				renotify: true,
-				data: { url },
+				data: { url, recipientDid: payload.recipientDid },
 			});
 			// アプリバッジを 1 増やす（未読の正確な件数はアプリ起動時に再同期される）。
 			// バッジは Nagi の通知だけを数えるので、Bluesky の通知では増やさない（NOTIFY-07）。
@@ -106,7 +115,9 @@ sw.addEventListener('push', (event) => {
 
 sw.addEventListener('notificationclick', (event) => {
 	event.notification.close();
-	const target = (event.notification.data as { url?: string } | undefined)?.url ?? '/notifications';
+	const target = pushClickTarget(
+		event.notification.data as { url?: string; recipientDid?: string } | undefined,
+	);
 	event.waitUntil(
 		(async () => {
 			const clients = await sw.clients.matchAll({ type: 'window', includeUncontrolled: true });
@@ -145,18 +156,26 @@ sw.addEventListener('pushsubscriptionchange', (event) => {
 				userVisibleOnly: true,
 				applicationServerKey,
 			});
-			const installation = await loadPushInstallation();
-			if (!installation) return;
-			const response = await fetch(`${appviewBase}/xrpc/com.suibari.nagi.refreshPushSubscription`, {
-				method: 'POST',
-				headers: { 'content-type': 'application/json' },
-				body: JSON.stringify({
-					installationId: installation.installationId,
-					capability: installation.capability,
-					...subscriptionInput(sub),
+			// 同じ端末を購読している全アカウントの購読先を移す。
+			const installations = await listPushInstallations();
+			await Promise.allSettled(
+				installations.map(async (installation) => {
+					const response = await fetch(
+						`${appviewBase}/xrpc/com.suibari.nagi.refreshPushSubscription`,
+						{
+							method: 'POST',
+							headers: { 'content-type': 'application/json' },
+							body: JSON.stringify({
+								installationId: installation.installationId,
+								capability: installation.capability,
+								...subscriptionInput(sub),
+							}),
+						},
+					);
+					if (!response.ok)
+						throw new Error(`Push installation refresh failed (${response.status})`);
 				}),
-			});
-			if (!response.ok) throw new Error(`Push installation refresh failed (${response.status})`);
+			);
 		})().catch(() => undefined),
 	);
 });

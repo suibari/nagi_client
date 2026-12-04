@@ -4,6 +4,7 @@ import type { EmojiView } from '$lib/api/types';
 import { displayEmojiName, listMyBluemoji } from '$lib/atproto/bluemoji';
 import { session } from '$lib/oauth/session.svelte';
 import { loadUnicodeEmojiIndex, searchUnicodeEmojis } from './unicodeSearch';
+import { withoutMutedEmojis } from '$lib/mute/mutes.svelte';
 
 export type UnicodeEmojiChoice = { emoji: string; label: string };
 
@@ -55,6 +56,7 @@ export async function searchEmojiSuggestions(opts: {
 						emojis.filter(
 							(emoji) =>
 								!emoji.adultOnly &&
+								!emoji.operatorHidden &&
 								((flatNeedle && flat(displayEmojiName(emoji.name)).includes(flatNeedle)) ||
 									(emoji.alt?.toLowerCase().includes(needle) ?? false)),
 						),
@@ -74,11 +76,12 @@ export async function searchEmojiSuggestions(opts: {
 		}),
 	]);
 
-	const remoteUris = new Set(remote?.emojis.map((emoji) => emoji.uri));
-	const custom = [
-		...own.filter((emoji) => !remoteUris.has(emoji.uri)),
-		...(remote?.emojis ?? []),
-	].slice(0, opts.limit);
+	const remoteEmojis = withoutMutedEmojis(remote?.emojis ?? []);
+	const remoteUris = new Set(remoteEmojis.map((emoji) => emoji.uri));
+	const custom = [...own.filter((emoji) => !remoteUris.has(emoji.uri)), ...remoteEmojis].slice(
+		0,
+		opts.limit,
+	);
 	if (!opts.includeUnicode) return { custom, unicode: [] };
 
 	if (remote?.unicode)

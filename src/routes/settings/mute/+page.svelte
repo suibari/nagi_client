@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { privateStorage } from '$lib/private-space/state.svelte';
 	import Button from '$lib/components/Button.svelte';
 	import Spinner from '$lib/components/Spinner.svelte';
 	import { onMount } from 'svelte';
@@ -10,7 +11,8 @@
 	import SettingsPage from '$lib/components/SettingsPage.svelte';
 	import SettingsSection from '$lib/components/SettingsSection.svelte';
 	import { mutes } from '$lib/mute/mutes.svelte';
-	import type { ActorView } from '$lib/api/types';
+	import type { ActorView, MutedContentView } from '$lib/api/types';
+	import { displayEmojiName } from '$lib/atproto/bluemoji';
 	import TagMuteSection from '$lib/components/TagMuteSection.svelte';
 
 	let error = $state('');
@@ -32,6 +34,22 @@
 		loading = false;
 	}
 
+	let unhiding = $state<string[]>([]);
+	const hideKey = (item: MutedContentView) => `${item.subjectType} ${item.subject}`;
+
+	async function unhide(item: MutedContentView) {
+		error = '';
+		const key = hideKey(item);
+		unhiding = [...unhiding, key];
+		try {
+			await mutes.unmuteContent(item);
+		} catch {
+			error = m.muteUpdateFailed();
+		} finally {
+			unhiding = unhiding.filter((value) => value !== key);
+		}
+	}
+
 	async function unmuteActor(actor: ActorView) {
 		error = '';
 		try {
@@ -47,7 +65,9 @@
 		<SignedOutNotice message={m.muteSignInRequired()} />
 	{:else if $session}
 		<ul class="mute-notes">
-			<li>{m.mutePrivateNote()}</li>
+			<li>
+				{privateStorage.isSpace($session?.did) ? m.mutePrivateNoteSpace() : m.mutePrivateNote()}
+			</li>
 			<li>{m.muteThreadNote()}</li>
 			<li>{m.muteVisibleNote()}</li>
 		</ul>
@@ -84,6 +104,56 @@
 		</SettingsSection>
 
 		<TagMuteSection {loading} onerror={(message) => (error = message)} />
+
+		<SettingsSection title={m.muteContentsLegend()}>
+			{#if !mutes.contents.length}
+				<SettingRow description={m.muteContentsEmpty()} />
+			{:else}
+				{#each mutes.contents as item (hideKey(item))}
+					<div class="setting-row has-control">
+						<span class="mute-subject">
+							{#if item.subjectType === 'emoji'}
+								<span class="mute-names">
+									<strong>
+										{item.emoji
+											? `:${displayEmojiName(item.emoji.name)}:`
+											: (item.emojiName ?? m.muteContentsEmoji())}
+									</strong>
+									<span class="muted">{m.muteContentsEmoji()}</span>
+								</span>
+							{:else if item.subjectType === 'reaction' && item.reactor}
+								<Avatar actor={item.reactor} size="small" />
+								<span class="mute-names">
+									<strong>{item.reactor.displayName ?? item.reactor.handle}</strong>
+									<span class="muted"
+										>{m.muteContentsReaction({ text: item.post?.text ?? '' })}</span
+									>
+								</span>
+							{:else}
+								{#if item.post}<Avatar actor={item.post.author} size="small" />{/if}
+								<span class="mute-names">
+									<strong
+										>{item.post?.author.displayName ??
+											item.post?.author.handle ??
+											m.muteContentsPost()}</strong
+									>
+									<span class="muted">{item.post?.text || m.muteContentsPost()}</span>
+								</span>
+							{/if}
+						</span>
+						<Button
+							variant="secondary"
+							size="sm"
+							type="button"
+							disabled={unhiding.includes(hideKey(item))}
+							onclick={() => void unhide(item)}
+						>
+							{m.muteContentsUnmute()}
+						</Button>
+					</div>
+				{/each}
+			{/if}
+		</SettingsSection>
 	{/if}
 </SettingsPage>
 

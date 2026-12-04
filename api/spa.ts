@@ -1,6 +1,10 @@
 import {
 	adventYearAt,
 	isSafeDid,
+	omikujiYearAt,
+	parseSeasonalYear,
+	withOmikujiCardMeta,
+	withWrappedCardMeta,
 	isSafeRkey,
 	parseAdventDay,
 	withAdventCardMeta,
@@ -46,6 +50,13 @@ export default async function handler(request: FunctionRequest, response: Functi
 	const advent = kind === 'advent';
 	const did = first(request.query.did);
 	if (!advent && !isSafeDid(did)) return response.status(404).end();
+	const wrappedYear =
+		kind === 'wrapped' ? parseSeasonalYear(first(request.query.year), 2026) : undefined;
+	if (kind === 'wrapped' && !wrappedYear) return response.status(404).end();
+	const omikujiYear =
+		kind === 'omikuji'
+			? (parseSeasonalYear(first(request.query.year), 2027) ?? omikujiYearAt())
+			: undefined;
 	const rkey = first(request.query.rkey);
 	const postKind = kind === 'post' || kind === 'blog' ? kind : undefined;
 
@@ -55,16 +66,21 @@ export default async function handler(request: FunctionRequest, response: Functi
 			signal: AbortSignal.timeout(5_000),
 		});
 		if (!shell.ok) throw new Error(`SPA shell returned ${shell.status}`);
-		const html = advent
-			? withAdventCardMeta(
-					await shell.text(),
-					parseAdventDay(first(request.query.day)),
-					adventYearAt(),
-					first(request.query.lang) === 'en' ? 'en' : 'ja',
-				)
-			: postKind && isSafeRkey(rkey)
-				? withPostCardMeta(await shell.text(), did!, rkey, postKind)
-				: withProfileCardMeta(await shell.text(), did!);
+		const lang = first(request.query.lang) === 'en' ? 'en' : 'ja';
+		const html = wrappedYear
+			? withWrappedCardMeta(await shell.text(), did!, wrappedYear)
+			: omikujiYear
+				? withOmikujiCardMeta(await shell.text(), did!, omikujiYear, lang)
+				: advent
+					? withAdventCardMeta(
+							await shell.text(),
+							parseAdventDay(first(request.query.day)),
+							adventYearAt(),
+							first(request.query.lang) === 'en' ? 'en' : 'ja',
+						)
+					: postKind && isSafeRkey(rkey)
+						? withPostCardMeta(await shell.text(), did!, rkey, postKind)
+						: withProfileCardMeta(await shell.text(), did!);
 		response.setHeader('Content-Type', 'text/html; charset=utf-8');
 		response.setHeader(
 			'Cache-Control',
