@@ -2616,6 +2616,15 @@ button.reaction-emoji:active {
 	height: 25px;
 	overflow: hidden;
 }
+.emoji-favorites-palette .emoji-favorite-muted {
+	overflow: hidden;
+	max-width: 100%;
+	padding: 0 2px;
+	color: var(--text-faint);
+	font-size: 10px;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
 .emoji-favorites-palette .emoji-sort-item img,
 .emoji-favorites-palette .emoji-sort-item canvas {
 	max-height: 100%;
