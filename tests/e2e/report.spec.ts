@@ -41,6 +41,7 @@ for (const width of [375, 1280]) {
 		await page.goto('/dev/e2e/report');
 		const dialog = await openMenu(page, 'other-post', '運営に伝える');
 		await expect(dialog.getByRole('heading', { name: 'この投稿を運営に伝える' })).toBeVisible();
+		await expect(dialog.getByRole('checkbox', { name: /^自分には表示しない/ })).toBeChecked();
 		const send = dialog.getByRole('button', { name: '送る' });
 		await expect(send).toBeDisabled();
 		await dialog.getByLabel('攻撃的・いやがらせ').check();
@@ -118,6 +119,7 @@ test('reactions on your own post are reported per reactor from the full list', a
 	await page.goto('/dev/e2e/report');
 	const dialog = await openReactionReport(page);
 	await expect(dialog.getByText('💢 👍')).toBeVisible();
+	await expect(dialog.getByRole('checkbox', { name: /^自分には表示しない/ })).toBeChecked();
 	await expect(dialog.getByLabel(/ミュート中の人/)).toBeVisible();
 	await dialog.getByLabel(/ミュート中の人/).check();
 	await dialog.getByLabel('攻撃的・いやがらせ').check();

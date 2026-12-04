@@ -1885,9 +1885,11 @@ export const en: Messages = {
 	reportHideForMe: 'Hide it from me',
 	reportHideForMeNote:
 		'Once the moderators receive it, you will not see it. You can undo this in Mute settings',
+	reportMuteEmojiNote:
+		'Once the moderators receive the report, you will stop seeing this emoji in reactions, notifications, and the emoji picker. You can unmute it in Mute settings',
 	muteContentsLegend: 'Muted posts, reactions and emoji',
 	muteContentsEmpty:
-		'Emoji you mute and things you choose to hide from yourself when reporting appear here',
+		'This list shows emoji you mute from the emoji menu or when reporting, and posts and reactions you report with “Hide it from me” selected',
 	muteContentsPost: 'Post',
 	muteContentsEmoji: 'Custom emoji',
 	muteContentsReaction: (p: { text: string }) => (p.text ? `Reaction on "${p.text}"` : 'Reaction'),

@@ -94,7 +94,7 @@
 	let hideForMe = $state(kind !== 'bot');
 	let muteFailed = $state(false);
 
-	/** 「自分には表示しない」で保存するミュートの対象。リアクションは送り手と投稿の組。 */
+	/** リアクションのミュートは送り手と投稿の組に結び付ける。 */
 	function muteTarget(): { type: ContentMuteType; subject: string } | undefined {
 		if (emoji) return { type: 'emoji', subject: emoji.uri };
 		if (!post) return undefined;
@@ -274,8 +274,12 @@
 				<label class="hide-for-me">
 					<input type="checkbox" bind:checked={hideForMe} />
 					<span class="option-text">
-						<span class="option-name">{m.reportHideForMe()}</span>
-						<span class="option-meta">{m.reportHideForMeNote()}</span>
+						<span class="option-name"
+							>{kind === 'emoji' ? m.emojiMenuMute() : m.reportHideForMe()}</span
+						>
+						<span class="option-meta"
+							>{kind === 'emoji' ? m.reportMuteEmojiNote() : m.reportHideForMeNote()}</span
+						>
 					</span>
 				</label>
 				<label class="comment">

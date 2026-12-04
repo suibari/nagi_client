@@ -1912,9 +1912,11 @@ export const ja = {
 	reportTitleEmoji: 'この絵文字を運営に伝える',
 	reportHideForMe: '自分には表示しない',
 	reportHideForMeNote: '運営に届いたら、あなたには見えなくなります。設定の「ミュート」から戻せます',
+	reportMuteEmojiNote:
+		'通報が届くと、この絵文字はあなたのリアクション表示・通知・絵文字の候補などに出なくなります。設定の「ミュート」から解除できます',
 	muteContentsLegend: 'ミュートした投稿・リアクション・絵文字',
 	muteContentsEmpty:
-		'絵文字ミュートした絵文字や、通報するときに「自分には表示しない」を選んだものが、ここに並びます',
+		'メニューや通報画面で「絵文字ミュート」した絵文字と、通報時に「自分には表示しない」を選んだ投稿・リアクションがここに並びます',
 	muteContentsPost: '投稿',
 	muteContentsEmoji: 'カスタム絵文字',
 	muteContentsReaction: (p: { text: string }) =>

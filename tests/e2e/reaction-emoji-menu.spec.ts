@@ -131,7 +131,7 @@ test('タッチの長押しでメニューを開き、離してもリアクシ�
 	await context.close();
 });
 
-test('通報して自分には表示しないにした絵文字は、リアクションから名前も含めて消える（MOD-06）', async ({
+test('通報時に絵文字ミュートすると、リアクションから名前も含めて消える（MOD-06）', async ({
 	page,
 }) => {
 	let reported = false;
@@ -162,6 +162,7 @@ test('通報して自分には表示しないにした絵文字は、リアク�
 	await reactionButton(page, /neko/).click({ button: 'right' });
 	await page.getByRole('menuitem', { name: '通報' }).click();
 	const dialog = page.getByRole('dialog');
+	await expect(dialog.getByRole('checkbox', { name: /^絵文字ミュート/ })).toBeChecked();
 	await dialog.getByLabel('不適切・センシティブ').check();
 	await dialog.getByRole('button', { name: '送る' }).click();
 	await expect(dialog.getByRole('heading', { name: '運営に届けました' })).toBeVisible();
