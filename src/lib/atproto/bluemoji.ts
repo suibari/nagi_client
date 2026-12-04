@@ -5,6 +5,7 @@ import type { BluemojiFacetFormats, EmojiView } from '$lib/api/types';
 import { APPVIEW_URL, searchEmojis } from '$lib/api/appview';
 import { listRecords as pdsListRecords, resolvePdsUrl } from '$lib/atproto/pds';
 import { withoutMutedEmojis } from '$lib/mute/mutes.svelte';
+import { operatorHiddenEmojis } from '$lib/emoji/operatorHidden.svelte';
 
 /** Bluemoji の絵文字定義レコード。カスタム絵文字はユーザー自身の PDS に置く。 */
 export const BLUEMOJI_ITEM = 'blue.moji.collection.item';
@@ -212,6 +213,8 @@ export type MyEmoji = {
 	url: string;
 	mediaType: EmojiView['mediaType'];
 	formats?: BluemojiFacetFormats;
+	/** 運営が全体非表示にした（作者単位を含む）。本人の候補から外し、管理画面で示す（MOD-07）。 */
+	operatorHidden?: boolean;
 };
 
 type BlobRef = { ref?: { $link?: unknown }; mimeType?: unknown; size?: unknown };
@@ -382,10 +385,21 @@ async function fetchMyBluemoji(): Promise<MyEmoji[]> {
 export function listMyBluemoji(): Promise<MyEmoji[]> {
 	const s = current();
 	if (myEmojiCache?.did === s.did) return myEmojiCache.promise;
-	const promise = fetchMyBluemoji().catch((error) => {
-		if (myEmojiCache?.promise === promise) myEmojiCache = undefined;
-		throw error;
-	});
+	const promise = fetchMyBluemoji()
+		.then(async (items) => {
+			// PDS の記録には運営の措置が載らないので、AppView に照会する。失敗したら端末の控えで判定する。
+			await operatorHiddenEmojis.refresh(
+				items.map((item) => item.uri),
+				{ force: true },
+			);
+			return items.map((item) =>
+				operatorHiddenEmojis.has(item.uri) ? { ...item, operatorHidden: true } : item,
+			);
+		})
+		.catch((error) => {
+			if (myEmojiCache?.promise === promise) myEmojiCache = undefined;
+			throw error;
+		});
 	myEmojiCache = { did: s.did, promise };
 	return promise;
 }
@@ -405,7 +419,7 @@ export async function searchAvailableBluemoji(opts: {
 	const s = current();
 	const q = opts.q?.trim().toLowerCase() ?? '';
 	const own = (await listMyBluemoji()).filter((emoji) => {
-		if (emoji.adultOnly) return false;
+		if (emoji.adultOnly || emoji.operatorHidden) return false;
 		if (!q) return true;
 		return (
 			displayEmojiName(emoji.name).toLowerCase().includes(q) || emoji.alt?.toLowerCase().includes(q)

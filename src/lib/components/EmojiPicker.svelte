@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { withoutMutedChoices } from '$lib/emoji/hiddenEmoji';
+	import { refreshChoicesOperatorHidden, withoutHiddenChoices } from '$lib/emoji/hiddenEmoji';
 	import PreferencesSyncNotice from './PreferencesSyncNotice.svelte';
 	import { preferences } from '$lib/preferences/preferences.svelte';
 	import { session } from '$lib/oauth/session.svelte';
@@ -58,7 +58,7 @@
 	// パレットを開いた時点のお気に入りを編集対象にし、並び替えのたびに保存する。
 	const pickerFavorites = () =>
 		showFavorites
-			? withoutMutedChoices(
+			? withoutHiddenChoices(
 					loadFavorites().filter((choice) => !unicodeEmojiOnly || choice.kind === 'unicode'),
 				).map((choice) => ({ id: reactionChoiceKey(choice), choice }))
 			: [];
@@ -228,6 +228,7 @@
 	}
 
 	onMount(() => {
+		if (showFavorites && !unicodeEmojiOnly) refreshChoicesOperatorHidden(loadFavorites());
 		let disposed = false;
 		let picker: HTMLElement | undefined;
 		let positionFrame: number | undefined;
@@ -503,6 +504,9 @@
 		canReport={Boolean($session) &&
 			typeof menu.emoji !== 'string' &&
 			menu.emoji.did !== $session?.did}
+		muteTarget={$session && typeof menu.emoji !== 'string' && menu.emoji.did !== $session.did
+			? menu.emoji
+			: undefined}
 		message={menu.message}
 		onfavorite={toggleMenuFavorite}
 		onreport={() => {

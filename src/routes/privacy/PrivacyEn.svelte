@@ -123,9 +123,9 @@
 	</li>
 	<li>
 		<strong>Mute settings.</strong> Visible only to you. We keep these on our servers rather than in your
-		PDS because records there are readable by anyone, which would make public who you have muted.
-		Besides people and hashtags, what you mute includes posts, reactions and custom emoji that you
-		chose to hide from yourself when reporting them.
+		PDS because records there are readable by anyone, which would make public who you have muted. Besides
+		people and hashtags, what you mute includes custom emoji you mute with Mute emoji, and posts, reactions
+		and custom emoji that you chose to hide from yourself when reporting them.
 	</li>
 	<li>
 		<strong>Your Home list.</strong> Visible only to you. We keep it on our servers rather than in your

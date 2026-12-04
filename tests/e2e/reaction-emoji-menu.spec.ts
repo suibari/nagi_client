@@ -75,7 +75,35 @@ test('Unicode 絵文字のリアクションには通報を出さず、送り手
 	const menu = page.getByRole('menu');
 	await expect(menu.getByRole('menuitem', { name: 'お気に入りに追加' })).toBeVisible();
 	await expect(menu.getByRole('menuitem', { name: '通報' })).toHaveCount(0);
+	await expect(menu.getByRole('menuitem', { name: '絵文字ミュート' })).toHaveCount(0);
 	await expect(menu.getByRole('menuitem', { name: /リアクション/ })).toHaveCount(0);
+});
+
+test('リアクションのメニューから確認なしで絵文字ミュートでき、名前も含めて消える（EMOJI-07）', async ({
+	page,
+}) => {
+	const calls = await mock(page);
+	await page.goto('/dev/e2e/report');
+	await reactionButton(page, /neko/).click({ button: 'right' });
+	const menu = page.getByRole('menu');
+	await menu.getByRole('menuitem', { name: '絵文字ミュート' }).click();
+	await expect(menu.getByRole('status')).toHaveText('絵文字ミュートしました');
+	await expect(reactionButton(page, /neko/)).toHaveCount(0);
+	await expect(page.getByTestId('other-post').getByText(':neko:')).toHaveCount(0);
+	await expect(reactionButton(page, /🎉/)).toBeVisible();
+	await expect(menu).toHaveCount(0);
+	expect(calls.some((call) => call.method.endsWith('setMute'))).toBe(true);
+	expect(calls.some((call) => call.method.endsWith('createReport'))).toBe(false);
+});
+
+test('全体非表示の絵文字は、自分が付けたリアクションでも名前を含めて出さない（MOD-07）', async ({
+	page,
+}) => {
+	await mock(page);
+	await page.goto('/dev/e2e/report');
+	await expect(reactionButton(page, /🎉/)).toBeVisible();
+	await expect(reactionButton(page, /okotta/)).toHaveCount(0);
+	await expect(page.getByTestId('other-post').getByText(':okotta:')).toHaveCount(0);
 });
 
 test('タッチの長押しでメニューを開き、離してもリアクションを付け外ししない', async ({

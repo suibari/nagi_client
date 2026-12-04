@@ -1,5 +1,6 @@
 import { clearChronicleReadState } from '$lib/chronicle/notice';
 import { hiddenEmojiCacheKey } from '$lib/mute/hiddenEmojiCache';
+import { operatorHiddenEmojiCacheKey } from '$lib/emoji/operatorHidden.svelte';
 import {
 	chronicleStorageKey,
 	chronicleRevisionsKey,
@@ -328,6 +329,7 @@ export function clearLocalPreferenceCache(did: string) {
 		languagePreferencesStorageKey(did),
 		moderationPreferencesStorageKey(did),
 		hiddenEmojiCacheKey(did),
+		operatorHiddenEmojiCacheKey(did),
 		newsStorageKey(),
 		newsStorageKey(did),
 		...MY_NAGI_SECTIONS.flatMap((section) => [

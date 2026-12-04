@@ -91,7 +91,7 @@
 	const reactedByViewer = (reaction: ReactionView) =>
 		reaction.reactedByMe ||
 		Boolean($session?.did && reaction.reactors.some((actor) => actor.did === $session?.did));
-	const shown = $derived(visibleReactions(local, reactedByViewer));
+	const shown = $derived(visibleReactions(local));
 	// EMOJI-06: リアクションの絵文字の右クリック／長押しメニュー。送り手の通報は置かない（MOD-04）。
 	let menu = $state<{ reaction: ReactionView; x: number; y: number; message?: string }>();
 	let reportEmoji = $state<EmojiView>();
@@ -266,7 +266,7 @@
 							{labelOf(reaction)}
 						{/if}
 					</button>{/if}
-				{#if reaction.viewerReactionHidden || reaction.bluemoji?.operatorHidden}<span
+				{#if reaction.viewerReactionHidden}<span
 						class="reaction-hidden-note"
 						role="note"
 						title={m.reactionOperatorHidden()}
@@ -323,6 +323,9 @@
 		canReport={Boolean($session) &&
 			Boolean(menu.reaction.bluemoji) &&
 			menu.reaction.bluemoji?.did !== $session?.did}
+		muteTarget={$session && menu.reaction.bluemoji?.did !== $session.did
+			? menu.reaction.bluemoji
+			: undefined}
 		message={menu.message}
 		onfavorite={toggleMenuFavorite}
 		onreport={() => {
