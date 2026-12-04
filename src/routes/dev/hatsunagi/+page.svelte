@@ -7,26 +7,27 @@
 	import OmikujiShake from '$lib/components/seasonal/OmikujiShake.svelte';
 	import { omikujiNumber } from '$lib/seasonal/omikuji';
 	import { m } from '$lib/i18n/i18n.svelte';
+	import type { PageData } from './$types';
 
 	/**
 	 * 初凪を API も DB も無しで確かめる開発専用ページ。
 	 * demo.local.json（おみくじの紙）があればそれを、無ければ見本を描く。
 	 * 「引く前 → 結ぶ場所を選ぶ → 結んだあと」を切り替えて、紐と紙の見え方を確かめる。
 	 */
-	const local = import.meta.glob<{ default: OmikujiPaperView }>('./demo.local.json', {
-		eager: true,
-	});
-	const paper: OmikujiPaperView = Object.values(local)[0]?.default ?? {
-		year: 2027,
-		title: 'ご注文は大吉ですか？',
-		items: [
-			{ key: 'wish', labelJa: '願望', labelEn: 'Wishes' },
-			{ key: 'love', labelJa: '恋愛', labelEn: 'Love' },
-			{ key: 'study', labelJa: '学問', labelEn: 'Study' },
-		],
-		commentJa: '今年のあなたは、願いも恋も学びもぜんぶ追い風だよ！',
-		commentStatus: 'ready',
-	};
+	let { data }: { data: PageData } = $props();
+	const paper = $derived<OmikujiPaperView>(
+		data.demo ?? {
+			year: 2027,
+			title: 'ご注文は大吉ですか？',
+			items: [
+				{ key: 'wish', labelJa: '願望', labelEn: 'Wishes' },
+				{ key: 'love', labelJa: '恋愛', labelEn: 'Love' },
+				{ key: 'study', labelJa: '学問', labelEn: 'Study' },
+			],
+			commentJa: '今年のあなたは、願いも恋も学びもぜんぶ追い風だよ！',
+			commentStatus: 'ready',
+		},
+	);
 	const me: ActorView = { did: 'did:plc:me', handle: 'me.test', displayName: 'わたし' };
 	const names = [
 		'あお',

@@ -3,13 +3,14 @@
 	import WrappedHeader from '$lib/components/seasonal/WrappedHeader.svelte';
 	import WrappedPanel from '$lib/components/seasonal/WrappedPanel.svelte';
 	import WrappedReport from '$lib/components/seasonal/WrappedReport.svelte';
+	import type { PageData } from './$types';
 
 	/**
 	 * ふりかえりを API も DB も無しで確かめる開発専用ページ。
 	 * 同じフォルダに demo.local.json（getWrapped の本人向け応答）があればそれを、無ければ見本を描く。
 	 * ?view=shared でシェアした画面（回数なし）を出す。
 	 */
-	const local = import.meta.glob<{ default: WrappedView }>('./demo.local.json', { eager: true });
+	let { data }: { data: PageData } = $props();
 	const sample: WrappedView = {
 		year: 2026,
 		actor: { did: 'did:plc:wrapped-preview', handle: 'preview.test', displayName: 'プレビュー' },
@@ -45,12 +46,13 @@
 			'プレビューさん、2026年も本当におつかれさま！\n\n夏はたくさん歩いて、秋はカレーを作りまくってたね。\n\n来年もいっしょにのんびり過ごそうね。',
 		reviewLang: 'ja',
 	};
-	const owner: WrappedView = Object.values(local)[0]?.default ?? sample;
+	const owner = $derived(data.demo ?? sample);
 	// AppView のシェア向けの応答と同じ形（気分と時間帯なし、回数なし）。
-	const shared: WrappedView = {
+	const shared = $derived<WrappedView>({
 		...owner,
 		weeks: undefined,
 		hours: undefined,
+		weekdays: undefined,
 		shared: true,
 		words: owner.words?.map(({ term, weight }) => ({ term, weight })),
 		emojis: owner.emojis?.map(({ emoji, emojiUri, weight }) => ({
@@ -58,7 +60,7 @@
 			weight,
 			...(emojiUri ? { emojiUri } : {}),
 		})),
-	};
+	});
 	const mode =
 		typeof location === 'undefined' ? 'owner' : new URL(location.href).searchParams.get('view');
 </script>

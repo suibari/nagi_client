@@ -179,7 +179,9 @@
 		{#if tab === 'chronicle'}
 			<ChronicleTimeline did={$session.did} {displayName} {avatar} />
 		{:else if tab === 'wrapped'}
-			<WrappedPanel did={$session.did} />
+			{#key $session}
+				<WrappedPanel did={$session.did} />
+			{/key}
 		{:else}
 			<MonthlyActivity did={$session.did} bind:month bind:selected={selectedDate} {botActor} />
 		{/if}
