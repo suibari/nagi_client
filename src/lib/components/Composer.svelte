@@ -1500,7 +1500,10 @@
 						role="img"
 						aria-label={m.nagiReplyLimited()}
 						title={m.nagiReplyLimited()}
-						><Icon name={replyGate === 'nobody' ? 'replyOff' : 'bot'} size={14} /></span
+						><Icon
+							name={replyGate === 'nobody' ? 'replyOff' : replyGate === 'human' ? 'botOff' : 'bot'}
+							size={14}
+						/></span
 					>{/if}
 				{#if replyTarget && silentReply}<span
 						class="scope-button-flag"

@@ -1,5 +1,10 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { getLastReplyGate, replyGateRecordValue, setLastReplyGate } from './reply-gate';
+import {
+	diaryReplyGate,
+	getLastReplyGate,
+	replyGateRecordValue,
+	setLastReplyGate,
+} from './reply-gate';
 
 const values = new Map<string, string>();
 const stubWindow = (getItem: (key: string) => string | null = (key) => values.get(key) ?? null) =>
@@ -43,5 +48,20 @@ describe('reply gate preference', () => {
 	it('omits the record value for everyone', () => {
 		expect(replyGateRecordValue('everyone')).toBeUndefined();
 		expect(replyGateRecordValue('bot')).toBe('bot');
+	});
+
+	it('restores everyone but Bot-tan', () => {
+		stubWindow();
+		setLastReplyGate('human');
+		expect(getLastReplyGate()).toBe('human');
+	});
+
+	it('omits the record value for everyone but Bot-tan', () => {
+		expect(replyGateRecordValue('human')).toBeUndefined();
+	});
+
+	it('treats everyone but Bot-tan as everyone in diaries', () => {
+		expect(diaryReplyGate('human')).toBe('everyone');
+		expect(diaryReplyGate('nobody')).toBe('nobody');
 	});
 });

@@ -4,7 +4,7 @@
 	import { m } from '$lib/i18n/i18n.svelte';
 	import { POST_SCOPES, type PostScope } from '$lib/post/scope';
 	import type { BskyGateSettings } from '$lib/bsky/gates';
-	import { NAGI_REPLY_GATES, type NagiReplyGate } from '$lib/post/reply-gate';
+	import { DIARY_REPLY_GATES, NAGI_REPLY_GATES, type NagiReplyGate } from '$lib/post/reply-gate';
 	import BskyGateControls from './bsky/BskyGateControls.svelte';
 	import Icon from './shell/Icon.svelte';
 
@@ -23,6 +23,7 @@
 		replyGate = $bindable(),
 		silentReply = $bindable(),
 		replyToBot = false,
+		diary = false,
 	}: {
 		scope: PostScope;
 		externalEligible: boolean;
@@ -44,11 +45,19 @@
 		/** サイレントリプライ（POST-12）。返信のときだけ渡す。 */
 		silentReply?: boolean;
 		replyToBot?: boolean;
+		/** 3行日記の入力。返信できる人の選択肢を日記レコードで表せるものに絞る。 */
+		diary?: boolean;
 	} = $props();
 
 	const uid = $props.id();
 	const replyGateLabel = (value: NagiReplyGate) =>
-		value === 'everyone' ? m.replyEveryone() : value === 'bot' ? m.nagiReplyBot() : m.replyNobody();
+		({
+			everyone: m.replyEveryone(),
+			human: m.nagiReplyHuman(),
+			bot: m.nagiReplyBot(),
+			nobody: m.replyNobody(),
+		})[value];
+	const replyGateOptions = $derived(diary ? DIARY_REPLY_GATES : NAGI_REPLY_GATES);
 
 	let dialog = $state<HTMLDivElement>();
 
@@ -175,7 +184,7 @@
 							replyGate = event.currentTarget.value as NagiReplyGate;
 						}}
 					>
-						{#each NAGI_REPLY_GATES as value (value)}
+						{#each replyGateOptions as value (value)}
 							<option {value}>{replyGateLabel(value)}</option>
 						{/each}
 					</select>

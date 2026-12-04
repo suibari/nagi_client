@@ -92,18 +92,27 @@ PDSの対応は、spaceの権限を持たないトークンでの `com.atproto.s
 
 **理由と制約**：分析タグは投稿から出たもので本人らしさが強いため優先し、興味の1件は開くたびに変わる要素として残す。共有用の名刺画像（PNG・OGP）は固定のほうがよいため、無作為の要素を入れず分析タグの先頭3件のままとする。
 
+### D8: 返事の長さは3段階にし、文数で指示して切る
+
+**課題**：自分の投稿へのbotたんの返事が長くて読みづらいというフィードバックがあった（2026-12-04）。bot側は以前、字数の上限を指示していたが、Gemmaは守らなかったため、長さをモデルに任せて水増しの手口だけを禁じていた。その結果、返事は平均5文・160字ほどになっていた。
+
+**採用判断**：返事の長さを短め・ふつう・長めの3段階にし、既定を「ふつう」とした（PROFILE-02）。短めは1〜2文、ふつうは2〜3文で指示し、上限（2文・3文）を超えた分はbotが文の切れ目で切る。長めは従来のプロンプトのままで切らない。値は返信頻度と同じくbotの `followers` 行に置き、AppViewの設定（`replyLength`）で読み書きする。設定画面では返信の確率と同じ項目「返事の設定」に並べ、変えた項目だけを1回で保存する。どちらも自分の投稿への返事の出方を決める設定で、分けると探しにくいためである（change `merge-bot-reply-settings`、2026-12-04）。効く範囲が違う（確率はBlueskyと共用、長さはNagiの通常の返事だけ）ので、説明は行ごとに書く。旧 `/settings/bot-reply-freq` は新しいページへ転送する。効かせるのはNagiの通常の投稿・返信への返事（会話を含む）だけで、3行日記へのコメントなど機能ごとの返事と、Blueskyでの返事は変えない（利用者確認、2026-12-04）。30字以下の短い投稿への返事は、もともと1〜2文なので「ふつう」でも変えない。
+
+**理由と制約**：字数とは違い、文数の指示はGemmaが守った。本番と同じモデルで各段階14件を生成し、短めが平均2.0文・64字、ふつうが2.8文・89字、長めが5.3文・155字になった（change `add-bot-reply-length` の `llm-samples.md`）。それでも超えることはあるので、切り詰めでも上限を保つ。切り詰めでは文末記号の後ろに続く絵文字や閉じ括弧を前の文に含め、文の途中では切らない。連続値の調節バーにしなかったのは、隣り合う値の違いが返事に現れないためである。既定を短くしたので、以前の長さに慣れた人のために、設定画面の説明で「長め」が以前と同じくらいであることを示す。生成を変えるときは、本番と同じモデルを実際に呼んで確かめる（利用者確認、2026-12-04）。
+
 ## 実装の入口
 
 現在のコードを調べるための入口。行番号は管理せず、ファイル内の処理名・責務で探す。ファイル移動時はこの一覧を更新する。
 
-| ファイル                                                                                              | 探す処理・責務         |
-| ----------------------------------------------------------------------------------------------------- | ---------------------- |
-| [src/lib/preferences/preferences.svelte.ts](../../../src/lib/preferences/preferences.svelte.ts)       | 同期の通信と送信直列化 |
-| [src/lib/preferences/sync.svelte.ts](../../../src/lib/preferences/sync.svelte.ts)                     | 項目別マージ           |
-| [src/lib/private-list/private-list.svelte.ts](../../../src/lib/private-list/private-list.svelte.ts)   | 本人のホームリスト     |
-| [src/lib/components/UserContextMenu.svelte](../../../src/lib/components/UserContextMenu.svelte)       | アバターの文脈メニュー |
-| [src/lib/onboarding/tutorial.svelte.ts](../../../src/lib/onboarding/tutorial.svelte.ts)               | 新規利用者向け進捗     |
-| [src/routes/settings/delete-data/+page.svelte](../../../src/routes/settings/delete-data/+page.svelte) | 削除後の端末片付け     |
+| ファイル                                                                                              | 探す処理・責務           |
+| ----------------------------------------------------------------------------------------------------- | ------------------------ |
+| [src/lib/preferences/preferences.svelte.ts](../../../src/lib/preferences/preferences.svelte.ts)       | 同期の通信と送信直列化   |
+| [src/lib/preferences/sync.svelte.ts](../../../src/lib/preferences/sync.svelte.ts)                     | 項目別マージ             |
+| [src/lib/private-list/private-list.svelte.ts](../../../src/lib/private-list/private-list.svelte.ts)   | 本人のホームリスト       |
+| [src/lib/components/UserContextMenu.svelte](../../../src/lib/components/UserContextMenu.svelte)       | アバターの文脈メニュー   |
+| [src/routes/settings/bot-reply/+page.svelte](../../../src/routes/settings/bot-reply/+page.svelte)     | 返事の設定（確率と長さ） |
+| [src/lib/onboarding/tutorial.svelte.ts](../../../src/lib/onboarding/tutorial.svelte.ts)               | 新規利用者向け進捗       |
+| [src/routes/settings/delete-data/+page.svelte](../../../src/routes/settings/delete-data/+page.svelte) | 削除後の端末片付け       |
 
 ## 出典と変更時の扱い
 
