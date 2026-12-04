@@ -64,6 +64,8 @@ export function layoutCloud(items, options = {}) {
 export const CLOUD_WORD_PX = [0, 15, 19, 25, 34, 48];
 /** 大きさの段階（1〜5）ごとの絵文字の大きさ（px、配置の基準）。 */
 export const CLOUD_EMOJI_PX = [0, 40, 52, 66, 84, 112];
+/** 大きさの段階（1〜5）ごとのアバターの直径（px、配置の基準）。 */
+export const CLOUD_AVATAR_PX = [0, 36, 48, 62, 80, 104];
 /** 言葉のワードクラウドの配置。 */
 export function layoutWords(words, aspect = 1.6) {
 	return layoutCloud(
@@ -82,5 +84,15 @@ export function layoutEmojis(emojis, aspect = 1.3) {
 			return { width: size, height: size };
 		}),
 		{ gap: 4, aspect },
+	);
+}
+/** よく関わった人のアバターの配置。 */
+export function layoutAvatars(people, aspect = 1.4) {
+	return layoutCloud(
+		people.map(({ weight }) => {
+			const size = CLOUD_AVATAR_PX[weight] ?? CLOUD_AVATAR_PX[1];
+			return { width: size, height: size };
+		}),
+		{ gap: 6, aspect },
 	);
 }

@@ -5,6 +5,7 @@
 	import { CLOUD_EMOJI_PX, CLOUD_WORD_PX, layoutEmojis, layoutWords } from '$lib/og/cloud';
 	import Icon from '../shell/Icon.svelte';
 	import WrappedEmoji from './WrappedEmoji.svelte';
+	import WrappedPeople from './WrappedPeople.svelte';
 
 	/**
 	 * ふりかえりの中身（SEASON-05）。週ごとの気分と時間帯は本人向けの応答にだけ入るので、
@@ -21,6 +22,7 @@
 	const maxDay = $derived(Math.max(1, ...weekdays));
 	const words = $derived(view.words ?? []);
 	const emojis = $derived(view.emojis ?? []);
+	const people = $derived(view.people ?? []);
 	// 渦巻き状の配置（共有画像と同じ計算）。大きさは配置の幅に対する比で描き、画面幅に合わせて縮む。
 	// 狭い画面では縦長に並べて、小さい言葉が読めない大きさまで縮まないようにする。
 	let narrow = $state(false);
@@ -341,6 +343,10 @@
 		</div>
 		<p class="note">{m.wrappedEmojisNote()}</p>
 	</section>
+
+	{#if people.length}
+		<WrappedPeople {people} {narrow} />
+	{/if}
 
 	<section class="block review">
 		<header class="block-head"><h3>{m.wrappedReviewTitle()}</h3></header>
