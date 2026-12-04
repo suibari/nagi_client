@@ -324,6 +324,7 @@
 		position: absolute;
 		inset: 0;
 		background: url('/diary/bot-tan-notebook.webp') no-repeat center 70% / min(78%, 520px) auto;
+		opacity: 0.55;
 		pointer-events: none;
 	}
 	.page > * {
