@@ -86,4 +86,46 @@ describe('通報して非表示にした絵文字の端末の控え（MOD-06）'
 		await mutes.load();
 		expect(JSON.parse(localStorage.getItem(hiddenEmojiCacheKey(DID)) ?? '[]')).toEqual([URI]);
 	});
+
+	it('メニューから絵文字ミュートすると、すぐ除いて控えに足す（EMOJI-07）', async () => {
+		const OTHER = 'at://did:plc:a/blue.moji.collection.item/other';
+		localStorage.setItem(hiddenEmojiCacheKey(DID), JSON.stringify([OTHER]));
+		session.set({ did: DID } as never);
+		vi.spyOn(appview, 'getMutes').mockRejectedValue(new Error('offline'));
+		await mutes.load();
+		const setMute = vi.spyOn(appview, 'setMute').mockResolvedValue(undefined as never);
+		const emoji = {
+			uri: URI,
+			cid: 'c',
+			did: 'did:plc:a',
+			name: 'okotta',
+			url: 'u',
+			mediaType: 'image/png',
+		} as const;
+		const saving = mutes.muteEmoji(emoji);
+		expect(mutes.hidesEmoji(URI)).toBe(true);
+		await saving;
+		expect(setMute).toHaveBeenCalledWith('emoji', URI, true);
+		// 一覧が届く前でも、前の控えを落とさない。
+		expect(JSON.parse(localStorage.getItem(hiddenEmojiCacheKey(DID)) ?? '[]').sort()).toEqual(
+			[OTHER, URI].sort(),
+		);
+	});
+
+	it('絵文字ミュートの保存に失敗したら元に戻す（EMOJI-07）', async () => {
+		session.set({ did: DID } as never);
+		vi.spyOn(appview, 'getMutes').mockResolvedValue({ actors: [], tags: [], contents: [] });
+		await mutes.load();
+		vi.spyOn(appview, 'setMute').mockRejectedValue(new Error('offline'));
+		const emoji = {
+			uri: URI,
+			cid: 'c',
+			did: 'did:plc:a',
+			name: 'okotta',
+			url: 'u',
+			mediaType: 'image/png',
+		} as const;
+		await expect(mutes.muteEmoji(emoji)).rejects.toThrow('offline');
+		expect(mutes.hidesEmoji(URI)).toBe(false);
+	});
 });

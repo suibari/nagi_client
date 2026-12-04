@@ -56,6 +56,7 @@ export async function searchEmojiSuggestions(opts: {
 						emojis.filter(
 							(emoji) =>
 								!emoji.adultOnly &&
+								!emoji.operatorHidden &&
 								((flatNeedle && flat(displayEmojiName(emoji.name)).includes(flatNeedle)) ||
 									(emoji.alt?.toLowerCase().includes(needle) ?? false)),
 						),

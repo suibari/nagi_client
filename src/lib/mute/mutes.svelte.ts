@@ -1,6 +1,12 @@
 import { get } from 'svelte/store';
 import { getMutes, setMute } from '$lib/api/appview';
-import type { ActorView, ContentMuteType, MutedContentView, MuteSubjectType } from '$lib/api/types';
+import type {
+	ActorView,
+	ContentMuteType,
+	EmojiView,
+	MutedContentView,
+	MuteSubjectType,
+} from '$lib/api/types';
 import { session } from '$lib/oauth/session.svelte';
 import { normalizeTag } from '$lib/tags';
 import { loadHiddenEmojiCache, saveHiddenEmojiCache } from './hiddenEmojiCache';
@@ -95,6 +101,24 @@ class Mutes {
 		await this.load();
 	}
 
+	/** 絵文字ミュート（EMOJI-07）。すぐに表示から除き、保存に失敗したら戻して投げる。 */
+	async muteEmoji(emoji: EmojiView) {
+		if (this.hidesEmoji(emoji.uri)) return;
+		const previous = this.contents;
+		this.contents = [
+			...this.contents,
+			{ subjectType: 'emoji', subject: emoji.uri, emoji, createdAt: new Date().toISOString() },
+		];
+		try {
+			await setMute('emoji', emoji.uri, true);
+			this.version += 1;
+			this.#saveEmojiCache();
+		} catch (error) {
+			this.contents = previous;
+			throw error;
+		}
+	}
+
 	/** 投稿・リアクション・絵文字のミュートを解除する。失敗したら一覧を戻す。 */
 	async unmuteContent(item: MutedContentView) {
 		const previous = this.contents;
@@ -113,9 +137,10 @@ class Mutes {
 
 	#saveEmojiCache() {
 		if (!this.#cacheDid) return;
-		const listed = this.contents.flatMap((item) =>
-			item.subjectType === 'emoji' ? [item.subject] : [],
-		);
+		// 一覧が届く前にミュートしたときは、控えを落とさずに足す。
+		const listed = this.loaded
+			? this.contents.flatMap((item) => (item.subjectType === 'emoji' ? [item.subject] : []))
+			: this.hiddenEmojis;
 		this.#cachedEmojis = listed;
 		saveHiddenEmojiCache(this.#cacheDid, listed);
 	}

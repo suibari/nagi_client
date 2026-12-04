@@ -2739,6 +2739,10 @@ button.reaction-emoji:active {
 	text-overflow: ellipsis;
 	white-space: nowrap;
 }
+.emoji-settings-meta .emoji-operator-hidden {
+	color: var(--danger);
+	white-space: normal;
+}
 .emoji-settings-meta strong {
 	color: var(--text-strong);
 	font-size: 13px;

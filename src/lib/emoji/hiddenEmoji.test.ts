@@ -1,7 +1,12 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import type { EmojiView, ReactionView } from '$lib/api/types';
 import { mutes } from '$lib/mute/mutes.svelte';
-import { visibleNotifications, visibleReactions, withoutMutedChoices } from './hiddenEmoji';
+import {
+	visibleNotifications,
+	visibleReactions,
+	withoutHiddenChoices,
+	withoutHiddenEmojis,
+} from './hiddenEmoji';
 
 const emoji = (rkey: string, extra: Partial<EmojiView> = {}): EmojiView => ({
 	uri: `at://did:plc:a/blue.moji.collection.item/${rkey}`,
@@ -23,45 +28,48 @@ const reaction = (bluemoji: EmojiView | undefined, reactedByMe = false): Reactio
 	reactors: [],
 	reactedByMe,
 });
-const byMe = (r: ReactionView) => Boolean(r.reactedByMe);
 
 describe('visibleReactions', () => {
 	afterEach(() => mutes.clear());
 
-	it('ミュートした絵文字のリアクションは、自分が付けたものも除く（MOD-06）', () => {
+	it('絵文字ミュートした絵文字のリアクションは、自分が付けたものも除く（EMOJI-07）', () => {
 		const okotta = emoji('okotta');
 		muteEmoji(okotta);
-		const shown = visibleReactions(
-			[reaction(okotta, true), reaction(emoji('smile')), reaction(undefined)],
-			byMe,
-		);
+		const shown = visibleReactions([
+			reaction(okotta, true),
+			reaction(emoji('smile')),
+			reaction(undefined),
+		]);
 		expect(shown.map((r) => r.emoji)).toEqual(['smile', '👍']);
 	});
 
-	it('全体非表示の絵文字は、自分が付けたものだけ残す（MOD-07）', () => {
+	it('全体非表示の絵文字は、自分が付けたものも除く（MOD-07）', () => {
 		const hidden = emoji('bad', { operatorHidden: true });
-		expect(visibleReactions([reaction(hidden)], byMe)).toEqual([]);
-		expect(visibleReactions([reaction(hidden, true)], byMe)).toHaveLength(1);
-	});
-
-	it('除くものが無ければ同じ配列を返す', () => {
-		const list = [reaction(emoji('smile'))];
-		expect(visibleReactions(list, byMe)).toBe(list);
+		expect(visibleReactions([reaction(hidden)])).toEqual([]);
+		expect(visibleReactions([reaction(hidden, true)])).toEqual([]);
 	});
 });
 
-describe('withoutMutedChoices', () => {
+describe('withoutHiddenChoices', () => {
 	afterEach(() => mutes.clear());
 
-	it('ミュートしたカスタム絵文字だけを除く', () => {
+	it('絵文字ミュートした絵文字と全体非表示の絵文字を除き、Unicodeは残す', () => {
 		const okotta = emoji('okotta');
 		muteEmoji(okotta);
 		const choices = [
 			{ kind: 'custom' as const, emoji: okotta },
 			{ kind: 'unicode' as const, emoji: '😀' },
 			{ kind: 'custom' as const, emoji: emoji('smile') },
+			{ kind: 'custom' as const, emoji: emoji('bad', { operatorHidden: true }) },
 		];
-		expect(withoutMutedChoices(choices)).toEqual([choices[1], choices[2]]);
+		expect(withoutHiddenChoices(choices)).toEqual([choices[1], choices[2]]);
+	});
+});
+
+describe('withoutHiddenEmojis', () => {
+	it('全体非表示の本人の絵文字を候補から除く（EMOJI-02）', () => {
+		const own = [emoji('mine'), emoji('mine-hidden', { operatorHidden: true })];
+		expect(withoutHiddenEmojis(own).map((e) => e.name)).toEqual(['mine']);
 	});
 });
 

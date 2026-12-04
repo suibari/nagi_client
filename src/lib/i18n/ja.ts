@@ -724,6 +724,10 @@ export const ja = {
 	emojiMenuAddFavorite: 'お気に入りに追加',
 	emojiMenuRemoveFavorite: 'お気に入りから外す',
 	emojiMenuReport: '通報',
+	emojiMenuMute: '絵文字ミュート',
+	emojiOperatorHiddenNote: '運営の判断により、この絵文字は全体非表示になっています',
+	emojiMenuMuted: '絵文字ミュートしました',
+	emojiMenuMuteFailed: 'ミュートできませんでした。時間をおいて試してください',
 	emojiFavoriteAdded: (p: { emoji: string }) => `${p.emoji} をお気に入りに追加しました`,
 	emojiFavoriteRemoved: (p: { emoji: string }) => `${p.emoji} をお気に入りから外しました`,
 	emojiFavoriteRemoveKeyHint: 'Delete キーでお気に入りから外せます',
@@ -1908,8 +1912,11 @@ export const ja = {
 	reportTitleEmoji: 'この絵文字を運営に伝える',
 	reportHideForMe: '自分には表示しない',
 	reportHideForMeNote: '運営に届いたら、あなたには見えなくなります。設定の「ミュート」から戻せます',
+	reportMuteEmojiNote:
+		'通報が届くと、この絵文字はあなたのリアクション表示・通知・絵文字の候補などに出なくなります。設定の「ミュート」から解除できます',
 	muteContentsLegend: 'ミュートした投稿・リアクション・絵文字',
-	muteContentsEmpty: '通報するときに「自分には表示しない」を選んだものが、ここに並びます',
+	muteContentsEmpty:
+		'メニューや通報画面で「絵文字ミュート」した絵文字と、通報時に「自分には表示しない」を選んだ投稿・リアクションがここに並びます',
 	muteContentsPost: '投稿',
 	muteContentsEmoji: 'カスタム絵文字',
 	muteContentsReaction: (p: { text: string }) =>

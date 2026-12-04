@@ -105,7 +105,6 @@
 
 		<TagMuteSection {loading} onerror={(message) => (error = message)} />
 
-		<!-- MOD-06: 通報時の「自分には表示しない」で保存した、投稿・リアクション・絵文字のミュート。 -->
 		<SettingsSection title={m.muteContentsLegend()}>
 			{#if !mutes.contents.length}
 				<SettingRow description={m.muteContentsEmpty()} />

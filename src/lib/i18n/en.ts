@@ -709,6 +709,10 @@ export const en: Messages = {
 	emojiMenuAddFavorite: 'Add to favorites',
 	emojiMenuRemoveFavorite: 'Remove from favorites',
 	emojiMenuReport: 'Report',
+	emojiMenuMute: 'Mute emoji',
+	emojiOperatorHiddenNote: 'This emoji is hidden from everyone by the Nagi team',
+	emojiMenuMuted: 'Emoji muted',
+	emojiMenuMuteFailed: "Couldn't mute this emoji. Please try again later.",
 	emojiFavoriteAdded: (p: { emoji: string }) => `Added ${p.emoji} to favorites`,
 	emojiFavoriteRemoved: (p: { emoji: string }) => `Removed ${p.emoji} from favorites`,
 	emojiFavoriteRemoveKeyHint: 'Press Delete to remove from favorites',
@@ -1881,8 +1885,11 @@ export const en: Messages = {
 	reportHideForMe: 'Hide it from me',
 	reportHideForMeNote:
 		'Once the moderators receive it, you will not see it. You can undo this in Mute settings',
+	reportMuteEmojiNote:
+		'Once the moderators receive the report, you will stop seeing this emoji in reactions, notifications, and the emoji picker. You can unmute it in Mute settings',
 	muteContentsLegend: 'Muted posts, reactions and emoji',
-	muteContentsEmpty: 'Things you choose to hide from yourself when reporting appear here',
+	muteContentsEmpty:
+		'This list shows emoji you mute from the emoji menu or when reporting, and posts and reactions you report with “Hide it from me” selected',
 	muteContentsPost: 'Post',
 	muteContentsEmoji: 'Custom emoji',
 	muteContentsReaction: (p: { text: string }) => (p.text ? `Reaction on "${p.text}"` : 'Reaction'),

@@ -123,9 +123,9 @@
 	</li>
 	<li>
 		<strong>Mute settings.</strong> Visible only to you. We keep these on our servers rather than in your
-		PDS because records there are readable by anyone, which would make public who you have muted.
-		Besides people and hashtags, what you mute includes posts, reactions and custom emoji that you
-		chose to hide from yourself when reporting them.
+		PDS because records there are readable by anyone, which would make public who you have muted. Besides
+		people and hashtags, you can mute custom emoji by choosing “Mute emoji” in the emoji menu or when
+		reporting, and mute posts and reactions by choosing “Hide it from me” when reporting.
 	</li>
 	<li>
 		<strong>Your Home list.</strong> Visible only to you. We keep it on our servers rather than in your
@@ -275,9 +275,10 @@
 	When you send something with "Tell the moderators", we send your DID, the post text or emoji you
 	reported, its author's DID, the URI, the reason you chose, and your comment to an operator-only
 	Discord channel. If you report a post in your own "Kossori" thread, its text is included too. We
-	never tell the reported person who sent it. If you choose "Hide it from me", we save what you
-	reported as one of your mutes once the report is delivered. Neither the person you muted nor the
-	person you reported is told.
+	never tell the reported person who sent it. If you choose “Hide it from me” when reporting a post
+	or reaction, or “Mute emoji” when reporting an emoji, we save what you reported as one of your
+	mutes once the report is delivered. Neither the person you muted nor the person you reported is
+	told.
 </p>
 <h3>How OpenAI handles it</h3>
 <ul>

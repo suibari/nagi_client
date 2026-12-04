@@ -239,8 +239,9 @@ change [fix-mute-coverage](changes/archive/2026-12-03-fix-mute-coverage/proposal
 - 未実施: 本番での `emoji:restore-moderated`（過去にrejectで消えた絵文字の取り直しとlegacyの再判定）。件数を確かめてから実行する。
 - 本人の非表示（MOD-06）は、change [treat-report-hides-as-mutes](changes/archive/2026-12-03-treat-report-hides-as-mutes/proposal.md) でミュートの種類にし、保存先に従うようにした。自分のPDSへ移した人の書き込み・取り込みは単体テストで確かめ、本物のPDSでは確かめていない。プライバシーポリシーのミュート設定の説明（日英）には「本サービスのサーバにのみ保存」という旧説明が残っており、移行後の保存先の説明は別途揃える（上の「非公開データの保存先」と同じ課題）。 [MOD-06](specs/moderation-privacy/spec.md#mod-06)
 - 全体非表示にした絵文字の画像は、配信を止めてもCDNに残ったものは消えない。 [API-19](specs/appview-protocol/spec.md#api-19)
+- 作者単位の措置を全体非表示に改めた（change [unify-emoji-moderation](changes/archive/2026-12-04-unify-emoji-moderation/proposal.md)）が、AppViewは未反映（本番に既存の `emoji_author` の記録は無いことを2026-12-04に確認済み）。反映までは、作者単位の措置は本人以外の候補から外すだけで、照会（API-21）も使えない。 [API-20](specs/appview-protocol/spec.md#api-20)
 - 通報して非表示にした絵文字・全体非表示の絵文字のリアクション通知は、クライアントの一覧からは除くが、未読の印はAppViewが数えるため、それだけが未読のときも印が付く。通知画面を開けば除いた分も既読になる（change [hide-reported-emojis](changes/archive/2026-12-04-hide-reported-emojis/proposal.md)）。 [MOD-06](specs/moderation-privacy/spec.md#mod-06)
-- プライバシーポリシー（第7節）は端末に保存する情報が「ログアウトで消去される」と書くが、お気に入りなどの同期データの端末キャッシュと、通報して非表示にした絵文字の控え（change [hide-reported-emojis](changes/archive/2026-12-04-hide-reported-emojis/proposal.md)）はアカウントごとのキーで残り、ログアウトでは消さない（全データ削除では消す）。説明とどちらに揃えるかは未決定。 [MOD-05](specs/moderation-privacy/spec.md#mod-05)
+- プライバシーポリシー（第7節）は端末に保存する情報が「ログアウトで消去される」と書くが、お気に入りなどの同期データの端末キャッシュと、通報して非表示にした絵文字の控え（change [hide-reported-emojis](changes/archive/2026-12-04-hide-reported-emojis/proposal.md)）、全体非表示の絵文字の照会の控え（change [unify-emoji-moderation](changes/archive/2026-12-04-unify-emoji-moderation/proposal.md)）はアカウントごとのキーで残り、ログアウトでは消さない（全データ削除では消す）。説明とどちらに揃えるかは未決定。 [MOD-05](specs/moderation-privacy/spec.md#mod-05)
 
 ## ふりかえり・初凪の確認境界
 

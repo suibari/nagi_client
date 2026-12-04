@@ -322,7 +322,7 @@ export function loadCustomSuggestionPool(did: string): Promise<EmojiView[]> {
 		// PDS取得に失敗してもAppViewの公開候補は利用できる。
 		if (!own)
 			return withoutMutedEmojis((await searchEmojis({ excludeRepo: did, limit: 100 })).emojis);
-		const availableOwn = own.filter((emoji) => !emoji.adultOnly);
+		const availableOwn = own.filter((emoji) => !emoji.adultOnly && !emoji.operatorHidden);
 		const others = withoutMutedEmojis(
 			(
 				await searchEmojis({
