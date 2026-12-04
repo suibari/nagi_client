@@ -113,10 +113,10 @@
 					description={m.settingsBotNameDescription()}
 				/>
 				<SettingsCategoryCard
-					href="/settings/bot-reply-freq"
+					href="/settings/bot-reply"
 					icon="reply"
-					title={m.settingsBotReplyFreqTitle()}
-					description={m.settingsBotReplyFreqDescription()}
+					title={m.settingsBotReplyTitle()}
+					description={m.settingsBotReplyDescription()}
 				/>
 				<SettingsCategoryCard
 					href="/settings/diary"

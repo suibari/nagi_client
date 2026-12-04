@@ -610,6 +610,8 @@ export type PreferencesView = {
 	tagFavoritesUpdatedAt?: string;
 	/** botたんからの返信確率（0〜100%）。 */
 	replyFreq?: number;
+	/** 通常の返事の長さ（PROFILE-02）。旧 AppView は返さない＝normal として扱う。 */
+	replyLength?: NagiReplyLength;
 	/** 省略＝未設定。botたんは表示名で呼ぶ。 */
 	preferredName?: string;
 	languagePreferences?: SyncedLanguagePreferences;
@@ -710,6 +712,8 @@ export type PutPreferencesInput = {
 	tagFavoritesUpdatedAt?: string;
 	/** botたんからの返信確率（0〜100%）。送らなければ変更しない。 */
 	replyFreq?: number;
+	/** 通常の返事の長さ。送らなければ変更しない。 */
+	replyLength?: NagiReplyLength;
 	/**
 	 * botたんに呼んでほしい名前。空文字で登録を解除して表示名に戻す。
 	 * 送らなければ変更しない。他の項目と違い後勝ちで、updatedAt は不要。
@@ -1228,3 +1232,6 @@ export type OmikujiBoardView = {
 	reservedSlots: number[];
 	mine?: OmikujiMineView;
 };
+
+/** botたんの通常の返事の長さ（PROFILE-02）。 */
+export type NagiReplyLength = 'short' | 'normal' | 'long';
