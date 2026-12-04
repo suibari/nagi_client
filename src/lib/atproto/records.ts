@@ -880,15 +880,14 @@ export async function createRadioRecord(slotKey: string) {
  */
 export async function createOmikujiRecord(year: number, slot: number) {
 	const s = current();
-	const { data } = await indexed(
-		new Agent(s).com.atproto.repo.putRecord({
-			repo: s.did,
-			collection: OMIKUJI,
-			rkey: String(year),
-			validate: false,
-			record: { $type: OMIKUJI, year, slot, createdAt: new Date().toISOString() },
-		}),
-	);
+	const { data } = await new Agent(s).com.atproto.repo.putRecord({
+		repo: s.did,
+		collection: OMIKUJI,
+		rkey: String(year),
+		validate: false,
+		record: { $type: OMIKUJI, year, slot, createdAt: new Date().toISOString() },
+	});
+	if (get(session) === s) await ensureRecord(data.uri, data.cid, s).catch(() => undefined);
 	return { uri: data.uri, cid: data.cid };
 }
 

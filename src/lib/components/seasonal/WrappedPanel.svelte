@@ -34,20 +34,27 @@
 
 	$effect(() => {
 		if (preview) return;
-		const target = did;
+		let active = true;
+		view = undefined;
 		loading = true;
 		error = '';
 		needsAuth = false;
-		getWrapped(target, year, 'required')
+		getWrapped(did, year, 'required')
 			.then((result) => {
-				if (target !== did) return;
+				if (!active) return;
 				view = result;
 			})
 			.catch((cause) => {
+				if (!active) return;
 				if (isAuthorizationError(cause)) needsAuth = true;
 				else error = m.wrappedLoadError();
 			})
-			.finally(() => (loading = false));
+			.finally(() => {
+				if (active) loading = false;
+			});
+		return () => {
+			active = false;
+		};
 	});
 
 	// 結果を画面に出したら既読にする（未読の点を消す）。

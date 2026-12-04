@@ -351,7 +351,7 @@ export const deleteKossoriPost = (uri: string) =>
 		{ method: 'POST', body: JSON.stringify({ uri }) },
 		'required',
 	);
-export const ensureRecord = (uri: string, cid: string) =>
+export const ensureRecord = (uri: string, cid: string, oauthSession?: OAuthSession) =>
 	call<{ uri: string; cid: string; indexed: true }>(
 		'com.suibari.nagi.ensureRecord',
 		'/xrpc/com.suibari.nagi.ensureRecord',
@@ -361,6 +361,7 @@ export const ensureRecord = (uri: string, cid: string) =>
 			signal: AbortSignal.timeout(3_000),
 		},
 		'required',
+		oauthSession,
 	);
 // タグ投稿の検索。将来のキーワード検索も同じ /search 画面・同系エンドポイントへ相乗りできるよう
 // tag を明示パラメータにする。

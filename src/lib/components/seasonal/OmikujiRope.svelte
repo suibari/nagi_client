@@ -2,6 +2,8 @@
 	import type { OmikujiBoardView, OmikujiKnotView } from '$lib/api/types';
 	import { HoverCard } from '$lib/card/hover.svelte';
 	import { m } from '$lib/i18n/i18n.svelte';
+	import { mutes } from '$lib/mute/mutes.svelte';
+	import { hideMutedOmikujiKnot } from '$lib/seasonal/omikuji';
 	import ActorHoverCard from '../ActorHoverCard.svelte';
 	import Avatar from '../Avatar.svelte';
 
@@ -28,7 +30,10 @@
 	const hover = new HoverCard();
 	$effect(() => () => hover.destroy());
 
-	const bySlot = $derived(new Map(board.knots.map((knot) => [knot.slot, knot])));
+	const isMuted = (did: string) => Boolean(myDid && did !== myDid && mutes.hasActor(did));
+	const bySlot = $derived(
+		new Map(board.knots.map((knot) => [knot.slot, hideMutedOmikujiKnot(knot, isMuted)])),
+	);
 	const reserved = $derived(new Set(board.reservedSlots));
 	const rows = $derived(
 		Array.from({ length: board.rows }, (_, row) =>
@@ -100,7 +105,7 @@
 	{/each}
 </div>
 
-{#if hover.card && hover.anchor}
+{#if hover.card && hover.anchor && !isMuted(hover.card.did)}
 	<ActorHoverCard
 		data={hover.card}
 		anchor={hover.anchor}

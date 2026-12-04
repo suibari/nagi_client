@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { onMount, tick } from 'svelte';
+	import { tick } from 'svelte';
+	import { get } from 'svelte/store';
 	import {
 		ApiRequestError,
 		drawOmikuji,
@@ -25,7 +26,7 @@
 	import { omikujiNumber } from '$lib/seasonal/omikuji';
 	import { m } from '$lib/i18n/i18n.svelte';
 	import { mutes } from '$lib/mute/mutes.svelte';
-	import { oauthReady, session } from '$lib/oauth/session.svelte';
+	import { oauthReady, session, type OAuthSession } from '$lib/oauth/session.svelte';
 	import { omikujiYear } from '$lib/seasonal/calendar';
 	import { markSeasonalSeen } from '$lib/seasonal/notice.svelte';
 
@@ -54,6 +55,8 @@
 	let shaking = $state(false);
 	let drawnNumber = $state<number>();
 	let unfold = $state(false);
+	let loadVersion = 0;
+	let openVersion = 0;
 
 	const mine = $derived(board.mine);
 	const choosing = $derived(
@@ -62,21 +65,37 @@
 
 	async function load() {
 		if (notStarted) return;
+		const viewer = get(session);
+		const version = ++loadVersion;
 		try {
-			board = await getOmikujiBoard(year);
+			const result = await getOmikujiBoard(year);
+			if (version !== loadVersion || get(session) !== viewer) return;
+			board = result;
 			loadError = '';
 		} catch {
-			loadError = m.hatsunagiLoadError();
+			if (version === loadVersion && get(session) === viewer) loadError = m.hatsunagiLoadError();
 		}
 	}
 
-	onMount(() => {
-		if (!notStarted && year === omikujiYear()) void markSeasonalSeen('hatsunagi', year);
-	});
 	$effect(() => {
 		if (!$oauthReady) return;
-		void $session?.did;
+		if ($session && !notStarted && year === omikujiYear()) void markSeasonalSeen('hatsunagi', year);
+		board = emptyBoard;
+		opened = undefined;
+		selected = undefined;
+		pendingMine = undefined;
+		shaking = false;
+		busy = false;
+		needsAuth = false;
+		justTied = false;
+		unfold = false;
+		actionError = '';
+		loadError = '';
 		void load();
+		return () => {
+			loadVersion++;
+			openVersion++;
+		};
 	});
 	// 解説は引いた直後に書かれるので、書き終わるまで少しずつ取り直す。
 	$effect(() => {
@@ -92,19 +111,23 @@
 
 	let pendingMine: OmikujiBoardView['mine'];
 	async function draw() {
-		if (busy) return;
+		const viewer = get(session);
+		if (!viewer || busy) return;
 		busy = true;
 		actionError = '';
 		drawnNumber = undefined;
 		shaking = true;
 		try {
-			pendingMine = await drawOmikuji();
+			const result = await drawOmikuji();
+			if (get(session) !== viewer) return;
+			pendingMine = result;
 			drawnNumber = omikujiNumber(pendingMine.paper.title);
 		} catch (cause) {
+			if (get(session) !== viewer) return;
 			shaking = false;
 			fail(cause, m.hatsunagiDrawFailed());
 		} finally {
-			busy = false;
+			if (get(session) === viewer) busy = false;
 		}
 	}
 
@@ -112,49 +135,60 @@
 		shaking = false;
 		if (!pendingMine) return;
 		board = { ...board, mine: pendingMine };
+		pendingMine = undefined;
 		unfold = true;
 	}
 
-	async function saveRecord(slot: number) {
+	async function saveRecord(viewer: OAuthSession, recordYear: number, slot: number) {
+		if (get(session) !== viewer) return;
 		try {
-			await createOmikujiRecord(year, slot);
+			await createOmikujiRecord(recordYear, slot);
+			if (get(session) !== viewer) return;
 			justTied = true;
 			await load();
 		} catch (cause) {
+			if (get(session) !== viewer) return;
 			fail(cause, m.hatsunagiSaveFailed());
 			await load();
 		}
 	}
 
 	async function tie() {
-		if (busy || selected === undefined) return;
+		const viewer = get(session);
+		if (!viewer || busy || selected === undefined) return;
 		busy = true;
 		actionError = '';
 		try {
 			const result = await tieOmikuji(selected);
+			if (get(session) !== viewer) return;
+			if (result.slot === undefined) throw new Error('Missing assigned omikuji slot');
 			board = { ...board, mine: result };
-			await saveRecord(selected);
 			selected = undefined;
+			await saveRecord(viewer, result.paper.year, result.slot);
 		} catch (cause) {
+			if (get(session) !== viewer) return;
 			if (cause instanceof ApiRequestError && cause.code === 'SlotTaken') {
 				actionError = m.hatsunagiSlotTaken();
 				selected = undefined;
 				await load();
 			} else fail(cause, m.hatsunagiTieFailed());
 		} finally {
-			busy = false;
+			if (get(session) === viewer) busy = false;
 		}
 	}
 
 	async function retrySave() {
-		if (busy || mine?.slot === undefined) return;
+		const viewer = get(session);
+		if (!viewer || busy || mine?.slot === undefined) return;
 		busy = true;
 		actionError = '';
-		await saveRecord(mine.slot);
-		busy = false;
+		await saveRecord(viewer, mine.paper.year, mine.slot);
+		if (get(session) === viewer) busy = false;
 	}
 
 	async function open(knot: OmikujiKnotView) {
+		const viewer = get(session);
+		const version = ++openVersion;
 		if (knot.muted || !knot.actor) {
 			opened = { muted: true };
 			return;
@@ -166,8 +200,10 @@
 		opened = { actor: knot.actor };
 		try {
 			const result = await getOmikuji(knot.actor.did, year);
+			if (get(session) !== viewer || version !== openVersion) return;
 			opened = 'muted' in result ? { muted: true } : { paper: result, actor: result.actor };
 		} catch {
+			if (get(session) !== viewer || version !== openVersion) return;
 			opened = undefined;
 			actionError = m.hatsunagiNotFound();
 		}
@@ -266,7 +302,10 @@
 			(opened.actor
 				? mutes.hasActor(opened.actor.did) && opened.actor.did !== $session?.did
 				: false)}
-		onclose={() => (opened = undefined)}
+		onclose={() => {
+			openVersion++;
+			opened = undefined;
+		}}
 	/>
 {/if}
 

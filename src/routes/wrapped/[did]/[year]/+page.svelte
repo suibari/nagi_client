@@ -13,19 +13,28 @@
 	const did = $derived(page.params.did ?? '');
 	const year = $derived(Number(page.params.year));
 	let view = $state<WrappedView>();
+	let viewSession = $state.raw<typeof $session>();
 	let status = $state<'loading' | 'ready' | 'missing'>('loading');
 
 	$effect(() => {
 		if (!$oauthReady) return;
-		const target = `${did}/${year}`;
+		const viewer = $session;
+		let active = true;
+		view = undefined;
 		status = 'loading';
 		getWrapped(did, Number.isInteger(year) ? year : undefined)
 			.then((result) => {
-				if (target !== `${did}/${year}`) return;
+				if (!active || $session !== viewer) return;
 				view = result;
+				viewSession = viewer;
 				status = result.status === 'ready' ? 'ready' : 'missing';
 			})
-			.catch(() => (status = 'missing'));
+			.catch(() => {
+				if (active && $session === viewer) status = 'missing';
+			});
+		return () => {
+			active = false;
+		};
 	});
 
 	const owner = $derived(Boolean(view && $session?.did === view.actor.did));
@@ -34,7 +43,7 @@
 
 <PageHeader title={m.diaryTabWrapped()} />
 <div class="page">
-	{#if status === 'loading'}
+	{#if status === 'loading' || (status === 'ready' && viewSession !== $session)}
 		<p class="status" role="status">…</p>
 	{:else if status === 'missing' || !view}
 		<p class="status">{m.wrappedNotFound()}</p>

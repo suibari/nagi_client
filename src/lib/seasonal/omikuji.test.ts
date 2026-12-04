@@ -1,5 +1,21 @@
 import { describe, expect, it } from 'vitest';
-import { omikujiNumber, toKanjiNumber } from './omikuji';
+import { hideMutedOmikujiKnot, omikujiNumber, toKanjiNumber } from './omikuji';
+
+it('公開の応答でもミュートした人の名前と画像を結び目に渡さない', () => {
+	const knot = {
+		slot: 0,
+		actor: { did: 'did:plc:example', handle: 'example.test', avatar: '/example.png' },
+	};
+	expect(hideMutedOmikujiKnot(knot, (did) => did === knot.actor.did)).toEqual({
+		slot: 0,
+		muted: true,
+	});
+	expect(hideMutedOmikujiKnot(knot, () => false)).toEqual(knot);
+	expect(hideMutedOmikujiKnot({ slot: 1, muted: true }, () => false)).toEqual({
+		slot: 1,
+		muted: true,
+	});
+});
 
 describe('おみくじの番号', () => {
 	it('漢数字にする', () => {

@@ -1,7 +1,7 @@
 import { get, writable } from 'svelte/store';
-import { getPreferences, putPreferences } from '$lib/api/appview';
+import { appviewPutPreferences, getPreferences } from '$lib/api/appview';
 import type { PreferencesView, SeasonalEvent, SeasonalSeen } from '$lib/api/types';
-import { session } from '$lib/oauth/session.svelte';
+import { session, type OAuthSession } from '$lib/oauth/session.svelte';
 import { isHatsunagiMenuSeason, isWrappedTabSeason, omikujiYear, wrappedYear } from './calendar';
 
 /** ふりかえりの未読（SEASON-06）。結果ができていて、まだ開いていないときだけ 1。 */
@@ -9,14 +9,15 @@ export const wrappedUnread = writable(0);
 /** 初凪の未読（SEASON-08）。開催中で、まだページを開いていないときだけ 1。 */
 export const hatsunagiUnread = writable(0);
 
-let viewer: string | undefined;
+let viewer: OAuthSession | null = null;
 let seen: SeasonalSeen[] = [];
+let pending: SeasonalSeen[] = [];
 let readyYear: number | undefined;
 let loaded = false;
 let request = 0;
 
 const hasSeen = (event: SeasonalEvent, year: number) =>
-	seen.some((item) => item.event === event && item.year === year);
+	[...seen, ...pending].some((item) => item.event === event && item.year === year);
 
 function update() {
 	// 本人の既読を読めるまでは点を出さない（未読と決めつけない）。
@@ -30,23 +31,33 @@ function update() {
 }
 
 function apply(preferences: PreferencesView) {
-	seen = preferences.seasonalSeen ?? [];
+	seen = [
+		...seen,
+		...(preferences.seasonalSeen ?? []).filter(
+			(entry) => !seen.some((item) => item.event === entry.event && item.year === entry.year),
+		),
+	];
 	readyYear = preferences.wrappedReadyYear;
 	loaded = true;
 	update();
 }
 
-/** 見た。端末内ではすぐ既読にし、保存に失敗しても次に開いたときにもう一度送る。 */
 export async function markSeasonalSeen(event: SeasonalEvent, year: number) {
-	const did = get(session)?.did;
-	if (!did || hasSeen(event, year)) return;
-	seen = [...seen, { event, year }];
+	const current = get(session);
+	if (!current || viewer !== current || hasSeen(event, year)) return;
+	const entry = { event, year };
+	pending.push(entry);
 	update();
 	try {
-		const saved = await putPreferences({ seasonalSeen: [{ event, year }] });
-		if (get(session)?.did === did) apply(saved);
+		const saved = await appviewPutPreferences({ seasonalSeen: [entry] }, current);
+		if (viewer === current && get(session) === current) apply(saved);
 	} catch (cause) {
 		console.error('Failed to save seasonal read state:', cause);
+	} finally {
+		if (viewer === current && get(session) === current) {
+			pending = pending.filter((item) => item !== entry);
+			update();
+		}
 	}
 }
 
@@ -56,22 +67,23 @@ export function startSeasonalNotice(): () => void {
 		lastRefresh = Date.now();
 		// どちらの期間でもなければ、点のための取得もしない。
 		if (!isWrappedTabSeason() && !isHatsunagiMenuSeason()) return update();
-		const did = viewer;
-		if (!did) return update();
+		const current = viewer;
+		if (!current) return update();
 		const version = ++request;
 		try {
-			const preferences = await getPreferences();
-			if (version !== request || get(session)?.did !== did) return;
+			const preferences = await getPreferences(current);
+			if (version !== request || get(session) !== current) return;
 			apply(preferences);
 		} catch {
 			// 取れないときは点を付けない。
 		}
 	}
 	const unsubscribe = session.subscribe((value) => {
-		if (viewer === value?.did) return;
-		viewer = value?.did;
+		if (viewer === value) return;
+		viewer = value;
 		loaded = false;
 		seen = [];
+		pending = [];
 		readyYear = undefined;
 		update();
 		void refresh();
@@ -83,7 +95,7 @@ export function startSeasonalNotice(): () => void {
 	document.addEventListener('visibilitychange', onVisible);
 	return () => {
 		unsubscribe();
-		viewer = undefined;
+		viewer = null;
 		loaded = false;
 		request++;
 		wrappedUnread.set(0);
