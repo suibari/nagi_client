@@ -542,7 +542,7 @@ export type TagSuggestionView = { tag: string; count?: number };
 export type SearchTagsResult = { tags: TagSuggestionView[] };
 /** ミュート対象の種別。actor は相手の DID、tag はハッシュタグ（# を除いた小文字）を指す。 */
 /**
- * post・reaction・emoji は、通報時に「自分には表示しない」を選んだもの（MOD-06）。
+ * post・reaction・emoji は、通報時にミュートを選んだもの（MOD-06）。
  * reaction の対象は "<送り手DID> <投稿URI>"。
  */
 export type MuteSubjectType = 'actor' | 'tag' | 'post' | 'reaction' | 'emoji';

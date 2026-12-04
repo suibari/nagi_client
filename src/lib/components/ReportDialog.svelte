@@ -275,7 +275,11 @@
 					<input type="checkbox" bind:checked={hideForMe} />
 					<span class="option-text">
 						<span class="option-name"
-							>{kind === 'emoji' ? m.emojiMenuMute() : m.reportHideForMe()}</span
+							>{kind === 'emoji'
+								? m.emojiMenuMute()
+								: kind === 'reaction'
+									? m.reportMuteReaction()
+									: m.reportMutePost()}</span
 						>
 						<span class="option-meta"
 							>{kind === 'emoji' ? m.reportMuteEmojiNote() : m.reportHideForMeNote()}</span

@@ -41,7 +41,7 @@ for (const width of [375, 1280]) {
 		await page.goto('/dev/e2e/report');
 		const dialog = await openMenu(page, 'other-post', '運営に伝える');
 		await expect(dialog.getByRole('heading', { name: 'この投稿を運営に伝える' })).toBeVisible();
-		await expect(dialog.getByRole('checkbox', { name: /^自分には表示しない/ })).toBeChecked();
+		await expect(dialog.getByRole('checkbox', { name: /^投稿ミュート/ })).toBeChecked();
 		const send = dialog.getByRole('button', { name: '送る' });
 		await expect(send).toBeDisabled();
 		await dialog.getByLabel('攻撃的・いやがらせ').check();
@@ -78,7 +78,7 @@ test('bot replies default to feedback on the reply', async ({ page }) => {
 	const dialog = await openMenu(page, 'bot-post', 'botたんの返答について伝える');
 	await expect(dialog.getByLabel('返答が気になった')).toBeChecked();
 	// botたんへのFBは、最初は自分にも表示したままにする（MOD-06）。
-	await expect(dialog.getByLabel(/自分には表示しない/)).not.toBeChecked();
+	await expect(dialog.getByLabel(/投稿ミュート/)).not.toBeChecked();
 	await dialog.getByRole('button', { name: '送る' }).click();
 	await expect(dialog.getByRole('heading', { name: '運営に届けました' })).toBeVisible();
 	expect(bodies[0]).toMatchObject({ reason: 'botResponse' });
@@ -119,7 +119,7 @@ test('reactions on your own post are reported per reactor from the full list', a
 	await page.goto('/dev/e2e/report');
 	const dialog = await openReactionReport(page);
 	await expect(dialog.getByText('💢 👍')).toBeVisible();
-	await expect(dialog.getByRole('checkbox', { name: /^自分には表示しない/ })).toBeChecked();
+	await expect(dialog.getByRole('checkbox', { name: /^リアクションミュート/ })).toBeChecked();
 	await expect(dialog.getByLabel(/ミュート中の人/)).toBeVisible();
 	await dialog.getByLabel(/ミュート中の人/).check();
 	await dialog.getByLabel('攻撃的・いやがらせ').check();
