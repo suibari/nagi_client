@@ -52,19 +52,35 @@
 
 「Space」は、カスタム絵文字ページと共通の外部リンクアイコンで別サイトを開くことを示す（UI-10）。PCの左メニューではラベルの後ろに置き、ラベルを隠す幅では主アイコンとの間隔を詰める。スマホのボトムシートでは行末に置き、開催中バッジと同じグリッドセルに収めることで、両方を表示したときも矢印が次の行に回らないようにする。
 
+### D6: サウンドは希望した端末だけで鳴らし、判断を1か所に集める
+
+**課題**：Misskeyのように新着や通知に音で気付きたいという希望があった。一方で、Nagiは静かに使える場であることを大事にしており、音を望まない人の体験は変えられない（2026-12-06、change [add-sound-effects](../../changes/archive/2026-12-06-add-sound-effects/proposal.md)）。
+
+**採用判断**：初期値はOFFとし、設定はテーマと同じく端末の `localStorage` に保存する（UI-11）。音を鳴らしたいかは端末の環境で変わるため、設定同期には載せない。イベントごとに「効果音」「botたん」「鳴らさない」を選ぶ。効果音はWeb Audioでその場で合成し、Misskeyの音源は使わない。botたんの声は、bot-tan-ttsの自作の声 `bottan_qc2`（Qwen3-TTSのVoiceDesignで説明文から設計し、Irodori-TTSで読む）で合成したMP3を `static/sounds/` に置き、「botたん」を選んだイベントで最初に必要になったときだけ読み込む。
+
+Misskeyと同じく、別のタブや別のアプリを見ている間も鳴らす（UI-12）。ただし、その端末でPushを購読しているときは、見ていない間の通知の音をOSに任せ、OSの通知音との二重を避ける。新着のために、新着の音を選んだ端末だけ、見えていない間もフィードの読み直しを続ける（UI-07の例外）。
+
+裏でも鳴らすため、複数のタブで同じ音が重なりうる。Web Locks APIでイベントごとのロックを取れたタブだけが鳴らし、ロックを3秒持つことで、タブをまたいだ重複と連続を同じ仕組みでまとめる。ロックだけでは、読み直しの時刻がずれたタブが後から同じ新着・通知を見つけて鳴らすので、鳴らし済みの投稿URIと直近の未読数も `localStorage` で共有し、それより新しいものだけで鳴らす。
+
+**理由と制約**：判断（ON/OFF・選択・表示状態・Push・まとめ）はサウンドのモジュールに集め、各処理はイベント名や届いた投稿を渡すだけにする。呼び出し元が多いので、条件の変更を1か所で済ませるため。ブラウザは操作前のページで音を止めるので、操作していないページでは `AudioContext` を作らず黙って鳴らさない。最初の操作で再開する。新着は自動の読み直しで他の人の投稿が増えたときだけ鳴らし、利用者が起こした変化（読み込み・タブ切り替え・再タップ・自分の投稿）では鳴らさない。未読数はタブで最初に取得したときを基準にし、起動時の既存の未読では鳴らさない。Pushの購読は分かってもOSの通知設定は分からないので、OS側で通知音を切っている人には、見ていない間の通知が無音になる。
+
 ## 実装の入口
 
 現在のコードを調べるための入口。行番号は管理せず、ファイル内の処理名・責務で探す。ファイル移動時はこの一覧を更新する。
 
-| ファイル                                                                                            | 探す処理・責務           |
-| --------------------------------------------------------------------------------------------------- | ------------------------ |
-| [src/lib/dnd/sortable.svelte.ts](../../../src/lib/dnd/sortable.svelte.ts)                           | 共通の並べ替え           |
-| [src/lib/layout/floating-menu.ts](../../../src/lib/layout/floating-menu.ts)                         | 表示領域へ収める計算     |
-| [src/lib/polling.ts](../../../src/lib/polling.ts)                                                   | startVisiblePolling      |
-| [src/lib/components/shell/nav.ts](../../../src/lib/components/shell/nav.ts)                         | ナビ表示                 |
-| [src/lib/components/shell/SidebarMore.svelte](../../../src/lib/components/shell/SidebarMore.svelte) | もっと見るのポップアップ |
-| [src/lib/space/live-notice.ts](../../../src/lib/space/live-notice.ts)                               | Spaceの開催状況の取得    |
-| [src/lib/landing/showcase-posts.ts](../../../src/lib/landing/showcase-posts.ts)                     | 公開見本の選定           |
+| ファイル                                                                                            | 探す処理・責務                               |
+| --------------------------------------------------------------------------------------------------- | -------------------------------------------- |
+| [src/lib/dnd/sortable.svelte.ts](../../../src/lib/dnd/sortable.svelte.ts)                           | 共通の並べ替え                               |
+| [src/lib/layout/floating-menu.ts](../../../src/lib/layout/floating-menu.ts)                         | 表示領域へ収める計算                         |
+| [src/lib/polling.ts](../../../src/lib/polling.ts)                                                   | startVisiblePolling                          |
+| [src/lib/components/shell/nav.ts](../../../src/lib/components/shell/nav.ts)                         | ナビ表示                                     |
+| [src/lib/components/shell/SidebarMore.svelte](../../../src/lib/components/shell/SidebarMore.svelte) | もっと見るのポップアップ                     |
+| [src/lib/space/live-notice.ts](../../../src/lib/space/live-notice.ts)                               | Spaceの開催状況の取得                        |
+| [src/lib/landing/showcase-posts.ts](../../../src/lib/landing/showcase-posts.ts)                     | 公開見本の選定                               |
+| [src/lib/sound/sound.svelte.ts](../../../src/lib/sound/sound.svelte.ts)                             | サウンドの再生と、鳴らすかの判断             |
+| [src/lib/sound/settings.ts](../../../src/lib/sound/settings.ts)                                     | サウンドの設定と既定値                       |
+| [src/lib/sound/synth.ts](../../../src/lib/sound/synth.ts)                                           | 効果音の合成                                 |
+| [src/routes/dev/sound/+page.svelte](../../../src/routes/dev/sound/+page.svelte)                     | 音の聞き比べと、実際の条件での再生（開発用） |
 
 ## 出典と変更時の扱い
 

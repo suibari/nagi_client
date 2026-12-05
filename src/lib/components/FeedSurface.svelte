@@ -5,6 +5,8 @@
 	import { feedTabs } from '$lib/feed-tabs/feed-tabs.svelte';
 	import { session } from '$lib/oauth/session.svelte';
 	import { startVisiblePolling } from '$lib/polling';
+	import { announceArrivals, feedSoundWanted } from '$lib/sound/sound.svelte';
+	import type { FeedArrival } from '$lib/sound/arrivals';
 	import { feedGestures, swipeDirection } from '$lib/feed/gestures';
 	import type { FeedTab } from '$lib/feed-tabs/types';
 	import FeedPeek from './FeedPeek.svelte';
@@ -25,7 +27,8 @@
 		ready?: boolean;
 		enabled?: boolean;
 		canAutoRefresh?: () => boolean;
-		onrefresh: () => Promise<unknown> | undefined;
+		/** 自動の読み直しで届いた投稿を返すと、新着の音に使う（UI-12）。 */
+		onrefresh: () => Promise<FeedArrival[] | undefined | void> | undefined;
 		children: Snippet;
 		/** スワイプ中に隣から覗かせる中身。既定はキャッシュから描く FeedPeek。 */
 		preview?: Snippet<[FeedTab]>;
@@ -52,10 +55,12 @@
 	onMount(() => {
 		const stop = startVisiblePolling(
 			() => {
-				if (enabled && ready && canAutoRefresh()) void onrefresh();
+				if (enabled && ready && canAutoRefresh())
+					void onrefresh()?.then((arrivals) => announceArrivals(arrivals ?? undefined));
 			},
 			30_000,
-			{ onReturn: true },
+			// UI-07: 新着の音を選んだ端末だけ、見えていない間も読み直す。
+			{ onReturn: true, whenHidden: feedSoundWanted },
 		);
 		const scroll = () => {
 			if (window.scrollY <= 24) newPosts = false;

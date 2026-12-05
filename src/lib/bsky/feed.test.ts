@@ -9,7 +9,12 @@ const fetchFeed = vi.mocked(getBskyFeed);
 const item = (key: string) =>
 	({
 		key,
-		post: { uri: key, createdAt: '2026-10-26T00:00:00Z', raw: { record: {} } },
+		post: {
+			uri: key,
+			createdAt: '2026-10-26T00:00:00Z',
+			author: { did: 'did:plc:other' },
+			raw: { record: {} },
+		},
 	}) as BskyFeedItemView;
 beforeEach(() => vi.resetAllMocks());
 
@@ -58,7 +63,7 @@ it('preserves posts on a failed refresh and retries successfully', async () => {
 	expect(feed.items.map((post) => post.key)).toEqual(['existing']);
 	expect(feed.error).toBe('');
 	fetchFeed.mockResolvedValueOnce({ items: [item('new')], cursor: 'next' });
-	await feed.refresh();
+	await expect(feed.refresh()).resolves.toEqual([{ uri: 'new', authorDid: 'did:plc:other' }]);
 	expect(feed.items.map((post) => post.key)).toEqual(['new', 'existing']);
 	expect(feed.cursor).toBe('next');
 });

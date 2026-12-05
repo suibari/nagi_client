@@ -8,6 +8,7 @@
 		sendReaction,
 		withdrawReaction,
 	} from '$lib/private-space/reactions';
+	import { playSound } from '$lib/sound/sound.svelte';
 	import { postFollowNotice } from '$lib/feed/post-follow.svelte';
 	import { displayEmojiName } from '$lib/atproto/bluemoji';
 	import { myProfile } from '$lib/profile/me.svelte';
@@ -220,6 +221,7 @@
 				// 既存ボタンの押下時も同じ基準を使い、パレットの「＋」位置へは出さない。
 				await tick();
 				popStamp(raw, reactionButtons.get(key) ?? origin);
+				playSound('react');
 				const res = await sendReaction({ uri, cid }, custom ?? emoji);
 				local = local.map((r) => (keyOf(r) === key ? { ...r, viewerReactionUri: res.uri } : r));
 				ontoggled?.(true);

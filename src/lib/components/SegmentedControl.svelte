@@ -7,12 +7,15 @@
 		options,
 		value,
 		onchange,
+		onselect,
 		labelledby,
 		describedby,
 	}: {
 		options: { value: T; label: string }[];
 		value: T;
 		onchange: (value: T) => void;
+		/** 選ばれている項目を押し直したときも含め、押されるたびに呼ぶ。 */
+		onselect?: (value: T) => void;
 		labelledby?: string;
 		describedby?: string;
 	} = $props();
@@ -34,6 +37,7 @@
 				value={option.value}
 				checked={value === option.value}
 				onchange={() => onchange(option.value)}
+				onclick={() => onselect?.(option.value)}
 			/>
 			<span>{option.label}</span>
 		</label>

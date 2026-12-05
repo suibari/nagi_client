@@ -17,6 +17,7 @@
 	import { page } from '$app/state';
 	import { onMount, untrack } from 'svelte';
 	import { startUnreadPolling } from '$lib/notifications/unread.svelte';
+	import { startSound } from '$lib/sound/sound.svelte';
 	import { interceptSiblingLinkClick } from '$lib/sso/links';
 	import PostFollowNotice from '$lib/components/PostFollowNotice.svelte';
 	import PrivateSpaceReauthNotice from '$lib/components/PrivateSpaceReauthNotice.svelte';
@@ -208,6 +209,7 @@
 	});
 	onMount(() => {
 		const stopUnreadPolling = startUnreadPolling();
+		const stopSound = startSound();
 		const stopRadioNotice = startRadioNotice();
 		const stopZenkatsuNotice = startZenkatsuNotice();
 		const stopCardDrawNotice = startCardDrawNotice();
@@ -240,6 +242,7 @@
 		document.addEventListener('visibilitychange', onVisibility);
 		return () => {
 			stopUnreadPolling?.();
+			stopSound();
 			stopRadioNotice();
 			stopZenkatsuNotice();
 			stopCardDrawNotice();
