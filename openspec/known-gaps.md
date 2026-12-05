@@ -190,6 +190,10 @@ Bluesky連携設定の日本語・英語の説明に、現行のクロスポス�
 
 Issue #272の対応後、OAuthとUmamiをモックしたChromiumで、選択欄を開く操作とBluesky選択を別々に計上し、「戻る」では計上しないことを確認した。CTAの設置ページ種別は認証受付まで保持した。両経路の認可開始と連携スコープ、登録コールバックとプロフィール初回保存時の完了イベントも確認した。追加した2イベントの本番受信と、設置ページ別の件数は未確認。 [Issue #272](https://github.com/suibari/nagi_client/issues/272)
 
+## モバイルヘッダーの参加入口と投稿ボタンの余白
+
+[mobile-header-join-entry](changes/mobile-header-join-entry/design.md) で、スマホ幅のヘッダーの入口を「ログイン / Nagiをはじめる」の参加CTAにし、紹介の下の余白を広げた。UmamiをモックしたChromiumで、ヘッダーからのクリックと1ページ表示1回の表示を確認した。320・430px幅で、末尾での参加ボタンと投稿ボタンの隙間が56px以上あることも確かめた。iOS Safariの実機での重なりの解消と、本番でのヘッダー経由の件数は未確認。 [SEO-10](specs/seo-deployment/spec.md#seo-10) [FEED-12](specs/feed-thread/spec.md#feed-12)
+
 ## ニュース個別ページの紹介位置
 
 オーナーの明示決定に沿って、未ログイン向けの紹介をニュース記事の前から記事の直後に移した。AppViewのモックを使ったChromiumのテストで、ニュース一覧に紹介がなく、個別ページでは記事・紹介・みんなのコメントの順で表示され、紹介の参加リンクからログイン画面を開けることを確認した。 [NEWS-05](specs/news-chronicle/spec.md#news-05)

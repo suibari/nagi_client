@@ -264,7 +264,9 @@ test('counts a page once across multiple CTAs, re-scrolling and hash changes', a
 	expect(await events(page, 'signup_cta_impression')).toHaveLength(1);
 });
 
-test('waits for an offscreen article CTA, with the sidebar hidden on mobile', async ({ page }) => {
+test('counts the always-visible mobile header entry and keeps one impression per page', async ({
+	page,
+}) => {
 	await page.setViewportSize({ width: 375, height: 550 });
 	const rkey = 'signup-analytics';
 	const news = {
@@ -283,14 +285,19 @@ test('waits for an offscreen article CTA, with the sidebar hidden on mobile', as
 		route.fulfill({ json: { news } }),
 	);
 	await page.goto(origin + '/news/' + rkey);
+	const header = page
+		.locator('.mobile-top')
+		.getByRole('link', { name: 'ログイン / Nagiをはじめる' });
 	const cta = page.locator('.hero-join');
+	await expect(header).toBeInViewport();
 	await expect(cta).toBeVisible();
 	await expect(cta).not.toBeInViewport();
-	expect(await events(page, 'signup_cta_impression')).toHaveLength(0);
-	await cta.scrollIntoViewIfNeeded();
 	await expect
 		.poll(() => events(page, 'signup_cta_impression'))
 		.toMatchObject([{ url: '/news/[rkey]', data: { cta_page_type: 'news_detail' } }]);
+	await cta.scrollIntoViewIfNeeded();
+	await expect(cta).toBeInViewport();
+	expect(await events(page, 'signup_cta_impression')).toHaveLength(1);
 	await cta.click();
 	await startSignup(page);
 	expect(await events(page, 'signup_cta_click')).toMatchObject([
@@ -302,6 +309,28 @@ test('waits for an offscreen article CTA, with the sidebar hidden on mobile', as
 	expect(await events(page, 'signup_oauth_start')).toMatchObject([
 		{ url: '/login', data: { cta_page_type: 'news_detail' } },
 	]);
+});
+
+test('tracks a click on the mobile header entry and hides it on desktop', async ({ page }) => {
+	await page.setViewportSize({ width: 320, height: 568 });
+	await page.goto(origin + '/feed');
+	const header = page
+		.locator('.mobile-top')
+		.getByRole('link', { name: 'ログイン / Nagiをはじめる' });
+	await expect(header).toBeInViewport();
+	await header.click();
+	await expect(page).toHaveURL(origin + '/login');
+	expect(await events(page, 'signup_cta_click')).toMatchObject([
+		{ url: '/feed', data: { cta_page_type: 'feed' } },
+	]);
+	await startSignup(page);
+	expect(await events(page, 'signup_oauth_start')).toMatchObject([
+		{ url: '/login', data: { cta_page_type: 'feed' } },
+	]);
+
+	await page.setViewportSize({ width: 1280, height: 900 });
+	await page.goto(origin + '/feed');
+	await expect(page.locator('.mobile-top')).toBeHidden();
 });
 
 test('tracks opening and selecting a registration host as separate steps', async ({ page }) => {

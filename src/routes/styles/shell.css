@@ -485,6 +485,9 @@
 	.mobile-top .brand {
 		font-size: 17px;
 	}
+	.mobile-top .mobile-login {
+		white-space: nowrap;
+	}
 	.mobile-top .mark {
 		width: 30px;
 		height: 30px;

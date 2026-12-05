@@ -100,3 +100,47 @@ test('shows the news article before the guest introduction and opens login from 
 	await hero.locator('a.hero-join[href="/login"]').click();
 	await expect(page).toHaveURL(/\/login$/);
 });
+
+test('keeps the join button above the floating post button at the end of a thread (FEED-12)', async ({
+	page,
+}) => {
+	const author = { did: 'did:plc:hero-fab', handle: 'author.example', displayName: '投稿者' };
+	const post = {
+		uri: `at://${author.did}/com.suibari.nagi.post/root`,
+		cid: 'bafyreidnq5e4j7qaw5l4dpa4g5vjt4y5dpjywqrnit23nkrnnjwf5f24xi',
+		author,
+		text: '共有された投稿の本文',
+		createdAt: '2026-11-01T00:00:00Z',
+		indexedAt: '2026-11-01T00:00:00Z',
+		reactions: [],
+		isBot: false,
+		isAffirmation: false,
+	};
+	await page.addInitScript(() => localStorage.setItem('nagi-locale', 'ja'));
+	await page.route('**/xrpc/**', (route) => {
+		if (new URL(route.request().url()).pathname.endsWith('/com.suibari.nagi.getThread')) {
+			return route.fulfill({ json: { thread: { post, replies: [] } } });
+		}
+		return route.fulfill({
+			json: { cards: [], drafts: [], folders: [], items: [], records: [], uris: [] },
+		});
+	});
+	for (const [width, height] of [
+		[320, 568],
+		[430, 932],
+	]) {
+		await page.setViewportSize({ width, height });
+		await page.goto(`/thread/${author.did}/root`);
+		const join = page.locator('.hero-join');
+		const fab = page.locator('.post-fab');
+		await expect(join).toBeVisible();
+		await expect(fab).toBeVisible();
+		await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+		await expect
+			.poll(async () => {
+				const [j, f] = await Promise.all([join.boundingBox(), fab.boundingBox()]);
+				return j && f ? f.y - (j.y + j.height) : -1;
+			})
+			.toBeGreaterThanOrEqual(56);
+	}
+});
