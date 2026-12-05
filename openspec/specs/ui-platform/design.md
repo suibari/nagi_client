@@ -68,18 +68,19 @@ Misskeyと同じく、別のタブや別のアプリを見ている間も鳴ら�
 
 現在のコードを調べるための入口。行番号は管理せず、ファイル内の処理名・責務で探す。ファイル移動時はこの一覧を更新する。
 
-| ファイル                                                                                            | 探す処理・責務                   |
-| --------------------------------------------------------------------------------------------------- | -------------------------------- |
-| [src/lib/dnd/sortable.svelte.ts](../../../src/lib/dnd/sortable.svelte.ts)                           | 共通の並べ替え                   |
-| [src/lib/layout/floating-menu.ts](../../../src/lib/layout/floating-menu.ts)                         | 表示領域へ収める計算             |
-| [src/lib/polling.ts](../../../src/lib/polling.ts)                                                   | startVisiblePolling              |
-| [src/lib/components/shell/nav.ts](../../../src/lib/components/shell/nav.ts)                         | ナビ表示                         |
-| [src/lib/components/shell/SidebarMore.svelte](../../../src/lib/components/shell/SidebarMore.svelte) | もっと見るのポップアップ         |
-| [src/lib/space/live-notice.ts](../../../src/lib/space/live-notice.ts)                               | Spaceの開催状況の取得            |
-| [src/lib/landing/showcase-posts.ts](../../../src/lib/landing/showcase-posts.ts)                     | 公開見本の選定                   |
-| [src/lib/sound/sound.svelte.ts](../../../src/lib/sound/sound.svelte.ts)                             | サウンドの再生と、鳴らすかの判断 |
-| [src/lib/sound/settings.ts](../../../src/lib/sound/settings.ts)                                     | サウンドの設定と既定値           |
-| [src/lib/sound/synth.ts](../../../src/lib/sound/synth.ts)                                           | 効果音の合成                     |
+| ファイル                                                                                            | 探す処理・責務                               |
+| --------------------------------------------------------------------------------------------------- | -------------------------------------------- |
+| [src/lib/dnd/sortable.svelte.ts](../../../src/lib/dnd/sortable.svelte.ts)                           | 共通の並べ替え                               |
+| [src/lib/layout/floating-menu.ts](../../../src/lib/layout/floating-menu.ts)                         | 表示領域へ収める計算                         |
+| [src/lib/polling.ts](../../../src/lib/polling.ts)                                                   | startVisiblePolling                          |
+| [src/lib/components/shell/nav.ts](../../../src/lib/components/shell/nav.ts)                         | ナビ表示                                     |
+| [src/lib/components/shell/SidebarMore.svelte](../../../src/lib/components/shell/SidebarMore.svelte) | もっと見るのポップアップ                     |
+| [src/lib/space/live-notice.ts](../../../src/lib/space/live-notice.ts)                               | Spaceの開催状況の取得                        |
+| [src/lib/landing/showcase-posts.ts](../../../src/lib/landing/showcase-posts.ts)                     | 公開見本の選定                               |
+| [src/lib/sound/sound.svelte.ts](../../../src/lib/sound/sound.svelte.ts)                             | サウンドの再生と、鳴らすかの判断             |
+| [src/lib/sound/settings.ts](../../../src/lib/sound/settings.ts)                                     | サウンドの設定と既定値                       |
+| [src/lib/sound/synth.ts](../../../src/lib/sound/synth.ts)                                           | 効果音の合成                                 |
+| [src/routes/dev/sound/+page.svelte](../../../src/routes/dev/sound/+page.svelte)                     | 音の聞き比べと、実際の条件での再生（開発用） |
 
 ## 出典と変更時の扱い
 

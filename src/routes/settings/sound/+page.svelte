@@ -5,6 +5,7 @@
 	import SettingsPage from '$lib/components/SettingsPage.svelte';
 	import SettingsSection from '$lib/components/SettingsSection.svelte';
 	import ToggleSwitch from '$lib/components/ToggleSwitch.svelte';
+	import Icon from '$lib/components/shell/Icon.svelte';
 	import { m } from '$lib/i18n/i18n.svelte';
 	import {
 		defaultSoundSettings,
@@ -72,13 +73,24 @@
 			{#each SOUND_EVENTS as event (event)}
 				<SettingRow label={labels[event].label} description={labels[event].help}>
 					{#snippet control({ labelId, descriptionId })}
-						<SegmentedControl
-							options={choices}
-							value={settings.events[event]}
-							onchange={(choice) => choose(event, choice)}
-							labelledby={labelId}
-							describedby={descriptionId}
-						/>
+						<div class="sound-choice">
+							<button
+								type="button"
+								class="sound-play"
+								aria-label={m.soundPlayLabel({ event: labels[event].label })}
+								title={m.soundPlayLabel({ event: labels[event].label })}
+								disabled={settings.events[event] === 'off'}
+								onclick={() => previewSound(event, settings.events[event], settings.volume)}
+								><Icon name="play" size={16} /></button
+							>
+							<SegmentedControl
+								options={choices}
+								value={settings.events[event]}
+								onchange={(choice) => choose(event, choice)}
+								labelledby={labelId}
+								describedby={descriptionId}
+							/>
+						</div>
 					{/snippet}
 				</SettingRow>
 			{/each}
@@ -103,3 +115,34 @@
 		</SettingsSection>
 	{/if}
 </SettingsPage>
+
+<style>
+	.sound-choice {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+	}
+	.sound-play {
+		display: inline-grid;
+		place-items: center;
+		flex: none;
+		inline-size: 36px;
+		block-size: 36px;
+		border: 1px solid var(--line-strong);
+		border-radius: 999px;
+		background: transparent;
+		color: var(--text-strong);
+		cursor: pointer;
+	}
+	.sound-play:hover:not(:disabled) {
+		background: var(--line);
+	}
+	.sound-play:disabled {
+		color: var(--text-faint);
+		cursor: default;
+	}
+	.sound-play:focus-visible {
+		outline: 2px solid var(--accent);
+		outline-offset: 2px;
+	}
+</style>
