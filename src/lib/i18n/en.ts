@@ -1087,7 +1087,6 @@ export const en: Messages = {
 	soundChoiceVoice: 'Bot-tan',
 	soundChoiceOff: 'Off',
 	soundVolumeLabel: 'Volume',
-	soundPlayLabel: (p: { event: string }) => `Play the ${p.event.toLowerCase()} sound`,
 	settingsAboutTitle: 'About Nagi',
 	settingsAboutDescription: 'What you can do on Nagi, terms, and privacy',
 	settingsDeleteTitle: 'Delete all data',

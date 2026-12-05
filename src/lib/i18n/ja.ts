@@ -1121,7 +1121,6 @@ export const ja = {
 	soundChoiceVoice: 'botたん',
 	soundChoiceOff: '鳴らさない',
 	soundVolumeLabel: '音量',
-	soundPlayLabel: (p: { event: string }) => `${p.event}の音を鳴らす`,
 	settingsAboutTitle: 'Nagiについて',
 	settingsAboutDescription: 'Nagiでできること、利用規約、プライバシー',
 	settingsDeleteTitle: '全データ削除',
