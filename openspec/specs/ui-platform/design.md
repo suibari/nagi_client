@@ -54,7 +54,7 @@
 
 ### D6: サウンドは希望した端末だけで鳴らし、判断を1か所に集める
 
-**課題**：Misskeyのように新着や通知に音で気付きたいという希望があった。一方で、Nagiは静かに使える場であることを大事にしており、音を望まない人の体験は変えられない（2026-12-06、change [add-sound-effects](../../changes/add-sound-effects/proposal.md)）。
+**課題**：Misskeyのように新着や通知に音で気付きたいという希望があった。一方で、Nagiは静かに使える場であることを大事にしており、音を望まない人の体験は変えられない（2026-12-06、change [add-sound-effects](../../changes/archive/2026-12-06-add-sound-effects/proposal.md)）。
 
 **採用判断**：初期値はOFFとし、設定はテーマと同じく端末の `localStorage` に保存する（UI-11）。音を鳴らしたいかは端末の環境で変わるため、設定同期には載せない。イベントごとに「効果音」「botたん」「鳴らさない」を選ぶ。効果音はWeb Audioでその場で合成し、Misskeyの音源は使わない。botたんの声は、bot-tan-ttsの自作の声 `bottan_qc2`（Qwen3-TTSのVoiceDesignで説明文から設計し、Irodori-TTSで読む）で合成したMP3を `static/sounds/` に置き、「botたん」を選んだイベントで最初に必要になったときだけ読み込む。
 
