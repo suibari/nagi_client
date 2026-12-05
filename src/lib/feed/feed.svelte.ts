@@ -5,6 +5,7 @@ import type { ReadWatermark, UnreadView } from '$lib/unread/watermark.svelte';
 import { optimisticPosts } from './optimistic-posts.svelte';
 import { postFollow } from './post-follow.svelte';
 import { postTranslations } from '$lib/i18n/postTranslations.svelte';
+import type { FeedArrival } from '$lib/sound/arrivals';
 
 const message = (e: unknown, fallback: string) => (e instanceof Error ? e.message : fallback);
 
@@ -201,7 +202,8 @@ export class Feed {
 			this.loading = false;
 		}
 	}
-	async refresh() {
+	/** 自動の読み直しで新しく届いた投稿を返す（UI-12の新着の音に使う）。 */
+	async refresh(): Promise<FeedArrival[] | undefined> {
 		if (this.#refreshing || this.loading) return;
 		this.#refreshing = true;
 		try {
@@ -224,10 +226,10 @@ export class Feed {
 			const visuallyFresh = fresh.filter(
 				(item) => !feedUris(item).some((uri) => optimisticUris.has(uri)),
 			);
-			const freshPostUris = page.items
+			const freshPosts = page.items
 				.flatMap(feedPosts)
-				.map((post) => post.uri)
-				.filter((uri) => !previousPostUris.has(uri) && !optimisticUris.has(uri));
+				.filter((post) => !previousPostUris.has(post.uri) && !optimisticUris.has(post.uri));
+			const freshPostUris = freshPosts.map((post) => post.uri);
 			this.items = repositionThreads(
 				[...fresh, ...this.items.map((i) => incoming.get(feedKey(i)) ?? i)],
 				page.items,
@@ -241,6 +243,7 @@ export class Feed {
 				this.hasMore = page.hasMore;
 			}
 			this.error = '';
+			return freshPosts.map((post) => ({ uri: post.uri, authorDid: post.author.did }));
 		} catch {
 			// background refresh failures stay silent; the next tick retries
 		} finally {

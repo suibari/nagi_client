@@ -8,6 +8,7 @@
 	import { followPostedScroll } from '$lib/feed/post-follow.svelte';
 	import { postedSignal } from '$lib/feed/posted-signal.svelte';
 	import { startVisiblePolling } from '$lib/polling';
+	import { announceArrivals } from '$lib/sound/sound.svelte';
 	import ThreadUnit from './ThreadUnit.svelte';
 	import InfiniteScroll from './InfiniteScroll.svelte';
 	import Icon from './shell/Icon.svelte';
@@ -47,7 +48,7 @@
 		feed = feedFor(spec);
 	});
 	onMount(() =>
-		startVisiblePolling(() => feed.refresh(), 3_000, {
+		startVisiblePolling(() => void feed.refresh().then(announceArrivals), 3_000, {
 			when: () => feed.hasOptimistic() || feed.hasRecentPostFor($session?.did),
 		}),
 	);
@@ -125,7 +126,7 @@
 					unread={feed.isUnread(item, $session?.did)}
 					botActor={feed.botActor}
 					ondeleted={(uri) => removeEverywhere(uri)}
-					onposted={() => feed.refresh()}
+					onposted={() => void feed.refresh()}
 				/>
 			{/each}
 			<InfiniteScroll

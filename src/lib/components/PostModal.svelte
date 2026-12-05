@@ -6,6 +6,7 @@
 	import Spinner from '$lib/components/Spinner.svelte';
 	import { composerHost } from '$lib/post/composer-host.svelte';
 	import { postedSignal } from '$lib/feed/posted-signal.svelte';
+	import { playSound } from '$lib/sound/sound.svelte';
 	import { m } from '$lib/i18n/i18n.svelte';
 	import {
 		COMPOSER_MODES,
@@ -78,6 +79,7 @@
 		// 日記の編集は端末のタブ設定に触れない。
 		if (!editingDiary) mode = resetComposerMode();
 		postedSignal.notify();
+		playSound('post');
 		composerHost.hide();
 	}
 

@@ -6,10 +6,10 @@
 export function startVisiblePolling(
 	run: () => void,
 	intervalMs: number,
-	options: { onReturn?: boolean; when?: () => boolean } = {},
+	options: { onReturn?: boolean; when?: () => boolean; whenHidden?: () => boolean } = {},
 ): () => void {
 	if (typeof window === 'undefined') return () => {};
-	const { onReturn = false, when } = options;
+	const { onReturn = false, when, whenHidden } = options;
 	// タブ切り替えでは visibilitychange と focus の両方が発火するので、直近の実行から
 	// 間もない再発火は捨てて1回にまとめる。
 	let lastRun = 0;
@@ -19,7 +19,7 @@ export function startVisiblePolling(
 		run();
 	}
 	const timer = setInterval(() => {
-		if (document.visibilityState !== 'visible') return;
+		if (document.visibilityState !== 'visible' && !whenHidden?.()) return;
 		if (when && !when()) return;
 		fire();
 	}, intervalMs);

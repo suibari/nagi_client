@@ -59,6 +59,12 @@
 					description={m.settingsAppearanceDescription()}
 				/>
 				<SettingsCategoryCard
+					href="/settings/sound"
+					icon="sound"
+					title={m.settingsSoundTitle()}
+					description={m.settingsSoundDescription()}
+				/>
+				<SettingsCategoryCard
 					href="/settings/language"
 					icon="language"
 					title={m.settingsLanguageTitle()}
