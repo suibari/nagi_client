@@ -16,6 +16,7 @@ import {
 import { normalizeHandle } from '$lib/atproto/handle';
 import { rememberedPrivateSpaceAccounts } from '$lib/private-space/remembered';
 import { registeredAccounts } from './accounts.svelte';
+import { localReturnPath } from '$lib/utils/url';
 import { i18n } from '$lib/i18n/i18n.svelte';
 import {
 	isTransientOAuthFailure,
@@ -99,9 +100,11 @@ export function hadRecentSession(): boolean {
 }
 
 export function setOAuthReturnTo(path: string): void {
-	if (typeof window === 'undefined' || !path.startsWith('/') || path.startsWith('//')) return;
+	if (typeof window === 'undefined') return;
+	const target = localReturnPath(path, window.location.origin);
+	if (!target) return;
 	try {
-		localStorage.setItem(OAUTH_RETURN_TO_KEY, path);
+		localStorage.setItem(OAUTH_RETURN_TO_KEY, target);
 	} catch {
 		// 戻り先を保存できなくてもOAuth自体は続行できる。
 	}
@@ -112,7 +115,7 @@ export function consumeOAuthReturnTo(): string | null {
 	try {
 		const path = localStorage.getItem(OAUTH_RETURN_TO_KEY);
 		localStorage.removeItem(OAUTH_RETURN_TO_KEY);
-		return path?.startsWith('/') && !path.startsWith('//') ? path : null;
+		return localReturnPath(path, window.location.origin) ?? null;
 	} catch {
 		return null;
 	}
@@ -237,15 +240,13 @@ export async function signOut(reason: SignOutReason = 'manual') {
 	if (get(session) === current) session.set(null);
 }
 
-const safePath = (path: string) => (path.startsWith('/') && !path.startsWith('//') ? path : '/');
-
 /**
  * 登録済みのアカウントへ切り替える（AUTH-12）。storeは1つのセッションを前提に組まれているので、
  * 差し替えずに画面全体を読み込み直し、起動時の復元と同じ経路を通す。
  * 保存されたセッションが使えなければ、そのアカウントの認可へ進む（戻らない）。
  */
 export async function switchAccount(did: string, next = '/'): Promise<void> {
-	const target = safePath(next);
+	const target = localReturnPath(next, location.origin) ?? '/';
 	const client = getOAuthClient();
 	let restored: OAuthSession;
 	try {
