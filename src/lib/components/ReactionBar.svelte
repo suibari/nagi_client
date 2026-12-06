@@ -122,17 +122,149 @@
 
 	const labelOf = (reaction: ReactionView) =>
 		reaction.bluemoji ? displayEmojiName(reaction.bluemoji.name) : reaction.emoji;
-	// Shift+クリックの連続リアクションを取りこぼさないよう、直列化して順に流す。
-	// 早期 return で捨てると、同じ絵文字の on→off が viewerReactionUri 未確定のまま
-	// 削除に入って無言で失敗する。
-	let queue: Promise<void> = Promise.resolve();
+	// 表示・スタンプ・効果音はクリック時に即座に反映し、通信だけを裏で直列に流す。
+	// 通信完了（AppViewへの取り込み依頼まで）を待ってから次のクリックを処理すると、
+	// 連続リアクションの2回目以降の反応が目に見えて遅れる。
+	// 同じ絵文字は「送りたい状態」と「確定した状態」を持ち、差があるあいだだけ送る。
+	// on→off の取り消しは確定した URI が要るので、送信が終わってから行う。
+	type Sync = { custom?: EmojiView; emoji: string; want: boolean; done: boolean; uri?: string };
+	const syncs = new Map<string, Sync>();
+	const pending = new Set<string>();
+	let network: Promise<void> = Promise.resolve();
 	function toggle(raw: string | EmojiView, origin?: HTMLElement) {
 		if (!$session) {
 			if (onloginrequired) onloginrequired();
 			else location.href = '/login';
 			return;
 		}
-		queue = queue.then(() => run(raw, origin)).catch(() => undefined);
+		const custom = typeof raw === 'string' ? undefined : raw;
+		const emoji = custom ? custom.name : (raw as string).normalize('NFC');
+		const key = custom ? custom.uri : emoji;
+		const existing = local.find((r) => keyOf(r) === key);
+		const active = Boolean(existing && reactedByViewer(existing));
+		let sync = syncs.get(key);
+		if (!sync) {
+			// 自分のリアクションなのに取り消し先が分からない場合は送れない。
+			if (active && !existing?.viewerReactionUri) return;
+			sync = { custom, emoji, want: active, done: active, uri: existing?.viewerReactionUri };
+			syncs.set(key, sync);
+		}
+		sync.want = !active;
+		holdUntil = Date.now() + HOLD_MS;
+		local = active ? withoutViewer(local, key) : withViewer(local, key, custom, emoji);
+		onchange?.(local);
+		if (!active) {
+			// 新規追加では楽観描画されたリアクションボタンを待ち、その中央へ着地させる。
+			// 既存ボタンの押下時も同じ基準を使い、パレットの「＋」位置へは出さない。
+			void tick().then(() => {
+				popStamp(raw, reactionButtons.get(key) ?? origin);
+			});
+			playSound('react');
+		}
+		if (sync.want !== sync.done && !pending.has(key)) {
+			pending.add(key);
+			const target = sync;
+			network = network.then(() => flush(key, target));
+		}
+	}
+	function viewerActor(viewerDid: string): ActorView | undefined {
+		// 楽観表示用の自分。受け取った本人だけが送信者を見る仕様なので、
+		// 他人の投稿への更新では自分のActor情報もリアクター配列へ足さない。
+		if (uri.split('/')[2] !== viewerDid) return undefined;
+		return (
+			local.flatMap((reaction) => reaction.reactors).find((actor) => actor.did === viewerDid) ??
+			(myProfile.current?.did === viewerDid
+				? ({
+						did: viewerDid,
+						handle: myProfile.current.handle,
+						displayName: myProfile.current.displayName,
+						avatar: myProfile.current.avatar,
+					} satisfies ActorView)
+				: ({ did: viewerDid, handle: viewerDid } satisfies ActorView))
+		);
+	}
+	function withViewer(
+		list: ReactionView[],
+		key: string,
+		custom: EmojiView | undefined,
+		emoji: string,
+		reactionUri?: string,
+	): ReactionView[] {
+		const viewerDid = $session?.did;
+		const viewer = viewerDid ? viewerActor(viewerDid) : undefined;
+		const existing = list.find((r) => keyOf(r) === key);
+		if (!existing)
+			return [
+				...list,
+				{
+					emoji,
+					...(custom ? { bluemoji: custom } : {}),
+					reactors: viewer ? [viewer] : [],
+					reactedByMe: true,
+					...(reactionUri ? { viewerReactionUri: reactionUri } : {}),
+				},
+			];
+		return list.map((r) =>
+			keyOf(r) === key
+				? {
+						...r,
+						reactors: viewer
+							? [viewer, ...r.reactors.filter((actor) => actor.did !== viewerDid)].slice(0, 5)
+							: r.reactors,
+						hasMoreReactors: r.hasMoreReactors || r.reactors.length >= 5 || undefined,
+						reactedByMe: true,
+						viewerReactionUri: reactionUri ?? r.viewerReactionUri,
+					}
+				: r,
+		);
+	}
+	function withoutViewer(list: ReactionView[], key: string): ReactionView[] {
+		const viewerDid = $session?.did;
+		return list
+			.map((r) =>
+				keyOf(r) === key
+					? {
+							...r,
+							reactors: r.reactors.filter((actor) => actor.did !== viewerDid),
+							reactedByMe: false,
+							viewerReactionUri: undefined,
+						}
+					: r,
+			)
+			.filter((r) => keyOf(r) !== key || r.reactors.length > 0 || r.hasMoreReactors);
+	}
+	async function flush(key: string, sync: Sync) {
+		try {
+			while (sync.want !== sync.done) {
+				if (sync.want) {
+					const res = await sendReaction({ uri, cid }, sync.custom ?? sync.emoji);
+					sync.done = true;
+					sync.uri = res.uri;
+					local = local.map((r) =>
+						keyOf(r) === key && r.reactedByMe ? { ...r, viewerReactionUri: res.uri } : r,
+					);
+					welcomeTutorial.markDone('reaction');
+				} else {
+					if (!sync.uri) throw new Error('Reaction URI is unknown');
+					await withdrawReaction(sync.uri);
+					sync.done = false;
+					sync.uri = undefined;
+				}
+				// 取り込みが追いつくまで、フィード更新で楽観表示を戻さない。
+				holdUntil = Date.now() + HOLD_MS;
+			}
+			ontoggled?.(local.some(reactedByViewer));
+		} catch (error) {
+			// 確定している状態へ戻す。
+			local = sync.done
+				? withViewer(local, key, sync.custom, sync.emoji, sync.uri)
+				: withoutViewer(local, key);
+			onchange?.(local);
+			if (error instanceof ReactionMigratingError) postFollowNotice.notify(m.reactionMigrating());
+		} finally {
+			pending.delete(key);
+			if (syncs.get(key) === sync) syncs.delete(key);
+		}
 	}
 	function popStamp(raw: string | EmojiView, origin?: HTMLElement) {
 		const rect = (origin ?? pickerAnchor)?.getBoundingClientRect();
@@ -147,91 +279,6 @@
 		};
 		if (stampTimer) clearTimeout(stampTimer);
 		stampTimer = setTimeout(() => (stamp = undefined), 800);
-	}
-	async function run(raw: string | EmojiView, origin?: HTMLElement) {
-		if (!$session) return;
-		const custom = typeof raw === 'string' ? undefined : raw;
-		const emoji = custom ? custom.name : (raw as string).normalize('NFC');
-		const key = custom ? custom.uri : emoji;
-		const existing = local.find((r) => keyOf(r) === key);
-		const snapshot = local.map((r) => ({ ...r, reactors: [...r.reactors] }));
-		const viewerDid = $session.did;
-		const viewerOwnsSubject = uri.split('/')[2] === viewerDid;
-		// 楽観表示用の自分。受け取った本人だけが送信者を見る仕様なので、
-		// 他人の投稿への更新では自分のActor情報もリアクター配列へ足さない。
-		const viewer = viewerOwnsSubject
-			? (local.flatMap((reaction) => reaction.reactors).find((actor) => actor.did === viewerDid) ??
-				(myProfile.current?.did === viewerDid
-					? ({
-							did: viewerDid,
-							handle: myProfile.current.handle,
-							displayName: myProfile.current.displayName,
-							avatar: myProfile.current.avatar,
-						} satisfies ActorView)
-					: ({ did: viewerDid, handle: viewerDid } satisfies ActorView)))
-			: undefined;
-		holdUntil = Date.now() + HOLD_MS;
-		try {
-			if (existing && reactedByViewer(existing)) {
-				const reactionUri = existing.viewerReactionUri;
-				if (!reactionUri) return;
-				local = local
-					.map((r) =>
-						keyOf(r) === key
-							? {
-									...r,
-									reactors: r.reactors.filter((actor) => actor.did !== viewerDid),
-									reactedByMe: false,
-									viewerReactionUri: undefined,
-								}
-							: r,
-					)
-					.filter((r) => r.reactors.length > 0 || r.hasMoreReactors);
-				onchange?.(local);
-				await withdrawReaction(reactionUri);
-				ontoggled?.(local.some(reactedByViewer));
-			} else {
-				local = existing
-					? local.map((r) =>
-							keyOf(r) === key
-								? {
-										...r,
-										reactors: viewer
-											? [viewer, ...r.reactors.filter((actor) => actor.did !== viewerDid)].slice(
-													0,
-													5,
-												)
-											: r.reactors,
-										hasMoreReactors: r.hasMoreReactors || r.reactors.length >= 5 || undefined,
-										reactedByMe: true,
-									}
-								: r,
-						)
-					: [
-							...local,
-							{
-								emoji,
-								...(custom ? { bluemoji: custom } : {}),
-								reactors: viewer ? [viewer] : [],
-								reactedByMe: true,
-							},
-						];
-				onchange?.(local);
-				// 新規追加では楽観描画されたリアクションボタンを待ち、その中央へ着地させる。
-				// 既存ボタンの押下時も同じ基準を使い、パレットの「＋」位置へは出さない。
-				await tick();
-				popStamp(raw, reactionButtons.get(key) ?? origin);
-				playSound('react');
-				const res = await sendReaction({ uri, cid }, custom ?? emoji);
-				local = local.map((r) => (keyOf(r) === key ? { ...r, viewerReactionUri: res.uri } : r));
-				ontoggled?.(true);
-				welcomeTutorial.markDone('reaction');
-			}
-		} catch (error) {
-			local = snapshot;
-			onchange?.(local);
-			if (error instanceof ReactionMigratingError) postFollowNotice.notify(m.reactionMigrating());
-		}
 	}
 </script>
 
