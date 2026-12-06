@@ -33,14 +33,20 @@ class Mutes {
 	contents = $state<MutedContentView[]>([]);
 	/** 一覧が届くまで使う端末の控え。届いたら一覧の内容で置き換える。 */
 	#cachedEmojis = $state<string[]>([]);
+	#pendingEmojiMutes = $state<string[]>([]);
 	#owner: MuteSession | null = null;
 	#loadRequest = 0;
-	hiddenEmojis = $derived.by(() => {
-		const listed = this.contents.flatMap((item) =>
-			item.subjectType === 'emoji' ? [item.subject] : [],
-		);
-		return this.loaded ? listed : [...new Set([...this.#cachedEmojis, ...listed])];
-	});
+	#loadedEmojis = $derived(
+		this.contents.flatMap((item) => (item.subjectType === 'emoji' ? [item.subject] : [])),
+	);
+	#contentChanges?: Map<string, MutedContentView | null>;
+	hiddenEmojis = $derived([
+		...new Set([
+			...(this.loaded ? [] : this.#cachedEmojis),
+			...this.#loadedEmojis,
+			...this.#pendingEmojiMutes,
+		]),
+	]);
 
 	constructor() {
 		muteSession.subscribe((owner) => {
@@ -75,18 +81,29 @@ class Mutes {
 		const owner = this.#owner;
 		if (!owner) return;
 		const request = ++this.#loadRequest;
+		// 一覧の応答には、取得中に完了した書き込みがまだ含まれない場合がある。
+		const contentChanges = new Map<string, MutedContentView | null>();
+		this.#contentChanges = contentChanges;
 		try {
 			const view = await getMutes();
 			if (request !== this.#loadRequest) return;
 			// 一覧の欠けで、仮の除外を使う画面ごと落とさない。
 			this.actors = view.actors ?? [];
 			this.tags = view.tags ?? [];
-			this.contents = view.contents ?? [];
+			const contents = (view.contents ?? []).filter(
+				(item) => !contentChanges.has(this.#contentKey(item)),
+			);
+			for (const item of contentChanges.values()) {
+				if (item) contents.push(item);
+			}
+			this.contents = contents;
 			this.loaded = true;
 			this.#saveEmojiCache(owner);
 		} catch {
 			// 取得できなくてもサーバ側のフィルタは効くので、閲覧自体は止めない。
 			if (request === this.#loadRequest) this.loaded = false;
+		} finally {
+			if (this.#contentChanges === contentChanges) this.#contentChanges = undefined;
 		}
 	}
 
@@ -106,52 +123,66 @@ class Mutes {
 	async muteEmoji(emoji: EmojiView) {
 		const owner = this.#requireOwner();
 		if (this.hidesEmoji(emoji.uri)) return;
-		const previous = this.contents;
-		this.contents = [
-			...this.contents,
-			{ subjectType: 'emoji', subject: emoji.uri, emoji, createdAt: new Date().toISOString() },
-		];
+		const item: MutedContentView = {
+			subjectType: 'emoji',
+			subject: emoji.uri,
+			emoji,
+			createdAt: new Date().toISOString(),
+		};
+		this.#pendingEmojiMutes = [...this.#pendingEmojiMutes, emoji.uri];
 		try {
 			await setMute('emoji', emoji.uri, true);
 			if (owner !== this.#owner) return;
+			const key = this.#contentKey(item);
+			this.contents = [...this.contents.filter((value) => this.#contentKey(value) !== key), item];
+			this.#contentChanges?.set(key, item);
 			this.version += 1;
 			this.#saveEmojiCache(owner);
-		} catch (error) {
-			if (owner === this.#owner) this.contents = previous;
-			throw error;
+		} finally {
+			if (owner === this.#owner)
+				this.#pendingEmojiMutes = this.#pendingEmojiMutes.filter((uri) => uri !== emoji.uri);
 		}
 	}
 
 	/** 投稿・リアクション・絵文字のミュートを解除する。失敗したら一覧を戻す。 */
 	async unmuteContent(item: MutedContentView) {
 		const owner = this.#requireOwner();
-		const previous = this.contents;
-		this.contents = this.contents.filter(
-			(value) => value.subjectType !== item.subjectType || value.subject !== item.subject,
-		);
+		const key = this.#contentKey(item);
+		this.contents = this.contents.filter((value) => this.#contentKey(value) !== key);
 		try {
 			await setMute(item.subjectType, item.subject, false);
 			if (owner !== this.#owner) return;
+			this.contents = this.contents.filter((value) => this.#contentKey(value) !== key);
+			this.#contentChanges?.set(key, null);
+			if (item.subjectType === 'emoji')
+				this.#cachedEmojis = this.#cachedEmojis.filter((uri) => uri !== item.subject);
 			this.version += 1;
 			this.#saveEmojiCache(owner);
 		} catch (error) {
-			if (owner === this.#owner) this.contents = previous;
+			if (owner === this.#owner && !this.contents.some((value) => this.#contentKey(value) === key))
+				this.contents = [...this.contents, item];
 			throw error;
 		}
+	}
+
+	#contentKey(item: MutedContentView) {
+		return `${item.subjectType}:${item.subject}`;
 	}
 
 	#saveEmojiCache(owner: MuteSession) {
 		// 一覧が届く前にミュートしたときは、控えを落とさずに足す。
 		const listed = this.loaded
-			? this.contents.flatMap((item) => (item.subjectType === 'emoji' ? [item.subject] : []))
-			: this.hiddenEmojis;
+			? this.#loadedEmojis
+			: [...new Set([...this.#cachedEmojis, ...this.#loadedEmojis])];
 		this.#cachedEmojis = listed;
 		saveHiddenEmojiCache(owner.did, listed);
 	}
 
 	clear() {
 		this.#loadRequest++;
+		this.#contentChanges = undefined;
 		this.#cachedEmojis = [];
+		this.#pendingEmojiMutes = [];
 		this.contents = [];
 		this.actors = [];
 		this.tags = [];
