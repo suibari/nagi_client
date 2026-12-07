@@ -1,0 +1,22 @@
+# Spec Delta
+
+## ADDED Requirements
+
+### Requirement: SEO-12 シェア操作の計測
+
+SEO-08の送信条件の範囲で、UI-13のシェアの操作が押されたことをUmamiに `share_click` として送らなければならない（MUST）。宛先は `destination`（許可値 `nagi`・`bluesky`・`x`・`copy_link`）、シェアの種類は `share_kind`（許可値 `advent`・`wrapped`・`omikuji`・`name_card`）で記録する。
+
+#### Scenario: シェアの操作を押す
+
+- **WHEN** 本番で、Do Not Trackを送らないブラウザからシェアの操作を押す
+- **THEN** `share_click` を、押した画面の固定ルートID、`destination`、`share_kind` つきで1回送る。リンクのコピーに失敗しても押したことは計上する
+
+#### Scenario: シェア計測の送信項目
+
+- **WHEN** `share_click` を送る
+- **THEN** 共有するURL、シェアの文、DID、ハンドル、動的パスの値は送らない
+
+#### Scenario: Umamiが読み込まれていない
+
+- **WHEN** サイトIDが未設定、本番以外のホスト、またはDo Not Trackが有効な環境でシェアの操作を押す
+- **THEN** 計測を送らず、シェアの操作は通常どおり動く

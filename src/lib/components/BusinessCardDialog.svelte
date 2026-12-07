@@ -7,10 +7,11 @@
 	import { i18n, m } from '$lib/i18n/i18n.svelte';
 	import BusinessCard from './BusinessCard.svelte';
 	import ChatBubble from './ChatBubble.svelte';
+	import ShareActions from './share/ShareActions.svelte';
 	import Icon from './shell/Icon.svelte';
 
 	/**
-	 * 名刺の拡大表示と共有。
+	 * 名刺の拡大表示と共有（CARD-08）。
 	 * ダイアログは既存の手書き規約に合わせる（CardDetailDialog.svelte が手本）:
 	 * backdrop + role="dialog" aria-modal、Escape、背景クリック、開いたら閉じるへ focus。
 	 */
@@ -58,9 +59,8 @@
 
 	let closeButton = $state<HTMLButtonElement>();
 	let busy = $state(false);
-	let copied = $state(false);
 	let error = $state<string>();
-	/** 生成した PNG。保存と共有で使い回す（毎回描き直さない）。 */
+	/** 生成した PNG。保存のたびに描き直さない。 */
 	let image = $state<Blob>();
 	let previewUrl = $state<string>();
 
@@ -101,25 +101,6 @@
 		URL.revokeObjectURL(url);
 	}
 
-	async function share() {
-		const blob = await ensureImage();
-		if (!blob) return;
-		const file = new File([blob], `nagi-card-${data.handle}.png`, { type: 'image/png' });
-		try {
-			// 画像ごと共有できる端末では画像を渡す。できなければ URL のコピーに落とす。
-			if (navigator.canShare?.({ files: [file] })) {
-				await navigator.share({ files: [file], text: data.profileUrl });
-				return;
-			}
-			await navigator.clipboard.writeText(data.profileUrl);
-			copied = true;
-			setTimeout(() => (copied = false), 2000);
-		} catch (e) {
-			// 共有シートを閉じただけの AbortError は失敗ではない（NewsCard.svelte と同じ扱い）。
-			if ((e as DOMException)?.name !== 'AbortError') error = m.nameCardShareFailed();
-		}
-	}
-
 	function backdropClick(event: MouseEvent) {
 		if (event.target === event.currentTarget) onclose();
 	}
@@ -145,18 +126,20 @@
 		<BusinessCard {data} size="full" />
 
 		{#if previewUrl}
-			<!-- 保存・共有されるのはこの PNG。DOM 版との差はここで見比べられる。 -->
+			<!-- 保存されるのはこの PNG。DOM 版との差はここで見比べられる。 -->
 			<img class="card-preview" src={previewUrl} alt={m.nameCardImageAlt({ name: cardName })} />
 		{/if}
 
+		<ShareActions
+			url={data.profileUrl}
+			text={m.nameCardShareText({ name: cardName })}
+			kind="name_card"
+			onshared={onclose}
+		/>
 		<div class="card-actions">
-			<Button variant="primary" type="button" disabled={busy} onclick={() => void save()}>
+			<Button variant="secondary" type="button" disabled={busy} onclick={() => void save()}>
 				<Icon name="download" size={18} />
 				{m.nameCardSaveImage()}
-			</Button>
-			<Button variant="secondary" type="button" disabled={busy} onclick={() => void share()}>
-				<Icon name="share" size={18} />
-				{copied ? m.nameCardCopied() : m.nameCardShare()}
 			</Button>
 		</div>
 

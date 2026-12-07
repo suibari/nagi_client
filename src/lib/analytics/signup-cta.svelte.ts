@@ -3,7 +3,7 @@ import { page } from '$app/state';
 import { fromStore, get } from 'svelte/store';
 import { oauthReady, session } from '$lib/oauth/session.svelte';
 import { signupCtaPageType } from './signup-page-type';
-import { signupTrackerScript, trackSignupEvent } from './umami';
+import { activeUmamiScript, trackSignupEvent } from './umami';
 
 const ready = fromStore(oauthReady);
 const signedIn = fromStore(session);
@@ -19,7 +19,7 @@ export function observeSignupCta(link: Element): void {
 		const current = view;
 		const route = page.route.id;
 		if (!current.path || !route || !ready.current || signedIn.current || current.impression) return;
-		const script = signupTrackerScript();
+		const script = activeUmamiScript();
 		if (!script || typeof IntersectionObserver === 'undefined') return;
 
 		const observer = new IntersectionObserver(

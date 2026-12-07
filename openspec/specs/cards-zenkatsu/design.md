@@ -44,7 +44,7 @@
 
 **採用判断**：入力とデザインは共有し、DOMのテーマ追従と、画像の固定色・QRを使い分ける。
 
-**理由と制約**：名刺DOMとCanvasは片方だけ直さず、保存PNGとOGPの寸法も区別する。季節ごとの暦と開封判断は [季節イベントの設計](../seasonal-events/design.md) で扱う。
+**理由と制約**：名刺DOMとCanvasは片方だけ直さず、保存PNGとOGPの寸法も区別する。名刺のシェアは、以前は画像ファイルを端末の共有シートへ渡していたが、2026-12-08にプロフィールURLを共通の4つの操作（[UI-13](../ui-platform/spec.md#ui-13)）で共有する形に改めた。X・Blueskyの投稿画面へは画像を渡せず、宛先ごとに挙動が分かれるため。画像が要る人のために「画像を保存」を残す（change [unify-share-actions](../../changes/unify-share-actions/proposal.md)）。季節ごとの暦と開封判断は [季節イベントの設計](../seasonal-events/design.md) で扱う。
 
 ### D5: 引いたカードはパックから自分で取り出す
 

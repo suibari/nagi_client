@@ -3,7 +3,7 @@
 	import { getWrapped } from '$lib/api/appview';
 	import type { WrappedView } from '$lib/api/types';
 	import PageHeader from '$lib/components/PageHeader.svelte';
-	import SeasonalShareActions from '$lib/components/seasonal/SeasonalShareActions.svelte';
+	import ShareActions from '$lib/components/share/ShareActions.svelte';
 	import WrappedHeader from '$lib/components/seasonal/WrappedHeader.svelte';
 	import WrappedReport from '$lib/components/seasonal/WrappedReport.svelte';
 	import { m } from '$lib/i18n/i18n.svelte';
@@ -50,7 +50,7 @@
 	{:else}
 		<WrappedHeader {view} {owner} />
 		{#if view.shared}
-			<SeasonalShareActions url={shareUrl} text={m.wrappedShareText({ year: view.year })} />
+			<ShareActions kind="wrapped" url={shareUrl} text={m.wrappedShareText({ year: view.year })} />
 		{/if}
 		<WrappedReport {view} />
 	{/if}

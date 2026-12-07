@@ -66,23 +66,33 @@ Misskeyと同じく、別のタブや別のアプリを見ている間も鳴ら�
 
 **理由と制約**：判断（ON/OFF・選択・表示状態・Push・まとめ）はサウンドのモジュールに集め、各処理はイベント名や届いた投稿を渡すだけにする。呼び出し元が多いので、条件の変更を1か所で済ませるため。ブラウザは操作前のページで音を止めるので、操作していないページでは `AudioContext` を作らず黙って鳴らさない。最初の操作で再開する。新着は自動の読み直しで他の人の投稿が増えたときだけ鳴らし、利用者が起こした変化（読み込み・タブ切り替え・再タップ・自分の投稿）では鳴らさない。未読数はタブで最初に取得したときを基準にし、起動時の既存の未読では鳴らさない。Pushの購読は分かってもOSの通知設定は分からないので、OS側で通知音を切っている人には、見ていない間の通知が無音になる。
 
+### D7: シェアの操作を1つの部品から出す
+
+**課題**：名刺・アドカレ・季節イベントでシェアの操作が別々に実装され、Nagiへシェアできる箇所とできない箇所がばらつき、シェア先もBlueskyの外へ広がらなかった（2026-12-08、[#330](https://github.com/suibari/nagi_client/issues/330)・[#313](https://github.com/suibari/nagi_client/issues/313)、change [unify-share-actions](../../changes/unify-share-actions/proposal.md)）。
+
+**採用判断**：共通部品 `ShareActions` が「Nagi・Bluesky・X・リンクをコピー」をこの順に出し、宛先URLの組み立てと計測（SEO-12）は `src/lib/share/` に集める（UI-13）。BlueskyとXはSDKを使わず投稿画面のURL（`bsky.app/intent/compose`、`x.com/intent/post`）を新しいタブで開く。Blueskyには文とリンクを1つの本文で、Xには `text` と `url` を分けて渡す。端末の共有シートは使わない。「Nagiでシェア」はログインしていない人にも出し、押すとシェアの案内つきでログイン画面へ移る。参加CTA（SEO-10）としては数えない。
+
+**理由と制約**：宛先や挙動を画面ごとに書くと、追加や修正のたびにずれる。共有シートは端末によって出る宛先が変わり、どこへシェアされたかも分からないため、同じ並びと計測を優先した。ニュースとラジオは外部の記事・曲のURLを共有しており、Nagiのページの共有へ変えるかは別の判断になるため、今回は対象外とした（[既知の不整合](../../known-gaps.md#シェアの操作の対象外)）。
+
 ## 実装の入口
 
 現在のコードを調べるための入口。行番号は管理せず、ファイル内の処理名・責務で探す。ファイル移動時はこの一覧を更新する。
 
-| ファイル                                                                                            | 探す処理・責務                               |
-| --------------------------------------------------------------------------------------------------- | -------------------------------------------- |
-| [src/lib/dnd/sortable.svelte.ts](../../../src/lib/dnd/sortable.svelte.ts)                           | 共通の並べ替え                               |
-| [src/lib/layout/floating-menu.ts](../../../src/lib/layout/floating-menu.ts)                         | 表示領域へ収める計算                         |
-| [src/lib/polling.ts](../../../src/lib/polling.ts)                                                   | startVisiblePolling                          |
-| [src/lib/components/shell/nav.ts](../../../src/lib/components/shell/nav.ts)                         | ナビ表示                                     |
-| [src/lib/components/shell/SidebarMore.svelte](../../../src/lib/components/shell/SidebarMore.svelte) | もっと見るのポップアップ                     |
-| [src/lib/space/live-notice.ts](../../../src/lib/space/live-notice.ts)                               | Spaceの開催状況の取得                        |
-| [src/lib/landing/showcase-posts.ts](../../../src/lib/landing/showcase-posts.ts)                     | 公開見本の選定                               |
-| [src/lib/sound/sound.svelte.ts](../../../src/lib/sound/sound.svelte.ts)                             | サウンドの再生と、鳴らすかの判断             |
-| [src/lib/sound/settings.ts](../../../src/lib/sound/settings.ts)                                     | サウンドの設定と既定値                       |
-| [src/lib/sound/synth.ts](../../../src/lib/sound/synth.ts)                                           | 効果音の合成                                 |
-| [src/routes/dev/sound/+page.svelte](../../../src/routes/dev/sound/+page.svelte)                     | 音の聞き比べと、実際の条件での再生（開発用） |
+| ファイル                                                                                              | 探す処理・責務                               |
+| ----------------------------------------------------------------------------------------------------- | -------------------------------------------- |
+| [src/lib/dnd/sortable.svelte.ts](../../../src/lib/dnd/sortable.svelte.ts)                             | 共通の並べ替え                               |
+| [src/lib/layout/floating-menu.ts](../../../src/lib/layout/floating-menu.ts)                           | 表示領域へ収める計算                         |
+| [src/lib/polling.ts](../../../src/lib/polling.ts)                                                     | startVisiblePolling                          |
+| [src/lib/components/shell/nav.ts](../../../src/lib/components/shell/nav.ts)                           | ナビ表示                                     |
+| [src/lib/components/shell/SidebarMore.svelte](../../../src/lib/components/shell/SidebarMore.svelte)   | もっと見るのポップアップ                     |
+| [src/lib/space/live-notice.ts](../../../src/lib/space/live-notice.ts)                                 | Spaceの開催状況の取得                        |
+| [src/lib/landing/showcase-posts.ts](../../../src/lib/landing/showcase-posts.ts)                       | 公開見本の選定                               |
+| [src/lib/sound/sound.svelte.ts](../../../src/lib/sound/sound.svelte.ts)                               | サウンドの再生と、鳴らすかの判断             |
+| [src/lib/sound/settings.ts](../../../src/lib/sound/settings.ts)                                       | サウンドの設定と既定値                       |
+| [src/lib/sound/synth.ts](../../../src/lib/sound/synth.ts)                                             | 効果音の合成                                 |
+| [src/routes/dev/sound/+page.svelte](../../../src/routes/dev/sound/+page.svelte)                       | 音の聞き比べと、実際の条件での再生（開発用） |
+| [src/lib/components/share/ShareActions.svelte](../../../src/lib/components/share/ShareActions.svelte) | シェアの操作の共通部品                       |
+| [src/lib/share/share.ts](../../../src/lib/share/share.ts)                                             | シェア先のURLとシェア操作の計測              |
 
 ## 出典と変更時の扱い
 

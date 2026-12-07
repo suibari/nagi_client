@@ -10,12 +10,11 @@
 	import { postPageHref } from '$lib/feed/post-follow.svelte';
 	import { i18n, m } from '$lib/i18n/i18n.svelte';
 	import { session } from '$lib/oauth/session.svelte';
-	import { composerHost } from '$lib/post/composer-host.svelte';
 	import AdventCard from './AdventCard.svelte';
-	import Button from './Button.svelte';
+	import ShareActions from './share/ShareActions.svelte';
 	import Icon from './shell/Icon.svelte';
 
-	/** カードの拡大表示。リンク（OGP はこのカードの画像）を Nagi / Bluesky へシェアできる。 */
+	/** カードの拡大表示。リンク（OGP はこのカードの画像）をシェアできる（SEASON-14）。 */
 	let {
 		card,
 		onclose,
@@ -35,36 +34,11 @@
 	const shareText = $derived(
 		m.adventShareText({ day: card.day, title: adventTitle(card, locale) }),
 	);
-	let copied = $state(false);
 	let closeButton = $state<HTMLElement>();
 
 	onMount(() => {
 		closeButton?.focus();
 	});
-
-	function shareToNagi() {
-		composerHost.showWithText(`${shareText}\n${shareUrl}`);
-		onclose();
-	}
-
-	function shareToBluesky() {
-		const text = `${shareText}\n${shareUrl}`;
-		window.open(
-			`https://bsky.app/intent/compose?text=${encodeURIComponent(text)}`,
-			'_blank',
-			'noopener',
-		);
-	}
-
-	async function copyLink() {
-		try {
-			await navigator.clipboard.writeText(shareUrl);
-			copied = true;
-			setTimeout(() => (copied = false), 2000);
-		} catch {
-			copied = false;
-		}
-	}
 
 	function keydown(event: KeyboardEvent) {
 		if (event.key === 'Escape') onclose();
@@ -105,19 +79,7 @@
 		</div>
 		{#if mine}<p class="mine-note">{m.adventMineNote()}</p>{/if}
 		<div class="actions">
-			{#if $session}
-				<Button variant="primary" onclick={shareToNagi}>
-					<Icon name="nagi" size={18} />{m.adventShareNagi()}
-				</Button>
-			{/if}
-			<Button variant="secondary" onclick={shareToBluesky}>
-				<Icon name="bluesky" size={18} />{m.adventShareBluesky()}
-			</Button>
-			<Button variant="ghost" onclick={copyLink}>
-				<Icon name={copied ? 'check' : 'link'} size={18} />{copied
-					? m.adventLinkCopied()
-					: m.adventCopyLink()}
-			</Button>
+			<ShareActions url={shareUrl} text={shareText} kind="advent" onshared={onclose} />
 		</div>
 		{#if card.postUri}
 			<a class="post-link" href={postPageHref({ uri: card.postUri })} onclick={onclose}
