@@ -438,6 +438,7 @@ AppViewは、渡された絵文字のURIのうち全体非表示のもの（作�
 ### 関連する内部資料
 
 - [設計判断](design.md)：採用理由、互換条件、失敗時の考え方。
+- [Nagi AppViewを外部から使うときの方針](https://github.com/suibari/bot-tan-core/blob/main/docs/nagi-api-policy.md)と[XRPC一覧](https://github.com/suibari/bot-tan-core/blob/main/docs/nagi-api.md)（AppViewのリポジトリ）：Nagi以外のクライアントへの扱い。この文書はNagiクライアントの使い方を定め、外部向けの契約は定めない。
 - [導入時コメント原文](../../reference/comment-snapshot/appview-protocol.md)：基準コミットの出典を全件保存した履歴資料。
 - [認証・セッション・姉妹アプリ連携](../auth-session/spec.md)：連携する機能の要件。
 - [投稿・編集入力・下書き](../post-composer/spec.md)：連携する機能の要件。
