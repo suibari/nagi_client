@@ -15,8 +15,9 @@
 	import { resolvePendingOptIns } from '$lib/optin/scope-optin';
 	import { afterNavigate, beforeNavigate } from '$app/navigation';
 	import { page } from '$app/state';
-	import { onMount } from 'svelte';
+	import { onMount, untrack } from 'svelte';
 	import { startUnreadPolling } from '$lib/notifications/unread.svelte';
+	import { startSound } from '$lib/sound/sound.svelte';
 	import { interceptSiblingLinkClick } from '$lib/sso/links';
 	import PostFollowNotice from '$lib/components/PostFollowNotice.svelte';
 	import PrivateSpaceReauthNotice from '$lib/components/PrivateSpaceReauthNotice.svelte';
@@ -87,7 +88,6 @@
 			page.url.pathname.startsWith('/write/'),
 	);
 	let checkedDid: string | undefined;
-	let mutesDid: string | undefined;
 	let privateListDid: string | undefined;
 	let privateStorageSession: typeof $session = null;
 	let bookmarksKey: string | undefined;
@@ -123,13 +123,8 @@
 			})
 			.catch((error) => console.error('Failed to claim guest card:', error));
 	});
-	// ミュート一覧はサインインごとに1回だけ読み、サインアウトで捨てる。
 	$effect(() => {
-		const did = $session?.did;
-		if (!$oauthReady || mutesDid === did) return;
-		mutesDid = did;
-		if (did) void mutes.load();
-		else mutes.clear();
+		if ($oauthReady && $session) untrack(() => void mutes.load());
 	});
 	$effect(() => {
 		const did = $session?.did;
@@ -214,6 +209,7 @@
 	});
 	onMount(() => {
 		const stopUnreadPolling = startUnreadPolling();
+		const stopSound = startSound();
 		const stopRadioNotice = startRadioNotice();
 		const stopZenkatsuNotice = startZenkatsuNotice();
 		const stopCardDrawNotice = startCardDrawNotice();
@@ -246,6 +242,7 @@
 		document.addEventListener('visibilitychange', onVisibility);
 		return () => {
 			stopUnreadPolling?.();
+			stopSound();
 			stopRadioNotice();
 			stopZenkatsuNotice();
 			stopCardDrawNotice();

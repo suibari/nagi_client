@@ -128,14 +128,20 @@ describe('sendReaction (FEED-13)', () => {
 		expect(privateStorage.needsReauth).toBe(true);
 	});
 
-	it('保存先を読めず、この端末で移したと覚えている人は公開へ書かない', async () => {
-		const owner = account();
-		owner.fetchHandler.mockImplementation(async () => new Response('', { status: 500 }));
-		localStorage.setItem('nagi-private-space-accounts', JSON.stringify([owner.oauth.did]));
-		session.set(owner.oauth);
-		await expect(sendReaction(SUBJECT, '🌸')).rejects.toThrow();
-		expect(createReaction).not.toHaveBeenCalled();
-	});
+	it.each([false, true])(
+		'保存先を読めなければ、この端末の移行記録（%s）にかかわらず公開へ書かない',
+		async (remembered) => {
+			const owner = account();
+			owner.fetchHandler.mockImplementation(async () => new Response('', { status: 503 }));
+			if (remembered)
+				localStorage.setItem('nagi-private-space-accounts', JSON.stringify([owner.oauth.did]));
+			session.set(owner.oauth);
+			await expect(sendReaction(SUBJECT, '🌸')).rejects.toThrow(
+				'Private storage status is unavailable',
+			);
+			expect(createReaction).not.toHaveBeenCalled();
+		},
+	);
 
 	it('保存先をまだ読んでいなければ読んでから決める', async () => {
 		const owner = account();

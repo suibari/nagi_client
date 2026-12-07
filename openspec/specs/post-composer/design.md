@@ -90,6 +90,8 @@
 
 **理由と制約**：投稿後は変更しないと決めた（利用者確認、2026-11-25）。後から変えるには表示時の絞り込みとこっそり投稿の変更APIが必要になるが、届いた通知やbotたんの判断は取り消せず、利点が少ないためである。別レコードにする必要がないので、botたんサイレントと同じくレコードの中に置く。制限の対象は直接の返信だけで、投稿者本人は常に返信できる。3行日記も同じ選択を使う。入力ごとに設定が分かれるより単純だからである（利用者確認、2026-11-25）。日記レコードは TriLinesAt と共有する lexicon なので `botSilent` を足さず、`replyGate: "nobody"` だけでbotたんが返さないようbot側の判定でも扱う。TriLinesAt の編集はレコードを丸ごと引き継ぐので、値は消えない。Bluesky側の返信制限（BSKY-12）とは連動させない。Blueskyには対応しない選択肢があり、片方の変更でもう片方の選択が書き換わるのを避けるためである。人からの返信を実際に止めるのはAppViewの取り込み（API-12）で、クライアントは表示の出し分け（FEED-11）だけを担う。経緯はchange `add-nagi-reply-gate` に残す。
 
+統合で、人の返信を受けたままbotたんの返事だけを止める使い方（旧botたんサイレント）が選べなくなったため、4つ目の選択肢「botたん以外」を加えた（2026-12-04）。独立したトグルではなく選択肢にしたのは、「botたんのみ＋botたんサイレント」のような成り立たない組み合わせを作らないためである。レコードには `botSilent: true` だけを書き、lexicon・AppView・botは変えない。日記レコードは `botSilent` を持てないので、3行日記ではこの選択肢を出さず、共有の選択が「botたん以外」なら「誰でも」として書く。人の返信を受けたいという意図を優先し、保存値は書き換えない（利用者確認、2026-12-04）。経緯はchange `add-bot-excluded-reply-gate` に残す。
+
 ### D11: 自分のPDSの利用者の下書きには画像を保存する
 
 **課題**：下書きは参照レコードが無いのでblobが消え、画像を保存できなかった（POST-06）。
@@ -104,19 +106,19 @@
 
 現在のコードを調べるための入口。行番号は管理せず、ファイル内の処理名・責務で探す。ファイル移動時はこの一覧を更新する。
 
-| ファイル                                                                                            | 探す処理・責務                                               |
-| --------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| [src/lib/components/Composer.svelte](../../../src/lib/components/Composer.svelte)                   | 投稿状態と送信処理                                           |
-| [src/lib/components/ComposerEditor.svelte](../../../src/lib/components/ComposerEditor.svelte) | NagiとBlueskyで共有する本文入力とタグ・絵文字の操作 |
-| [src/lib/components/ComposerTargetCard.svelte](../../../src/lib/components/ComposerTargetCard.svelte) | NagiとBlueskyで共有する返信・引用先カードの枠と著者表示 |
-| [src/lib/post/quote-url.ts](../../../src/lib/post/quote-url.ts)                                     | 引用URLの解釈・引用可否・linkCardAllowed                     |
-| [src/lib/post/quote-pick.svelte.ts](../../../src/lib/post/quote-pick.svelte.ts)                     | 貼り付けで付く引用と、引用できないURLの書き戻し              |
-| [src/lib/post/scope.ts](../../../src/lib/post/scope.ts)                                             | scopeForPublicReply / defaultScopeForPath                    |
-| [src/lib/post/silent-flags.ts](../../../src/lib/post/silent-flags.ts)                               | postSilentFlags（送信時のbotSilent・silentReply・replyGate） |
-| [src/lib/post/reply-gate.ts](../../../src/lib/post/reply-gate.ts)                                   | 返信できる人の選択肢とブラウザ保存                           |
-| [src/lib/components/PostScopeDialog.svelte](../../../src/lib/components/PostScopeDialog.svelte)     | 公開範囲・返信できる人・サイレントリプライのモーダル         |
-| [src/lib/drafts/drafts.svelte.ts](../../../src/lib/drafts/drafts.svelte.ts)                         | 下書きの共有状態                                             |
-| [src/lib/components/ComposerAssistant.svelte](../../../src/lib/components/ComposerAssistant.svelte) | 入力中のおたすけ（placement で配置を選ぶ）                   |
+| ファイル                                                                                              | 探す処理・責務                                               |
+| ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| [src/lib/components/Composer.svelte](../../../src/lib/components/Composer.svelte)                     | 投稿状態と送信処理                                           |
+| [src/lib/components/ComposerEditor.svelte](../../../src/lib/components/ComposerEditor.svelte)         | NagiとBlueskyで共有する本文入力とタグ・絵文字の操作          |
+| [src/lib/components/ComposerTargetCard.svelte](../../../src/lib/components/ComposerTargetCard.svelte) | NagiとBlueskyで共有する返信・引用先カードの枠と著者表示      |
+| [src/lib/post/quote-url.ts](../../../src/lib/post/quote-url.ts)                                       | 引用URLの解釈・引用可否・linkCardAllowed                     |
+| [src/lib/post/quote-pick.svelte.ts](../../../src/lib/post/quote-pick.svelte.ts)                       | 貼り付けで付く引用と、引用できないURLの書き戻し              |
+| [src/lib/post/scope.ts](../../../src/lib/post/scope.ts)                                               | scopeForPublicReply / defaultScopeForPath                    |
+| [src/lib/post/silent-flags.ts](../../../src/lib/post/silent-flags.ts)                                 | postSilentFlags（送信時のbotSilent・silentReply・replyGate） |
+| [src/lib/post/reply-gate.ts](../../../src/lib/post/reply-gate.ts)                                     | 返信できる人の選択肢とブラウザ保存                           |
+| [src/lib/components/PostScopeDialog.svelte](../../../src/lib/components/PostScopeDialog.svelte)       | 公開範囲・返信できる人・サイレントリプライのモーダル         |
+| [src/lib/drafts/drafts.svelte.ts](../../../src/lib/drafts/drafts.svelte.ts)                           | 下書きの共有状態                                             |
+| [src/lib/components/ComposerAssistant.svelte](../../../src/lib/components/ComposerAssistant.svelte)   | 入力中のおたすけ（placement で配置を選ぶ）                   |
 
 外部共有は `src/lib/share-target/store.ts` の受信保存・Web Locks、`receive.ts` のSW受信、`src/routes/share-target/+page.svelte` の受信画面、`ShareImportPanel.svelte` の取り込み確認、`Composer.svelte` の `importShared` が担当する。`src/lib/image-selection.ts` が画像選択と共有の処理をつなぐ。
 

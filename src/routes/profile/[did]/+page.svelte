@@ -408,7 +408,7 @@
 						botActor={feed.botActor}
 						collapseBotReplies={!(tab === 'replies' && profile?.isBot)}
 						ondeleted={postDeleted}
-						onposted={() => feed?.refresh()}
+						onposted={() => void feed?.refresh()}
 					/>{/each}<InfiniteScroll
 					hasMore={feed.hasMore}
 					loading={feed.loading}

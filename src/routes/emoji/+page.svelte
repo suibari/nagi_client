@@ -188,6 +188,9 @@
 									<div class="emoji-settings-meta">
 										<strong>{emoji.name}</strong>
 										{#if emoji.alt}<small>{emoji.alt}</small>{/if}
+										{#if emoji.operatorHidden}<small class="emoji-operator-hidden" role="note"
+												>{m.emojiOperatorHiddenNote()}</small
+											>{/if}
 									</div>
 									<button
 										type="button"

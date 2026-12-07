@@ -21,6 +21,10 @@ const accountCard = readFileSync(
 	new URL('../components/shell/AccountCard.svelte', import.meta.url),
 	'utf8',
 );
+const mobileHeader = readFileSync(
+	new URL('../components/shell/MobileHeader.svelte', import.meta.url),
+	'utf8',
+);
 const feedShell = readFileSync(new URL('../components/FeedShell.svelte', import.meta.url), 'utf8');
 const chatBubble = readFileSync(
 	new URL('../components/ChatBubble.svelte', import.meta.url),
@@ -115,6 +119,13 @@ describe('guest post privacy boundary', () => {
 		expect(accountCard).not.toContain('/login#signup');
 		expect(section).not.toContain('/login#signup');
 		expect(accountCard).not.toContain('{m.loginHint()}');
+	});
+
+	it('uses the same tracked sign-in and start entry point in the mobile header (SEO-10)', () => {
+		expect(mobileHeader).toContain('href="/login">{m.loginOrStart()}');
+		expect(mobileHeader).toContain('onclick={onSignupCtaClick}');
+		expect(mobileHeader).toContain('{@attach observeSignupCta}');
+		expect(mobileHeader).not.toContain('{m.login()}');
 	});
 
 	it('shows the landing on the signed-out top and keeps the feed at /feed', () => {

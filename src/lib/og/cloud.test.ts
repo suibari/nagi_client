@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { estimateTextWidth, layoutCloud, layoutWords } from './cloud';
+import {
+	CLOUD_AVATAR_PX,
+	estimateTextWidth,
+	layoutAvatars,
+	layoutCloud,
+	layoutWords,
+} from './cloud';
 
 describe('ワードクラウドの配置', () => {
 	it('重ならずに並べ、同じ入力なら同じ配置になる', () => {
@@ -35,5 +41,16 @@ describe('ワードクラウドの配置', () => {
 	it('全角は1文字1em、半角は0.6emで見積もる', () => {
 		expect(estimateTextWidth('ねこ', 10)).toBe(20);
 		expect(estimateTextWidth('ab', 10)).toBe(12);
+	});
+	it('アバターは大きさの段階ごとの直径の正方形で、大きい人を中央に置く', () => {
+		const layout = layoutAvatars([{ weight: 1 }, { weight: 5 }, { weight: 3 }]);
+		expect(layout.placed.map((p) => p.width)).toEqual([
+			CLOUD_AVATAR_PX[1],
+			CLOUD_AVATAR_PX[5],
+			CLOUD_AVATAR_PX[3],
+		]);
+		expect(layout.placed.every((p) => p.width === p.height)).toBe(true);
+		const big = layout.placed[1];
+		expect(Math.abs(big.x + big.width / 2 - layout.width / 2)).toBeLessThan(layout.width * 0.25);
 	});
 });

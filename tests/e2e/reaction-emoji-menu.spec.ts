@@ -75,7 +75,35 @@ test('Unicode 絵文字のリアクションには通報を出さず、送り手
 	const menu = page.getByRole('menu');
 	await expect(menu.getByRole('menuitem', { name: 'お気に入りに追加' })).toBeVisible();
 	await expect(menu.getByRole('menuitem', { name: '通報' })).toHaveCount(0);
+	await expect(menu.getByRole('menuitem', { name: '絵文字ミュート' })).toHaveCount(0);
 	await expect(menu.getByRole('menuitem', { name: /リアクション/ })).toHaveCount(0);
+});
+
+test('リアクションのメニューから確認なしで絵文字ミュートでき、名前も含めて消える（EMOJI-07）', async ({
+	page,
+}) => {
+	const calls = await mock(page);
+	await page.goto('/dev/e2e/report');
+	await reactionButton(page, /neko/).click({ button: 'right' });
+	const menu = page.getByRole('menu');
+	await menu.getByRole('menuitem', { name: '絵文字ミュート' }).click();
+	await expect(menu.getByRole('status')).toHaveText('絵文字ミュートしました');
+	await expect(reactionButton(page, /neko/)).toHaveCount(0);
+	await expect(page.getByTestId('other-post').getByText(':neko:')).toHaveCount(0);
+	await expect(reactionButton(page, /🎉/)).toBeVisible();
+	await expect(menu).toHaveCount(0);
+	expect(calls.some((call) => call.method.endsWith('setMute'))).toBe(true);
+	expect(calls.some((call) => call.method.endsWith('createReport'))).toBe(false);
+});
+
+test('全体非表示の絵文字は、自分が付けたリアクションでも名前を含めて出さない（MOD-07）', async ({
+	page,
+}) => {
+	await mock(page);
+	await page.goto('/dev/e2e/report');
+	await expect(reactionButton(page, /🎉/)).toBeVisible();
+	await expect(reactionButton(page, /okotta/)).toHaveCount(0);
+	await expect(page.getByTestId('other-post').getByText(':okotta:')).toHaveCount(0);
 });
 
 test('タッチの長押しでメニューを開き、離してもリアクションを付け外ししない', async ({
@@ -101,4 +129,44 @@ test('タッチの長押しでメニューを開き、離してもリアクシ�
 	await page.waitForTimeout(300);
 	expect(calls.some((call) => /putRecord|createRecord|deleteRecord/.test(call.method))).toBe(false);
 	await context.close();
+});
+
+test('通報時に絵文字ミュートすると、リアクションから名前も含めて消える（MOD-06）', async ({
+	page,
+}) => {
+	let reported = false;
+	await page.addInitScript(() => localStorage.setItem('nagi-locale', 'ja'));
+	await page.route('**/api/emoji-asset/**', (route) =>
+		route.fulfill({
+			status: 200,
+			contentType: 'image/svg+xml',
+			body: '<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>',
+		}),
+	);
+	await page.route('**/xrpc/**', async (route) => {
+		const method = new URL(route.request().url()).pathname.split('/').pop() ?? '';
+		if (method.endsWith('createReport')) reported = true;
+		if (method.endsWith('getMutes'))
+			return route.fulfill({
+				json: {
+					actors: [],
+					tags: [],
+					contents: reported
+						? [{ subjectType: 'emoji', subject: EMOJI_URI, createdAt: '2026-12-04T00:00:00Z' }]
+						: [],
+				},
+			});
+		await route.fulfill({ json: method.endsWith('createReport') ? {} : { muted: true } });
+	});
+	await page.goto('/dev/e2e/report');
+	await reactionButton(page, /neko/).click({ button: 'right' });
+	await page.getByRole('menuitem', { name: '通報' }).click();
+	const dialog = page.getByRole('dialog');
+	await expect(dialog.getByRole('checkbox', { name: /^絵文字ミュート/ })).toBeChecked();
+	await dialog.getByLabel('不適切・センシティブ').check();
+	await dialog.getByRole('button', { name: '送る' }).click();
+	await expect(dialog.getByRole('heading', { name: '運営に届けました' })).toBeVisible();
+	await expect(reactionButton(page, /neko/)).toHaveCount(0);
+	await expect(page.getByTestId('other-post').getByText(':neko:')).toHaveCount(0);
+	await expect(reactionButton(page, /🎉/)).toBeVisible();
 });

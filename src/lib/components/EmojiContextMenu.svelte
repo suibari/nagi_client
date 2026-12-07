@@ -2,10 +2,12 @@
 	import { tick } from 'svelte';
 	import { portal } from '$lib/actions/portal';
 	import { m } from '$lib/i18n/i18n.svelte';
+	import { mutes } from '$lib/mute/mutes.svelte';
+	import type { EmojiView } from '$lib/api/types';
 
 	/**
 	 * 絵文字の右クリック／長押しメニュー（EMOJI-06）。お気に入りの追加・解除と、
-	 * 他人のカスタム絵文字の通報を出す。お気に入りの持ち方は呼び出し側が渡す。
+	 * 他人のカスタム絵文字の絵文字ミュート（EMOJI-07）・通報を出す。お気に入りの持ち方は呼び出し側が渡す。
 	 */
 	let {
 		label,
@@ -13,6 +15,7 @@
 		y,
 		favorite,
 		canReport,
+		muteTarget,
 		message = '',
 		onfavorite,
 		onreport,
@@ -24,6 +27,8 @@
 		y: number;
 		favorite: boolean;
 		canReport: boolean;
+		/** 絵文字ミュートできる他人のカスタム絵文字。無ければ項目を出さない。 */
+		muteTarget?: EmojiView;
 		/** 満杯などで追加できなかったときの案内。 */
 		message?: string;
 		onfavorite: () => void;
@@ -33,6 +38,22 @@
 
 	let popup = $state<HTMLDivElement>();
 	let style = $state('');
+	let muteMessage = $state('');
+	let muting = $state(false);
+	const MUTED_NOTICE_MS = 1200;
+
+	async function mute() {
+		if (!muteTarget || muting) return;
+		muting = true;
+		try {
+			await mutes.muteEmoji(muteTarget);
+			muteMessage = m.emojiMenuMuted();
+			setTimeout(() => onclose(), MUTED_NOTICE_MS);
+		} catch {
+			muteMessage = m.emojiMenuMuteFailed();
+			muting = false;
+		}
+	}
 
 	$effect(() => {
 		if (!popup) return;
@@ -97,10 +118,15 @@
 	<button type="button" role="menuitem" onclick={onfavorite}>
 		{favorite ? m.emojiMenuRemoveFavorite() : m.emojiMenuAddFavorite()}
 	</button>
+	{#if muteTarget}
+		<button type="button" role="menuitem" disabled={muting} onclick={mute}>
+			{m.emojiMenuMute()}
+		</button>
+	{/if}
 	{#if canReport}
 		<button type="button" role="menuitem" onclick={onreport}>{m.emojiMenuReport()}</button>
 	{/if}
-	{#if message}<p class="message" role="status">{message}</p>{/if}
+	{#if muteMessage || message}<p class="message" role="status">{muteMessage || message}</p>{/if}
 </div>
 
 <style>

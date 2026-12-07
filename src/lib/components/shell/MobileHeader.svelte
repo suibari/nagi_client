@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { observeSignupCta, onSignupCtaClick } from '$lib/analytics/signup-cta.svelte';
 	import Button from '$lib/components/Button.svelte';
 	import { session, oauthReady } from '$lib/oauth/session.svelte';
 	import { m } from '$lib/i18n/i18n.svelte';
@@ -16,6 +17,13 @@
 			><Avatar actor={me} size="small" /></a
 		>
 	{:else if $oauthReady}
-		<Button variant="primary" size="sm" href="/login">{m.login()}</Button>
+		<Button
+			variant="primary"
+			size="sm"
+			class="mobile-login"
+			onclick={onSignupCtaClick}
+			{@attach observeSignupCta}
+			href="/login">{m.loginOrStart()}</Button
+		>
 	{/if}
 </header>

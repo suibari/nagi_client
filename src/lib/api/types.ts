@@ -39,7 +39,7 @@ export type EmojiView = {
 	mediaType: `image/${string}` | 'application/lottie+zip';
 	/** 他クライアントでも本文内Bluemojiを描画できる、公式richtext facet用スナップショット。 */
 	formats?: BluemojiFacetFormats;
-	/** 運営が全体非表示にした絵文字（MOD-07）。画像の代わりに名前で表示する。 */
+	/** 運営が全体非表示にした絵文字（MOD-07）。 */
 	operatorHidden?: boolean;
 };
 /** 絵文字の意味検索（searchEmojis の semantic + includeUnicode）が返す Unicode 絵文字。 */
@@ -542,7 +542,7 @@ export type TagSuggestionView = { tag: string; count?: number };
 export type SearchTagsResult = { tags: TagSuggestionView[] };
 /** ミュート対象の種別。actor は相手の DID、tag はハッシュタグ（# を除いた小文字）を指す。 */
 /**
- * post・reaction・emoji は、通報時に「自分には表示しない」を選んだもの（MOD-06）。
+ * post・reaction・emoji は、通報時にミュートを選んだもの（MOD-06）。
  * reaction の対象は "<送り手DID> <投稿URI>"。
  */
 export type MuteSubjectType = 'actor' | 'tag' | 'post' | 'reaction' | 'emoji';
@@ -610,6 +610,8 @@ export type PreferencesView = {
 	tagFavoritesUpdatedAt?: string;
 	/** botたんからの返信確率（0〜100%）。 */
 	replyFreq?: number;
+	/** 通常の返事の長さ（PROFILE-02）。旧 AppView は返さない＝normal として扱う。 */
+	replyLength?: NagiReplyLength;
 	/** 省略＝未設定。botたんは表示名で呼ぶ。 */
 	preferredName?: string;
 	languagePreferences?: SyncedLanguagePreferences;
@@ -710,6 +712,8 @@ export type PutPreferencesInput = {
 	tagFavoritesUpdatedAt?: string;
 	/** botたんからの返信確率（0〜100%）。送らなければ変更しない。 */
 	replyFreq?: number;
+	/** 通常の返事の長さ。送らなければ変更しない。 */
+	replyLength?: NagiReplyLength;
 	/**
 	 * botたんに呼んでほしい名前。空文字で登録を解除して表示名に戻す。
 	 * 送らなければ変更しない。他の項目と違い後勝ちで、updatedAt は不要。
@@ -1167,6 +1171,8 @@ export type WrappedWeekView = { start: string; median?: number; q1?: number; q3?
 /** weight はワードクラウドの大きさの段階（1〜5）。回数は本人にだけ付く（SEASON-05）。 */
 export type WrappedTermView = { term: string; weight: number; count?: number };
 export type WrappedEmojiView = { emoji: string; emojiUri?: string; weight: number; count?: number };
+/** よく関わった人。本人にだけ返る（SEASON-13）。weight はアバターの大きさの段階（1〜5）。 */
+export type WrappedPersonView = { actor: ActorView; weight: number; count: number };
 export type WrappedView = {
 	year: number;
 	actor: ActorView;
@@ -1183,6 +1189,8 @@ export type WrappedView = {
 	weekdays?: number[];
 	words?: WrappedTermView[];
 	emojis?: WrappedEmojiView[];
+	/** よく関わった人。本人にだけ返る（SEASON-13）。 */
+	people?: WrappedPersonView[];
 	review?: string;
 	reviewLang?: 'ja' | 'en';
 };
@@ -1224,3 +1232,6 @@ export type OmikujiBoardView = {
 	reservedSlots: number[];
 	mine?: OmikujiMineView;
 };
+
+/** botたんの通常の返事の長さ（PROFILE-02）。 */
+export type NagiReplyLength = 'short' | 'normal' | 'long';

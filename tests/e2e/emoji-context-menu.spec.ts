@@ -105,7 +105,7 @@ test('絵文字を右クリックしてお気に入りに追加できる（EMOJI
 	await expect(page.getByRole('menuitem', { name: 'お気に入りから外す' })).toBeVisible();
 });
 
-test('他人のカスタム絵文字は右クリックから通報でき、自分には表示しないが最初から選ばれている（MOD-08・MOD-06）', async ({
+test('他人のカスタム絵文字は右クリックから通報でき、絵文字ミュートが最初から選ばれている（MOD-08・MOD-06）', async ({
 	page,
 }) => {
 	const { reports, mutes } = await mockXrpc(page);
@@ -117,7 +117,7 @@ test('他人のカスタム絵文字は右クリックから通報でき、自�
 	await page.getByRole('menuitem', { name: '通報' }).click();
 	const dialog = page.getByRole('dialog');
 	await expect(dialog.getByRole('heading', { name: 'この絵文字を運営に伝える' })).toBeVisible();
-	await expect(dialog.getByLabel(/自分には表示しない/)).toBeChecked();
+	await expect(dialog.getByRole('checkbox', { name: /^絵文字ミュート/ })).toBeChecked();
 	await dialog.getByLabel('不適切・センシティブ').check();
 	await dialog.getByRole('button', { name: '送る' }).click();
 	await expect(dialog.getByRole('heading', { name: '運営に届けました' })).toBeVisible();

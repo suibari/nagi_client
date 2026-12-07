@@ -598,6 +598,17 @@ export const getEmoji = (uri: string) =>
 		{},
 		'none',
 	);
+/** 渡した絵文字のうち運営が全体非表示にしたもの（API-21）。1回に50件まで。 */
+export const getOperatorHiddenEmojis = (uris: string[]) => {
+	const params = new URLSearchParams();
+	for (const uri of uris) params.append('uris', uri);
+	return call<{ uris: string[] }>(
+		'com.suibari.nagi.getOperatorHiddenEmojis',
+		`/xrpc/com.suibari.nagi.getOperatorHiddenEmojis?${params}`,
+		{},
+		'none',
+	);
+};
 export const getNotifications = () =>
 	call<Page<NotificationView>>(
 		'com.suibari.nagi.getNotifications',

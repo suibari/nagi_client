@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { refreshChoicesOperatorHidden, withoutHiddenChoices } from '$lib/emoji/hiddenEmoji';
 	import PreferencesSyncNotice from './PreferencesSyncNotice.svelte';
 	import { preferences } from '$lib/preferences/preferences.svelte';
 	import { untrack } from 'svelte';
@@ -67,13 +68,17 @@
 	let quickItems = $state<ReactionChoice[]>([]);
 	let favorites = $state<ReactionChoice[]>([]);
 	const visibleFavorites = $derived(
-		unicodeEmojiOnly ? favorites.filter((item) => item.kind === 'unicode') : favorites,
+		withoutHiddenChoices(
+			unicodeEmojiOnly ? favorites.filter((item) => item.kind === 'unicode') : favorites,
+		),
 	);
 	const QUICK_COLUMNS = 6;
 	let usage = $state<ReactionUsage[]>([]);
 	const recentItems = $derived(
 		recentReactionChoices(
-			unicodeEmojiOnly ? usage.filter((item) => item.kind === 'unicode') : usage,
+			withoutHiddenChoices(
+				unicodeEmojiOnly ? usage.filter((item) => item.kind === 'unicode') : usage,
+			),
 			QUICK_COLUMNS,
 			failedCustomUris,
 			new Set(favorites.map(reactionChoiceKey)),
@@ -161,12 +166,21 @@
 		const did = $session?.did;
 		const preparedPool =
 			did && !unicodeEmojiOnly ? getPreparedCustomSuggestionPool(did) : undefined;
-		const displayFavorites = unicodeEmojiOnly
-			? favoriteSnapshot.filter((item) => item.kind === 'unicode')
-			: favoriteSnapshot;
-		const displayUsage = unicodeEmojiOnly
-			? usageSnapshot.filter((item) => item.kind === 'unicode')
-			: usageSnapshot;
+		// 照会の結果やミュートの変化で、開いている最中のパレットを作り直さない。
+		const displayFavorites = untrack(() =>
+			withoutHiddenChoices(
+				unicodeEmojiOnly
+					? favoriteSnapshot.filter((item) => item.kind === 'unicode')
+					: favoriteSnapshot,
+			),
+		);
+		const displayUsage = untrack(() =>
+			withoutHiddenChoices(
+				unicodeEmojiOnly ? usageSnapshot.filter((item) => item.kind === 'unicode') : usageSnapshot,
+			),
+		);
+		if (!unicodeEmojiOnly)
+			untrack(() => refreshChoicesOperatorHidden([...favoriteSnapshot, ...usageSnapshot]));
 		const favoriteKeys = new Set(favoriteSnapshot.map(reactionChoiceKey));
 		const localRecent = recentReactionChoices(
 			displayUsage,
@@ -605,6 +619,9 @@
 		y={menu.y}
 		favorite={favorites.some((item) => reactionChoiceKey(item) === reactionChoiceKey(menu!.choice))}
 		canReport={canReportChoice(menu.choice)}
+		muteTarget={canReportChoice(menu.choice) && menu.choice.kind === 'custom'
+			? menu.choice.emoji
+			: undefined}
 		message={menu.message}
 		onfavorite={toggleMenuFavorite}
 		onreport={reportMenuEmoji}

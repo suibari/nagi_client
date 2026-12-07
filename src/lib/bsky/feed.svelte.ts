@@ -3,6 +3,7 @@ import { bskyConversations, conversationPosts } from './conversation';
 import { m } from '$lib/i18n/i18n.svelte';
 import { getBskyFeed, type BskyFeedRef } from './agent';
 import type { BskyFeedItemView } from './mapView';
+import type { FeedArrival } from '$lib/sound/arrivals';
 
 /** Bluesky のフィード状態。カスタムフィードは提供元の順序・入れ替えをそのまま反映する。 */
 export class BskyFeed {
@@ -52,7 +53,7 @@ export class BskyFeed {
 	}
 
 	/** 先頭ページを更新する。バックグラウンドの失敗は次回に再試行する。 */
-	async refresh() {
+	async refresh(): Promise<FeedArrival[] | undefined> {
 		if (this.loading || this.#refreshing) return;
 		const generation = this.#generation;
 		this.#refreshing = true;
@@ -66,22 +67,23 @@ export class BskyFeed {
 				this.items = dedupe(page.items);
 				this.cursor = page.cursor;
 				this.hasMore = Boolean(page.cursor);
-				this.#markEntering(previous);
+				const arrivals = this.#markEntering(previous);
 				this.error = '';
 				this.revision++;
-				return;
+				return arrivals;
 			}
 			const incoming = new Map(dedupe(page.items).map((item) => [item.key, item]));
 			const seen = new Set(this.items.map((item) => item.key));
 			const fresh = [...incoming.values()].filter((item) => !seen.has(item.key));
 			this.items = [...fresh, ...this.items.map((item) => incoming.get(item.key) ?? item)];
-			this.#markEntering(previous);
+			const arrivals = this.#markEntering(previous);
 			if (!this.cursor) {
 				this.cursor = page.cursor;
 				this.hasMore = Boolean(page.cursor);
 			}
 			this.error = '';
 			this.revision++;
+			return arrivals;
 		} catch {
 			// 表示中の投稿を残し、次のポーリングで再試行する。
 		} finally {
@@ -89,7 +91,7 @@ export class BskyFeed {
 		}
 	}
 
-	#markEntering(previous: ReturnType<typeof bskyConversations>) {
+	#markEntering(previous: ReturnType<typeof bskyConversations>): FeedArrival[] {
 		const keys = new Set(previous.map((thread) => thread.key));
 		const uris = new Set(previous.flatMap(conversationPosts).map((post) => post.uri));
 		const current = bskyConversations(this.items);
@@ -100,13 +102,12 @@ export class BskyFeed {
 				...previous.filter((thread) => currentKeys.has(thread.key)).map((thread) => thread.key),
 			];
 		}
+		const fresh = current.flatMap(conversationPosts).filter((post) => !uris.has(post.uri));
 		this.entry.mark(
 			current.filter((thread) => !keys.has(thread.key)).map((thread) => thread.key),
-			current
-				.flatMap(conversationPosts)
-				.map((post) => post.uri)
-				.filter((uri) => !uris.has(uri)),
+			fresh.map((post) => post.uri),
 		);
+		return fresh.map((post) => ({ uri: post.uri, authorDid: post.author.did }));
 	}
 
 	async loadMore() {

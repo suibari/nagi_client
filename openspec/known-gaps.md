@@ -190,6 +190,10 @@ Bluesky連携設定の日本語・英語の説明に、現行のクロスポス�
 
 Issue #272の対応後、OAuthとUmamiをモックしたChromiumで、選択欄を開く操作とBluesky選択を別々に計上し、「戻る」では計上しないことを確認した。CTAの設置ページ種別は認証受付まで保持した。両経路の認可開始と連携スコープ、登録コールバックとプロフィール初回保存時の完了イベントも確認した。追加した2イベントの本番受信と、設置ページ別の件数は未確認。 [Issue #272](https://github.com/suibari/nagi_client/issues/272)
 
+## モバイルヘッダーの参加入口と投稿ボタンの余白
+
+[mobile-header-join-entry](changes/mobile-header-join-entry/design.md) で、スマホ幅のヘッダーの入口を「ログイン / Nagiをはじめる」の参加CTAにし、紹介の下の余白を広げた。UmamiをモックしたChromiumで、ヘッダーからのクリックと1ページ表示1回の表示を確認した。320・430px幅で、末尾での参加ボタンと投稿ボタンの隙間が56px以上あることも確かめた。iOS Safariの実機での重なりの解消と、本番でのヘッダー経由の件数は未確認。 [SEO-10](specs/seo-deployment/spec.md#seo-10) [FEED-12](specs/feed-thread/spec.md#feed-12)
+
 ## ニュース個別ページの紹介位置
 
 オーナーの明示決定に沿って、未ログイン向けの紹介をニュース記事の前から記事の直後に移した。AppViewのモックを使ったChromiumのテストで、ニュース一覧に紹介がなく、個別ページでは記事・紹介・みんなのコメントの順で表示され、紹介の参加リンクからログイン画面を開けることを確認した。 [NEWS-05](specs/news-chronicle/spec.md#news-05)
@@ -239,6 +243,11 @@ change [fix-mute-coverage](changes/archive/2026-12-03-fix-mute-coverage/proposal
 - 未実施: 本番での `emoji:restore-moderated`（過去にrejectで消えた絵文字の取り直しとlegacyの再判定）。件数を確かめてから実行する。
 - 本人の非表示（MOD-06）は、change [treat-report-hides-as-mutes](changes/archive/2026-12-03-treat-report-hides-as-mutes/proposal.md) でミュートの種類にし、保存先に従うようにした。自分のPDSへ移した人の書き込み・取り込みは単体テストで確かめ、本物のPDSでは確かめていない。プライバシーポリシーのミュート設定の説明（日英）には「本サービスのサーバにのみ保存」という旧説明が残っており、移行後の保存先の説明は別途揃える（上の「非公開データの保存先」と同じ課題）。 [MOD-06](specs/moderation-privacy/spec.md#mod-06)
 - 全体非表示にした絵文字の画像は、配信を止めてもCDNに残ったものは消えない。 [API-19](specs/appview-protocol/spec.md#api-19)
+- 作者単位の措置を全体非表示に改めた（change [unify-emoji-moderation](changes/archive/2026-12-04-unify-emoji-moderation/proposal.md)）が、AppViewは未反映（本番に既存の `emoji_author` の記録は無いことを2026-12-04に確認済み）。反映までは、作者単位の措置は本人以外の候補から外すだけで、照会（API-21）も使えない。 [API-20](specs/appview-protocol/spec.md#api-20)
+- 通報して非表示にした絵文字・全体非表示の絵文字のリアクション通知は、クライアントの一覧からは除くが、未読の印はAppViewが数えるため、それだけが未読のときも印が付く。通知画面を開けば除いた分も既読になる（change [hide-reported-emojis](changes/archive/2026-12-04-hide-reported-emojis/proposal.md)）。 [MOD-06](specs/moderation-privacy/spec.md#mod-06)
+- プライバシーポリシー（第7節）は端末に保存する情報が「ログアウトで消去される」と書くが、お気に入りなどの同期データの端末キャッシュと、通報して非表示にした絵文字の控え（change [hide-reported-emojis](changes/archive/2026-12-04-hide-reported-emojis/proposal.md)）、全体非表示の絵文字の照会の控え（change [unify-emoji-moderation](changes/archive/2026-12-04-unify-emoji-moderation/proposal.md)）はアカウントごとのキーで残り、ログアウトでは消さない（全データ削除では消す）。説明とどちらに揃えるかは未決定。 [MOD-05](specs/moderation-privacy/spec.md#mod-05)
+
+ミュート一覧・絵文字の控え・通報後のミュート保存を、操作を始めたOAuthセッションに限定した。同じDIDの別セッションと取得順の確認には合成データを使用し、実際のOAuth再認可を伴う確認は未実施。 [PROFILE-07](specs/preferences-profile/spec.md#profile-07) [MOD-06](specs/moderation-privacy/spec.md#mod-06)
 
 ## ふりかえり・初凪の確認境界
 
@@ -248,3 +257,11 @@ change [add-yearly-wrapped](changes/archive/2026-12-03-add-yearly-wrapped/propos
 - 未確認：本番への反映（新しい3テーブルの作成、lexiconとpermission setの公開、AppView・botたん・クライアントのデプロイ）。実際のPDSへのおみくじの控えの書き込みと取り込み、古いセッションでの再認可の案内、期間中（12月26日・1月1日）の実機での表示。
 - 期間の判定は実時刻に依存するため、期間中の画面の確認は開発用デモページ（`/dev/wrapped`・`/dev/hatsunagi`）で行う。
 - 共有画像の応答は共有キャッシュの有効期間を300秒、再検証中に旧応答を使える期間を600秒に設定している。AppViewの取り消し・削除反映後も、この配信設定で旧画像が残り得る。SEASON-07・SEASON-12の公開停止に対して許容する時間は未確定で、本番のキャッシュ保持時間は確認していない。
+
+## ふりかえりの「よく関わった人」と日記の「関わった人」
+
+change [add-wrapped-circle](changes/archive/2026-12-04-add-wrapped-circle/proposal.md) で、ふりかえりに本人だけの「よく関わった人」を加えた（[SEASON-05](specs/seasonal-events/spec.md#season-05)）。2026-12-04時点の確認境界と、日記との違いは次のとおり。
+
+- 確認済み：AppViewの集計（こっそりの除外を含む）とミュートの除外を使い捨てのPostgresで検証した。AppViewの開発用DBを読み取りだけで集計し、開発用デモページ（`/dev/wrapped`）で表示とホバー、シェアした画面に出ないことを確かめた。
+- 未確認：本番への反映（lexiconの公開、AppView・botたん・クライアントのデプロイ）と、12月26日の本番の集計での表示。
+- 日記の「関わった人」（AppViewの `getDiaries` が返す `involvedActors`）は、本人からのリアクション・返信・引用を数える点でふりかえりと同じだが、相手の投稿がこっそり投稿でも数えている。ふりかえりはこっそりの作者を出さないため外している。日記の数え方は日記の仕様（[diary-trilines](specs/diary-trilines/spec.md)）に要件が無く、型のコメントにだけ書かれている。どちらに揃えるかは未決定。

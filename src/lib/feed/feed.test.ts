@@ -94,11 +94,11 @@ describe('feed thread ordering', () => {
 		const updated = thread('second', [post('reply')]);
 		const feed = new Feed(async () => ({ items: [updated, thread('first')], hasMore: false }));
 		feed.items = [thread('first'), thread('second')];
-		await feed.refresh();
+		await expect(feed.refresh()).resolves.toEqual([{ uri: 'reply', authorDid: did }]);
 		expect(feed.items.map(feedKey)).toEqual(['second', 'first']);
 		expect(feed.items[0].uri).toBe('reply');
 		expect(feed.isPostEntering('reply')).toBe(true);
-		await feed.refresh();
+		await expect(feed.refresh()).resolves.toEqual([]);
 		expect(feed.items.map(feedKey)).toEqual(['second', 'first']);
 	});
 

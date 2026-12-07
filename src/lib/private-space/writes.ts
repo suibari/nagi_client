@@ -89,7 +89,7 @@ async function setMuteImpl(
 		subject = normalizeTag(subject);
 		if (!subject) invalid('subject must be a hashtag');
 	} else if (subjectType === 'post' || subjectType === 'emoji') {
-		// 通報時の「自分には表示しない」（MOD-06）。AppView の取り込みと同じく URI を求める。
+		// 通報時のミュート（MOD-06）。AppView の取り込みと同じく URI を求める。
 		if (!AT_URI.test(subject)) invalid('subject must be an AT-URI');
 	} else if (subjectType === 'reaction') {
 		const [reactor, uri, extra] = subject.split(' ');

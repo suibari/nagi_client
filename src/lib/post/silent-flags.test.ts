@@ -48,4 +48,10 @@ describe('postSilentFlags', () => {
 			postSilentFlags({ reply: true, replyToBot: true, replyGate: 'bot', silentReply: true }),
 		).toEqual({ botSilent: true, silentReply: true, replyGate: 'bot' });
 	});
+
+	it('stops only Bot-tan when everyone but Bot-tan can reply', () => {
+		expect(
+			postSilentFlags({ reply: false, replyToBot: false, replyGate: 'human', silentReply: false }),
+		).toEqual({ botSilent: true, silentReply: false });
+	});
 });

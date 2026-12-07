@@ -20,6 +20,7 @@
 		getBskyLikers,
 	} from '$lib/bsky/agent';
 	import { VIA } from '$lib/crosspost/bluesky';
+	import { playSound } from '$lib/sound/sound.svelte';
 	import { composerHost } from '$lib/post/composer-host.svelte';
 	import ActionMenu from '$lib/components/ActionMenu.svelte';
 	import PostDeleteDialog from '$lib/components/PostDeleteDialog.svelte';
@@ -173,6 +174,7 @@
 	async function toggle(kind: BskyInteractionKind) {
 		if (bskyInteractions.busy(kind, post)) return;
 		if (!(await permitted())) return;
+		if (kind === 'like' && !liked) playSound('react');
 		try {
 			await bskyInteractions.toggle(kind, post);
 		} catch (error) {

@@ -1,8 +1,14 @@
-import { get } from 'svelte/store';
 import { getMutes, setMute } from '$lib/api/appview';
-import type { ActorView, ContentMuteType, MutedContentView, MuteSubjectType } from '$lib/api/types';
-import { session } from '$lib/oauth/session.svelte';
+import type {
+	ActorView,
+	ContentMuteType,
+	EmojiView,
+	MutedContentView,
+	MuteSubjectType,
+} from '$lib/api/types';
 import { normalizeTag } from '$lib/tags';
+import { loadHiddenEmojiCache, saveHiddenEmojiCache } from './hiddenEmojiCache';
+import { muteSession, type MuteSession } from './session-scope';
 
 /**
  * 自分のミュート一覧。除外そのものは AppView が SQL でやるので、ここでフィードを絞ることは
@@ -20,14 +26,29 @@ class Mutes {
 	/** 保存に成功するたびに進む。キャッシュ済みのフィードを捨てる合図に使う。 */
 	version = $state(0);
 	/**
-	 * ミュートした投稿・リアクション・絵文字（通報時の「自分には表示しない」、MOD-06）。
-	 * 投稿とリアクションの除外は AppView が行い、ここは設定画面の一覧と、絵文字（候補・
-	 * 名前での表示）の手元の判定に使う。
+	 * ミュートした投稿・リアクション・絵文字（通報時のミュート、MOD-06）。
+	 * 投稿とリアクションの除外は AppView が行い、ここは設定画面の一覧と、絵文字の手元の
+	 * 除外（$lib/emoji/hiddenEmoji）に使う。
 	 */
 	contents = $state<MutedContentView[]>([]);
-	hiddenEmojis = $derived(
-		this.contents.flatMap((item) => (item.subjectType === 'emoji' ? [item.subject] : [])),
-	);
+	/** 一覧が届くまで使う端末の控え。届いたら一覧の内容で置き換える。 */
+	#cachedEmojis = $state<string[]>([]);
+	#owner: MuteSession | null = null;
+	#loadRequest = 0;
+	hiddenEmojis = $derived.by(() => {
+		const listed = this.contents.flatMap((item) =>
+			item.subjectType === 'emoji' ? [item.subject] : [],
+		);
+		return this.loaded ? listed : [...new Set([...this.#cachedEmojis, ...listed])];
+	});
+
+	constructor() {
+		muteSession.subscribe((owner) => {
+			this.#owner = owner;
+			this.clear();
+			if (owner) this.#cachedEmojis = loadHiddenEmojiCache(owner.did);
+		});
+	}
 
 	hasActor(did: string) {
 		return this.actors.some((actor) => actor.did === did);
@@ -36,7 +57,7 @@ class Mutes {
 		return this.tags.includes(normalizeTag(tag));
 	}
 	/**
-	 * AppView が絞った結果を待つ間だけ、公開の結果から仮に隠す（PROFILE-05）。
+	 * AppView が絞った結果を待つ間だけ、公開の結果から仮に隠す（PROFILE-07）。
 	 * 一覧を読めていなければ何も隠さない。
 	 */
 	hidesProvisionally(did: string, tags: readonly string[] = []) {
@@ -51,20 +72,21 @@ class Mutes {
 
 	/** サインイン後に1回だけ読む。未ログインなら空のままにする。 */
 	async load() {
-		if (!get(session)) {
-			this.clear();
-			return;
-		}
+		const owner = this.#owner;
+		if (!owner) return;
+		const request = ++this.#loadRequest;
 		try {
 			const view = await getMutes();
+			if (request !== this.#loadRequest) return;
 			// 一覧の欠けで、仮の除外を使う画面ごと落とさない。
 			this.actors = view.actors ?? [];
 			this.tags = view.tags ?? [];
 			this.contents = view.contents ?? [];
 			this.loaded = true;
+			this.#saveEmojiCache(owner);
 		} catch {
 			// 取得できなくてもサーバ側のフィルタは効くので、閲覧自体は止めない。
-			this.loaded = false;
+			if (request === this.#loadRequest) this.loaded = false;
 		}
 	}
 
@@ -73,27 +95,63 @@ class Mutes {
 	 * 自分のPDSへ移した人は PDS に書く。保存できたら一覧を読み直し、フィードを取り直す。
 	 */
 	async muteContent(subjectType: ContentMuteType, subject: string) {
+		const owner = this.#requireOwner();
 		await setMute(subjectType, subject, true);
+		if (owner !== this.#owner) return;
 		this.version += 1;
 		await this.load();
 	}
 
+	/** 絵文字ミュート（EMOJI-07）。すぐに表示から除き、保存に失敗したら戻して投げる。 */
+	async muteEmoji(emoji: EmojiView) {
+		const owner = this.#requireOwner();
+		if (this.hidesEmoji(emoji.uri)) return;
+		const previous = this.contents;
+		this.contents = [
+			...this.contents,
+			{ subjectType: 'emoji', subject: emoji.uri, emoji, createdAt: new Date().toISOString() },
+		];
+		try {
+			await setMute('emoji', emoji.uri, true);
+			if (owner !== this.#owner) return;
+			this.version += 1;
+			this.#saveEmojiCache(owner);
+		} catch (error) {
+			if (owner === this.#owner) this.contents = previous;
+			throw error;
+		}
+	}
+
 	/** 投稿・リアクション・絵文字のミュートを解除する。失敗したら一覧を戻す。 */
 	async unmuteContent(item: MutedContentView) {
+		const owner = this.#requireOwner();
 		const previous = this.contents;
 		this.contents = this.contents.filter(
 			(value) => value.subjectType !== item.subjectType || value.subject !== item.subject,
 		);
 		try {
 			await setMute(item.subjectType, item.subject, false);
+			if (owner !== this.#owner) return;
 			this.version += 1;
+			this.#saveEmojiCache(owner);
 		} catch (error) {
-			this.contents = previous;
+			if (owner === this.#owner) this.contents = previous;
 			throw error;
 		}
 	}
 
+	#saveEmojiCache(owner: MuteSession) {
+		// 一覧が届く前にミュートしたときは、控えを落とさずに足す。
+		const listed = this.loaded
+			? this.contents.flatMap((item) => (item.subjectType === 'emoji' ? [item.subject] : []))
+			: this.hiddenEmojis;
+		this.#cachedEmojis = listed;
+		saveHiddenEmojiCache(owner.did, listed);
+	}
+
 	clear() {
+		this.#loadRequest++;
+		this.#cachedEmojis = [];
 		this.contents = [];
 		this.actors = [];
 		this.tags = [];
@@ -101,13 +159,19 @@ class Mutes {
 		this.loaded = false;
 	}
 
+	#requireOwner(): MuteSession {
+		if (!this.#owner) throw new Error('Authentication required');
+		return this.#owner;
+	}
+
 	/** 楽観的に反映してから API を呼び、失敗したら巻き戻す。 */
 	async toggleActor(actor: ActorView, muted = !this.hasActor(actor.did)) {
+		const owner = this.#requireOwner();
 		const previous = this.actors;
 		this.actors = muted
 			? [...this.actors.filter((a) => a.did !== actor.did), actor]
 			: this.actors.filter((a) => a.did !== actor.did);
-		await this.#commit('actor', actor.did, muted, () => {
+		await this.#commit(owner, 'actor', actor.did, muted, () => {
 			this.actors = previous;
 		});
 	}
@@ -115,15 +179,17 @@ class Mutes {
 	async toggleTag(raw: string, muted = !this.hasTag(raw)) {
 		const tag = normalizeTag(raw);
 		if (!tag) return;
+		const owner = this.#requireOwner();
 		const previous = this.tags;
 		const rest = this.tags.filter((t) => t !== tag);
 		this.tags = muted ? [...rest, tag].sort() : rest;
-		await this.#commit('tag', tag, muted, () => {
+		await this.#commit(owner, 'tag', tag, muted, () => {
 			this.tags = previous;
 		});
 	}
 
 	async #commit(
+		owner: MuteSession,
 		subjectType: MuteSubjectType,
 		subject: string,
 		muted: boolean,
@@ -132,12 +198,14 @@ class Mutes {
 		this.pending = [...this.pending, subject];
 		try {
 			await setMute(subjectType, subject, muted);
-			this.version += 1;
+			if (owner === this.#owner) this.version += 1;
 		} catch (error) {
-			rollback();
+			if (owner === this.#owner) rollback();
 			throw error;
 		} finally {
-			this.pending = this.pending.filter((value) => value !== subject);
+			if (owner === this.#owner) {
+				this.pending = this.pending.filter((value) => value !== subject);
+			}
 		}
 	}
 }

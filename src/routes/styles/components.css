@@ -2616,6 +2616,15 @@ button.reaction-emoji:active {
 	height: 25px;
 	overflow: hidden;
 }
+.emoji-favorites-palette .emoji-favorite-muted {
+	overflow: hidden;
+	max-width: 100%;
+	padding: 0 2px;
+	color: var(--text-faint);
+	font-size: 10px;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
 .emoji-favorites-palette .emoji-sort-item img,
 .emoji-favorites-palette .emoji-sort-item canvas {
 	max-height: 100%;
@@ -2729,6 +2738,10 @@ button.reaction-emoji:active {
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
+}
+.emoji-settings-meta .emoji-operator-hidden {
+	color: var(--danger);
+	white-space: normal;
 }
 .emoji-settings-meta strong {
 	color: var(--text-strong);
@@ -4066,8 +4079,12 @@ a.notification-main::before {
 		align-items: flex-start;
 		flex-direction: column;
 	}
+	/* 末尾まで送ったとき、参加ボタンと浮かぶ投稿ボタン（PostFab）の間に PostFab 1個分以上の
+	   隙間を残す。幅が広いと参加ボタンが右に寄り PostFab の列に入る。iOS Safari は下端の
+	   ツールバーの出入りで表示領域が縮むので、ぎりぎりの余白では重なる（FEED-12）。 */
 	.hero {
 		padding-top: 18px;
+		margin-block-end: 72px;
 	}
 	.hero-actions {
 		flex-wrap: wrap;

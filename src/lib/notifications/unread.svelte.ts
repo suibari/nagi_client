@@ -1,6 +1,7 @@
 import { writable, get } from 'svelte/store';
 import { getUnreadCount, updateSeen } from '$lib/api/appview';
 import { session, onOAuthSessionReady, type OAuthSession } from '$lib/oauth/session.svelte';
+import { announceUnread } from '$lib/sound/sound.svelte';
 
 export const unreadCount = writable(0);
 
@@ -25,6 +26,8 @@ let started = false;
 // NOTIFY-02: 既読化・セッション変更前に開始した応答を捨てる。
 let generation = 0;
 let activeSession: OAuthSession | null = null;
+// このタブで直前に取得できた件数。セッション切替直後は持たない（UI-12）。
+let lastFetched: { session: OAuthSession; count: number } | undefined;
 
 function clearRetry() {
 	clearTimeout(retryTimer);
@@ -38,7 +41,10 @@ export async function refreshUnread(current = get(session)) {
 	try {
 		const { count } = await getUnreadCount(current);
 		if (!isCurrent()) return;
+		const previous = lastFetched?.session === current ? lastFetched.count : undefined;
+		lastFetched = { session: current, count };
 		unreadCount.set(count);
+		announceUnread(current.did, count, previous);
 	} catch {
 		if (!isCurrent() || retryTimer) return;
 		retryTimer = setTimeout(() => {
@@ -58,6 +64,9 @@ export async function markAllSeen(seenAt: string) {
 		generation++;
 		clearRetry();
 		unreadCount.set(0);
+		// 既読にした後の新しい通知を、増えたものとして数え直す。
+		lastFetched = { session: current, count: 0 };
+		announceUnread(current.did, 0, undefined);
 	} catch {
 		// 次回一覧を開いたときに再送する。
 	}

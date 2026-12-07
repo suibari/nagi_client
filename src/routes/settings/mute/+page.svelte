@@ -12,7 +12,6 @@
 	import SettingsSection from '$lib/components/SettingsSection.svelte';
 	import { mutes } from '$lib/mute/mutes.svelte';
 	import type { ActorView, MutedContentView } from '$lib/api/types';
-	import BluemojiMedia from '$lib/components/BluemojiMedia.svelte';
 	import { displayEmojiName } from '$lib/atproto/bluemoji';
 	import TagMuteSection from '$lib/components/TagMuteSection.svelte';
 
@@ -106,7 +105,6 @@
 
 		<TagMuteSection {loading} onerror={(message) => (error = message)} />
 
-		<!-- MOD-06: 通報時の「自分には表示しない」で保存した、投稿・リアクション・絵文字のミュート。 -->
 		<SettingsSection title={m.muteContentsLegend()}>
 			{#if !mutes.contents.length}
 				<SettingRow description={m.muteContentsEmpty()} />
@@ -115,9 +113,6 @@
 					<div class="setting-row has-control">
 						<span class="mute-subject">
 							{#if item.subjectType === 'emoji'}
-								<span class="hide-emoji">
-									{#if item.emoji}<BluemojiMedia emoji={item.emoji} />{/if}
-								</span>
 								<span class="mute-names">
 									<strong>
 										{item.emoji
@@ -195,12 +190,5 @@
 	}
 	.mute-names .muted {
 		font-size: 0.8rem;
-	}
-	.hide-emoji {
-		display: grid;
-		place-items: center;
-		inline-size: 32px;
-		block-size: 32px;
-		font-size: 1.4rem;
 	}
 </style>

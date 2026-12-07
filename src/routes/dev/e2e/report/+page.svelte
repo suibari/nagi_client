@@ -58,6 +58,21 @@
 			hasMoreReactors: true,
 		},
 		{ emoji: '🎉', reactors: [], hasMoreReactors: true },
+		// 運営が全体非表示にした絵文字で、自分が付けたリアクション（MOD-07：本人にも出さない）。
+		{
+			emoji: ':okotta:',
+			bluemoji: {
+				uri: 'at://did:plc:emoji-maker/blue.moji.collection.item/okotta',
+				cid: 'bafy-okotta',
+				did: 'did:plc:emoji-maker',
+				name: ':okotta:',
+				url: '/api/emoji-asset/okotta',
+				mediaType: 'image/png',
+				operatorHidden: true,
+			},
+			reactors: [],
+			reactedByMe: true,
+		},
 	];
 
 	onMount(() => {

@@ -5,7 +5,7 @@
 	import Icon from './shell/Icon.svelte';
 	import PostScopeDialog from './PostScopeDialog.svelte';
 	import { getLastPostScope, setLastPostScope, type PostScope } from '$lib/post/scope';
-	import { replyGateRecordValue } from '$lib/post/reply-gate';
+	import { diaryReplyGate, replyGateRecordValue } from '$lib/post/reply-gate';
 	import { replyGatePreference } from '$lib/post/reply-gate-preference.svelte';
 	import { generateTrilinesAssist } from '$lib/api/appview';
 	import { i18n, m } from '$lib/i18n/i18n.svelte';
@@ -74,7 +74,7 @@
 	let scope = $state<PostScope>('feed');
 	let scopeDialogOpen = $state(false);
 	/** Nagi で返信できる人（POST-10）。通常の投稿と同じ選択を使う。 */
-	const replyGate = $derived(replyGatePreference.value);
+	const replyGate = $derived(diaryReplyGate(replyGatePreference.value));
 	let loadedEditUri: string | undefined;
 	let fileInputs = $state<HTMLInputElement[]>([]);
 
@@ -481,9 +481,8 @@
 			scope = next;
 			setLastPostScope(next);
 		}}
-		bind:replyGate={
-			() => replyGatePreference.value, (next) => next && replyGatePreference.set(next)
-		}
+		diary
+		bind:replyGate={() => replyGate, (next) => next && replyGatePreference.set(next)}
 		onclose={() => (scopeDialogOpen = false)}
 	/>
 {/if}

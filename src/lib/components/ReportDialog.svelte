@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { onMount } from 'svelte';
+	import { get } from 'svelte/store';
 	import {
 		ApiRequestError,
 		createReport,
@@ -16,6 +17,7 @@
 		ReactionSenderView,
 	} from '$lib/api/types';
 	import { mutes } from '$lib/mute/mutes.svelte';
+	import { muteSession } from '$lib/mute/session-scope';
 	import { m } from '$lib/i18n/i18n.svelte';
 	import { session, setOAuthReturnTo, signIn } from '$lib/oauth/session.svelte';
 	import { grantedOptIns } from '$lib/optin/scope-optin';
@@ -94,7 +96,7 @@
 	let hideForMe = $state(kind !== 'bot');
 	let muteFailed = $state(false);
 
-	/** 「自分には表示しない」で保存するミュートの対象。リアクションは送り手と投稿の組。 */
+	/** リアクションのミュートは送り手と投稿の組に結び付ける。 */
 	function muteTarget(): { type: ContentMuteType; subject: string } | undefined {
 		if (emoji) return { type: 'emoji', subject: emoji.uri };
 		if (!post) return undefined;
@@ -109,6 +111,12 @@
 	let needsAuthorization = $state(false);
 	let sent = $state(false);
 	let dialog = $state<HTMLElement>();
+	const owner = get(muteSession);
+	const isCurrent = () => owner !== null && owner === get(muteSession);
+
+	$effect(() => {
+		if ($muteSession !== owner) onclose();
+	});
 
 	// botたんの投稿は「返答へのFB」が主な用途なので最初から選んでおく。相手が1人ならそれも選んでおく。
 	$effect(() => {
@@ -136,12 +144,14 @@
 	);
 
 	async function loadSenders() {
+		if (!post || !isCurrent()) return;
 		sendersError = false;
 		needsAuthorization = false;
 		try {
-			if (!post) return;
-			senders = (await getReactionSenders(post.uri)).senders;
+			const result = await getReactionSenders(post.uri);
+			if (isCurrent()) senders = result.senders;
 		} catch (cause) {
+			if (!isCurrent()) return;
 			if (isAuthorizationError(cause)) needsAuthorization = true;
 			else sendersError = true;
 		}
@@ -158,7 +168,8 @@
 	});
 
 	async function submit() {
-		if (!canSubmit || !reason) return;
+		if (!canSubmit || !reason || !isCurrent()) return;
+		const target = hideForMe ? muteTarget() : undefined;
 		busy = true;
 		error = '';
 		needsAuthorization = false;
@@ -171,35 +182,36 @@
 				reason,
 				...(comment.trim() ? { comment: comment.trim() } : {}),
 			});
+			if (!isCurrent()) return;
 			sent = true;
 			// MOD-06: 届いたあとに、対象をミュートとして保存する（保存先はミュートに従う）。
-			if (hideForMe) {
-				const target = muteTarget();
-				if (target)
-					await mutes.muteContent(target.type, target.subject).catch(() => {
-						muteFailed = true;
-					});
+			if (target) {
+				await mutes.muteContent(target.type, target.subject).catch(() => {
+					if (isCurrent()) muteFailed = true;
+				});
 			}
 		} catch (cause) {
+			if (!isCurrent()) return;
 			if (isAuthorizationError(cause)) needsAuthorization = true;
 			else if (cause instanceof ApiRequestError && cause.status === 429)
 				error = m.reportRateLimited();
 			else error = m.reportFailed();
 		} finally {
-			busy = false;
+			if (isCurrent()) busy = false;
 		}
 	}
 
 	async function reauthorize() {
-		if (!$session || busy) return;
+		if (!owner || !isCurrent() || busy) return;
 		busy = true;
 		setOAuthReturnTo(`${page.url.pathname}${page.url.search}`);
 		try {
-			await signIn($session.did, { ...(await grantedOptIns()), refreshPermissions: true });
+			const optIns = await grantedOptIns();
+			if (isCurrent()) await signIn(owner.did, { ...optIns, refreshPermissions: true });
 		} catch {
-			error = m.reportFailed();
+			if (isCurrent()) error = m.reportFailed();
 		} finally {
-			busy = false;
+			if (isCurrent()) busy = false;
 		}
 	}
 
@@ -274,8 +286,16 @@
 				<label class="hide-for-me">
 					<input type="checkbox" bind:checked={hideForMe} />
 					<span class="option-text">
-						<span class="option-name">{m.reportHideForMe()}</span>
-						<span class="option-meta">{m.reportHideForMeNote()}</span>
+						<span class="option-name"
+							>{kind === 'emoji'
+								? m.emojiMenuMute()
+								: kind === 'reaction'
+									? m.reportMuteReaction()
+									: m.reportMutePost()}</span
+						>
+						<span class="option-meta"
+							>{kind === 'emoji' ? m.reportMuteEmojiNote() : m.reportHideForMeNote()}</span
+						>
 					</span>
 				</label>
 				<label class="comment">

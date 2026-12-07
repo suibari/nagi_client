@@ -10,7 +10,10 @@ export const postSilentFlags = (input: {
 	const silentReply = input.reply && input.silentReply;
 	const replyGate = replyGateRecordValue(input.replyGate);
 	return {
-		botSilent: input.replyGate === 'nobody' || (silentReply && input.replyToBot),
+		botSilent:
+			input.replyGate === 'nobody' ||
+			input.replyGate === 'human' ||
+			(silentReply && input.replyToBot),
 		silentReply,
 		...(replyGate ? { replyGate } : {}),
 	};

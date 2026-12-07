@@ -313,7 +313,7 @@
 			{item}
 			botActor={feed.botActor}
 			ondeleted={(u) => feed.removePost(u)}
-			onposted={() => feed.refresh()}
+			onposted={() => void feed.refresh()}
 		/>
 	{/each}
 {/snippet}

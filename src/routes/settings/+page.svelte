@@ -59,6 +59,12 @@
 					description={m.settingsAppearanceDescription()}
 				/>
 				<SettingsCategoryCard
+					href="/settings/sound"
+					icon="sound"
+					title={m.settingsSoundTitle()}
+					description={m.settingsSoundDescription()}
+				/>
+				<SettingsCategoryCard
 					href="/settings/language"
 					icon="language"
 					title={m.settingsLanguageTitle()}
@@ -113,10 +119,10 @@
 					description={m.settingsBotNameDescription()}
 				/>
 				<SettingsCategoryCard
-					href="/settings/bot-reply-freq"
+					href="/settings/bot-reply"
 					icon="reply"
-					title={m.settingsBotReplyFreqTitle()}
-					description={m.settingsBotReplyFreqDescription()}
+					title={m.settingsBotReplyTitle()}
+					description={m.settingsBotReplyDescription()}
 				/>
 				<SettingsCategoryCard
 					href="/settings/diary"

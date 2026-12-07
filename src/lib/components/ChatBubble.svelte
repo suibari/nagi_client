@@ -517,7 +517,7 @@
 			<span class="guest-avatar" aria-hidden="true"><Icon name="hide" size={22} /></span>
 		{:else}
 			<!-- ホバーで名刺、クリックで従来どおりプロフィールへ。 -->
-			<AvatarLink actor={post.author} />
+			<AvatarLink actor={post.author} userMenu={!post.isBot} />
 		{/if}
 	{/if}
 	<div

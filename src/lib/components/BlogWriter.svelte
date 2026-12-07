@@ -5,6 +5,7 @@
 	import Spinner from '$lib/components/Spinner.svelte';
 	import type { BlogEditTarget } from '$lib/blog/edit-target';
 	import { postedSignal } from '$lib/feed/posted-signal.svelte';
+	import { playSound } from '$lib/sound/sound.svelte';
 	import { m } from '$lib/i18n/i18n.svelte';
 	import { session } from '$lib/oauth/session.svelte';
 	import Composer from './Composer.svelte';
@@ -57,6 +58,7 @@
 
 	async function posted(uri: string) {
 		postedSignal.notify();
+		playSound('post');
 		await goto(articleHref(uri));
 	}
 </script>

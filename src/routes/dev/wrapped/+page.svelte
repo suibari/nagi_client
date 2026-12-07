@@ -53,6 +53,7 @@
 		weeks: undefined,
 		hours: undefined,
 		weekdays: undefined,
+		people: undefined,
 		shared: true,
 		words: owner.words?.map(({ term, weight }) => ({ term, weight })),
 		emojis: owner.emojis?.map(({ emoji, emojiUri, weight }) => ({
