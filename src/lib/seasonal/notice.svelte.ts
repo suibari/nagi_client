@@ -53,6 +53,13 @@ export async function markSeasonalSeen(event: SeasonalEvent, year: number) {
 		if (viewer === current && get(session) === current) apply(saved);
 	} catch (cause) {
 		console.error('Failed to save seasonal read state:', cause);
+		// 保存に失敗しても、同じセッションのあいだは既読のままにする（次に開いたときに送り直す）。
+		if (
+			viewer === current &&
+			get(session) === current &&
+			!seen.some((item) => item.event === event && item.year === year)
+		)
+			seen = [...seen, entry];
 	} finally {
 		if (viewer === current && get(session) === current) {
 			pending = pending.filter((item) => item !== entry);

@@ -5,10 +5,23 @@ const actor = {
 	handle: 'seasonal.test',
 	displayName: '合成データ',
 };
+const ownerWrapped = {
+	actor,
+	year: 2026,
+	status: 'ready',
+	shared: false,
+	review: '本人だけの合成ふりかえり',
+};
+
+// 画面側の OAuth 復元が終わる前に差し込むと、復元結果で上書きされる。
+async function waitForOAuth(page: Page) {
+	await expect(page.locator('html')).not.toHaveAttribute('data-oauth-pending');
+}
 
 async function setViewer(page: Page, mode: 'owner' | 'muting' | 'tying' | 'guest') {
+	await waitForOAuth(page);
 	await page.evaluate(
-		async ({ mode, actor }) => {
+		async ({ mode, actor, ownerWrapped }) => {
 			const sessionModule = '/src/lib/oauth/session.svelte.ts';
 			const mutesModule = '/src/lib/mute/mutes.svelte.ts';
 			const { session, oauthReady } = (await import(
@@ -23,14 +36,7 @@ async function setViewer(page: Page, mode: 'owner' | 'muting' | 'tying' | 'guest
 					: ({
 							did: mode === 'owner' ? actor.did : 'did:plc:viewer-fixture',
 							fetchHandler: async (path: string, init?: RequestInit) => {
-								if (path.includes('getWrapped'))
-									return Response.json({
-										actor,
-										year: 2026,
-										status: 'ready',
-										shared: false,
-										review: '本人だけの合成ふりかえり',
-									});
+								if (path.includes('getWrapped')) return Response.json(ownerWrapped);
 								if (mode === 'tying' && /Omikuji|putRecord|ensureRecord/.test(path))
 									return fetch(path, init);
 								return Response.json({}, { status: 403 });
@@ -40,7 +46,7 @@ async function setViewer(page: Page, mode: 'owner' | 'muting' | 'tying' | 'guest
 			if (mode === 'muting') mutes.actors = [actor];
 			oauthReady.set(true);
 		},
-		{ mode, actor },
+		{ mode, actor, ownerWrapped },
 	);
 }
 
@@ -53,10 +59,14 @@ test.beforeEach(async ({ page }) => {
 });
 
 test('公開URLを開いたままログアウトしたら本人用のふりかえりを破棄する', async ({ page }) => {
+	// PUBLIC_APPVIEW_DIRECT=true の開発環境では fetchHandler を通らず、閲覧者は x-viewer-did で届く。
 	await page.route('**/xrpc/com.suibari.nagi.getWrapped?**', (route) =>
-		route.fulfill({ status: 404, json: {} }),
+		route.request().headers()['x-viewer-did'] === actor.did
+			? route.fulfill({ json: ownerWrapped })
+			: route.fulfill({ status: 404, json: {} }),
 	);
 	await page.goto(`/wrapped/${actor.did}/2026`);
+	await expect(page.getByText('このふりかえりは見られません。')).toBeVisible();
 	await setViewer(page, 'owner');
 	await expect(page.getByText('本人だけの合成ふりかえり')).toBeVisible();
 	await setViewer(page, 'guest');
@@ -84,6 +94,7 @@ test('公開の紐でもミュートした相手の紙を伏せる', async ({ pa
 		return route.fulfill({ status: 404, json: {} });
 	});
 	await page.goto('/hatsunagi');
+	await expect(page.locator('.rope-board button').first()).toBeVisible();
 	await setViewer(page, 'muting');
 	await page.getByRole('button', { name: 'ミュートしている人のおみくじ' }).click();
 	await expect(
@@ -128,6 +139,7 @@ test('結ぶ応答を待つ間に選択を変えても、割り当て済みの�
 		route.fulfill({ json: { indexed: true } }),
 	);
 	await page.goto('/hatsunagi');
+	await expect(page.locator('.rope-board button').first()).toBeVisible();
 	await setViewer(page, 'tying');
 	await expect(page.getByText('合成大吉')).toBeVisible();
 	await page.locator('.rope-board button').nth(0).click();

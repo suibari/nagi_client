@@ -158,9 +158,11 @@
 		if (!viewer || busy || selected === undefined) return;
 		busy = true;
 		actionError = '';
+		let tied = false;
 		try {
 			const result = await tieOmikuji(selected);
 			if (get(session) !== viewer) return;
+			tied = true;
 			if (result.slot === undefined) throw new Error('Missing assigned omikuji slot');
 			board = { ...board, mine: result };
 			selected = undefined;
@@ -171,7 +173,12 @@
 				actionError = m.hatsunagiSlotTaken();
 				selected = undefined;
 				await load();
-			} else fail(cause, m.hatsunagiTieFailed());
+			} else {
+				// 結ぶ要求は通っていて割り当てだけ読めないときは、紐を取り直してから伝える。
+				if (tied) await load();
+				if (get(session) !== viewer) return;
+				fail(cause, m.hatsunagiTieFailed());
+			}
 		} finally {
 			if (get(session) === viewer) busy = false;
 		}
