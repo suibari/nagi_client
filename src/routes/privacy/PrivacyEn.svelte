@@ -380,16 +380,20 @@
 					send the same custom events as described for Vercel above. We also count when join buttons
 					appear on screen, clicks on those buttons, clicks to create an account, selection of a
 					hosting provider, authentication attempts accepted on the login page, when authorization
-					starts and succeeds, and the first successful save of a Nagi profile. The create-account
-					click, hosting provider selection, and authentication events include a fixed value for the
-					path selected: signing in with a handle or creating an account. The hosting provider
-					selection also includes a fixed value for the chosen provider. These events use fixed page
-					types for the event page and the page with the join button, plus the external referrer
-					origin (such as https://www.google.com) of the event page. Nothing linked to your account,
-					such as your DID or handle, is sent. Umami uses no cookies; visitors are distinguished by
-					a hash of the IP address and browser type combined with a value that changes monthly, and
-					the IP address itself is not stored in the analytics data. Nothing is sent if your browser
-					has Do Not Track enabled. Aggregated data is retained for the period set by the Umami plan
+					starts and succeeds, and the first successful save of a Nagi profile. When you press a
+					share button, we send an event with the fixed page type of that page, a fixed value for
+					the destination (Nagi, Bluesky, X, or copying the link), and a fixed value for what was
+					shared (an advent card, a year in review, a fortune, or a name card). The shared URL and
+					text are not sent. The create-account click, hosting provider selection, and
+					authentication events include a fixed value for the path selected: signing in with a
+					handle or creating an account. The hosting provider selection also includes a fixed value
+					for the chosen provider. These events use fixed page types for the event page and the page
+					with the join button, plus the external referrer origin (such as https://www.google.com)
+					of the event page. Nothing linked to your account, such as your DID or handle, is sent.
+					Umami uses no cookies; visitors are distinguished by a hash of the IP address and browser
+					type combined with a value that changes monthly, and the IP address itself is not stored
+					in the analytics data. Nothing is sent if your browser has Do Not Track enabled.
+					Aggregated data is retained for the period set by the Umami plan
 				</td>
 			</tr>
 			<tr>

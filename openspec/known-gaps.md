@@ -265,3 +265,12 @@ change [add-wrapped-circle](changes/archive/2026-12-04-add-wrapped-circle/propos
 - 確認済み：AppViewの集計（こっそりの除外を含む）とミュートの除外を使い捨てのPostgresで検証した。AppViewの開発用DBを読み取りだけで集計し、開発用デモページ（`/dev/wrapped`）で表示とホバー、シェアした画面に出ないことを確かめた。
 - 未確認：本番への反映（lexiconの公開、AppView・botたん・クライアントのデプロイ）と、12月26日の本番の集計での表示。
 - 日記の「関わった人」（AppViewの `getDiaries` が返す `involvedActors`）は、本人からのリアクション・返信・引用を数える点でふりかえりと同じだが、相手の投稿がこっそり投稿でも数えている。ふりかえりはこっそりの作者を出さないため外している。日記の数え方は日記の仕様（[diary-trilines](specs/diary-trilines/spec.md)）に要件が無く、型のコメントにだけ書かれている。どちらに揃えるかは未決定。
+
+## シェアの操作の対象外
+
+change [unify-share-actions](changes/unify-share-actions/proposal.md) で、季節イベントと名刺のシェアの操作を共通の4つにそろえた（[UI-13](specs/ui-platform/spec.md#ui-13)）。2026-12-08時点で、次の箇所はオーナーの判断で対象外とした。
+
+- ニュース（一覧カード・右サイドバー）：端末の共有シートを使い、無ければ元記事のURLをコピーする（[NEWS-03](specs/news-chronicle/spec.md#news-03)）。Nagiのニュースページ（`/news/[rkey]`）を共有するように変えるかは未決定。
+- ラジオ（ブース・棚）：端末の共有シートを使い、無ければ曲の外部URLをコピーする（[RADIO-04](specs/radio/spec.md#radio-04)）。曲ごとのNagiの公開ページが無い。
+
+確認済み：4つの操作の並び、BlueskyとXの投稿画面のURL、未ログインでのログイン案内、名刺のリンクのコピーをChromiumのE2Eで確認した。計測は単体テストで送信項目と送信条件を確認した。未確認：本番のUmamiでの `share_click` の受信と、実際のX・Blueskyの投稿画面での表示。

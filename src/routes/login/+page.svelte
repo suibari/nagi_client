@@ -21,6 +21,8 @@
 				return m.loginToReply();
 			case 'quote':
 				return m.loginToQuote();
+			case 'share':
+				return m.loginToShare();
 		}
 	});
 

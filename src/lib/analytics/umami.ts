@@ -80,7 +80,7 @@ function externalReferrerOrigin(): string {
 	return '';
 }
 
-export function signupTrackerScript(): HTMLScriptElement | undefined {
+export function activeUmamiScript(): HTMLScriptElement | undefined {
 	if (typeof window === 'undefined' || typeof document === 'undefined') return;
 	const script = document.querySelector<HTMLScriptElement>(UMAMI_SCRIPT_SELECTOR);
 	if (
@@ -128,7 +128,7 @@ export function trackSignupEvent(
 	const isHostSelection = name === 'signup_hosting_provider_select';
 	if (!isCta && !path) return;
 	if (isHostSelection && hostingProvider !== 'bluesky') return;
-	if (!signupTrackerScript()) return;
+	if (!activeUmamiScript()) return;
 	trackUmami(name, routeId, {
 		cta_page_type: parseSignupCtaPageType(ctaPageType) ?? 'unattributed',
 		...(!isCta && path ? { auth_path: path } : {}),

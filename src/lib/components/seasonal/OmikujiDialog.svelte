@@ -5,7 +5,7 @@
 	import { omikujiShareUrl } from '$lib/seasonal/omikuji';
 	import Icon from '../shell/Icon.svelte';
 	import OmikujiPaper from './OmikujiPaper.svelte';
-	import SeasonalShareActions from './SeasonalShareActions.svelte';
+	import ShareActions from '../share/ShareActions.svelte';
 
 	/** 結ばれたおみくじを開く（SEASON-11/12）。ミュートした相手なら中身を出さない。 */
 	let {
@@ -52,8 +52,9 @@
 		{:else if paper}
 			<OmikujiPaper {paper} {actor} />
 			{#if url}
-				<SeasonalShareActions
+				<ShareActions
 					{url}
+					kind="omikuji"
 					text={m.hatsunagiShareText({ title: paper.title })}
 					onshared={onclose}
 				/>

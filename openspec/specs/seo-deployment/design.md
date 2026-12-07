@@ -82,6 +82,10 @@ SEO-11では、ローカル削除の実行元で理由を判定する。削除�
 
 ログアウト操作の種類は呼び出し元が渡し、SDKの失効エラーと同一アカウントのサインアウト処理を照合する。更新拒否はSDKのエラー型とOAuth応答の `invalid_grant` で判定する。発生画面のURLにアカウント情報が含まれ得るため、両送信先のOAuth診断のページ欄には固定パス `/oauth` を使う。 [VercelのbeforeSend](https://vercel.com/docs/analytics/package#beforesend)
 
+### D6c. シェア操作は押した回数を許可値だけで数える
+
+SEO-12では、シェアの操作を押した時点で `share_click` を送る。X・Blueskyのタブを開いたあと実際に投稿されたかは分からないため、シェアの成立数ではなく押した回数として扱う。宛先とシェアの種類は許可値だけに絞り、共有するURL・文・DIDを送らない。URL欄は他のイベントと同じく固定のルートIDにする。送信条件はSEO-08の登録イベントと同じ判定（`activeUmamiScript`）を使う（change [unify-share-actions](../../changes/unify-share-actions/proposal.md)）。
+
 ### D7. Nagi Space とブラウザ用 favicon の角丸を揃える
 
 共通 HTML の `rel="icon"` でブラウザ用の透過 PNG を参照する。既存の 96 × 96 px のアイコンから半径 21 px の角丸を作り、輪郭の透明度に中間値を付けて縮小表示でも滑らかにする。半径の比率は Nagi Space の元画像（512 × 512、`rx="112"`）に基づく。 [Nagi Space の元画像](https://github.com/suibari/nagi_space/blob/78889fcc33af040db14facd036b1181d049307b1/static/icons/icon.svg) [favicon 生成処理](https://github.com/suibari/nagi_space/blob/78889fcc33af040db14facd036b1181d049307b1/scripts/build-icons.mjs)

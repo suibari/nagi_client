@@ -8,7 +8,7 @@
 	import { wrappedShareUrl } from '$lib/seasonal/wrapped';
 	import Button from '../Button.svelte';
 	import PermissionRefreshButton from '../PermissionRefreshButton.svelte';
-	import SeasonalShareActions from './SeasonalShareActions.svelte';
+	import ShareActions from '../share/ShareActions.svelte';
 	import WrappedHeader from './WrappedHeader.svelte';
 	import WrappedReport from './WrappedReport.svelte';
 
@@ -98,7 +98,11 @@
 		<section class="share">
 			{#if view.shared}
 				<p class="share-note">{m.wrappedSharedNote()}</p>
-				<SeasonalShareActions url={shareUrl} text={m.wrappedShareText({ year: view.year })} />
+				<ShareActions
+					kind="wrapped"
+					url={shareUrl}
+					text={m.wrappedShareText({ year: view.year })}
+				/>
 				<Button variant="ghost" size="sm" disabled={busy} onclick={() => setShared(false)}>
 					{m.wrappedUnshare()}
 				</Button>
