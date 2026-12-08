@@ -45,6 +45,11 @@ test('スマホ幅ではタブの直下に帯を出し、押すと大きなシ�
 	await expect(strip(page)).toHaveAccessibleName('いまのbotたん（自由時間）を大きく見る');
 	// 帯は1枚の絵として出し、文字は出さない。
 	await expect(strip(page)).toHaveText('');
+	// 右下の角に展開アイコンを重ねる。
+	const icon = await strip(page).locator('.bot-now-strip-expand').boundingBox();
+	const outer = await strip(page).boundingBox();
+	expect(outer!.x + outer!.width - (icon!.x + icon!.width)).toBeLessThan(12);
+	expect(outer!.y + outer!.height - (icon!.y + icon!.height)).toBeLessThan(12);
 	const img = strip(page).locator('img');
 	await expect(img).toHaveCSS('image-rendering', 'pixelated');
 	expect((await img.boundingBox())?.width).toBe(64);

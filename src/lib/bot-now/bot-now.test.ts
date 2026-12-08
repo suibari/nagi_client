@@ -105,6 +105,9 @@ describe('BotNowStrip', () => {
 		expect(body).toContain('alt=""');
 		expect(body).toContain('#ffc93c');
 		expect(text(body)).toBe('');
+		// 右下の展開アイコン（下向きの山形）は読み上げない。
+		expect(body).toMatch(/class="bot-now-strip-expand[^"]*" aria-hidden="true"/);
+		expect(body).toContain('m6 9 6 6 6-6');
 		expect(body).not.toContain('<time');
 		expect(body).not.toContain('role="status"');
 	});
