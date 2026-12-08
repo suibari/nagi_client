@@ -21,7 +21,7 @@ export function nagiFeedFor(spec: FeedTabSpec) {
 		nagiFeeds.clear();
 	}
 	return nagiFeeds.get(spec.key, () => {
-		const feed = new Feed(spec.fetcher, spec.optimisticFilter, spec.watermark);
+		const feed = new Feed(spec.fetcher, spec.optimisticFilter, spec.watermark, spec.readRanges);
 		void feed.load();
 		return feed;
 	});

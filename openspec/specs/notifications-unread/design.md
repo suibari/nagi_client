@@ -38,6 +38,8 @@
 
 **理由と制約**：guestは端末内へ閉じ、remote取り込みをそのまま送り返さない。全削除時はメモリ上のインスタンスも破棄し、削除したキーの復活を防ぐ。
 
+フィードの既読は端末だけに保存するが、ニュースと同じくアカウント（またはguest）とタブの組ごとにキーを分ける。以前はタブごとに1つで、1台で複数のアカウントを使うと、あるアカウントで読んだ分が別のアカウントの既読になっていた。分ける前の共通の既読はどのアカウントの分か分からないので、引き継がずに捨てる（最初に開いたアカウントへ渡す案は、混ざった既読を渡すことになるので採らなかった）。その代わり、更新直後は前回開いてから更新するまでに届いた投稿に一度だけ未読の印が付かない。ログアウトでは消さず、全データ削除でそのアカウントの分を消す。全データ削除の後片付けには以前フィードの既読が含まれていなかった。change [scope-feed-read-by-account](../../changes/archive/2026-12-08-scope-feed-read-by-account/proposal.md)（2026-12-08）。
+
 ### D5: 通知件数はセッション公開前に優先取得する
 
 **課題**：通知ポーリングの購読開始をレイアウトで前へ動かすだけでは、モジュール初期化時からsessionを購読しているプロフィール等の通信が先行する。
@@ -78,6 +80,14 @@ Bluesky AppViewは、記録したseenAtより厳密に前の通知だけを既�
 
 **理由と制約**：`deletePushInstallation` はcapabilityだけで認可されるので、ほかのアカウントの登録もセッションを復元せずに消せる。installationを持たない旧クライアントの行は認証済みの経路でしか消せないため、今のアカウントの分だけを消す。プッシュサービスが404/410を返したときは購読そのものが無効なので、そのendpointの全アカウントの行を止める。クライアントをAppViewより先に出すと2つ目のアカウントの登録が衝突するため、AppViewを先に出す。
 
+### D7: 未読の線は共通のスタイル1か所で、通知とニュース一覧にだけ出す
+
+**課題**：未読の線は部品ごとに書き写され、カードの影と並べて `inset 3px 0 0 var(--accent), var(--shadow-card)` と書いていた。テーマの更新で `--shadow-card` が `none` になり、`none` は影の並びに入れられないため、通知・フィード・右サイドバーのニュース・ラジオの枠で線が出なくなっていた。
+
+**採用判断**：`--shadow-card` を見えない影（`0 0 #0000`）にし、線の指定を `components.css` の1か所にまとめる。線を出すのは未読の通知（NOTIFY-11）とニュース一覧のカードだけにする。フィードは区切り線（FEED-14）で境目を示し、右サイドバーのニュースとラジオの枠は1件だけを見せる枠なので、線もそのためのクラスも持たない。
+
+**理由と制約**：値の側で直したので、影を並べる別の指定でも同じ無効化は起きない。部品のスタイルで `box-shadow` を打ち消すと共通の指定より優先されるため、線を出す部品では影を打ち消さない。change [unify-unread-accent-bar](../../changes/archive/2026-12-08-unify-unread-accent-bar/proposal.md)（2026-12-08）。
+
 ## 実装の入口
 
 現在のコードを調べるための入口。行番号は管理せず、ファイル内の処理名・責務で探す。ファイル移動時はこの一覧を更新する。
@@ -91,6 +101,7 @@ Bluesky AppViewは、記録したseenAtより厳密に前の通知だけを既�
 | [src/lib/notifications/unread.svelte.ts](../../../src/lib/notifications/unread.svelte.ts)                           | 件数と世代管理、優先起動                |
 | [src/lib/unread/watermark.svelte.ts](../../../src/lib/unread/watermark.svelte.ts)                                   | 位置の比較と凍結ビュー                  |
 | [src/lib/unread/sections.svelte.ts](../../../src/lib/unread/sections.svelte.ts)                                     | DID別セクションの共有                   |
+| [src/lib/feed/unread.svelte.ts](../../../src/lib/feed/unread.svelte.ts)                                             | フィード既読のアカウント別の保存と削除  |
 | [src/routes/notifications/+page.svelte](../../../src/routes/notifications/+page.svelte)                             | Nagi／Blueskyのタブと既読の出し分け     |
 | [src/lib/components/bsky/BskyNotificationList.svelte](../../../src/lib/components/bsky/BskyNotificationList.svelte) | Blueskyの通知の一覧と既読               |
 | [src/routes/settings/notifications/+page.svelte](../../../src/routes/settings/notifications/+page.svelte)           | BlueskyのPushの種類別の設定             |
