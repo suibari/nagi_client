@@ -213,8 +213,16 @@
 }
 
 /* right sidebar */
+/* 中身が画面の高さを超えたら内側でスクロールするが、バーは出さない（ホイールでは動く）。
+   下のロゴと規約のリンクは常に右下に置き、上を流れる枠はグラデーションで隠す（UI-16）。
+   下の余白はフッターが持つ。サイドバーに残すと、sticky のフッターの下に枠がのぞく。 */
 .sidebar-right {
 	gap: 16px;
+	padding-bottom: 0;
+	scrollbar-width: none;
+}
+.sidebar-right::-webkit-scrollbar {
+	display: none;
 }
 /* 検索ボックス。ルーペを入力欄の内側に重ねる（padding で文字の開始位置をずらす）。 */
 .sidebar-search {
@@ -282,6 +290,14 @@
 }
 .side-footer a:hover {
 	color: var(--accent-strong);
+}
+.sidebar-right .side-footer {
+	position: sticky;
+	bottom: 0;
+	z-index: 1;
+	margin-top: -16px;
+	padding: 40px 6px 22px;
+	background: linear-gradient(to bottom, transparent, var(--bg) 32px);
 }
 
 /* --- feed tabs --- */
