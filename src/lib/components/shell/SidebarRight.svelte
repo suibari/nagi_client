@@ -2,12 +2,14 @@
 	import { m } from '$lib/i18n/i18n.svelte';
 	import SidebarSearch from './SidebarSearch.svelte';
 	import SidebarBotFeature from './SidebarBotFeature.svelte';
+	import SidebarBotNow from './SidebarBotNow.svelte';
 </script>
 
 <!-- 右サイドバーは 1100px 未満で消える。検索ボックスはそのため PC 専用
      （スマホから使えないのは許容した判断）。 -->
 <aside class="sidebar sidebar-right">
 	<SidebarSearch />
+	<SidebarBotNow />
 	<SidebarBotFeature />
 	<div class="spacer"></div>
 	<footer class="side-footer">

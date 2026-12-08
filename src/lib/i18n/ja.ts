@@ -151,6 +151,14 @@ export const ja = {
 
 	// my Nagi
 	sidebarNewsTitle: 'botたんニュース',
+	botNowTitle: 'いまのbotたん',
+	botNowAlt: (p: { status: string }) =>
+		p.status ? `いまのbotたん（${p.status}）` : 'いまのbotたん',
+	botNowStudy: 'おべんきょう中',
+	botNowFreeTime: '自由時間',
+	botNowRelax: 'のんびり中',
+	botNowSleep: 'おやすみ中',
+	botNowWakeUp: 'おはよう',
 	sidebarNewsMore: 'もっと見る',
 
 	// sidebar footer / about page hero（本文中にキャラ紹介ページへのリンクを挟むため3分割）

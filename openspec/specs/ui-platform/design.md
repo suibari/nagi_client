@@ -74,25 +74,35 @@ Misskeyと同じく、別のタブや別のアプリを見ている間も鳴ら�
 
 **理由と制約**：宛先や挙動を画面ごとに書くと、追加や修正のたびにずれる。共有シートは端末によって出る宛先が変わり、どこへシェアされたかも分からないため、同じ並びと計測を優先した。ニュースとラジオは外部の記事・曲のURLを共有しており、Nagiのページの共有へ変えるかは別の判断になるため、今回は対象外とした（[既知の不整合](../../known-gaps.md#シェアの操作の対象外)）。
 
+### D8: いまのbotたんは眺めるだけの枠にし、mood の文を出さない
+
+**課題**：botたんは mood を1日約30回更新しているが、Nagi の画面からは見えなかった。
+
+**採用判断**：右サイドバーの検索ボックスの下、ラジオ・ニュースの枠の上に「いまのbotたん」を置き、AppView の `GET /api/bot-sprite` が返すドット絵と status のラベルを出す（UI-14・UI-15）。置き場所はオーナーの指定、右サイドバーの全ページ・認証状態を問わず出すのはオーナーの選択。絵は bsky-affirmative-bot 側で mood が変わるたびに描かれ、128px・48色の透過 PNG で届く。これを等倍で `image-rendering: pixelated` により出す。最初は2倍（256px）で出したが、オーナーが半分の大きさを望んだ（高解像度の画面では1ドットが2画素になり、くっきり見える）。96px を右サイドバーの幅へ合わせたときは2.6倍になり、粗く、ドットの大きさもそろわなかった（2026-12-08 の比較）。背景の空は bot-tan.com のお部屋（bot-tan-room の `timeBasedBackground.ts`）と同じ色の節目を日本時間で補間し、8本の帯に区切ってドット絵になじませる。太陽（5〜19時）と月（18〜翌6時）を1px の四角のドット絵で半円の弧に沿って動かし、星は18〜20時と4〜6時に出入りさせる。閲覧者の時間帯ではなく日本時間なのは、botたんの一日の見え方をお部屋とそろえるため。
+
+**理由と制約**：mood の文には、お部屋（bot-tan.com）に来た人の Bluesky 表示名が入ることがあるので、Nagi には出さず status から作るラベルだけを出す。全員が同じ1枚を見る公開の値なので、PDS プロキシを通さず AppView から直接取る。取り直しは5分ごとで、mood の更新は最短5分おき・AppView の応答は1分キャッシュなので、詰めても新しい絵は来ない。最初の取得中はスピナーで絵とラベルの行の大きさを確保し、取得後に下の枠をずらさない。絵が無い・最初の取得に失敗したときは空の枠を見せないよう枠ごと出さず、AppView が未デプロイで 404 のときも同じ扱いになる。描画は GPU 機に依存し、失敗すると前の絵が残るが、更新時刻を出すので古さは分かる。
+
 ## 実装の入口
 
 現在のコードを調べるための入口。行番号は管理せず、ファイル内の処理名・責務で探す。ファイル移動時はこの一覧を更新する。
 
-| ファイル                                                                                              | 探す処理・責務                               |
-| ----------------------------------------------------------------------------------------------------- | -------------------------------------------- |
-| [src/lib/dnd/sortable.svelte.ts](../../../src/lib/dnd/sortable.svelte.ts)                             | 共通の並べ替え                               |
-| [src/lib/layout/floating-menu.ts](../../../src/lib/layout/floating-menu.ts)                           | 表示領域へ収める計算                         |
-| [src/lib/polling.ts](../../../src/lib/polling.ts)                                                     | startVisiblePolling                          |
-| [src/lib/components/shell/nav.ts](../../../src/lib/components/shell/nav.ts)                           | ナビ表示                                     |
-| [src/lib/components/shell/SidebarMore.svelte](../../../src/lib/components/shell/SidebarMore.svelte)   | もっと見るのポップアップ                     |
-| [src/lib/space/live-notice.ts](../../../src/lib/space/live-notice.ts)                                 | Spaceの開催状況の取得                        |
-| [src/lib/landing/showcase-posts.ts](../../../src/lib/landing/showcase-posts.ts)                       | 公開見本の選定                               |
-| [src/lib/sound/sound.svelte.ts](../../../src/lib/sound/sound.svelte.ts)                               | サウンドの再生と、鳴らすかの判断             |
-| [src/lib/sound/settings.ts](../../../src/lib/sound/settings.ts)                                       | サウンドの設定と既定値                       |
-| [src/lib/sound/synth.ts](../../../src/lib/sound/synth.ts)                                             | 効果音の合成                                 |
-| [src/routes/dev/sound/+page.svelte](../../../src/routes/dev/sound/+page.svelte)                       | 音の聞き比べと、実際の条件での再生（開発用） |
-| [src/lib/components/share/ShareActions.svelte](../../../src/lib/components/share/ShareActions.svelte) | シェアの操作の共通部品                       |
-| [src/lib/share/share.ts](../../../src/lib/share/share.ts)                                             | シェア先のURLとシェア操作の計測              |
+| ファイル                                                                                                | 探す処理・責務                               |
+| ------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
+| [src/lib/dnd/sortable.svelte.ts](../../../src/lib/dnd/sortable.svelte.ts)                               | 共通の並べ替え                               |
+| [src/lib/layout/floating-menu.ts](../../../src/lib/layout/floating-menu.ts)                             | 表示領域へ収める計算                         |
+| [src/lib/polling.ts](../../../src/lib/polling.ts)                                                       | startVisiblePolling                          |
+| [src/lib/components/shell/nav.ts](../../../src/lib/components/shell/nav.ts)                             | ナビ表示                                     |
+| [src/lib/components/shell/SidebarMore.svelte](../../../src/lib/components/shell/SidebarMore.svelte)     | もっと見るのポップアップ                     |
+| [src/lib/space/live-notice.ts](../../../src/lib/space/live-notice.ts)                                   | Spaceの開催状況の取得                        |
+| [src/lib/landing/showcase-posts.ts](../../../src/lib/landing/showcase-posts.ts)                         | 公開見本の選定                               |
+| [src/lib/sound/sound.svelte.ts](../../../src/lib/sound/sound.svelte.ts)                                 | サウンドの再生と、鳴らすかの判断             |
+| [src/lib/sound/settings.ts](../../../src/lib/sound/settings.ts)                                         | サウンドの設定と既定値                       |
+| [src/lib/sound/synth.ts](../../../src/lib/sound/synth.ts)                                               | 効果音の合成                                 |
+| [src/routes/dev/sound/+page.svelte](../../../src/routes/dev/sound/+page.svelte)                         | 音の聞き比べと、実際の条件での再生（開発用） |
+| [src/lib/components/share/ShareActions.svelte](../../../src/lib/components/share/ShareActions.svelte)   | シェアの操作の共通部品                       |
+| [src/lib/share/share.ts](../../../src/lib/share/share.ts)                                               | シェア先のURLとシェア操作の計測              |
+| [src/lib/components/shell/SidebarBotNow.svelte](../../../src/lib/components/shell/SidebarBotNow.svelte) | いまのbotたんの取得と取り直し                |
+| [src/lib/bot-now/BotNowContent.svelte](../../../src/lib/bot-now/BotNowContent.svelte)                   | いまのbotたんの枠の見た目                    |
 
 ## 出典と変更時の扱い
 
