@@ -169,6 +169,9 @@ export const ja = {
 	botNowRelax: 'のんびり中',
 	botNowSleep: 'おやすみ中',
 	botNowWakeUp: 'おはよう',
+	botNowExpand: (p: { status: string }) =>
+		p.status ? `いまのbotたん（${p.status}）を大きく見る` : 'いまのbotたんを大きく見る',
+	botNowCollapse: 'いまのbotたんを小さくする',
 	sidebarNewsMore: 'もっと見る',
 
 	// sidebar footer / about page hero（本文中にキャラ紹介ページへのリンクを挟むため3分割）

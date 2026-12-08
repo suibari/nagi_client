@@ -1,5 +1,6 @@
 <script lang="ts">
 	import Spinner from '$lib/components/Spinner.svelte';
+	import BotNowCompact from '$lib/bot-now/BotNowCompact.svelte';
 	// 昔からの公開グローバルTLの URL。クローラ向けにプリレンダを維持したいので
 	// `/feed?tab=global` へ寄せず独立したルートのまま、中身だけ FeedShell に揃える。
 	import FeedShell from '$lib/components/FeedShell.svelte';
@@ -11,6 +12,7 @@
 	const spec = $derived(resolveFeedTab({ id: 'global', kind: 'global' }, { did: $session?.did }));
 </script>
 
+<BotNowCompact />
 {#if !$oauthReady}
 	<Spinner />
 {:else}
