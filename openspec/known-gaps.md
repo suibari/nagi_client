@@ -274,3 +274,10 @@ change [unify-share-actions](changes/unify-share-actions/proposal.md) で、季�
 - ラジオ（ブース・棚）：端末の共有シートを使い、無ければ曲の外部URLをコピーする（[RADIO-04](specs/radio/spec.md#radio-04)）。曲ごとのNagiの公開ページが無い。
 
 確認済み：4つの操作の並び、BlueskyとXの投稿画面のURL、未ログインでのログイン案内、名刺のリンクのコピーをChromiumのE2Eで確認した。計測は単体テストで送信項目と送信条件を確認した。未確認：本番のUmamiでの `share_click` の受信と、実際のX・Blueskyの投稿画面での表示。
+
+## フィードの既読のアカウント分離
+
+フィードの既読（未読の印の基準）は端末とタブの組ごとに1つで、アカウントで分けていなかった。1台で複数のアカウントを使うと、あるアカウントで読んだ分が別のアカウントの既読になり、サインアウト中に読んだグローバルもサインイン後の既読に混ざっていた。全データ削除でもフィードの既読は端末に残っていた。change [scope-feed-read-by-account](changes/archive/2026-12-08-scope-feed-read-by-account/proposal.md) でアカウント（またはguest）ごとに分け、分ける前の共通の既読は捨て、全データ削除で消すようにした（[UNREAD-02](specs/notifications-unread/spec.md#unread-02)）。
+
+- 確認済み：単体テスト（キーの分離、共通の既読の破棄、全データ削除と残った参照からの書き戻し防止）と、Chromiumのe2e（開発用ページでAからBへ切り替え、Bの未読の印がB自身の既読で付くこと、共通の既読が使われず消えること）。
+- 未確認：本番のOAuthセッションでの実際のアカウント切り替え。

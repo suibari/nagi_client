@@ -75,6 +75,8 @@ export type ReadWatermark = {
 	mergeRemote(remote?: ReadPosition): ReadPosition | undefined;
 	/** 表示用ビューを作る。凍結前に保存値を読み直し、別タブの既読を取り込む。 */
 	openView(): UnreadView;
+	/** 以後は保存しない。消したキーを、残った参照から書き戻させないために使う。 */
+	dispose(): void;
 };
 
 export type ReadWatermarkOptions = {
@@ -90,9 +92,10 @@ export function createReadWatermark(
 	let state: StoredState = readStoredState(storageKey);
 	let latestKnown: ReadPosition | undefined;
 	let persistFailed = false;
+	let disposed = false;
 
 	function persist() {
-		if (typeof window === 'undefined') return;
+		if (disposed || typeof window === 'undefined') return;
 		try {
 			window.localStorage.setItem(storageKey, JSON.stringify(state));
 		} catch {
@@ -176,6 +179,9 @@ export function createReadWatermark(
 					return !baseline || isNewerPosition(position, baseline);
 				},
 			};
+		},
+		dispose() {
+			disposed = true;
 		},
 	};
 }

@@ -38,6 +38,8 @@
 
 **理由と制約**：guestは端末内へ閉じ、remote取り込みをそのまま送り返さない。全削除時はメモリ上のインスタンスも破棄し、削除したキーの復活を防ぐ。
 
+フィードの既読は端末だけに保存するが、ニュースと同じくアカウント（またはguest）とタブの組ごとにキーを分ける。以前はタブごとに1つで、1台で複数のアカウントを使うと、あるアカウントで読んだ分が別のアカウントの既読になっていた。分ける前の共通の既読はどのアカウントの分か分からないので、引き継がずに捨てる（最初に開いたアカウントへ渡す案は、混ざった既読を渡すことになるので採らなかった）。その代わり、更新直後は前回開いてから更新するまでに届いた投稿に一度だけ未読の印が付かない。ログアウトでは消さず、全データ削除でそのアカウントの分を消す。全データ削除の後片付けには以前フィードの既読が含まれていなかった。change [scope-feed-read-by-account](../../changes/archive/2026-12-08-scope-feed-read-by-account/proposal.md)（2026-12-08）。
+
 ### D5: 通知件数はセッション公開前に優先取得する
 
 **課題**：通知ポーリングの購読開始をレイアウトで前へ動かすだけでは、モジュール初期化時からsessionを購読しているプロフィール等の通信が先行する。
@@ -91,6 +93,7 @@ Bluesky AppViewは、記録したseenAtより厳密に前の通知だけを既�
 | [src/lib/notifications/unread.svelte.ts](../../../src/lib/notifications/unread.svelte.ts)                           | 件数と世代管理、優先起動                |
 | [src/lib/unread/watermark.svelte.ts](../../../src/lib/unread/watermark.svelte.ts)                                   | 位置の比較と凍結ビュー                  |
 | [src/lib/unread/sections.svelte.ts](../../../src/lib/unread/sections.svelte.ts)                                     | DID別セクションの共有                   |
+| [src/lib/feed/unread.svelte.ts](../../../src/lib/feed/unread.svelte.ts)                                             | フィード既読のアカウント別の保存と削除  |
 | [src/routes/notifications/+page.svelte](../../../src/routes/notifications/+page.svelte)                             | Nagi／Blueskyのタブと既読の出し分け     |
 | [src/lib/components/bsky/BskyNotificationList.svelte](../../../src/lib/components/bsky/BskyNotificationList.svelte) | Blueskyの通知の一覧と既読               |
 | [src/routes/settings/notifications/+page.svelte](../../../src/routes/settings/notifications/+page.svelte)           | BlueskyのPushの種類別の設定             |

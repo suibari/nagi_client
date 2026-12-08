@@ -7,12 +7,7 @@ import {
 	searchPostsByQuery,
 } from '$lib/api/appview';
 import type { FeedItem, TimelinePage } from '$lib/api/types';
-import {
-	feedRead,
-	globalFeedRead,
-	homeFeedRead,
-	recommendedFeedRead,
-} from '$lib/feed/unread.svelte';
+import { feedRead } from '$lib/feed/unread.svelte';
 import { m } from '$lib/i18n/i18n.svelte';
 import type { ReadWatermark } from '$lib/unread/watermark.svelte';
 import type { BskyFeedRef } from '$lib/bsky/agent';
@@ -100,7 +95,7 @@ export function resolveFeedTab(
 					key: `${scope}:global`,
 					fetcher: getTimeline,
 					optimisticFilter: (item) => !(item.threadKossori ?? item.kossori),
-					watermark: globalFeedRead,
+					watermark: feedRead('global'),
 					empty: m.feedEmpty,
 					showGuestHero: true,
 				};
@@ -108,7 +103,7 @@ export function resolveFeedTab(
 				key: `${scope}:home`,
 				fetcher: homeFetcher(ctx.onAuthError ?? noop),
 				optimisticFilter: (item) => !item.reply && !(item.threadKossori ?? item.kossori),
-				watermark: homeFeedRead,
+				watermark: feedRead('home', ctx.did),
 				empty: m.homeFeedEmpty,
 				handleHomeAuthError: true,
 			};
@@ -118,7 +113,7 @@ export function resolveFeedTab(
 				key: `${scope}:global`,
 				fetcher: getTimeline,
 				optimisticFilter: (item) => !(item.threadKossori ?? item.kossori),
-				watermark: globalFeedRead,
+				watermark: feedRead('global', ctx.did),
 				empty: m.feedEmpty,
 				showGuestHero: true,
 			};
@@ -129,7 +124,7 @@ export function resolveFeedTab(
 				fetcher: getRecommended,
 				// 候補かどうかはサーバーが反応と興味で決める。直後の自分の投稿はどちらも満たさない。
 				optimisticFilter: () => false,
-				watermark: recommendedFeedRead,
+				watermark: feedRead('recommended', ctx.did),
 				empty: m.recommendedEmpty,
 				// 未サインインの最初のタブなので、グローバルと同じ案内を出す。
 				showGuestHero: true,
@@ -142,7 +137,7 @@ export function resolveFeedTab(
 				// 楽観投稿は本文のタグを解釈しないと一致を判定できないので出さない。
 				optimisticFilter: () => false,
 				// タグの投稿は時系列で並ぶので、未読を持てる。
-				watermark: feedRead(`hashtag.${encodeURIComponent(tag)}`),
+				watermark: feedRead(`hashtag.${encodeURIComponent(tag)}`, ctx.did),
 				empty: m.searchTagEmpty,
 				tag,
 			};
