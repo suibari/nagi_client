@@ -3592,11 +3592,10 @@ button.reaction-emoji:active {
 	position: relative;
 	z-index: 1;
 }
-/* 未読は全コンポーネント共通で「左のアクセントバー（背景変更なし）」のみで示す。
-   アクセントバー（inset 3px 0 0）を表示する際は、バーとコンテンツの間に必ず内側余白（padding-inline-start: 12px）を確保すること。 */
-.is-unread,
+/* 未読の線（NOTIFY-11）。指定はここだけに置き、部品側には書かない。
+   線とコンテンツの間には内側余白（padding-inline-start: 12px 以上）を確保すること。 */
 .notification.unread,
-.thread-unit.unread {
+.news-card.unread {
 	box-shadow:
 		inset 3px 0 0 var(--accent),
 		var(--shadow-card);

@@ -12,7 +12,6 @@ test('Last.fm radio shows a square jacket and link, while old YouTube cards stil
 	await page.goto('/dev/e2e/radio');
 	await page.setViewportSize({ width: 375, height: 812 });
 	const radio = page.getByTestId('lastfm-radio');
-	await expect(radio.locator('.radio-content')).toHaveClass(/is-unread/);
 	await expect(radio.getByText('チェリー', { exact: true })).toBeVisible();
 	await expect(radio.getByText('スピッツ', { exact: true })).toBeVisible();
 	await expect(radio.locator('time')).toContainText('2026');

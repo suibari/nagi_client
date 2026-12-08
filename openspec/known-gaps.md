@@ -275,6 +275,28 @@ change [unify-share-actions](changes/unify-share-actions/proposal.md) で、季�
 
 確認済み：4つの操作の並び、BlueskyとXの投稿画面のURL、未ログインでのログイン案内、名刺のリンクのコピーをChromiumのE2Eで確認した。計測は単体テストで送信項目と送信条件を確認した。未確認：本番のUmamiでの `share_click` の受信と、実際のX・Blueskyの投稿画面での表示。
 
+## フィードの既読のアカウント分離
+
+フィードの既読（未読の印の基準）は端末とタブの組ごとに1つで、アカウントで分けていなかった。1台で複数のアカウントを使うと、あるアカウントで読んだ分が別のアカウントの既読になり、サインアウト中に読んだグローバルもサインイン後の既読に混ざっていた。全データ削除でもフィードの既読は端末に残っていた。change [scope-feed-read-by-account](changes/archive/2026-12-08-scope-feed-read-by-account/proposal.md) でアカウント（またはguest）ごとに分け、分ける前の共通の既読は捨て、全データ削除で消すようにした（[UNREAD-02](specs/notifications-unread/spec.md#unread-02)）。
+
+- 確認済み：単体テスト（キーの分離、共通の既読の破棄、全データ削除と残った参照からの書き戻し防止）と、Chromiumのe2e（開発用ページでAからBへ切り替え、Bの未読の印がB自身の既読で付くこと、共通の既読が使われず消えること）。
+- 未確認：本番のOAuthセッションでの実際のアカウント切り替え。
+
+## 前回の続きから読む（FEED-13・FEED-14）
+
+change [resume-feed-reading](changes/archive/2026-12-08-resume-feed-reading/proposal.md) で、ホーム・グローバル・タグのタブの既読を、取得ではなく表示したカードの範囲で進めるようにした。「ここまで読んだ」の区切り線と「前回の続きへ」も加えた。
+
+- 確認済み：単体テスト（範囲のまとめと上限、単一の既読位置からの引き継ぎ、別タブとの突き合わせ、表示による既読、読み直しで足されたカード、続きの取得と10ページの上限）。Chromiumのe2e（区切り線の位置、前回の続きへの移動と2ページ目の取得、読み直しで上に足されたカードを既読にしないこと）。スマホ幅（390px）の表示はChromiumのスクリーンショットで確認した。
+- 未確認：iOSのSafariとPWAの実機での、表示の検出と続きへの移動。
+- 30秒ごとの読み直しは1ページ分しか足さないので、それを超えて溜まった新着は取得されない。表示しなかった分は読んだ範囲に入らず、次に開いたとき「前回の続きへ」の対象になる。その場で抜けを読み込む仕組みはない。
+
+## 未読の線が表示されていなかった
+
+テーマの更新（コミット `ecc659e`）で `--shadow-card` が `none` になり、`inset 3px 0 0 var(--accent), var(--shadow-card)` と書いていた未読の線が、通知・フィード・右サイドバーのニュース・ラジオの枠で無効になっていた。change [unify-unread-accent-bar](changes/archive/2026-12-08-unify-unread-accent-bar/proposal.md) で値を見えない影に変え、線の指定を1か所にまとめた。線を出すのは通知とニュース一覧のカードだけにした（[NOTIFY-11](specs/notifications-unread/spec.md#notify-11)）。
+
+- 確認済み：Chromiumのe2eで、未読の通知とニュース一覧の未読のカードに線が出ること、既読の通知・フィードのカード・ラジオの枠に出ないこと。
+- 未確認：右サイドバーのニュースの見た目（線のクラスを外しただけで、e2eは無い）と、各配色・ダークモードでの線の見え方。
+
 ## リンクカードからのニュース追加の確認境界
 
 change [add-news-from-link-card](changes/archive/2026-12-09-add-news-from-link-card/proposal.md) で、投稿欄のリンクカードから本人が選んでニュースを追加し、その引用投稿にできるようにした（[NEWS-06](specs/news-chronicle/spec.md#news-06)〜[NEWS-08](specs/news-chronicle/spec.md#news-08)）。2026-12-09時点の確認境界は次のとおり。
