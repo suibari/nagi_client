@@ -17,7 +17,7 @@
 
 ## 4. 仕上げ
 
-- [ ] 4.1 主仕様（feed-thread・bluesky-integration・appview-protocol）と各 `design.md` を実装に合わせる。
+- [x] 4.1 主仕様（feed-thread・bluesky-integration・appview-protocol）と各 `design.md` を実装に合わせる。
 - [ ] 4.2 `pnpm check`・単体テスト・`openspec validate --all --strict` を通す。2026-12-08時点で、`pnpm check` の失敗は `@types/node` が無いテストファイルと既存の暗黙any、単体テストの失敗は変更前からある `session-boundary.test.ts` の3件だけ。AppViewの単体テストは、変更前と同じ15件（DB・未ビルドのパッケージが要るもの）だけが失敗する。
 - [ ] 4.3 AppView（2.1）を先に出す。先にクライアントを出しても、他の人にバッジが出ないだけで今と変わらない。
 - [ ] 4.4 NagiからBlueskyのコピーを消したとき（BSKY-10）に、Nagi投稿の参照が外れるかを確かめ、外れなければknown-gapsに記録する。

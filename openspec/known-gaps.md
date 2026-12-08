@@ -274,3 +274,11 @@ change [unify-share-actions](changes/unify-share-actions/proposal.md) で、季�
 - ラジオ（ブース・棚）：端末の共有シートを使い、無ければ曲の外部URLをコピーする（[RADIO-04](specs/radio/spec.md#radio-04)）。曲ごとのNagiの公開ページが無い。
 
 確認済み：4つの操作の並び、BlueskyとXの投稿画面のURL、未ログインでのログイン案内、名刺のリンクのコピーをChromiumのE2Eで確認した。計測は単体テストで送信項目と送信条件を確認した。未確認：本番のUmamiでの `share_click` の受信と、実際のX・Blueskyの投稿画面での表示。
+
+## 範囲のバッジ（FEED-18・BSKY-17・API-24）
+
+change [unify-scope-badges](changes/archive/2026-12-08-unify-scope-badges/proposal.md) で追加した。2026-12-08時点の確認境界は次のとおり。
+
+- 確認済み：クライアントのバッジの判定と、こっそりのバッジの表示を単体テストで、AppViewの `crossposted` の返し方を単体テストで確かめた。
+- 未実施：AppView（bsky-affirmative-bot、ブランチ `suibari/unify-scope-badges`）の本番への反映。反映までは、他の人にはクロスポストのバッジが出ない（変更前と同じ）。実際のAppViewにつないだ画面での確認。
+- 未確認：NagiからBlueskyのコピーを消したとき（BSKY-10）に、Nagi投稿のコピーへの参照も外れるか。外れなければ、消した後も他の人にはバッジが出る。Bluesky側で直接コピーを消した場合は、AppViewが知る手段が無いため、他の人にはバッジが残る。本人の端末は、消えたと分かった時点でバッジを外す。 [BSKY-17](specs/bluesky-integration/spec.md#bsky-17) [API-24](specs/appview-protocol/spec.md#api-24)

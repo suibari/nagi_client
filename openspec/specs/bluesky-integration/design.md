@@ -108,6 +108,14 @@ SDKが旧フィード設定を読み取り時に新形式へ変換する場合�
 
 **理由と制約**：分割の一部が作成された場合は、その分だけを表示して途中失敗を知らせる。明示的な非表示・削除・セッション変更で一時表示を片付ける。添付の表示用URLは確定データに替わるまでメモリ上で保持する。引用は独立した新規投稿なので既存の完了通知から辿れる。
 
+### D13: クロスポストのバッジは全員に出し、説明だけ分ける
+
+**課題**：クロスポストの目印は本人にしか出ず、他の人はBlueskyにも出ている投稿かどうか分からなかった（2026-12-08、change [unify-scope-badges](../../changes/archive/2026-12-08-unify-scope-badges/proposal.md)）。
+
+**採用判断**：AppViewはクロスポストしたかどうかの真偽値を全員に返し、クライアントは読める全員にバッジを出す（[BSKY-17](spec.md#bsky-17)、[FEED-18](../feed-thread/spec.md#feed-18)）。本人には返信や引用をBlueskyへ続けられることを、他の人にはBlueskyにも投稿されたことだけを説明に示す。
+
+**理由と制約**：コピーへの参照は公開repoのNagi投稿レコードにあるので、真偽値を返しても新しく公開されるものは無い。参照そのものは、返信をBlueskyへ続けるとき（BSKY-04）とコピーを消すとき（BSKY-10）にだけ使うので、今までどおり本人にだけ返す。返信をBlueskyへ続けられるのは本人の投稿だけなので、他の人に「続けられます」と示すと誤解を招く。Bluesky側でコピーが消されてもAppViewは真偽値を変えないため、他の人にはバッジが残りうる（known-gaps）。
+
 ## 実装の入口
 
 現在のコードを調べるための入口。行番号は管理せず、ファイル内の処理名・責務で探す。ファイル移動時はこの一覧を更新する。
@@ -123,7 +131,7 @@ SDKが旧フィード設定を読み取り時に新形式へ変換する場合�
 | [src/lib/crosspost/content-warning.ts](../../../src/lib/crosspost/content-warning.ts)               | crosspostContentWarningBlock                                                                                 |
 | [src/lib/bsky/interactions.svelte.ts](../../../src/lib/bsky/interactions.svelte.ts)                 | いいね・リポストの自分の状態と楽観表示                                                                       |
 | [src/lib/bsky/compose.ts](../../../src/lib/bsky/compose.ts)                                         | Blueskyにだけ投稿する返信・引用                                                                              |
-| [src/lib/bsky/sent-replies.svelte.ts](../../../src/lib/bsky/sent-replies.svelte.ts) | 作成が確認できた返信の保持と会話取得結果との照合 |
+| [src/lib/bsky/sent-replies.svelte.ts](../../../src/lib/bsky/sent-replies.svelte.ts)                 | 作成が確認できた返信の保持と会話取得結果との照合                                                             |
 | [src/lib/bsky/gates.ts](../../../src/lib/bsky/gates.ts)                                             | threadgate／postgateの組み立てと読み取り                                                                     |
 | [src/lib/bsky/notifications.ts](../../../src/lib/bsky/notifications.ts)                             | Blueskyの通知の絞り込みと変換                                                                                |
 | [src/lib/components/bsky/BskyPostCard.svelte](../../../src/lib/components/bsky/BskyPostCard.svelte) | 操作列と「…」メニュー、長文の「全文を表示」                                                                  |
