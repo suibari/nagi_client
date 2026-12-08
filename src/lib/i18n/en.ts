@@ -147,6 +147,13 @@ export const en: Messages = {
 	newsUnavailable: 'This news story is no longer available',
 
 	sidebarNewsTitle: 'Bot-tan News',
+	botNowTitle: 'Bot-tan now',
+	botNowAlt: (p) => (p.status ? `Bot-tan now (${p.status})` : 'Bot-tan now'),
+	botNowStudy: 'Studying',
+	botNowFreeTime: 'Free time',
+	botNowRelax: 'Relaxing',
+	botNowSleep: 'Sleeping',
+	botNowWakeUp: 'Good morning',
 	sidebarNewsMore: 'See more',
 
 	aboutBeforeLink: 'No likes, no follows. Whatever you write, ',

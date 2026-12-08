@@ -58,6 +58,7 @@ import type {
 	OmikujiView,
 	WrappedView,
 	ReactionSenderView,
+	BotSpriteView,
 } from './types';
 const base = PUBLIC_APPVIEW_URL || 'http://localhost:3002';
 // AppView へのアクセスはユーザ自身の PDS 経由でプロキシする（atproto-proxy ヘッダー）。
@@ -236,6 +237,9 @@ export const getPositiveNews = (lang: 'ja' | 'en', cursor?: string) => {
 		`/xrpc/com.suibari.nagi.getPositiveNews?${params}`,
 	);
 };
+/** いまのbotたん（UI-14）。全員が同じ1枚を見る公開の値なので、PDS プロキシを通さない。 */
+export const getBotSprite = () =>
+	call<{ sprite: BotSpriteView | null }>('nagi.getBotSprite', '/api/bot-sprite', {}, 'none');
 /**
  * ニュース1件。`/news/<rkey>` がプリレンダ済みでないとき（公開直後）だけ使う。
  *

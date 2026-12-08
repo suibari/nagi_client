@@ -91,6 +91,16 @@ export type PostVideoView = {
 export type Facet = { index: { byteStart: number; byteEnd: number }; features: unknown[] };
 export type LinkCardView = { uri: string; title: string; description?: string; thumb?: string };
 export type StrongRef = { uri: string; cid: string };
+/** いまのbotたんのドット絵（UI-14）。image は data URL。 */
+export type BotSpriteView = {
+	id: number;
+	status: string;
+	image: string;
+	width: number;
+	height: number;
+	updatedAt: string;
+};
+
 export type NewsView = {
 	uri: string;
 	cid: string;
