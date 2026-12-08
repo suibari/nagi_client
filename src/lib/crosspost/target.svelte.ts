@@ -54,6 +54,23 @@ export function ownCrosspost(
 	return post.crosspost;
 }
 
+/**
+ * クロスポストのバッジ（BSKY-17）。本人の投稿は参照が使えるときだけ 'own'（返信を Bluesky へ続けられる）、
+ * 他人の投稿は AppView の真偽値で 'other'。こっそりには出さない。
+ */
+export function crosspostBadge(
+	post:
+		| Pick<PostView, 'uri' | 'author' | 'crossposted' | 'crosspost' | 'kossori' | 'threadKossori'>
+		| undefined,
+	viewerDid: string | undefined,
+): 'own' | 'other' | undefined {
+	if (!post) return undefined;
+	if (viewerDid && post.author.did === viewerDid)
+		return ownCrosspost(post, viewerDid) ? 'own' : undefined;
+	if (!post.crossposted || post.kossori || post.threadKossori) return undefined;
+	return 'other';
+}
+
 export type CrosspostTargetState = 'checking' | 'ok' | 'gone' | 'failed';
 
 /** コピーがまだあるか確かめる。消えていたら覚えて、ラベルもこの端末では外す。 */

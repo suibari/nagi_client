@@ -622,6 +622,7 @@ export const ja = {
 	quoteRemove: '引用を外す',
 	crosspostLabel: 'Blueskyにも投稿',
 	crosspostLabelHint: 'Blueskyにも投稿したポストです。返信や引用もBlueskyに続けられます',
+	crosspostLabelHintOther: 'Blueskyにも投稿されたポストです',
 	crosspostTargetNotOwn: 'Blueskyにも投稿した自分のポストへの返信だけ、Blueskyにも出せます',
 	crosspostQuoteUnavailable: 'この引用先はBlueskyから開けないため、Blueskyには出せません',
 	crosspostReplyWithQuote: '返信と引用を同時にするときは、Blueskyには出せません',

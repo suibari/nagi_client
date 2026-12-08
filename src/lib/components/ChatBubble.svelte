@@ -12,7 +12,7 @@
 	import ActorBadges from './ActorBadges.svelte';
 	import PostDeleteDialog from './PostDeleteDialog.svelte';
 	import ReportDialog from './ReportDialog.svelte';
-	import { ownCrosspost } from '$lib/crosspost/target.svelte';
+	import { crosspostBadge, ownCrosspost } from '$lib/crosspost/target.svelte';
 	import { canInteractWithBsky, deleteCrosspostCopies } from '$lib/bsky/agent';
 	import { postFollowNotice } from '$lib/feed/post-follow.svelte';
 	import { deletePost, preparePostDraft, updatePost } from '$lib/atproto/records';
@@ -176,9 +176,9 @@
 			: undefined,
 	);
 	let articleHeader = $derived(blogMedia?.cover);
-	// 自分のクロスポストにだけ付ける目印。返信・引用を Bluesky にも続けられることが分かるように。
-	// 他人のクロスポストには付けない（AppView も作者本人にしか参照を返さない）。
-	let showsCrosspostLabel = $derived(Boolean(ownCrosspost(post, $session?.did)) && !isBlogPost);
+	// BSKY-17。説明だけは本人（返信を Bluesky へ続けられる）と他の人で分ける。
+	let crosspostLabel = $derived(isBlogPost ? undefined : crosspostBadge(post, $session?.did));
+	let showsCrosspostLabel = $derived(crosspostLabel !== undefined);
 	// 3行日記は行ごとに画像を添えるので、本文下のギャラリーには出さない。
 	let trilines = $derived(post.trilines ? { ...post, trilines: post.trilines } : undefined);
 	// ヘッダーや本文に出した画像は本文下のギャラリーから外す（同じ画像を二度出さない）。
@@ -567,7 +567,11 @@
 						{#if trilines}<span class="post-blog-label"
 								><Icon name="edit" size={14} />{m.trilinesLabel()}</span
 							>{/if}
-						{#if showsCrosspostLabel}<span class="post-blog-label" title={m.crosspostLabelHint()}
+						{#if showsCrosspostLabel}<span
+								class="post-blog-label"
+								title={crosspostLabel === 'own'
+									? m.crosspostLabelHint()
+									: m.crosspostLabelHintOther()}
 								><Icon name="bluesky" size={14} />{m.crosspostLabel()}</span
 							>{/if}
 						{#if !hideTimestamp}

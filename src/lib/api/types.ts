@@ -156,6 +156,8 @@ export type PostView = {
 	replyDisabled?: boolean;
 	uri: string;
 	cid: string;
+	/** Bluesky にもクロスポストした投稿。AppView は閲覧者にかかわらず返す（API-24）。 */
+	crossposted?: boolean;
 	/** Bluesky に同時投稿したコピー。AppView は作者本人にだけ返す。 */
 	crosspost?: CrosspostRef;
 	author: ActorView;
