@@ -6601,11 +6601,12 @@ a.about-feature:focus-visible {
 .landing-pillar {
 	scroll-margin-block-start: 24px;
 }
-:root {
+/* :root 全体に付けると、ページ遷移時の先頭スクロールまで動いて見える。ランディング表示中だけにする。 */
+:root:has(.landing-pillar) {
 	scroll-behavior: smooth;
 }
 @media (prefers-reduced-motion: reduce) {
-	:root {
+	:root:has(.landing-pillar) {
 		scroll-behavior: auto;
 	}
 }

@@ -72,9 +72,14 @@
 	// AppView のスレッドが読めて langs と cid が揃ってから訳文へ差し替える。
 	// AppView は日本語などの記事を取り込み時に英訳しているので、英語ならキャッシュから返る。
 	let translationTarget = $derived(languagePreferences.translationLanguage);
+	// プリレンダには navigator が無く翻訳先が en に落ちるので、hydration 前は翻訳状態を出さない。
+	let hydrated = $state(false);
 	let translationEligible = $derived(
 		Boolean(
-			post && languagePreferences.autoTranslate && isTranslationCandidate(post, translationTarget),
+			hydrated &&
+			post &&
+			languagePreferences.autoTranslate &&
+			isTranslationCandidate(post, translationTarget),
 		),
 	);
 	let translation = $derived(
@@ -169,6 +174,7 @@
 		if (thread) thread = { ...thread, replies: thread.replies.filter((item) => item.uri !== uri) };
 	}
 	onMount(() => {
+		hydrated = true;
 		const unsubscribe = session.subscribe(() => {
 			reactionHoldUntil = 0;
 			void refresh().catch(
@@ -219,6 +225,11 @@
 					day: 'numeric',
 				})}
 			</time>
+			{#if post && !post.deleted && $session?.did === post.author.did}
+				<div class="blog-manage">
+					<ChatBubble {post} managementOnly ondeleted={() => void goto('/blog')} />
+				</div>
+			{/if}
 		</div>
 		{#if tags.length}
 			<div class="blog-tags" aria-label={labels.tags}>
@@ -228,10 +239,6 @@
 			</div>
 		{/if}
 	</header>
-
-	{#if post && !post.deleted && $session?.did === post.author.did}
-		<ChatBubble {post} managementOnly ondeleted={() => void goto('/blog')} />
-	{/if}
 
 	{#if translating}
 		<p class="blog-translation" aria-live="polite">
@@ -405,6 +412,15 @@
 		margin-inline-start: 8px;
 		white-space: nowrap;
 	}
+	.blog-manage {
+		margin-inline-start: auto;
+	}
+	.blog-manage :global(.post-row.management-only) {
+		margin: 0;
+	}
+	.blog-manage :global(.post-actions) {
+		margin-top: 0;
+	}
 	.blog-tags {
 		display: flex;
 		flex-wrap: wrap;
@@ -489,6 +505,7 @@
 			flex-wrap: wrap;
 		}
 		.blog-byline time {
+			order: 1;
 			margin-inline-start: 0;
 			width: 100%;
 			padding-left: 42px;
