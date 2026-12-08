@@ -17,10 +17,10 @@
 	);
 </script>
 
+<BotNowCompact />
 {#if !$oauthReady}
 	<Spinner />
 {:else}
 	<FeedTabs activeId={feedTabs.byId('recommended')?.id ?? 'recommended'} />
-	<BotNowCompact />
 	<FeedShell {spec} />
 {/if}

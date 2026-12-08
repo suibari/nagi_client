@@ -1,0 +1,131 @@
+<script lang="ts">
+	import type { BotSpriteView } from '$lib/api/types';
+	import Spinner from '$lib/components/Spinner.svelte';
+	import {
+		MOON_PIXELS,
+		MOON_SIZE,
+		STARS,
+		SUN_PIXELS,
+		SUN_SIZE,
+		moonPosition,
+		skyGradient,
+		starOpacity,
+		sunPosition,
+		type SkyBody,
+	} from './sky';
+
+	/**
+	 * いまのbotたんのシーン（UI-15 の空と、下端にそろえたドット絵）。枠（UI-14）と帯（UI-17）で共有する。
+	 * hour は JST の時刻（小数の時）。arcTop〜arcBottom は太陽と月が動く範囲（上端からの px）。
+	 * sprite が無い間はスピナーを出し、height を保つ。
+	 */
+	let {
+		sprite,
+		hour,
+		height,
+		arcTop,
+		arcBottom,
+		scale = 1,
+		alt,
+	}: {
+		sprite?: BotSpriteView;
+		hour: number;
+		height: number;
+		arcTop: number;
+		arcBottom: number;
+		scale?: number;
+		alt: string;
+	} = $props();
+
+	const sky = $derived(skyGradient(hour));
+	const stars = $derived(starOpacity(hour));
+	const sun = $derived(sunPosition(hour));
+	const moon = $derived(moonPosition(hour));
+	const place = (body: SkyBody) => ({
+		x: `${6 + body.x * 88}%`,
+		y: arcTop + body.y * (arcBottom - arcTop),
+	});
+</script>
+
+<div class="bot-now-stage" style:height="{height}px" style:background={sky}>
+	<svg class="bot-now-sky" width="100%" {height} aria-hidden="true">
+		{#if stars > 0}
+			<g opacity={stars}>
+				{#each STARS as star, i (i)}
+					<rect
+						x="{star.x * 100}%"
+						y={Math.round(star.y * arcBottom)}
+						width={star.size}
+						height={star.size}
+						fill={star.bright ? '#ffffff' : '#c9d6ff'}
+					/>
+				{/each}
+			</g>
+		{/if}
+		{#if moon}
+			{@const at = place(moon)}
+			<svg x={at.x} y={Math.round(at.y)} overflow="visible">
+				<g transform="translate({-Math.floor(MOON_SIZE / 2)} {-Math.floor(MOON_SIZE / 2)})">
+					{#each MOON_PIXELS as p, i (i)}<rect
+							x={p.x}
+							y={p.y}
+							width="1"
+							height="1"
+							fill={p.color}
+						/>{/each}
+				</g>
+			</svg>
+		{/if}
+		{#if sun}
+			{@const at = place(sun)}
+			<svg x={at.x} y={Math.round(at.y)} overflow="visible">
+				<g transform="translate({-Math.floor(SUN_SIZE / 2)} {-Math.floor(SUN_SIZE / 2)})">
+					{#each SUN_PIXELS as p, i (i)}<rect
+							x={p.x}
+							y={p.y}
+							width="1"
+							height="1"
+							fill={p.color}
+						/>{/each}
+				</g>
+			</svg>
+		{/if}
+	</svg>
+	{#if sprite}
+		<img
+			src={sprite.image}
+			{alt}
+			width={Math.round(sprite.width * scale)}
+			height={Math.round(sprite.height * scale)}
+		/>
+	{:else}
+		<Spinner />
+	{/if}
+</div>
+
+<style>
+	.bot-now-stage {
+		position: relative;
+		display: flex;
+		align-items: flex-end;
+		justify-content: center;
+		overflow: hidden;
+		border-radius: 10px;
+	}
+	.bot-now-sky {
+		position: absolute;
+		inset: 0;
+		/* 太陽・月・星は1px の四角で描くので、縁をぼかさない。 */
+		shape-rendering: crispEdges;
+	}
+	.bot-now-stage :global(.loading-indicator) {
+		position: relative;
+		align-self: center;
+	}
+	img {
+		position: relative;
+		display: block;
+		/* 高解像度の画面で拡大されても補間でぼかさない。 */
+		image-rendering: pixelated;
+	}
+</style>

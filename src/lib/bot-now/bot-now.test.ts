@@ -93,38 +93,40 @@ describe('BotNowContent collapse button', () => {
 
 describe('BotNowStrip', () => {
 	const onExpand = () => {};
+	const text = (html: string) => html.replace(/<[^>]*>/g, '').trim();
 
-	it('shows a half-size crisp sprite with the status and a short time', () => {
+	it('draws the scene across the strip as a picture without any text', () => {
 		const { body } = render(BotNowStrip, { props: { sprite, hour: 12, onExpand } });
 		expect(body).toContain('aria-expanded="false"');
+		expect(body).toContain('aria-label="いまのbotたん（おべんきょう中）を大きく見る"');
+		expect(body).toContain('height: 80px');
 		expect(body).toContain('width="64"');
 		expect(body).toContain('height="64"');
 		expect(body).toContain('alt=""');
-		expect(body).toContain('いまのbotたん');
-		expect(body).toContain('おべんきょう中');
-		expect(body).toMatch(/<time[^>]*>12\/8 17:40<\/time>/);
+		expect(body).toContain('#ffc93c');
+		expect(text(body)).toBe('');
+		expect(body).not.toContain('<time');
 		expect(body).not.toContain('role="status"');
 	});
 
 	it('keeps its height with a spinner while loading', () => {
 		const { body } = render(BotNowStrip, { props: { hour: 12, onExpand } });
 		expect(body).toContain('role="status"');
-		expect(body).toContain('height: 64px');
+		expect(body).toContain('height: 80px');
 		expect(body).not.toContain('<img');
-		expect(body).not.toContain('<time');
+		expect(body).toContain('aria-label="いまのbotたんを大きく見る"');
 	});
 
-	it('translates the status and omits unknown ones', () => {
+	it('translates the accessible name and omits unknown statuses', () => {
 		setLocalePreference('en');
 		const en = render(BotNowStrip, {
 			props: { sprite: { ...sprite, status: 'Sleep' }, hour: 12, onExpand },
 		}).body;
-		expect(en).toContain('Bot-tan now');
-		expect(en).toContain('Sleeping');
+		expect(en).toContain('aria-label="Show Bot-tan now larger (Sleeping)"');
 		clearLocalePreference();
 		const unknown = render(BotNowStrip, {
 			props: { sprite: { ...sprite, status: 'Dance' }, hour: 12, onExpand },
 		}).body;
-		expect(unknown).toMatch(/<span class="bot-now-strip-status[^"]*"><\/span>/);
+		expect(unknown).toContain('aria-label="いまのbotたんを大きく見る"');
 	});
 });

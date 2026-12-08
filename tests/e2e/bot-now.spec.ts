@@ -42,25 +42,29 @@ test('スマホ幅ではタブの直下に帯を出し、押すと大きなシ�
 	await page.goto('/feed');
 	await expect(strip(page)).toBeVisible();
 	await expect(strip(page)).toHaveAttribute('aria-expanded', 'false');
-	await expect(strip(page)).toContainText('自由時間');
-	await expect(strip(page).locator('time')).toHaveText('12/8 17:40');
+	await expect(strip(page)).toHaveAccessibleName('いまのbotたん（自由時間）を大きく見る');
+	// 帯は1枚の絵として出し、文字は出さない。
+	await expect(strip(page)).toHaveText('');
 	const img = strip(page).locator('img');
 	await expect(img).toHaveCSS('image-rendering', 'pixelated');
 	expect((await img.boundingBox())?.width).toBe(64);
 
-	// タブのすぐ下に置き、高さは1行に収める。
-	const tabs = await page.locator('.feed-tabs').boundingBox();
+	// 「フィード」の見出しの上に、フィードの幅いっぱいで置く。
+	const heading = await page.getByRole('heading', { name: 'フィード', level: 1 }).boundingBox();
 	const box = await strip(page).boundingBox();
-	expect(box!.y - (tabs!.y + tabs!.height)).toBeLessThan(20);
-	expect(box!.height).toBeLessThanOrEqual(80);
+	const card = await page.locator('.feed-tabs').boundingBox();
+	expect(box!.y + box!.height).toBeLessThanOrEqual(heading!.y);
+	expect(box!.height).toBeLessThanOrEqual(84);
+	expect(Math.abs(box!.width - card!.width)).toBeLessThan(20);
 	await page.screenshot({ path: 'test-results/bot-now-strip.png' });
 
 	await strip(page).click();
-	const card = page.locator('.bot-now-compact .bot-now');
-	await expect(card).toBeVisible();
-	await expect(card.locator('.bot-now-stage img')).toHaveAttribute('width', '128');
-	await expect(card.locator('.bot-now-status')).toHaveText('自由時間');
-	const collapse = card.getByRole('button', { name: 'いまのbotたんを小さくする' });
+	const expanded = page.locator('.bot-now-compact .bot-now');
+	await expect(expanded).toBeVisible();
+	await expect(expanded.locator('.bot-now-stage img')).toHaveAttribute('width', '128');
+	await expect(expanded.locator('.bot-now-status')).toHaveText('自由時間');
+	await expect(expanded.locator('time')).toBeVisible();
+	const collapse = expanded.getByRole('button', { name: 'いまのbotたんを小さくする' });
 	await expect(collapse).toBeFocused();
 	await page.screenshot({ path: 'test-results/bot-now-expanded.png' });
 
@@ -73,7 +77,7 @@ test('スマホ幅ではタブの直下に帯を出し、押すと大きなシ�
 	// タブを切り替えても帯は同じ位置に残り、取り直さない。
 	await page.locator('.feed-tabs').getByRole('link', { name: 'グローバル' }).click();
 	await expect(page).toHaveURL(/tab=global/);
-	await expect(strip(page)).toContainText('自由時間');
+	await expect(strip(page)).toBeVisible();
 	expect(calls.spriteCalls()).toBe(1);
 });
 
@@ -89,7 +93,11 @@ test('PC幅では帯を出さず、右サイドバーの枠に同じ状態を出
 
 	// 幅をまたいでも、同じ取得結果を帯で出し、取り直さない。
 	await page.setViewportSize({ width: 900, height: 900 });
-	await expect(strip(page)).toContainText('自由時間');
+	await expect(strip(page)).toHaveAccessibleName('いまのbotたん（自由時間）を大きく見る');
+	// 見出しの無い /global では、タブの上に置く。
+	const stripBox = await strip(page).boundingBox();
+	const tabsBox = await page.locator('.feed-tabs').boundingBox();
+	expect(stripBox!.y + stripBox!.height).toBeLessThanOrEqual(tabsBox!.y);
 	await expect(sidebarCard(page)).toHaveCount(0);
 	await page.screenshot({ path: 'test-results/bot-now-tablet.png' });
 	expect(calls.spriteCalls()).toBe(1);

@@ -154,6 +154,8 @@ export const en: Messages = {
 	botNowRelax: 'Relaxing',
 	botNowSleep: 'Sleeping',
 	botNowWakeUp: 'Good morning',
+	botNowExpand: (p) =>
+		p.status ? `Show Bot-tan now larger (${p.status})` : 'Show Bot-tan now larger',
 	botNowCollapse: 'Show Bot-tan now smaller',
 	sidebarNewsMore: 'See more',
 

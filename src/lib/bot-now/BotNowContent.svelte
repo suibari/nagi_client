@@ -1,20 +1,8 @@
 <script lang="ts">
 	import type { BotSpriteView } from '$lib/api/types';
-	import Spinner from '$lib/components/Spinner.svelte';
 	import Icon from '$lib/components/shell/Icon.svelte';
 	import { i18n, m } from '$lib/i18n/i18n.svelte';
-	import {
-		MOON_PIXELS,
-		MOON_SIZE,
-		STARS,
-		SUN_PIXELS,
-		SUN_SIZE,
-		moonPosition,
-		skyGradient,
-		starOpacity,
-		sunPosition,
-		type SkyBody,
-	} from './sky';
+	import BotNowStage from './BotNowStage.svelte';
 	import { botNowStatusLabel } from './status';
 
 	/**
@@ -33,15 +21,6 @@
 	// 太陽と月が動く範囲（上端からの px）。下の方は botたんに隠れる。
 	const ARC_TOP = 10;
 	const ARC_BOTTOM = 104;
-
-	const sky = $derived(skyGradient(hour));
-	const stars = $derived(starOpacity(hour));
-	const sun = $derived(sunPosition(hour));
-	const moon = $derived(moonPosition(hour));
-	const place = (body: SkyBody) => ({
-		x: `${6 + body.x * 88}%`,
-		y: ARC_TOP + body.y * (ARC_BOTTOM - ARC_TOP),
-	});
 
 	const label = $derived(sprite ? botNowStatusLabel(sprite.status) : '');
 	const timeLabel = $derived(
@@ -73,61 +52,14 @@
 			{/if}
 		</div>
 	</div>
-	<div class="bot-now-stage" style:height="{STAGE}px" style:background={sky}>
-		<svg class="bot-now-sky" width="100%" height={STAGE} aria-hidden="true">
-			{#if stars > 0}
-				<g opacity={stars}>
-					{#each STARS as star, i (i)}
-						<rect
-							x="{star.x * 100}%"
-							y={Math.round(star.y * ARC_BOTTOM)}
-							width={star.size}
-							height={star.size}
-							fill={star.bright ? '#ffffff' : '#c9d6ff'}
-						/>
-					{/each}
-				</g>
-			{/if}
-			{#if moon}
-				{@const at = place(moon)}
-				<svg x={at.x} y={Math.round(at.y)} overflow="visible">
-					<g transform="translate({-Math.floor(MOON_SIZE / 2)} {-Math.floor(MOON_SIZE / 2)})">
-						{#each MOON_PIXELS as p, i (i)}<rect
-								x={p.x}
-								y={p.y}
-								width="1"
-								height="1"
-								fill={p.color}
-							/>{/each}
-					</g>
-				</svg>
-			{/if}
-			{#if sun}
-				{@const at = place(sun)}
-				<svg x={at.x} y={Math.round(at.y)} overflow="visible">
-					<g transform="translate({-Math.floor(SUN_SIZE / 2)} {-Math.floor(SUN_SIZE / 2)})">
-						{#each SUN_PIXELS as p, i (i)}<rect
-								x={p.x}
-								y={p.y}
-								width="1"
-								height="1"
-								fill={p.color}
-							/>{/each}
-					</g>
-				</svg>
-			{/if}
-		</svg>
-		{#if sprite}
-			<img
-				src={sprite.image}
-				alt={m.botNowAlt({ status: label })}
-				width={sprite.width}
-				height={sprite.height}
-			/>
-		{:else}
-			<Spinner />
-		{/if}
-	</div>
+	<BotNowStage
+		{sprite}
+		{hour}
+		height={STAGE}
+		arcTop={ARC_TOP}
+		arcBottom={ARC_BOTTOM}
+		alt={m.botNowAlt({ status: label })}
+	/>
 	<!-- 読み込み中・ラベルの無い状態でも行の高さを確保し、取得後に下の枠をずらさない。 -->
 	<p class="bot-now-status">{label}</p>
 </section>
@@ -184,30 +116,6 @@
 	.bot-now-collapse:hover {
 		background: var(--bg-hover);
 		color: var(--text);
-	}
-	.bot-now-stage {
-		position: relative;
-		display: flex;
-		align-items: flex-end;
-		justify-content: center;
-		overflow: hidden;
-		border-radius: 10px;
-	}
-	.bot-now-sky {
-		position: absolute;
-		inset: 0;
-		/* 太陽・月・星は1px の四角で描くので、縁をぼかさない。 */
-		shape-rendering: crispEdges;
-	}
-	.bot-now-stage :global(.loading-indicator) {
-		position: relative;
-		align-self: center;
-	}
-	img {
-		position: relative;
-		display: block;
-		/* 高解像度の画面で拡大されても補間でぼかさない。 */
-		image-rendering: pixelated;
 	}
 	.bot-now-status {
 		min-height: 1.5em;

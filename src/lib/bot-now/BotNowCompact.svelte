@@ -34,6 +34,6 @@
 
 <style>
 	.bot-now-compact {
-		margin: -4px 0 12px;
+		margin: 12px 0 4px;
 	}
 </style>

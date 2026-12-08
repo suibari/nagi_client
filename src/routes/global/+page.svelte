@@ -12,10 +12,10 @@
 	const spec = $derived(resolveFeedTab({ id: 'global', kind: 'global' }, { did: $session?.did }));
 </script>
 
+<BotNowCompact />
 {#if !$oauthReady}
 	<Spinner />
 {:else}
 	<FeedTabs activeId="global" />
-	<BotNowCompact />
 	<FeedShell {spec} />
 {/if}
