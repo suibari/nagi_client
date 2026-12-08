@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { render } from 'svelte/server';
 import { clearLocalePreference, setLocalePreference } from '$lib/i18n/i18n.svelte';
 import BotNowContent from './BotNowContent.svelte';
+import BotNowStrip from './BotNowStrip.svelte';
 import { botNowStatusLabel } from './status';
 
 afterEach(() => clearLocalePreference());
@@ -72,5 +73,58 @@ describe('BotNowContent', () => {
 		expect(night).toContain('#fff7c8');
 		expect(night).not.toContain('#ffc93c');
 		expect(night).toContain('opacity="1"');
+	});
+});
+
+describe('BotNowContent collapse button', () => {
+	it('shows no collapse button in the sidebar', () => {
+		const { body } = render(BotNowContent, { props: { sprite, hour: 12 } });
+		expect(body).not.toContain('<button');
+	});
+
+	it('shows a collapse button when expanded from the feed strip', () => {
+		const { body } = render(BotNowContent, {
+			props: { sprite, hour: 12, onCollapse: () => {} },
+		});
+		expect(body).toContain('aria-expanded="true"');
+		expect(body).toContain('aria-label="いまのbotたんを小さくする"');
+	});
+});
+
+describe('BotNowStrip', () => {
+	const onExpand = () => {};
+
+	it('shows a half-size crisp sprite with the status and a short time', () => {
+		const { body } = render(BotNowStrip, { props: { sprite, hour: 12, onExpand } });
+		expect(body).toContain('aria-expanded="false"');
+		expect(body).toContain('width="64"');
+		expect(body).toContain('height="64"');
+		expect(body).toContain('alt=""');
+		expect(body).toContain('いまのbotたん');
+		expect(body).toContain('おべんきょう中');
+		expect(body).toMatch(/<time[^>]*>12\/8 17:40<\/time>/);
+		expect(body).not.toContain('role="status"');
+	});
+
+	it('keeps its height with a spinner while loading', () => {
+		const { body } = render(BotNowStrip, { props: { hour: 12, onExpand } });
+		expect(body).toContain('role="status"');
+		expect(body).toContain('height: 64px');
+		expect(body).not.toContain('<img');
+		expect(body).not.toContain('<time');
+	});
+
+	it('translates the status and omits unknown ones', () => {
+		setLocalePreference('en');
+		const en = render(BotNowStrip, {
+			props: { sprite: { ...sprite, status: 'Sleep' }, hour: 12, onExpand },
+		}).body;
+		expect(en).toContain('Bot-tan now');
+		expect(en).toContain('Sleeping');
+		clearLocalePreference();
+		const unknown = render(BotNowStrip, {
+			props: { sprite: { ...sprite, status: 'Dance' }, hour: 12, onExpand },
+		}).body;
+		expect(unknown).toMatch(/<span class="bot-now-strip-status[^"]*"><\/span>/);
 	});
 });

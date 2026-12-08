@@ -82,27 +82,32 @@ Misskeyと同じく、別のタブや別のアプリを見ている間も鳴ら�
 
 **理由と制約**：mood の文には、お部屋（bot-tan.com）に来た人の Bluesky 表示名が入ることがあるので、Nagi には出さず status から作るラベルだけを出す。全員が同じ1枚を見る公開の値なので、PDS プロキシを通さず AppView から直接取る。取り直しは5分ごとで、mood の更新は最短5分おき・AppView の応答は1分キャッシュなので、詰めても新しい絵は来ない。最初の取得中はスピナーで絵とラベルの行の大きさを確保し、取得後に下の枠をずらさない。絵が無い・最初の取得に失敗したときは空の枠を見せないよう枠ごと出さず、AppView が未デプロイで 404 のときも同じ扱いになる。描画は GPU 機に依存し、失敗すると前の絵が残るが、更新時刻を出すので古さは分かる。
 
+**追記（2026-12-09、change [add-bot-now-compact](../../changes/add-bot-now-compact/proposal.md)、[#338](https://github.com/suibari/nagi_client/issues/338)）**：右サイドバーは幅1180px未満で消えるため、スマホ・タブレット・狭いPCではbotたんが見えなかった。そこで1180px未満では、フィード画面のタブの直後（タブの内容の外側）に1行の帯を出す（UI-17）。幅・置き場所・初期状態・帯の項目はオーナーの決定である。右サイドバーが消える幅とそろえ、どの幅でも「いまのbotたん」がちょうど1か所に出るようにした。タブの内容の中に置くと、横スワイプで帯まで動き、タブごとに取り直すことになるため外側に置く。昔のURLの `/global` と `/affirmation` も `FeedTabs` の直後に同じ帯を置く。帯にはドット絵を半分の64pxで `pixelated` により出し、後ろには空と同じ時刻の色だけを敷く（太陽・月・星は小さすぎて読めない）。押すとPC版と同じ枠に置き換わり、見出しの行の畳むボタンで戻る。展開状態は保存せず、開くたびに投稿一覧の開始位置が同じになるようにする。帯は1行に収まるので、完全に閉じる操作は付けない。取得・取り直し・時計は `$lib/bot-now/` の共有ストアにまとめ、枠と帯がそれぞれ自分の見える幅を登録して、見えている表示があるときだけ取得する。1180px を境に片方だけが見えるので同時に2回取得せず、幅をまたいでも取り直しは1本のまま続く。帯は sticky にせず、スクロールすると流れる。一言セリフは対象外のまま（issue の参考、別途検討）。
+
 ## 実装の入口
 
 現在のコードを調べるための入口。行番号は管理せず、ファイル内の処理名・責務で探す。ファイル移動時はこの一覧を更新する。
 
-| ファイル                                                                                                | 探す処理・責務                               |
-| ------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
-| [src/lib/dnd/sortable.svelte.ts](../../../src/lib/dnd/sortable.svelte.ts)                               | 共通の並べ替え                               |
-| [src/lib/layout/floating-menu.ts](../../../src/lib/layout/floating-menu.ts)                             | 表示領域へ収める計算                         |
-| [src/lib/polling.ts](../../../src/lib/polling.ts)                                                       | startVisiblePolling                          |
-| [src/lib/components/shell/nav.ts](../../../src/lib/components/shell/nav.ts)                             | ナビ表示                                     |
-| [src/lib/components/shell/SidebarMore.svelte](../../../src/lib/components/shell/SidebarMore.svelte)     | もっと見るのポップアップ                     |
-| [src/lib/space/live-notice.ts](../../../src/lib/space/live-notice.ts)                                   | Spaceの開催状況の取得                        |
-| [src/lib/landing/showcase-posts.ts](../../../src/lib/landing/showcase-posts.ts)                         | 公開見本の選定                               |
-| [src/lib/sound/sound.svelte.ts](../../../src/lib/sound/sound.svelte.ts)                                 | サウンドの再生と、鳴らすかの判断             |
-| [src/lib/sound/settings.ts](../../../src/lib/sound/settings.ts)                                         | サウンドの設定と既定値                       |
-| [src/lib/sound/synth.ts](../../../src/lib/sound/synth.ts)                                               | 効果音の合成                                 |
-| [src/routes/dev/sound/+page.svelte](../../../src/routes/dev/sound/+page.svelte)                         | 音の聞き比べと、実際の条件での再生（開発用） |
-| [src/lib/components/share/ShareActions.svelte](../../../src/lib/components/share/ShareActions.svelte)   | シェアの操作の共通部品                       |
-| [src/lib/share/share.ts](../../../src/lib/share/share.ts)                                               | シェア先のURLとシェア操作の計測              |
-| [src/lib/components/shell/SidebarBotNow.svelte](../../../src/lib/components/shell/SidebarBotNow.svelte) | いまのbotたんの取得と取り直し                |
-| [src/lib/bot-now/BotNowContent.svelte](../../../src/lib/bot-now/BotNowContent.svelte)                   | いまのbotたんの枠の見た目                    |
+| ファイル                                                                                                | 探す処理・責務                                |
+| ------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| [src/lib/dnd/sortable.svelte.ts](../../../src/lib/dnd/sortable.svelte.ts)                               | 共通の並べ替え                                |
+| [src/lib/layout/floating-menu.ts](../../../src/lib/layout/floating-menu.ts)                             | 表示領域へ収める計算                          |
+| [src/lib/polling.ts](../../../src/lib/polling.ts)                                                       | startVisiblePolling                           |
+| [src/lib/components/shell/nav.ts](../../../src/lib/components/shell/nav.ts)                             | ナビ表示                                      |
+| [src/lib/components/shell/SidebarMore.svelte](../../../src/lib/components/shell/SidebarMore.svelte)     | もっと見るのポップアップ                      |
+| [src/lib/space/live-notice.ts](../../../src/lib/space/live-notice.ts)                                   | Spaceの開催状況の取得                         |
+| [src/lib/landing/showcase-posts.ts](../../../src/lib/landing/showcase-posts.ts)                         | 公開見本の選定                                |
+| [src/lib/sound/sound.svelte.ts](../../../src/lib/sound/sound.svelte.ts)                                 | サウンドの再生と、鳴らすかの判断              |
+| [src/lib/sound/settings.ts](../../../src/lib/sound/settings.ts)                                         | サウンドの設定と既定値                        |
+| [src/lib/sound/synth.ts](../../../src/lib/sound/synth.ts)                                               | 効果音の合成                                  |
+| [src/routes/dev/sound/+page.svelte](../../../src/routes/dev/sound/+page.svelte)                         | 音の聞き比べと、実際の条件での再生（開発用）  |
+| [src/lib/components/share/ShareActions.svelte](../../../src/lib/components/share/ShareActions.svelte)   | シェアの操作の共通部品                        |
+| [src/lib/share/share.ts](../../../src/lib/share/share.ts)                                               | シェア先のURLとシェア操作の計測               |
+| [src/lib/components/shell/SidebarBotNow.svelte](../../../src/lib/components/shell/SidebarBotNow.svelte) | 右サイドバーのいまのbotたんを出す幅           |
+| [src/lib/bot-now/bot-now.svelte.ts](../../../src/lib/bot-now/bot-now.svelte.ts)                         | いまのbotたんの取得と取り直し（枠と帯で共有） |
+| [src/lib/bot-now/BotNowCompact.svelte](../../../src/lib/bot-now/BotNowCompact.svelte)                   | フィードの帯を出す幅と、展開・畳む切り替え    |
+| [src/lib/bot-now/BotNowStrip.svelte](../../../src/lib/bot-now/BotNowStrip.svelte)                       | フィードの畳んだ帯の見た目                    |
+| [src/lib/bot-now/BotNowContent.svelte](../../../src/lib/bot-now/BotNowContent.svelte)                   | いまのbotたんの枠の見た目                     |
 
 ## 出典と変更時の扱い
 

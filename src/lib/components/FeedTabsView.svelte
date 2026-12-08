@@ -5,6 +5,7 @@
 	// `page.url.searchParams` はプリレンダ中に読めないので、親が $oauthReady の後でだけ描く。
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
+	import BotNowCompact from '$lib/bot-now/BotNowCompact.svelte';
 	import FeedShell from '$lib/components/FeedShell.svelte';
 	import BskyFeedShell from '$lib/components/bsky/BskyFeedShell.svelte';
 	import FeedTabs from '$lib/components/shell/FeedTabs.svelte';
@@ -60,6 +61,8 @@
 </script>
 
 <FeedTabs activeId={tab.id} />
+<!-- タブの内容の外に置き、スワイプで動かさずタブを替えても取り直さない（UI-17）。 -->
+<BotNowCompact />
 {#if spec.tag}
 	<!-- ハッシュタグタブは閲覧専用。ミュートなどの操作はタグのページ側に置く。 -->
 	<a class="feed-tab-hashtag-link" href={hashtagHref(spec.tag)}>
