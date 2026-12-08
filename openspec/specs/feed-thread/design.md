@@ -116,6 +116,7 @@
 - 「前回の続きへ」はスクロールせずに飛ぶ。途中のカードを見たことにしないためである。
 - おすすめはサーバーの選定で中身が入れ替わり「続き」が決められないので、取得で進む単一の位置のまま残す。
 - 区切り線とボタンに件数は出さない。
+- フィードのカードには未読の線を出さない。区切り線と同時に見るとくどくなるため（change [unify-unread-accent-bar](../../changes/archive/2026-12-08-unify-unread-accent-bar/proposal.md)、2026-12-08）。
 
 change [resume-feed-reading](../../changes/archive/2026-12-08-resume-feed-reading/proposal.md)（2026-12-08）。
 

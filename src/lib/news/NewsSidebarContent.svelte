@@ -16,7 +16,7 @@
 	 * 右サイドバーの botたんニュース。botたんラジオ（RadioContent）と同じ枠・見出し・
 	 * タイトル・コメント・リンクカードの並びにそろえ、ニュースだけの操作行を下に足す。
 	 */
-	let { news, unread = false }: { news: NewsView; unread?: boolean } = $props();
+	let { news }: { news: NewsView } = $props();
 
 	const dateLabel = $derived(
 		new Intl.DateTimeFormat(i18n.locale === 'ja' ? 'ja-JP' : 'en-US', {
@@ -53,7 +53,7 @@
 	}
 </script>
 
-<div class="news-content" class:is-unread={unread}>
+<div class="news-content">
 	<div class="news-heading">
 		<div class="news-station">
 			<Icon name="newspaper" size={14} /><span>{m.sidebarNewsTitle()}</span>
@@ -117,11 +117,6 @@
 		padding: 14px;
 		font-size: 13px;
 		min-width: 0;
-	}
-	.news-content.is-unread {
-		box-shadow:
-			inset 3px 0 0 var(--accent),
-			var(--shadow-card);
 	}
 	.news-heading {
 		display: flex;

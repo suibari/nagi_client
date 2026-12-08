@@ -214,7 +214,6 @@
 						{item}
 						entering={feed.isEntering(item)}
 						isPostEntering={(uri) => feed.isPostEntering(uri)}
-						unread={feed.isUnread(item, $session?.did)}
 						botActor={feed.botActor}
 						ondeleted={(uri) => removeEverywhere(uri)}
 						onposted={() => void feed.refresh()}

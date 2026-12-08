@@ -229,7 +229,6 @@
 		border: 0;
 		border-radius: 0;
 		background: transparent;
-		box-shadow: none;
 	}
 	/* おすすめの理由は、カードの頭に添える小さな注記。色はアイコンだけに留める。 */
 	.news-reason {
@@ -268,7 +267,6 @@
 	.news-card.unread {
 		padding-inline-start: 12px;
 		background: transparent;
-		box-shadow: inset 3px 0 0 var(--accent);
 	}
 	.news-card.embedded {
 		inline-size: 100%;
@@ -276,12 +274,10 @@
 		box-sizing: border-box;
 		border: 0;
 		background: transparent;
-		box-shadow: none;
 	}
 	.news-card.unread.embedded {
 		padding-inline-start: 12px;
 		background: transparent;
-		box-shadow: inset 3px 0 0 var(--accent);
 	}
 	.news-meta {
 		display: flex;

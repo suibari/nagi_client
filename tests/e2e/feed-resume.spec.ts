@@ -70,8 +70,8 @@ test('shows where the new posts end, with no continue button after finishing', a
 		);
 	expect(order.indexOf('divider')).toBe(order.indexOf('20') - 1);
 	expect(order.indexOf('divider')).toBe(order.indexOf('21') + 1);
-	await expect(card(page, 21)).toHaveClass(/unread/);
-	await expect(card(page, 20)).not.toHaveClass(/unread/);
+	// フィードのカードには未読の線を出さない。
+	for (const n of [21, 20]) await expect(card(page, n)).toHaveCSS('box-shadow', 'none');
 	await expect(page.getByRole('button', { name: '前回の続きへ' })).toHaveCount(0);
 });
 
@@ -87,7 +87,6 @@ test('continues from where the reader stopped, loading more pages', async ({ pag
 	await expect(button).toBeVisible();
 	await button.click();
 	await expect(card(page, 25)).toBeInViewport();
-	await expect(card(page, 25)).toHaveClass(/unread/);
 	await expect(button).toHaveCount(0);
 	// 読み込んだ範囲では、区切り線は新着（44〜41）の下の1か所。
 	await expect(page.getByRole('separator', { name: 'ここまで読んだ' })).toHaveCount(1);

@@ -45,7 +45,7 @@ test('each account keeps its own home read state (UNREAD-02)', async ({ page }) 
 	await expect(page.getByText('投稿3')).toBeVisible({ timeout: 20_000 });
 
 	// A は初めて開くので、共通の既読（投稿1まで）を使わず、今の先頭より前を既読として始める。
-	await expect(page.locator('.unread')).toHaveCount(0);
+	await expect(page.getByRole('separator', { name: 'ここまで読んだ' })).toHaveCount(0);
 	const stored = await page.evaluate(
 		([legacy, aKey]) => ({ legacy: localStorage.getItem(legacy), a: localStorage.getItem(aKey) }),
 		['nagi.feed-read-state.home.v1', key(A, 'v3')],
@@ -57,8 +57,15 @@ test('each account keeps its own home read state (UNREAD-02)', async ({ page }) 
 	await page.getByRole('button', { name: 'Bに切り替え' }).click();
 	await expect(page.getByTestId('viewer')).toHaveText(B);
 	await expect(page.getByText('投稿3')).toBeVisible();
-	await expect(page.locator('.unread')).not.toHaveCount(0);
-	await expect(page.locator('.unread', { hasText: '投稿1' })).toHaveCount(0);
-	await expect(page.locator('.unread', { hasText: '投稿2' })).not.toHaveCount(0);
-	await expect(page.locator('.unread', { hasText: '投稿3' })).not.toHaveCount(0);
+	// 投稿3・2が未読、投稿1から既読なので、区切り線は投稿2と投稿1の間に出る。
+	const order = await page
+		.locator('.timeline > *')
+		.evaluateAll((nodes) =>
+			nodes.map((node) =>
+				node.matches('.feed-read-divider')
+					? 'divider'
+					: (node.textContent ?? '').match(/投稿(\d+)/)?.[1],
+			),
+		);
+	expect(order.filter(Boolean)).toEqual(['3', '2', 'divider', '1']);
 });
