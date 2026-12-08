@@ -88,6 +88,8 @@ export class ApiRequestError extends Error {
 		public readonly status: number,
 		public readonly code: string | undefined,
 		message: string,
+		/** エラー応答の本文。`error`・`message` 以外の項目を読むときに使う。 */
+		public readonly body: Record<string, unknown> = {},
 	) {
 		super(message);
 		this.name = 'ApiRequestError';
@@ -139,14 +141,16 @@ async function call<T>(
 ): Promise<T> {
 	const response = await request(path, options, auth, oauthSession);
 	if (!response.ok) {
-		const body = (await response.json().catch(() => ({}))) as {
+		const parsed: unknown = await response.json().catch(() => ({}));
+		const body = (parsed && typeof parsed === 'object' ? parsed : {}) as Record<string, unknown> & {
 			error?: string;
 			message?: string;
 		};
 		throw new ApiRequestError(
 			response.status,
-			body.error,
-			body.message ?? `Request failed (${response.status})`,
+			typeof body.error === 'string' ? body.error : undefined,
+			typeof body.message === 'string' ? body.message : `Request failed (${response.status})`,
+			body,
 		);
 	}
 	return response.json();

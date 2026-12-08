@@ -1090,6 +1090,30 @@
 	color: var(--text);
 	background: var(--surface-2);
 }
+.link-card-preview.has-news-toggle > span {
+	padding-bottom: 42px;
+}
+/* ニュースにする切り替え（NEWS-06）。カードの右下に置き、本文の行と重ねない。 */
+.link-card-news {
+	position: absolute;
+	right: 8px;
+	bottom: 8px;
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	min-height: 28px;
+	padding: 0 10px;
+	border: 1px solid var(--line);
+	border-radius: 999px;
+	background: var(--bg-raised);
+	color: var(--text-sub);
+	font-size: 12px;
+	cursor: pointer;
+}
+.link-card-news:hover:not(:disabled) {
+	color: var(--text);
+	background: var(--surface-2);
+}
 .rich-link {
 	color: var(--accent-strong);
 	text-decoration: underline;

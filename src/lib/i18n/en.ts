@@ -134,6 +134,13 @@ export const en: Messages = {
 	newsSubmitFailed: 'Could not add the news story. Retry the record that was already created.',
 	newsSubmitted: "Added. Bot-tan's comment will follow shortly.",
 	newsDailyLimit: "You've reached today's news submission limit.",
+	newsPickToggle: 'Add as news',
+	newsPickToggleHint:
+		"It will be listed in Nagi's news with your name, and this post becomes a comment on it.",
+	newsPickLoading: 'Reading the article',
+	newsPickRemove: "Don't add as news",
+	newsPickSubmitFailed:
+		'Could not add the news story. It is back to a link card, so you can post as is.',
 	newsPermissionRequired: 'Your login permissions need to be refreshed to add news.',
 	newsRefreshPermissions: 'Refresh login permissions',
 	newsRecentSubmissions: 'Recently added news',

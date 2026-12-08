@@ -137,6 +137,13 @@ export const ja = {
 		'ニュースを追加できませんでした。作成済みの記事は「もう一度」から再送できます。',
 	newsSubmitted: '追加しました。botたんのコメントは少しあとに付きます',
 	newsDailyLimit: '今日追加できるニュースの上限に達しました。',
+	newsPickToggle: 'ニュースとして追加',
+	newsPickToggleHint:
+		'みんなのニュースに、あなたの名前付きで並びます。この投稿はそのニュースへのコメントになります',
+	newsPickLoading: '記事を読み取っています',
+	newsPickRemove: 'ニュースにするのをやめる',
+	newsPickSubmitFailed:
+		'ニュースを追加できませんでした。リンクカードに戻したので、そのまま投稿できます。',
 	newsPermissionRequired: 'ニュースを追加する権限の更新が必要です。',
 	newsRefreshPermissions: 'ログイン権限を更新',
 	newsRecentSubmissions: '最近追加したニュース',
