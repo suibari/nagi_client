@@ -20,6 +20,7 @@ const positionOf = (item: FeedItem): ReadPosition | undefined =>
 		: { indexedAt: item.indexedAt, uri: item.uri };
 /** 「前回の続きへ」で探す最大ページ数（FEED-14）。 */
 export const CONTINUE_MAX_PAGES = 10;
+const CONTINUE_TRAILING_ITEMS = 5;
 
 /**
  * マージ/DOMキー用の安定キー。会話グループでは代表 uri が新リプライで変わっても
@@ -142,7 +143,12 @@ export class Feed {
 	async loadUntilContinue(): Promise<FeedItem | null> {
 		for (let page = 0; ; page++) {
 			const below = this.#firstBelow();
-			if (below !== undefined) return below;
+			if (below !== undefined) {
+				// 一覧の末尾だと画面の上まで送れないので、下に続きを1ページ足してから返す。
+				const after = this.items.length - 1 - this.items.indexOf(below!);
+				if (below && after < CONTINUE_TRAILING_ITEMS && this.cursor) await this.loadMore();
+				return below;
+			}
 			if (page >= CONTINUE_MAX_PAGES || !this.cursor) return null;
 			const before = this.items.length;
 			await this.loadMore();
