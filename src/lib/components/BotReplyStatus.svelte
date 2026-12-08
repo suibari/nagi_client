@@ -20,7 +20,10 @@
 	} = $props();
 
 	const STALE_MS = 3 * 60 * 1000;
-	const LONG_WAIT_MS = 10 * 1000;
+	// 「通常より」の基準は AppView の実測に合わせる。2026-12-04〜08 のトップレベル投稿
+	// 288件で、投稿から返信の取り込みまで p50 25秒・p75 35秒・p90 51秒（最速12.8秒）。
+	// 10秒だった頃は全件で表示されていた。返信側が速くなったら一緒に下げる。
+	const LONG_WAIT_MS = 40 * 1000;
 	let waiting = $derived(botState === 'pending' || botState === 'processing');
 	let now = $state(Date.now());
 	let age = $derived(now - new Date(createdAt).valueOf());
