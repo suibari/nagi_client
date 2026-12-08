@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { Snippet } from 'svelte';
+	import { onMount, type Snippet } from 'svelte';
 	import { i18n, m } from '$lib/i18n/i18n.svelte';
 	import {
 		languageName,
@@ -53,8 +53,14 @@
 	let originalExpanded = $derived(
 		postTranslations.originalExpanded(uri, cid, languagePreferences.translationLanguage),
 	);
+	// プリレンダには navigator が無く翻訳先が en に落ちるので、hydration 前は翻訳状態を出さない。
+	let hydrated = $state(false);
+	onMount(() => {
+		hydrated = true;
+	});
 	let translationEligible = $derived(
-		!disabled &&
+		hydrated &&
+			!disabled &&
 			languagePreferences.autoTranslate &&
 			isTranslationCandidate(
 				{ uri, cid, text, langs, facets },
