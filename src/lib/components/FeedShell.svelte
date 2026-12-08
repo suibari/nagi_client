@@ -1,10 +1,11 @@
 <script lang="ts">
 	import { observeSignupCta, onSignupCtaClick } from '$lib/analytics/signup-cta.svelte';
-	import type { Feed } from '$lib/feed/feed.svelte';
+	import { feedKey, type Feed } from '$lib/feed/feed.svelte';
 	import type { FeedTabSpec } from '$lib/feed-tabs/resolve';
 	import { nagiFeedFor as feedFor, nagiFeeds as cache } from '$lib/feed/feed-caches';
 	import Spinner from '$lib/components/Spinner.svelte';
-	import { onMount, untrack } from 'svelte';
+	import { onMount, tick, untrack } from 'svelte';
+	import type { Attachment } from 'svelte/attachments';
 	import { followPostedScroll } from '$lib/feed/post-follow.svelte';
 	import { postedSignal } from '$lib/feed/posted-signal.svelte';
 	import { startVisiblePolling } from '$lib/polling';
@@ -66,6 +67,74 @@
 		void feed.refresh();
 	});
 
+	// FEED-13/14: 見えたカードを読んだ範囲へ加え、区切り線と「前回の続きへ」を出す。
+	let continueStatus = $state<'idle' | 'loading' | 'failed'>('idle');
+	let continueFeed: Feed | undefined;
+	$effect(() => {
+		if (feed === continueFeed) return;
+		continueFeed = feed;
+		continueStatus = 'idle';
+	});
+	const showContinue = $derived(
+		feed.resumable &&
+			!feed.continueReached &&
+			feed.items.length > 0 &&
+			feed.continueTarget() !== null,
+	);
+	const dividerBefore = $derived.by(() => {
+		const keys = new Set<string>();
+		if (!feed.resumable) return keys;
+		let pendingUnread = false;
+		for (const item of feed.visibleItems) {
+			if (feed.isReadAtOpen(item)) {
+				if (pendingUnread) keys.add(feedKey(item));
+				pendingUnread = false;
+			} else if (feed.isUnread(item, $session?.did)) pendingUnread = true;
+		}
+		return keys;
+	});
+	let timeline = $state<HTMLElement>();
+	let seenObserver: IntersectionObserver | undefined;
+	function seenEntry(entry: IntersectionObserverEntry) {
+		if (!entry.isIntersecting) return;
+		const viewport = entry.rootBounds?.height ?? window.innerHeight;
+		// 画面に収まらない長い会話カードも、画面の半分以上を占めれば読んだとみなす。
+		if (entry.intersectionRatio < 0.5 && entry.intersectionRect.height < viewport / 2) return;
+		const key = (entry.target as HTMLElement).dataset.feedKey;
+		const item = feed.items.find((candidate) => feedKey(candidate) === key);
+		if (item) feed.markSeen(item);
+	}
+	const observeSeen: Attachment<HTMLElement> = (node) => {
+		if (typeof IntersectionObserver === 'undefined') return;
+		seenObserver ??= new IntersectionObserver((entries) => entries.forEach(seenEntry), {
+			threshold: [0, 0.25, 0.5, 0.75, 1],
+		});
+		seenObserver.observe(node);
+		return () => seenObserver?.unobserve(node);
+	};
+	onMount(() => () => seenObserver?.disconnect());
+	async function continueReading() {
+		if (continueStatus === 'loading') return;
+		const current = feed;
+		continueStatus = 'loading';
+		const target = await current.loadUntilContinue();
+		if (feed !== current) return;
+		if (!target) {
+			continueStatus = 'failed';
+			return;
+		}
+		continueStatus = 'idle';
+		current.continueReached = true;
+		await tick();
+		// 非表示のカード（中身を描かないもの）は飛ばして、次に描かれたカードへ移る。
+		let entry = timeline?.querySelector<HTMLElement>(
+			`[data-feed-key="${CSS.escape(feedKey(target))}"]`,
+		);
+		while (entry && !entry.firstElementChild) entry = entry.nextElementSibling as HTMLElement;
+		// 途中のカードを見たことにしないよう、スクロールせずに飛ぶ。
+		(entry?.firstElementChild ?? entry)?.scrollIntoView({ block: 'start', behavior: 'instant' });
+	}
+
 	/** 削除は今見ているタブだけでなく、キャッシュしている全タブへ伝播させる。 */
 	export function removeEverywhere(uri: string) {
 		for (const cached of cache.values()) cached.removePost(uri);
@@ -99,7 +168,7 @@
 		<!-- 歓迎カードを必ずタブ直下に置き、その次に端末保存スレッドを通常フィードと同じ列で並べる。 -->
 		<GuestPostSection botActor={feed.botActor} />
 	{/if}
-	<section class="timeline" aria-busy={feed.loading}>
+	<section class="timeline" aria-busy={feed.loading} bind:this={timeline}>
 		{#if feed.loading && !feed.visibleItems.length}
 			<Spinner label={m.feedWaiting()} />
 		{:else if feed.error && !feed.visibleItems.length}
@@ -118,16 +187,39 @@
 		{:else if !feed.visibleItems.length}
 			<div class="state">{spec.empty()}</div>
 		{:else}
+			{#if continueStatus === 'failed'}
+				<p class="feed-continue-status" role="status">{m.feedContinueNotFound()}</p>
+			{:else if showContinue}
+				<button
+					class="feed-continue"
+					type="button"
+					disabled={continueStatus === 'loading'}
+					aria-busy={continueStatus === 'loading'}
+					onclick={continueReading}
+					><span aria-hidden="true">↓</span><span>{m.feedContinue()}</span></button
+				>
+			{/if}
 			{#each feed.visibleItems as item (item.conversation?.threadRootUri ?? item.uri)}
-				<ThreadUnit
-					{item}
-					entering={feed.isEntering(item)}
-					isPostEntering={(uri) => feed.isPostEntering(uri)}
-					unread={feed.isUnread(item, $session?.did)}
-					botActor={feed.botActor}
-					ondeleted={(uri) => removeEverywhere(uri)}
-					onposted={() => void feed.refresh()}
-				/>
+				{#if dividerBefore.has(feedKey(item))}
+					<div class="feed-read-divider" role="separator" aria-label={m.feedReadDivider()}>
+						<span>{m.feedReadDivider()}</span>
+					</div>
+				{/if}
+				<div
+					class="feed-entry"
+					data-feed-key={feedKey(item)}
+					{@attach spec.readRanges ? observeSeen : undefined}
+				>
+					<ThreadUnit
+						{item}
+						entering={feed.isEntering(item)}
+						isPostEntering={(uri) => feed.isPostEntering(uri)}
+						unread={feed.isUnread(item, $session?.did)}
+						botActor={feed.botActor}
+						ondeleted={(uri) => removeEverywhere(uri)}
+						onposted={() => void feed.refresh()}
+					/>
+				</div>
 			{/each}
 			<InfiniteScroll
 				hasMore={feed.hasMore}
@@ -138,3 +230,59 @@
 		{/if}
 	</section>
 </FeedSurface>
+
+<style>
+	.feed-entry {
+		display: grid;
+		min-width: 0;
+	}
+	/* 中身を描かないカード（非表示の投稿）で、グリッドの間隔だけが残らないようにする。 */
+	.feed-entry:not(:has(*)) {
+		display: none;
+	}
+	.feed-continue {
+		justify-self: center;
+		display: inline-flex;
+		align-items: center;
+		gap: 7px;
+		padding: 8px 14px;
+		border: 1px solid var(--accent-border);
+		border-radius: var(--r-full);
+		background: var(--bg-raised);
+		color: var(--accent-strong);
+		font-size: 13px;
+		font-weight: 800;
+		cursor: pointer;
+	}
+	.feed-continue:hover:not(:disabled) {
+		background: var(--bg-hover);
+	}
+	.feed-continue:disabled {
+		cursor: progress;
+		opacity: 0.7;
+	}
+	.feed-continue:focus-visible {
+		outline: 3px solid var(--focus-ring);
+		outline-offset: 2px;
+	}
+	.feed-continue-status {
+		justify-self: center;
+		margin: 0;
+		color: var(--text-muted);
+		font-size: 13px;
+	}
+	.feed-read-divider {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		color: var(--text-muted);
+		font-size: 12px;
+		font-weight: 700;
+	}
+	.feed-read-divider::before,
+	.feed-read-divider::after {
+		content: '';
+		flex: 1;
+		border-top: 1px solid var(--line);
+	}
+</style>

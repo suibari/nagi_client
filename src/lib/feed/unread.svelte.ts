@@ -1,4 +1,5 @@
 import { createReadWatermark, type ReadWatermark } from '$lib/unread/watermark.svelte';
+import { createFeedReadRanges, type FeedReadRanges } from './read-ranges.svelte';
 
 // フィードは端末ローカルの既読基準だけを持つ。ナビにドットは出さない（グローバルTLは
 // 常に更新されるのでドットが光り続けて煩わしい）ため unread ストアは購読しない。
@@ -6,7 +7,8 @@ import { createReadWatermark, type ReadWatermark } from '$lib/unread/watermark.s
 
 const PREFIX = 'nagi.feed-read-state.';
 const scopeOf = (viewerDid?: string) => encodeURIComponent(viewerDid ?? 'guest');
-const storageKey = (tab: string, viewerDid?: string) => `${PREFIX}${tab}.v2.${scopeOf(viewerDid)}`;
+const storageKey = (tab: string, viewerDid?: string, version = 'v2') =>
+	`${PREFIX}${tab}.${version}.${scopeOf(viewerDid)}`;
 /** アカウントで分ける前の、全アカウント共通のキー（`nagi.feed-read-state.<tab>.v1`）。 */
 const isLegacyKey = (key: string) => key.startsWith(PREFIX) && key.endsWith('.v1');
 
@@ -37,7 +39,7 @@ function discardLegacy() {
 	removeKeys(storageKeys().filter(isLegacyKey));
 }
 
-const registry = new Map<string, ReadWatermark>();
+const registry = new Map<string, ReadWatermark | FeedReadRanges>();
 
 /**
  * タブ（`home` / `global` / `recommended` / `hashtag.<tag>`）と閲覧者ごとのウォーターマーク。
@@ -48,16 +50,31 @@ export function feedRead(tab: string, viewerDid?: string): ReadWatermark {
 	discardLegacy();
 	const key = storageKey(tab, viewerDid);
 	const existing = registry.get(key);
-	if (existing) return existing;
+	if (existing) return existing as ReadWatermark;
 	const watermark = createReadWatermark(key);
 	registry.set(key, watermark);
 	return watermark;
 }
 
+/**
+ * 読んだ範囲で既読を持つタブ（FEED-13：ホーム・グローバル・タグ）。
+ * 新しい形式が無ければ、同じアカウントの単一の既読位置（v2）を引き継ぐ。
+ */
+export function feedReadRanges(tab: string, viewerDid?: string): FeedReadRanges {
+	discardLegacy();
+	const key = storageKey(tab, viewerDid, 'v3');
+	const existing = registry.get(key);
+	if (existing) return existing as FeedReadRanges;
+	const ranges = createFeedReadRanges(key, storageKey(tab, viewerDid));
+	registry.set(key, ranges);
+	return ranges;
+}
+
 /** 全データ削除：そのアカウントのフィード既読を消し、生きたインスタンスにも書き戻させない。 */
 export function clearFeedReadState(did: string) {
-	const suffix = `.v2.${scopeOf(did)}`;
-	const owned = (key: string) => key.startsWith(PREFIX) && key.endsWith(suffix);
+	const suffixes = ['v2', 'v3'].map((version) => `.${version}.${scopeOf(did)}`);
+	const owned = (key: string) =>
+		key.startsWith(PREFIX) && suffixes.some((suffix) => key.endsWith(suffix));
 	for (const [key, watermark] of registry) {
 		if (!owned(key)) continue;
 		watermark.dispose();

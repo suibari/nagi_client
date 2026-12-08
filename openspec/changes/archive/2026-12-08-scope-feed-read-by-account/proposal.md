@@ -17,7 +17,7 @@
 ## 非対象
 
 - 既読のアカウント同期（複数の端末で既読をそろえること）。
-- 既読の判定方法や表示の変更。これらはchange [resume-feed-reading](../../resume-feed-reading/proposal.md) で扱う。
+- 既読の判定方法や表示の変更。これらはchange [resume-feed-reading](../2026-12-08-resume-feed-reading/proposal.md) で扱う。
 - Blueskyのタブ（既読を持たない）。
 
 ## Capabilities

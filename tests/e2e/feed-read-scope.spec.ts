@@ -2,7 +2,8 @@ import { expect, test } from '@playwright/test';
 
 const A = 'did:plc:account-a';
 const B = 'did:plc:account-b';
-const key = (did: string) => `nagi.feed-read-state.home.v2.${encodeURIComponent(did)}`;
+const key = (did: string, version = 'v2') =>
+	`nagi.feed-read-state.home.${version}.${encodeURIComponent(did)}`;
 const at = (hour: number) => `2026-12-08T0${hour}:00:00.000Z`;
 const item = (hour: number) => ({
 	uri: `at://did:plc:other/com.suibari.nagi.post/${hour}`,
@@ -47,10 +48,10 @@ test('each account keeps its own home read state (UNREAD-02)', async ({ page }) 
 	await expect(page.locator('.unread')).toHaveCount(0);
 	const stored = await page.evaluate(
 		([legacy, aKey]) => ({ legacy: localStorage.getItem(legacy), a: localStorage.getItem(aKey) }),
-		['nagi.feed-read-state.home.v1', key(A)],
+		['nagi.feed-read-state.home.v1', key(A, 'v3')],
 	);
 	expect(stored.legacy).toBeNull();
-	expect(JSON.parse(stored.a ?? '{}').seen?.indexedAt).toBe(at(3));
+	expect(JSON.parse(stored.a ?? '{}').ranges?.[0]?.newest?.indexedAt).toBe(at(3));
 
 	// B へ切り替えると、A が読んだ分ではなく B 自身の既読（投稿1まで）で印が付く。
 	await page.getByRole('button', { name: 'Bに切り替え' }).click();
