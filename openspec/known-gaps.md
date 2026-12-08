@@ -274,3 +274,11 @@ change [unify-share-actions](changes/unify-share-actions/proposal.md) で、季�
 - ラジオ（ブース・棚）：端末の共有シートを使い、無ければ曲の外部URLをコピーする（[RADIO-04](specs/radio/spec.md#radio-04)）。曲ごとのNagiの公開ページが無い。
 
 確認済み：4つの操作の並び、BlueskyとXの投稿画面のURL、未ログインでのログイン案内、名刺のリンクのコピーをChromiumのE2Eで確認した。計測は単体テストで送信項目と送信条件を確認した。未確認：本番のUmamiでの `share_click` の受信と、実際のX・Blueskyの投稿画面での表示。
+
+## リンクカードからのニュース追加の確認境界
+
+change [add-news-from-link-card](changes/archive/2026-12-09-add-news-from-link-card/proposal.md) で、投稿欄のリンクカードから本人が選んでニュースを追加し、その引用投稿にできるようにした（[NEWS-06](specs/news-chronicle/spec.md#news-06)〜[NEWS-08](specs/news-chronicle/spec.md#news-08)）。2026-12-09時点の確認境界は次のとおり。
+
+- 確認済み：切り替えの表示、送信時の作成・受付・引用、追加済みの記事の既存ニュースの引用、上限でのリンクカードへの戻り、投稿だけ失敗したときの再送信、Bluesky側のリンク先を、AppViewとPDSをモックしたChromiumのE2Eで確かめた。状態の遷移は単体テストで確かめた。AppView（別リポジトリ）の `duplicate_news` に既存ニュースの参照を添える変更は、AppViewの単体テストで応答の形を確かめた。
+- 未確認：本番のAppViewとPDSでの往復と、AppViewのデプロイ前にクライアントだけが先に出た場合の本番での表示（古いAppViewは既存ニュースの参照を返さず、追加済みであることを示して切り替えをオフに戻す想定）。
+- ニュースの追加にはOAuthでの `com.suibari.nagi.news` への書き込み権限が要る。投稿欄では送信前に権限を確かめず、プレビューや送信が権限不足で失敗したときに再認可を案内する。

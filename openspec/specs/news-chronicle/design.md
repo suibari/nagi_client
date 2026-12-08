@@ -74,20 +74,37 @@
 
 **理由と制約**：紹介の位置はコメントや似ているニュースの取得に依存させない。共有の紹介コンポーネントを使い、認証確認中はCSSで隠す。JavaScriptなしで読むためのプリレンダHTMLと、参加リンクの遷移先 `/login` を維持する。
 
+### D9: リンクカードからのニュース追加は本人が選び、送信時に作る
+
+**課題**：ニュースはニュースページの追加ダイアログからしか追加できず、投稿中に記事のURLを貼った人は投稿を離れる必要があった。一方、AppViewのニュース受付はタイトルを取得できたURLをすべて掲載し、ドメインや記事の種類は判定しない。貼ったURLを自動でニュースにすると、ブログ・動画・通販のページや限定公開の投稿に貼ったURLまで、公開のニュース一覧に追加者の名前付きで載ってしまう。
+
+**採用判断**：リンクカードに「ニュースとして追加」の切り替えを出し、本人がオンにしたときだけニュースにする（NEWS-06）。記事らしさの判定や許可リストは持たない。プレビューはオンにしたときだけ取得し、ニュースレコードの作成と受付は送信時に投稿の直前で行う（NEWS-07・08）。追加済みの記事は、AppViewが `duplicate_news` の応答に添える既存ニュースの参照（`existing`）を引用する。
+
+**理由と制約**：
+
+- 公開範囲と「追加した人」の表示は、オンにした後の引用表示で送信前に伝える。リンクカード上のボタンは狭いので、説明はツールチップに留める。
+- 送信時に受付を通すので、プレビューから送信までの間にほかの人が同じ記事を追加しても、受付側の重複判定で既存ニュースに切り替えられる。
+- ニュースの作成・受付に失敗したら投稿を作らず、切り替えをオフにしてリンクカードへ戻す。作ったが受付に至らなかったレコードは同じURLで再びオンにしたときに使い回し、ニュースなしで投稿したときや投稿欄を空にしたときに削除する。受付まで済んで投稿だけ失敗した場合は、そのニュースを引用し直す。
+- 切り替えの状態と受付済みニュースの参照は下書きに保存しない。未作成のニュースにはURIがなく、復元してもリンクカードに戻り、もう一度オンにすれば同じ流れで追加できる。
+- Blueskyへの同時投稿では、送信前の可否判断にニュースの引用を含めない。ニュースページのURLはrkeyだけで決まるので、送信時に参照が確定してから組み立てる。返信と組み合わせた場合は、引用付きの返信と同じ理由でBlueskyへ出さない。
+- 古いAppViewは `existing` を返さない。そのときは追加済みであることを示して切り替えをオフに戻す。
+
 ## 実装の入口
 
 現在のコードを調べるための入口。行番号は管理せず、ファイル内の処理名・責務で探す。ファイル移動時はこの一覧を更新する。
 
-| ファイル                                                                                            | 探す処理・責務                       |
-| --------------------------------------------------------------------------------------------------- | ------------------------------------ |
-| [src/routes/news/\[rkey\]/+page.svelte](../../../src/routes/news/[rkey]/+page.svelte)               | ニュース個別ページの記事と紹介の配置 |
-| [src/lib/news/selection.ts](../../../src/lib/news/selection.ts)                                     | 右サイドバーに出す1件の選定          |
-| [src/lib/news/indexable.ts](../../../src/lib/news/indexable.ts)                                     | 索引対象とビルド共有                 |
-| [src/lib/chronicle/chronicle.ts](../../../src/lib/chronicle/chronicle.ts)                           | 節目の集約・全年の読み込み・表示文言 |
-| [src/lib/chronicle/read-state.ts](../../../src/lib/chronicle/read-state.ts)                         | 年単位の既読                         |
-| [src/lib/components/ChronicleTimeline.svelte](../../../src/lib/components/ChronicleTimeline.svelte) | 年表表示と演出                       |
-| [src/lib/components/ChronicleScrubber.svelte](../../../src/lib/components/ChronicleScrubber.svelte) | 年月のスクラバーと上下の余白         |
-| [src/lib/chronicle/scrub.ts](../../../src/lib/chronicle/scrub.ts)                                   | スクラバーの位置計算                 |
+| ファイル                                                                                            | 探す処理・責務                                     |
+| --------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| [src/routes/news/\[rkey\]/+page.svelte](../../../src/routes/news/[rkey]/+page.svelte)               | ニュース個別ページの記事と紹介の配置               |
+| [src/lib/news/selection.ts](../../../src/lib/news/selection.ts)                                     | 右サイドバーに出す1件の選定                        |
+| [src/lib/news/indexable.ts](../../../src/lib/news/indexable.ts)                                     | 索引対象とビルド共有                               |
+| [src/lib/news/news-pick.svelte.ts](../../../src/lib/news/news-pick.svelte.ts)                       | リンクカードからのニュース追加の状態と送信時の作成 |
+| [src/lib/news/ComposerNewsPick.svelte](../../../src/lib/news/ComposerNewsPick.svelte)               | 投稿欄のニュース引用表示                           |
+| [src/lib/chronicle/chronicle.ts](../../../src/lib/chronicle/chronicle.ts)                           | 節目の集約・全年の読み込み・表示文言               |
+| [src/lib/chronicle/read-state.ts](../../../src/lib/chronicle/read-state.ts)                         | 年単位の既読                                       |
+| [src/lib/components/ChronicleTimeline.svelte](../../../src/lib/components/ChronicleTimeline.svelte) | 年表表示と演出                                     |
+| [src/lib/components/ChronicleScrubber.svelte](../../../src/lib/components/ChronicleScrubber.svelte) | 年月のスクラバーと上下の余白                       |
+| [src/lib/chronicle/scrub.ts](../../../src/lib/chronicle/scrub.ts)                                   | スクラバーの位置計算                               |
 
 ## 出典と変更時の扱い
 
