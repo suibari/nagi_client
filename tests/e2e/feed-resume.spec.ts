@@ -88,7 +88,7 @@ test('continues from where the reader stopped, loading more pages', async ({ pag
 	await button.click();
 	await expect(card(page, 25)).toBeInViewport();
 	await expect(button).toHaveCount(0);
-	// 読み込んだ範囲では、区切り線は新着（44〜41）の下の1か所。
+	// 区切り線は飛んだ先（25）の直前の1か所だけ（#355）。
 	await expect(page.getByRole('separator', { name: 'ここまで読んだ' })).toHaveCount(1);
 	// 飛んだ先より下の読み残しは、まだ読んだことにしない。
 	const ranges = await readRanges(page);
@@ -120,4 +120,51 @@ test('does not count cards added by a refresh above the reader as read', async (
 	await expect(card(page, 22)).not.toBeInViewport();
 	const ranges = await readRanges(page);
 	expect(ranges[0].newest.indexedAt).toBe(at(20));
+});
+
+// issue #355 の再現。
+const order = (page: Page) =>
+	page
+		.locator('.timeline > *')
+		.evaluateAll((nodes) =>
+			nodes.map((node) =>
+				node.matches('.feed-read-divider')
+					? 'divider'
+					: ((node.textContent ?? '').match(/投稿(\d+)番/)?.[1] ?? ''),
+			),
+		);
+
+test('#355-2: shows a single divider when new posts arrived after stopping halfway', async ({
+	page,
+}) => {
+	// 前回は新着 30〜21 のうち 30〜26 だけ読んで閉じた。その後 34〜31 が届いた。
+	await open(
+		page,
+		[range(30, 26), range(20, null)],
+		[[34, 33, 32, 31, 30, 29, 28, 27, 26, 25, 24, 23, 22, 21, 20, 19, 18]],
+	);
+	await expect(page.getByRole('button', { name: '前回の続きへ' })).toBeVisible();
+	const divider = page.getByRole('separator', { name: 'ここまで読んだ' });
+	await expect(divider).toHaveCount(1);
+	// 線は前回最後に読んだ 26 と、続きの最初の 25 の間にある。
+	const list = await order(page);
+	expect(list.indexOf('divider')).toBe(list.indexOf('26') + 1);
+	expect(list.indexOf('divider')).toBe(list.indexOf('25') - 1);
+});
+
+test('#355-1: shows the divider right where the continue button jumps to', async ({ page }) => {
+	test.setTimeout(60_000);
+	await page.setViewportSize({ width: 800, height: 700 });
+	// 前回は 40〜26 だけ読んで閉じた。25〜11 の読み残しは1画面より長い。
+	const all = Array.from({ length: 40 }, (_, i) => 44 - i);
+	const chunks = [];
+	for (let i = 0; i < all.length; i += 10) chunks.push(all.slice(i, i + 10));
+	await open(page, [range(40, 26), range(10, null)], chunks);
+	await page.getByRole('button', { name: '前回の続きへ' }).click();
+	await expect(card(page, 25)).toBeInViewport();
+	const divider = page.getByRole('separator', { name: 'ここまで読んだ' });
+	await expect(divider).toHaveCount(1);
+	await expect(divider).toBeInViewport();
+	const list = await order(page);
+	expect(list.indexOf('divider')).toBe(list.indexOf('25') - 1);
 });

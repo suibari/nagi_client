@@ -192,4 +192,45 @@ describe('feed reading (FEED-13/14)', () => {
 		expect(await deep.loadUntilContinue()).toBeNull();
 		expect(deep.items).toHaveLength(22);
 	});
+	describe('read divider (FEED-14, #355)', () => {
+		async function openWith(stored: ReadRange[], ...chunks: number[][]) {
+			const { storage } = memoryStorage();
+			const ranges = createFeedReadRanges('k', undefined, () => storage);
+			ranges.initialize(stored.at(-1)!.newest);
+			ranges.add(stored);
+			const feed = new Feed(pages(...chunks), undefined, undefined, ranges);
+			await feed.load();
+			return feed;
+		}
+
+		it('puts the only divider below the new posts when nothing was left unread', async () => {
+			const feed = await openWith([range(20, null)], [24, 23, 22, 21, 20, 19]);
+			expect(feed.readDividerBefore()).toBe('at://x/20');
+		});
+
+		it('puts the only divider where the reader stopped, not below the new posts', async () => {
+			// 前回は 30〜26 だけ読んで閉じ、その後 34〜31 が届いた。
+			const feed = await openWith(
+				[range(30, 26), range(20, null)],
+				[34, 33, 32, 31, 30, 29, 28, 27, 26, 25, 24, 23, 22, 21, 20, 19],
+			);
+			expect(feed.readDividerBefore()).toBe('at://x/25');
+		});
+
+		it('waits for the continuation to load instead of showing a divider that would move', async () => {
+			const feed = await openWith([range(40, 26), range(10, null)], [44, 43, 42, 41, 40], [39]);
+			expect(feed.readDividerBefore()).toBeUndefined();
+		});
+
+		it('falls back to the end of the new posts when the gap turns out empty', async () => {
+			const feed = await openWith([range(30, 26), range(25, null)], [32, 31, 30, 26, 25, 24]);
+			expect(feed.readDividerBefore()).toBe('at://x/30');
+		});
+
+		it('does not mark the ends of older gaps further down', async () => {
+			const all = Array.from({ length: 30 }, (_, i) => 34 - i);
+			const feed = await openWith([range(30, 26), range(20, 15), range(10, null)], all);
+			expect(feed.readDividerBefore()).toBe('at://x/25');
+		});
+	});
 });

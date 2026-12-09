@@ -117,6 +117,7 @@
 - おすすめはサーバーの選定で中身が入れ替わり「続き」が決められないので、取得で進む単一の位置のまま残す。
 - 区切り線とボタンに件数は出さない。
 - フィードのカードには未読の線を出さない。区切り線と同時に見るとくどくなるため（change [unify-unread-accent-bar](../../changes/archive/2026-12-08-unify-unread-accent-bar/proposal.md)、2026-12-08）。
+- 区切り線は1本だけにし、読み残しがあれば「前回の続きへ」の移動先の直前に置く。当初は未読から既読へ変わる境目すべてに線を出していたため、途中まで読んだあとに新着が届くと線が2本になり、移動先には線がなかった（issue #355、change [fix-feed-read-divider](../../changes/fix-feed-read-divider/proposal.md)、2026-12-09）。カードに未読の線を出さなくなったことで、移動先に目印が何もなくなっていた。読み残しが未読込のあいだは線を出さない。後で読み込んだときに、線が上へ移って見えないようにするためである。
 
 change [resume-feed-reading](../../changes/archive/2026-12-08-resume-feed-reading/proposal.md)（2026-12-08）。
 

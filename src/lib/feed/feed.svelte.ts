@@ -137,6 +137,24 @@ export class Feed {
 		});
 	}
 	/**
+	 * 「ここまで読んだ」の区切り線を置くカードのキー（FEED-14）。線は1本だけで、前回の読み残しが
+	 * あればその最初のカードの直前、なければ未読のカードが終わって既読が始まる最初の位置。
+	 * 読み残しが未読込のあいだは、後で線が上へ移らないよう出さない。
+	 */
+	readDividerBefore(selfDid?: string): string | undefined {
+		if (!this.resumable) return undefined;
+		const target = this.continueTarget();
+		if (target) return feedKey(target);
+		if (target === undefined) return undefined;
+		let pendingUnread = false;
+		for (const item of this.visibleItems) {
+			if (this.isReadAtOpen(item)) {
+				if (pendingUnread) return feedKey(item);
+			} else if (this.isUnread(item, selfDid)) pendingUnread = true;
+		}
+		return undefined;
+	}
+	/**
 	 * 前回の続きのカードが読み込まれるまで、続きを最大 CONTINUE_MAX_PAGES ページ取得する。
 	 * 間に投稿が無かった場合は、前回最後に読んだすぐ下のカードを返す。見つからなければ null。
 	 */
