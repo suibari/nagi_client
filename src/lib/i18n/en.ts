@@ -948,6 +948,83 @@ export const en: Messages = {
 	moodZoomHint: 'You can also zoom with Ctrl (⌘) + scroll',
 	moodLegendBand: 'Middle 50%',
 	moodLegendMedian: 'Median',
+	moodLegendBluesky: 'From Bluesky posts',
+	moodSeedNote: (p: { from: string; to: string }) =>
+		`${p.from} – ${p.to}: moods read from your Bluesky posts (before you started Nagi)`,
+	moodFromBluesky: 'From Bluesky',
+	moodBlueskyPost: 'Bluesky post',
+	moodOpenOnBluesky: 'Open on Bluesky ↗',
+	bridgeTitle: 'Bring things over from Bluesky',
+	bridgeLead:
+		'Keep everything you have on Bluesky, and get a head start on how it looks in Nagi. Each option runs only if you choose it.',
+	bridgeMoodTitle: 'Fill your mood graph from past posts',
+	bridgeMoodBody:
+		'Bot-tan reads the feelings in your Bluesky posts from the last 90 days (up to 300, including replies and quotes; reposts and labeled posts are excluded) and adds them to your mood graph.',
+	bridgeMoodPrivacy:
+		'The reading runs on a local AI model operated by Nagi and is never sent outside. Only the mood values are kept; the text is not kept after reading. They are not used for Year in Review, diaries, or any other feature. You can undo this anytime in Settings.',
+	bridgeFollowsTitle: 'Add your Bluesky follows to Home',
+	bridgeFollowsBody:
+		'Add the people you follow on Bluesky who also use Nagi to your Home. You can choose on the next screen. This is a one-time import; later follow changes are not reflected.',
+	bridgeFollowsSettingsBody:
+		'Choose people you follow on Bluesky who also use Nagi and add them to your Home.',
+	bridgeMoodQueued: 'Waiting for your turn.',
+	bridgeMoodScoring:
+		'Reading the feelings in your Bluesky posts. This can take a few dozen minutes.',
+	bridgeMoodFailedActorUnavailable: "Couldn't read your Bluesky account, so nothing was created.",
+	bridgeMoodFailedFetch: "Couldn't fetch your posts from Bluesky, so nothing was created.",
+	bridgeMoodFailedExpired: "Reading didn't finish in time, so nothing was created.",
+	bridgeMoodCanceled: 'Stopped. Nothing read so far was kept.',
+	bridgeMoodStop: 'Stop',
+	bridgeMoodStopConfirm:
+		"If you stop, the feelings read so far won't be kept either. You can start again 6 hours after you last started.",
+	bridgeMoodRetryAfter: (p: { time: string }) => `You can start again at ${p.time}.`,
+	bridgeMoodNotRegistered:
+		"Couldn't confirm your Nagi registration. Please sign in again and retry.",
+	bridgeMoodRateLimited: "You started this recently, so you can't start it again yet.",
+	bridgeMoodQueueFull: "It's busy right now. Please try again later.",
+	bridgeFollowsUnavailable: 'Importing follows is coming soon.',
+	bridgeUnavailable: 'Coming soon',
+	bridgeAlreadyStarted: 'Already started (see Settings)',
+	bridgeSkip: 'Not now',
+	bridgeStart: 'Start',
+	bridgeStarted:
+		'Bot-tan will read your feelings in turn. When it finishes, they show up in your mood graph (this can take a few dozen minutes).',
+	bridgeStartFailed: "Couldn't start. You can try again from Settings.",
+	bridgeReauthNeeded: 'To use this, please update the permissions you gave Nagi.',
+	bridgeReauthorize: 'Update permissions',
+	settingsBridgeTitle: 'Bring over from Bluesky',
+	settingsBridgeDescription: 'Build your mood graph from Bluesky posts, add follows to Home',
+	bridgeMoodSection: 'Mood graph',
+	bridgeMoodNone: 'Not created yet.',
+	bridgeMoodReady: (p: { from: string; to: string }) =>
+		`Created from your Bluesky posts, ${p.from} – ${p.to}.`,
+	bridgeMoodReadyNoRange: 'Created from your Bluesky posts.',
+	bridgeMoodInsufficient: "There weren't enough posts, so nothing was created.",
+	bridgeMoodOpenGraph: 'View mood graph',
+	bridgeMoodRetry: 'Try again',
+	bridgeMoodCancel: 'Undo',
+	bridgeMoodCancelConfirm:
+		'Undoing deletes the feelings read from Bluesky and removes them from your mood graph. You can create it again 6 hours after you last started.',
+	bridgeMoodCancelKeep: 'Keep',
+	bridgeMoodActionFailed: "That didn't work. Please try again later.",
+	bridgeFollowsSection: 'Import follows',
+	bridgeFollowsLoad: 'Load my Bluesky follows',
+	bridgeFollowsLoading: 'Loading your follows…',
+	bridgeFollowsLoadFailed: "Couldn't load your follows.",
+	bridgeFollowsEmpty: 'No one to add to Home was found.',
+	bridgeFollowsFull: "Your Home list is full, so you can't add anyone.",
+	bridgeFollowsSelected: (p: { count: number; remaining: number }) =>
+		`${p.count} selected (you can add up to ${p.remaining})`,
+	bridgeFollowsImport: 'Add to Home',
+	bridgeFollowsImporting: (p: { done: number; total: number }) => `Adding… ${p.done}/${p.total}`,
+	bridgeFollowsImported: (p: { count: number }) =>
+		`Added ${p.count} ${p.count === 1 ? 'person' : 'people'} to Home.`,
+	bridgeFollowsImportFailed: (p: { count: number }) =>
+		`Stopped after adding ${p.count}. Press again to continue from there.`,
+	bridgeFollowsHomeListUnavailable: "Couldn't load your Home list, so importing is unavailable.",
+	bridgeFollowsNote:
+		'This is a one-time import. Later follow changes on Bluesky are not reflected.',
+	bridgeFollowsSelectAria: (p: { name: string }) => `Add ${p.name} to Home`,
 	moodDayAria: (p: { date: string; count: number; median: string }) =>
 		`${p.date}, ${p.count} ${p.count === 1 ? 'post' : 'posts'} with a readable mood, median ${p.median}`,
 	moodMedian: (p: { value: string }) => `Median ${p.value}`,

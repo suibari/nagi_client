@@ -52,6 +52,7 @@
 				m.moodMedian({ value: medianLabel(day.median) }),
 			);
 		else parts.push(m.activityMoodUnknown());
+		if (day?.bluesky) parts.push(m.moodFromBluesky());
 		const entry = diaryByDate.get(date);
 		parts.push(
 			entry?.postCount === undefined
@@ -97,6 +98,7 @@
 									type="button"
 									class="cell"
 									class:cell--mood={Boolean(mood)}
+									class:cell--bluesky={mood?.bluesky}
 									class:selected={selected === day.date}
 									style={mood ? `--cell-color: ${moodColor(mood.median)}` : undefined}
 									data-date={day.date}
@@ -106,7 +108,7 @@
 									onclick={() => select(day.date)}
 								>
 									<span class="num">{Number(day.date.slice(8))}</span>
-									{#if entry || mood}
+									{#if entry || (mood && !mood.bluesky)}
 										{@const level = postVolumeLevel(entry?.postCount, thresholds)}
 										{#if level === undefined}
 											<span class="post-dots" aria-hidden="true"><i class="unknown"></i></span>
@@ -214,6 +216,17 @@
 	}
 	.cell--mood {
 		background: var(--cell-color);
+	}
+	/* DIARY-10: Bluesky 由来だけの日は淡くして斜線を重ね、色以外でも見分けられるようにする。 */
+	.cell--bluesky {
+		background:
+			repeating-linear-gradient(
+				135deg,
+				color-mix(in srgb, var(--bg-raised) 55%, transparent) 0 3px,
+				transparent 3px 7px
+			),
+			color-mix(in srgb, var(--cell-color) 60%, var(--bg-raised));
+		border-style: dashed;
 	}
 	.cell:not(.cell--outside, .cell--future):hover,
 	.cell:not(.cell--outside, .cell--future):focus-visible {

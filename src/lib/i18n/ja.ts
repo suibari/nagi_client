@@ -978,6 +978,81 @@ export const ja = {
 	moodZoomHint: 'Ctrl（⌘）を押しながらスクロールでも拡大・縮小できます',
 	moodLegendBand: '中央50%の幅',
 	moodLegendMedian: '中央値',
+	moodLegendBluesky: 'Blueskyの投稿から',
+	moodSeedNote: (p: { from: string; to: string }) =>
+		`${p.from}〜${p.to}は、Blueskyの投稿から読み取った気分です（Nagiを始める前）`,
+	moodFromBluesky: 'Blueskyから',
+	moodBlueskyPost: 'Blueskyの投稿',
+	moodOpenOnBluesky: 'Blueskyで開く ↗',
+	bridgeTitle: 'Blueskyから引き継ぐ',
+	bridgeLead:
+		'Blueskyの持ち物はそのままに、Nagiでの見え方を先に整えられます。どちらも、選んだときだけ行います。',
+	bridgeMoodTitle: 'これまでの気持ちを感情グラフに',
+	bridgeMoodBody:
+		'直近90日のBlueskyの投稿（返信・引用を含めて最大300件。リポストとラベル付きは除く）から、botたんが気持ちを読み取って感情グラフに載せます。',
+	bridgeMoodPrivacy:
+		'読み取りは運営者のローカルAIで行い、外部へは送りません。残すのは気持ちの値だけで、本文は読み取った後に残しません。ふりかえりや日記など、ほかの機能には使いません。設定からいつでも取り消せます。',
+	bridgeFollowsTitle: 'Blueskyのフォローをホームに',
+	bridgeFollowsBody:
+		'Blueskyでフォローしている人のうち、Nagiを使っている人をホームに追加できます。次の画面で選べます。一度きりの取り込みで、その後のフォローの変化は反映しません。',
+	bridgeFollowsSettingsBody:
+		'Blueskyでフォローしている人のうち、Nagiを使っている人を選んでホームに追加できます。',
+	bridgeMoodQueued: '順番を待っています。',
+	bridgeMoodScoring: 'Blueskyの投稿から気持ちを読み取っています。数十分かかることがあります。',
+	bridgeMoodFailedActorUnavailable: 'Blueskyのアカウントを読み取れなかったため、作れませんでした。',
+	bridgeMoodFailedFetch: 'Blueskyから投稿を取得できなかったため、作れませんでした。',
+	bridgeMoodFailedExpired: '読み取りが時間内に終わらなかったため、作れませんでした。',
+	bridgeMoodCanceled: '途中で止めました。読み取った分は残していません。',
+	bridgeMoodStop: '止める',
+	bridgeMoodStopConfirm:
+		'止めると、ここまでに読み取った気持ちも残しません。始め直せるのは、前回始めてから6時間後です。',
+	bridgeMoodRetryAfter: (p: { time: string }) => `${p.time}から、もう一度始められます。`,
+	bridgeMoodNotRegistered:
+		'Nagiの利用登録を確認できませんでした。サインインし直してから、もう一度お試しください。',
+	bridgeMoodRateLimited: '少し前に始めたばかりのため、まだ始められません。',
+	bridgeMoodQueueFull: 'いま混み合っています。しばらくしてから、もう一度お試しください。',
+	bridgeFollowsUnavailable: 'フォローの取り込みは準備中です。',
+	bridgeUnavailable: '準備中です',
+	bridgeAlreadyStarted: '開始済みです（設定で確認できます）',
+	bridgeSkip: '今はしない',
+	bridgeStart: 'はじめる',
+	bridgeStarted:
+		'順番に気持ちを読み取ります。終わると感情グラフに表示されます（数十分かかることがあります）。',
+	bridgeStartFailed: '開始できませんでした。設定からもう一度試せます。',
+	bridgeReauthNeeded: 'この機能を使うには、Nagiへの許可を更新する必要があります。',
+	bridgeReauthorize: '許可を更新する',
+	settingsBridgeTitle: 'Blueskyからの引き継ぎ',
+	settingsBridgeDescription: 'Blueskyの投稿から感情グラフを作る・フォローをホームに取り込む',
+	bridgeMoodSection: '感情グラフ',
+	bridgeMoodNone: 'まだ作っていません。',
+	bridgeMoodReady: (p: { from: string; to: string }) =>
+		`${p.from}〜${p.to}のBlueskyの投稿から作りました。`,
+	bridgeMoodReadyNoRange: 'Blueskyの投稿から作りました。',
+	bridgeMoodInsufficient: '投稿が少なかったため作りませんでした。',
+	bridgeMoodOpenGraph: '感情グラフで見る',
+	bridgeMoodRetry: 'もう一度試す',
+	bridgeMoodCancel: '取り消す',
+	bridgeMoodCancelConfirm:
+		'取り消すと、読み取った気持ちを削除し、感情グラフから消えます。作り直せるのは、前回始めてから6時間後です。',
+	bridgeMoodCancelKeep: 'やめる',
+	bridgeMoodActionFailed: '操作できませんでした。時間をおいて、もう一度お試しください。',
+	bridgeFollowsSection: 'フォローの取り込み',
+	bridgeFollowsLoad: 'Blueskyのフォローを読み込む',
+	bridgeFollowsLoading: 'フォローを読み込んでいます…',
+	bridgeFollowsLoadFailed: 'フォローを読み込めませんでした。',
+	bridgeFollowsEmpty: 'ホームに加えられる人は見つかりませんでした。',
+	bridgeFollowsFull: 'ホームで見る人が上限に達しているため、追加できません。',
+	bridgeFollowsSelected: (p: { count: number; remaining: number }) =>
+		`${p.count}人を選択中（あと${p.remaining}人まで追加できます）`,
+	bridgeFollowsImport: 'ホームに追加',
+	bridgeFollowsImporting: (p: { done: number; total: number }) =>
+		`追加しています… ${p.done}/${p.total}`,
+	bridgeFollowsImported: (p: { count: number }) => `${p.count}人をホームに追加しました。`,
+	bridgeFollowsImportFailed: (p: { count: number }) =>
+		`${p.count}人を追加したところで止まりました。もう一度押すと続きから試します。`,
+	bridgeFollowsHomeListUnavailable: 'ホームで見る人の一覧を読み込めないため、取り込めません。',
+	bridgeFollowsNote: '一度きりの取り込みです。その後のBlueskyのフォローの変化は反映しません。',
+	bridgeFollowsSelectAria: (p: { name: string }) => `${p.name}をホームに追加する`,
 	moodDayAria: (p: { date: string; count: number; median: string }) =>
 		`${p.date}、気分が読み取れた投稿${p.count}件、中央値${p.median}`,
 	moodMedian: (p: { value: string }) => `中央値 ${p.value}`,

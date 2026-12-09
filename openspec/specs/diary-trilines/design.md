@@ -48,21 +48,31 @@
 
 **理由と制約**：イラストは白い紙に載せる前提の淡い色で、暗い紙に半透明で重ねると濁るため、ダークテーマでも紙は生成り色にする。手書き風フォントはCSPの `font-src` が自サイトだけで、本文が任意の文字なので、文字範囲ごとに分割されたFontsourceのKlee Oneを同梱する。めくる先は読み込み済みの1年分から引き、範囲の端では表示月を範囲の外へ移して取得する。前方向は1年分空振りしたら遡るのをやめ、後方向は今日を含む範囲までで止まる。左右キーは感情グラフなどの矢印キー操作と衝突しないよう日記欄の中だけで受ける。本文は投稿と同じ翻訳・Markdown描画を通す。
 
+### D6: Blueskyの過去投稿は、同意を得てから採点だけを持ち、同じグラフで見分ける
+
+**課題**：初日は感情グラフが空で、振り返る体験がまだ無い。初日の活動量が少ない層ほど離脱していた（#365、2026-12-09のアクセス解析）。一方で、本人の許可なく分析済みのグラフを出すとNagiの「安心」に反する。
+
+**採用判断**：本人が引き継ぎ（PROFILE-11）で選んだときだけ、AppViewが本人のBluesky投稿（直近90日・最大300件、返信・引用を含む、リポストとラベル付きは除く）を運営者のローカルAIで採点し、採点結果だけのスナップショットを持つ（DIARY-09）。対象が5件未満なら作らない。AppViewは採点を `getDiaries` に `blueskyMoods=true` を付けたときだけ別の配列 `blueskyMoods` で返し（API-23）、クライアントがそれを `moods` に混ぜて、同じ集計のまま由来だけで描き分ける（DIARY-10）。範囲・件数・同意・表示・保存・他機能での不使用・少ないときの扱いはオーナー決定（#365 2026-12-09）、由来の点の扱い・導線・取消と再開は利用者確認（2026-12-09、change `bridge-from-bluesky`）による。
+
+**理由と制約**：AppViewが同じ `moods` に混ぜて返すと、由来を知らない旧クライアントがNagiの点と見分けずに描き、修正の操作まで出してしまう。そのため受け取りは別の配列にし、混ぜるのはクライアントで行う。混ぜた後は日の窓・月の切り替え・キャッシュの差し替えを二重に持たずに済む。`blueskyMoods` を返さない旧AppViewでも表示は変わらない。返る契約はサーバー側の実装（bot-tan-core#291）を正とした。同じ日にNagiの点があれば、その日はNagiの記録を主として描く。色覚の違いでも見分けられるよう、淡い色調に加えて破線・中抜き・斜線の形と、凡例・期間の注記の文字で示す。注記の期間は表示範囲内の由来の点から作り、点の無い期間を「Blueskyから作った」と示さない。本文と抜粋を採点の後に残さないので、日別一覧では本文の代わりにbsky.appの元投稿へのリンクを出し、気分の修正は出さない。Nagi内のBluesky閲覧はBluesky連携のオプトインが要るため使わない。ふりかえり・日記・相談・初めての気持ち通知などから由来の点を除くのはAppViewとbotの責務である（API-23）。
+
 ## 実装の入口
 
 現在のコードを調べるための入口。行番号は管理せず、ファイル内の処理名・責務で探す。ファイル移動時はこの一覧を更新する。
 
-| ファイル                                                                                          | 探す処理・責務                               |
-| ------------------------------------------------------------------------------------------------- | -------------------------------------------- |
-| [src/lib/diary/mood.ts](../../../src/lib/diary/mood.ts)                                           | summarizeMoodDaysと日の窓                    |
-| [src/lib/diary/calendar.ts](../../../src/lib/diary/calendar.ts)                                   | 月と投稿量の計算                             |
-| [src/lib/trilines/date.ts](../../../src/lib/trilines/date.ts)                                     | 3行日記の日付と材料範囲                      |
-| [src/lib/trilines/records.ts](../../../src/lib/trilines/records.ts)                               | 共通レコードの保存                           |
-| [src/lib/components/TrilinesComposer.svelte](../../../src/lib/components/TrilinesComposer.svelte) | ファイル選択と貼り付けによる行画像の添付     |
-| [src/lib/components/MonthlyActivity.svelte](../../../src/lib/components/MonthlyActivity.svelte)   | 活動表示の共有選択                           |
-| [src/lib/components/DiaryDayDetail.svelte](../../../src/lib/components/DiaryDayDetail.svelte)     | 日記のノート表示とめくり操作                 |
-| [src/lib/diary/pages.ts](../../../src/lib/diary/pages.ts)                                         | 前後の日記と範囲外の取得月                   |
-| [src/routes/dev/diary/+page.svelte](../../../src/routes/dev/diary/+page.svelte)                   | 架空の日記でノート表示を確かめる開発用ページ |
+| ファイル                                                                                          | 探す処理・責務                                                  |
+| ------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| [src/lib/diary/mood.ts](../../../src/lib/diary/mood.ts)                                           | summarizeMoodDaysと日の窓、Bluesky由来の判定・期間・元投稿のURL |
+| [src/lib/components/DiaryMoodChart.svelte](../../../src/lib/components/DiaryMoodChart.svelte)     | 帯・中央値の描き分けと期間の注記                                |
+| [src/lib/components/MoodDayPosts.svelte](../../../src/lib/components/MoodDayPosts.svelte)         | 日別一覧の由来の行と修正の可否                                  |
+| [src/lib/diary/calendar.ts](../../../src/lib/diary/calendar.ts)                                   | 月と投稿量の計算                                                |
+| [src/lib/trilines/date.ts](../../../src/lib/trilines/date.ts)                                     | 3行日記の日付と材料範囲                                         |
+| [src/lib/trilines/records.ts](../../../src/lib/trilines/records.ts)                               | 共通レコードの保存                                              |
+| [src/lib/components/TrilinesComposer.svelte](../../../src/lib/components/TrilinesComposer.svelte) | ファイル選択と貼り付けによる行画像の添付                        |
+| [src/lib/components/MonthlyActivity.svelte](../../../src/lib/components/MonthlyActivity.svelte)   | 活動表示の共有選択                                              |
+| [src/lib/components/DiaryDayDetail.svelte](../../../src/lib/components/DiaryDayDetail.svelte)     | 日記のノート表示とめくり操作                                    |
+| [src/lib/diary/pages.ts](../../../src/lib/diary/pages.ts)                                         | 前後の日記と範囲外の取得月                                      |
+| [src/routes/dev/diary/+page.svelte](../../../src/routes/dev/diary/+page.svelte)                   | 架空の日記でノート表示を確かめる開発用ページ                    |
 
 ## 出典と変更時の扱い
 
