@@ -315,6 +315,16 @@ change [add-blog-shelves](changes/add-blog-shelves/proposal.md) で、ブログ�
 - 確認済み：棚の生成・絞り込み・記事末尾の導線の選び方を単体テストで、一覧の棚・著者チップ・タグの併用・2カラムと1カラム・記事末尾の前後と同じ著者を、AppViewとPDSをモックしたChromiumのE2Eで確かめた。375px・900px・1280px幅のスクリーンショットで配置を確認した。
 - 未確認：本番のAppViewの応答とプリレンダでの静的HTML、ダーク配色での見え方。
 
+## ニュースの日付別ページと小型カードの確認境界
+
+change [add-news-day-archive](changes/add-news-day-archive/proposal.md) で、JSTの日付別ページ、一覧の小型カード、今日のおすすめ、詳細ページの回遊を加えた（[NEWS-01](specs/news-chronicle/spec.md#news-01)・[NEWS-09](specs/news-chronicle/spec.md#news-09)〜[NEWS-11](specs/news-chronicle/spec.md#news-11)）。2026-12-09時点の確認境界は次のとおり。
+
+- 再現確認：issue #344 の「スクロールでの追加読み込みが確認できない」は、本番の /news（PC幅・スマホ幅、「すべて」とカテゴリタブ）で再現しなかった。続きのページは読み込まれ、「すべて」はAppViewの14日の窓で止まる。クライアントの無限スクロールは変えていない。
+- AppViewの日付指定API（`com.suibari.nagi.getNewsByDay`）は別リポジトリで実装中で、2026-12-09時点の本番には無い（`not_found` を返す）。デプロイされるまで、本番の日付別ページは読み込みに失敗した表示になる。
+- 契約は `date`（JSTの暦日、YYYY-MM-DD）・`lang`・任意の `category` と、`getPositiveNews` と同じ `{ items, botActor }` の応答を想定した。`category` にはカテゴリタブのID（`entertainment`・`animals`・`food`・`travel`・`sports`・`technology`）を渡す。AppView側のカテゴリの判定方法（一覧のカテゴリタブは `searchNews` の語で絞っている）と、値の対応は未確認。
+- 確認済み：JSTの日付計算と今日のおすすめの選定は単体テスト、一覧の小型カード・今日のおすすめ・日付見出しと末尾のリンク・日付別ページ（カテゴリの引き継ぎ・今日・ニュースの無い日・失敗と再試行・未来の日付・既読を進めないこと・noindex）・詳細ページの↗印と日付のリンクは、AppViewをモックしたChromiumのE2Eで確かめた。PC幅（1280px）とスマホ幅（390px）の表示はスクリーンショットで確認した。
+- 未確認：本番のAppViewでの日付別ページの表示と、カテゴリタブの一覧（関連度順の検索を日付順に並べ直したもの）で続きを読み込んだときに新しい記事が途中へ差し込まれる見え方。
+
 ## 一覧の縮小版表示の確認境界（MEDIA-07）
 
 change [add-blob-thumbnails](changes/add-blob-thumbnails/proposal.md) で、ブログカードのカバーとアバターをBlueskyのCDNの縮小版で読み、取得できない画像だけ原寸に戻すようにした（[MEDIA-07](specs/media-processing/spec.md#media-07)）。2026-12-09時点の確認境界は次のとおり。
