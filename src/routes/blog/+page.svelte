@@ -55,7 +55,7 @@
 	$effect(() => {
 		if (postedSignal.count) untrack(() => void load(true));
 	});
-	// タグの無い記事は一覧に載せない（BLOG-08）。
+	// タグの無い記事は一覧に載せないが、著者には数える（BLOG-08）。
 	let tags = $derived(blogTagSummaries(mergedItems));
 	let authors = $derived(blogAuthors(mergedItems));
 	let shelves = $derived(filtering ? [] : blogShelves(mergedItems));
@@ -159,25 +159,28 @@
 	{/if}
 
 	{#if authors.length}
-		<nav class="blog-authors" aria-label={m.blogAuthors()}>
-			<a
-				class="blog-chip"
-				href={blogFilterHref(filter, { author: '' })}
-				class:active={!selectedAuthor}>{m.blogAll()}</a
-			>
-			{#each authors as { author, count } (author.did)}
+		<div class="blog-authors">
+			<span id="blog-authors-label" class="blog-filter-label">{m.blogAuthors()}</span>
+			<nav aria-labelledby="blog-authors-label">
 				<a
-					class="blog-chip blog-author-chip"
-					href={blogFilterHref(filter, { author: author.did })}
-					class:active={author.did === selectedAuthor}
-					aria-current={author.did === selectedAuthor ? 'true' : undefined}
+					class="blog-chip"
+					href={blogFilterHref(filter, { author: '' })}
+					class:active={!selectedAuthor}>{m.blogAll()}</a
 				>
-					{#if author.avatar}<Avatar actor={author} size="small" />{/if}
-					<span class="blog-chip-label">{author.displayName ?? author.handle}</span>
-					<span class="blog-count">{m.blogPostCount({ count })}</span>
-				</a>
-			{/each}
-		</nav>
+				{#each authors as { author, count } (author.did)}
+					<a
+						class="blog-chip blog-author-chip"
+						href={blogFilterHref(filter, { author: author.did })}
+						class:active={author.did === selectedAuthor}
+						aria-current={author.did === selectedAuthor ? 'true' : undefined}
+					>
+						{#if author.avatar}<Avatar actor={author} size="small" />{/if}
+						<span class="blog-chip-label">{author.displayName ?? author.handle}</span>
+						<span class="blog-count">{m.blogPostCount({ count })}</span>
+					</a>
+				{/each}
+			</nav>
+		</div>
 	{/if}
 
 	{#if tags.length}

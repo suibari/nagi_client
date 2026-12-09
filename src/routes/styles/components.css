@@ -5474,7 +5474,7 @@ a.about-feature:focus-visible {
 }
 
 /* 著者チップとタグ。どちらも折り返して並べる。 */
-.blog-authors,
+.blog-authors nav,
 .blog-tag-filter nav {
 	display: flex;
 	flex-wrap: wrap;
@@ -5482,6 +5482,14 @@ a.about-feature:focus-visible {
 }
 .blog-authors {
 	margin-block: 16px 12px;
+}
+/* タグ欄の summary と同じ見た目のラベル。 */
+.blog-filter-label {
+	display: block;
+	padding: 4px 0;
+	margin-block-end: 8px;
+	color: var(--text-muted);
+	font-size: 0.85rem;
 }
 .blog-tag-filter {
 	margin-block-end: 4px;

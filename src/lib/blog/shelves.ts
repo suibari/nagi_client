@@ -76,9 +76,10 @@ export type BlogAuthorSummary = {
 	count: number;
 };
 
+/** 著者と記事数。タグの無い記事も数える（BLOG-08）。 */
 export function blogAuthors(items: BlogDirectoryItem[]): BlogAuthorSummary[] {
 	const byDid = new Map<string, BlogAuthorSummary>();
-	for (const item of listedBlogItems(items).sort(newestFirst)) {
+	for (const item of [...items].sort(newestFirst)) {
 		const current = byDid.get(item.author.did);
 		if (current) current.count++;
 		else byDid.set(item.author.did, { author: item.author, count: 1 });
@@ -94,9 +95,10 @@ export function blogAuthors(items: BlogDirectoryItem[]): BlogAuthorSummary[] {
 
 export type BlogFilter = { tag?: string; author?: string };
 
+/** 著者だけで絞り込むときはタグの無い記事も含める（BLOG-08）。 */
 export function filterBlogItems<T extends BlogDirectoryItem>(items: T[], filter: BlogFilter): T[] {
 	const tag = filter.tag ? blogTagKey(filter.tag) : '';
-	return listedBlogItems(items)
+	return (tag || !filter.author ? listedBlogItems(items) : items)
 		.filter(
 			(item) =>
 				(!tag || item.tags.some((value) => blogTagKey(value) === tag)) &&
