@@ -1005,7 +1005,7 @@ export const ja = {
 	bridgeMoodCanceled: '途中で止めました。読み取った分は残していません。',
 	bridgeMoodStop: '止める',
 	bridgeMoodStopConfirm:
-		'止めると、ここまでに読み取った気持ちも残しません。始め直せるのは、前回始めてから6時間後です。',
+		'止めると、ここまでに読み取った気持ちも残しません。始め直せるのは、前回始めてから1時間後です。',
 	bridgeMoodRetryAfter: (p: { time: string }) => `${p.time}から、もう一度始められます。`,
 	bridgeMoodNotRegistered:
 		'Nagiの利用登録を確認できませんでした。サインインし直してから、もう一度お試しください。',
@@ -1033,7 +1033,7 @@ export const ja = {
 	bridgeMoodRetry: 'もう一度試す',
 	bridgeMoodCancel: '取り消す',
 	bridgeMoodCancelConfirm:
-		'取り消すと、読み取った気持ちを削除し、感情グラフから消えます。作り直せるのは、前回始めてから6時間後です。',
+		'取り消すと、読み取った気持ちを削除し、感情グラフから消えます。作り直せるのは、前回始めてから1時間後です。',
 	bridgeMoodCancelKeep: 'やめる',
 	bridgeMoodActionFailed: '操作できませんでした。時間をおいて、もう一度お試しください。',
 	bridgeFollowsSection: 'フォローの取り込み',

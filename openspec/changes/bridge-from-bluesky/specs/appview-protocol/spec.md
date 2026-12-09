@@ -4,7 +4,7 @@
 
 AppViewは、本人だけが使える認証必須のAPIとして、感情グラフの引き継ぎの状態の取得（`com.suibari.nagi.getBlueskyMoodImport`）・開始（`startBlueskyMoodImport`）・止める（`cancelBlueskyMoodImport`）・削除（`deleteBlueskyMoodImport`）を提供しなければならない（MUST）。応答は `state`（`none`・`queued`・`scoring`・`done`・`insufficient`・`failed`・`canceled`）と、件数・期間・失敗の理由・次に開始できる時刻を持つ。
 
-開始は、`queued`・`scoring`・`done` のときは新しく作らず今の状態を返す。作成済みを作り直すには先に削除する。2回目以降の開始は前回の開始から6時間あけ、それより早い開始は `rate_limited`（429、`Retry-After` 付き）で拒む。初回の開始には掛からない。止めると採点済みの分も残さない。
+開始は、`queued`・`scoring`・`done` のときは新しく作らず今の状態を返す。作成済みを作り直すには先に削除する。2回目以降の開始は前回の開始から1時間あけ、それより早い開始は `rate_limited`（429、`Retry-After` 付き）で拒む。初回の開始には掛からない。止めると採点済みの分も残さない。
 
 #### Scenario: 状態の取得
 
@@ -19,7 +19,7 @@ AppViewは、本人だけが使える認証必須のAPIとして、感情グラ�
 
 #### Scenario: 開始し直しの間隔
 
-- **WHEN** 止めた・削除した・失敗した後、前回の開始から6時間たたずに開始を求める
+- **WHEN** 止めた・削除した・失敗した後、前回の開始から1時間たたずに開始を求める
 - **THEN** `rate_limited` で拒み、次に開始できる時刻を `retryAfter` と `Retry-After` で返す
 
 #### Scenario: 開始の拒否

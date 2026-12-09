@@ -7,7 +7,7 @@ export const isImportActive = (state: BlueskyMoodImportState | undefined) =>
 /** 開始し直せる状態（完了は先に削除が要る、API-22）。 */
 const STARTABLE: readonly BlueskyMoodImportState[] = ['none', 'insufficient', 'failed', 'canceled'];
 
-/** 再開できる時刻がまだ先なら、その時刻を返す（前回の開始から6時間）。 */
+/** 再開できる時刻がまだ先なら、その時刻を返す（前回の開始から1時間）。 */
 export function importRetryAfter(
 	view: Pick<BlueskyMoodImportView, 'retryAfter'> | undefined,
 	now = new Date(),
