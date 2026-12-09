@@ -42,7 +42,7 @@ import type {
 	RadioHistoryResponse,
 	PreferencesView,
 	PrivateListView,
-	BlueskySeedView,
+	BlueskyMoodImportView,
 	PutPreferencesInput,
 	SearchActorsResult,
 	SearchTagsResult,
@@ -108,11 +108,17 @@ export function isAuthorizationError(error: unknown): boolean {
 	);
 }
 
-/** AppView がまだ持たない API（XRPC の未実装）。新機能を「準備中」と示すのに使う。 */
+/**
+ * AppView がまだ持たない API（XRPC の未実装）。新機能を「準備中」と示すのに使う。
+ * AppView は未知のエンドポイントに 404 `not_found` を返す。actor_not_found など、
+ * 実在する API の 404 は含めない。
+ */
 export function isNotImplementedError(error: unknown): boolean {
 	return (
 		error instanceof ApiRequestError &&
-		(error.status === 404 || error.status === 501 || error.code === 'MethodNotImplemented')
+		(error.status === 501 ||
+			error.code === 'MethodNotImplemented' ||
+			(error.status === 404 && (error.code === 'not_found' || error.code === undefined)))
 	);
 }
 
@@ -477,13 +483,22 @@ export const getProfileWebsite = (actor: string) =>
  */
 export const getDiaries = (
 	actor: string,
-	opts: { month?: string; from?: string; to?: string; cursor?: string; moods?: boolean } = {},
+	opts: {
+		month?: string;
+		from?: string;
+		to?: string;
+		cursor?: string;
+		moods?: boolean;
+		/** moods と一緒に、Bluesky の過去投稿から作った点も別配列で受け取る（API-23）。 */
+		blueskyMoods?: boolean;
+	} = {},
 ) => {
 	const params = new URLSearchParams({ actor });
 	if (opts.month) params.set('month', opts.month);
 	if (opts.from) params.set('from', opts.from);
 	if (opts.to) params.set('to', opts.to);
 	if (opts.moods) params.set('moods', 'true');
+	if (opts.moods && opts.blueskyMoods) params.set('blueskyMoods', 'true');
 	if (opts.cursor) params.set('cursor', opts.cursor);
 	return call<DiaryPage>(
 		'com.suibari.nagi.getDiaries',
@@ -678,31 +693,30 @@ export const appviewSetPrivateListMember = (memberDid: string, included: boolean
 		{ method: 'POST', body: JSON.stringify({ memberDid, included }) },
 		'required',
 	);
-/** 感情グラフの引き継ぎ（API-22）。本人専用なので公開フォールバックを付けない。 */
-export const getBlueskySeed = () =>
-	call<BlueskySeedView>(
-		'com.suibari.nagi.getBlueskySeed',
-		'/xrpc/com.suibari.nagi.getBlueskySeed',
+/** Bluesky 過去投稿の取り込み（API-22）。本人専用なので公開フォールバックを付けない。 */
+export const getBlueskyMoodImport = () =>
+	call<BlueskyMoodImportView>(
+		'com.suibari.nagi.getBlueskyMoodImport',
+		'/xrpc/com.suibari.nagi.getBlueskyMoodImport',
 		{},
 		'required',
 	);
-export const startBlueskySeed = () =>
-	call<BlueskySeedView>(
-		'com.suibari.nagi.startBlueskySeed',
-		'/xrpc/com.suibari.nagi.startBlueskySeed',
-		{ method: 'POST', body: JSON.stringify({}) },
+const moodImportProcedure = (name: string) => () =>
+	call<BlueskyMoodImportView>(
+		`com.suibari.nagi.${name}`,
+		`/xrpc/com.suibari.nagi.${name}`,
+		{ method: 'POST' },
 		'required',
 	);
-export const deleteBlueskySeed = () =>
-	call<BlueskySeedView>(
-		'com.suibari.nagi.deleteBlueskySeed',
-		'/xrpc/com.suibari.nagi.deleteBlueskySeed',
-		{ method: 'POST', body: JSON.stringify({}) },
-		'required',
-	);
-/** 1回に照会できる DID の数（API-24）。 */
+/** 開始。取得待ち・採点中・完了なら何もせず状態を返す。完了を作り直すには先に削除する。 */
+export const startBlueskyMoodImport = moodImportProcedure('startBlueskyMoodImport');
+/** 取得待ち・採点中を止める。採点済みの分も残らない。 */
+export const cancelBlueskyMoodImport = moodImportProcedure('cancelBlueskyMoodImport');
+/** 作った点をすべて消し、未開始に戻す。 */
+export const deleteBlueskyMoodImport = moodImportProcedure('deleteBlueskyMoodImport');
+/** 1回に照会できる DID の数（API-24。AppView は未実装）。 */
 export const GET_ACTORS_LIMIT = 100;
-/** DID のうち Nagi を使っている相手だけを返す（API-24）。 */
+/** DID のうち Nagi を使っている相手だけを返す（API-24。AppView は未実装で、2026-12-09 時点では 404）。 */
 export const getActors = (dids: string[]) => {
 	if (dids.length > GET_ACTORS_LIMIT) throw new Error('Too many actors');
 	const params = new URLSearchParams();

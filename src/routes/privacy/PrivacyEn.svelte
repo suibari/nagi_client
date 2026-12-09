@@ -152,12 +152,13 @@
 	<li>
 		<strong>Moods read from your Bluesky posts (only if you choose it).</strong> Only if you choose to
 		build your mood graph under "Bring things over from Bluesky", our servers read your Bluesky posts
-		from the last 90 days (up to 300) and read their mood with the operator's local AI model. We store
-		only each post's URI, time, date, and mood value, not the text. They are used only to show your mood
-		graph, not for Year in Review, diaries, or any other feature. Undoing it in settings deletes them.
-		Deleting a post on Bluesky does not remove its value until you undo. When you import your Bluesky
-		follows into Home, your device reads the public follow records in your PDS, and only a check of whether
-		each account uses Nagi is sent to our servers.
+		from the last 90 days (up to 300) and read their mood with the operator's local AI model. The text
+		is kept only until its mood is read and is not kept afterward; we keep only each post's URI, time,
+		date, and mood value. They are used only to show your mood graph, not for Year in Review, diaries,
+		or any other feature. Undoing it in settings deletes them, and stopping it partway keeps nothing read
+		so far. Deleting a post on Bluesky does not remove its value until you undo. When you import your
+		Bluesky follows into Home, your device reads the public follow records in your PDS, and only a check
+		of whether each account uses Nagi is sent to our servers.
 	</li>
 	<li><strong>Translation cache and card collection records.</strong></li>
 </ul>

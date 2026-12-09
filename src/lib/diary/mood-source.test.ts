@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { DiaryMoodView } from '$lib/api/types';
-import { blueskyMoodRange, blueskyPostUrl, isBlueskyMood, summarizeMoodDays } from './mood';
+import {
+	blueskyMoodRange,
+	blueskyPostUrl,
+	isBlueskyMood,
+	moodsFromPage,
+	summarizeMoodDays,
+} from './mood';
 
 const nagi = (date: string, valence: number): DiaryMoodView => ({
 	uri: `at://did:plc:alice/com.suibari.nagi.post/${date}-${valence}`,
@@ -61,5 +67,37 @@ describe('Bluesky 由来の気分（DIARY-10）', () => {
 		);
 		expect(blueskyPostUrl('at://did:plc:alice/com.suibari.nagi.post/3kabc')).toBeUndefined();
 		expect(blueskyPostUrl('https://example.com/app.bsky.feed.post/1')).toBeUndefined();
+	});
+});
+
+describe('moodsFromPage（API-23）', () => {
+	it('blueskyMoods を本文なし・由来付きで moods の後ろに混ぜる', () => {
+		const merged = moodsFromPage({
+			moods: [nagi('2026-11-02', 4)],
+			blueskyMoods: [
+				{
+					uri: 'at://did:plc:alice/app.bsky.feed.post/3kx',
+					date: '2026-11-01',
+					createdAt: '2026-11-01T03:00:00.000Z',
+					valence: -2,
+					source: 'bluesky',
+				},
+			],
+		});
+		expect(merged).toHaveLength(2);
+		expect(merged[1]).toEqual({
+			uri: 'at://did:plc:alice/app.bsky.feed.post/3kx',
+			date: '2026-11-01',
+			createdAt: '2026-11-01T03:00:00.000Z',
+			valence: -2,
+			text: '',
+			source: 'bluesky',
+		});
+	});
+
+	it('blueskyMoods が無い（旧AppView・要求しない）ときは moods のまま', () => {
+		const moods = [nagi('2026-11-02', 4)];
+		expect(moodsFromPage({ moods })).toBe(moods);
+		expect(moodsFromPage({})).toEqual([]);
 	});
 });

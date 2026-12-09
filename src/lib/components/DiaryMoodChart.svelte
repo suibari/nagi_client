@@ -10,6 +10,7 @@
 		MOOD_DEFAULT_ZOOM,
 		MOOD_ZOOM_LEVELS,
 		moodClockFromPage,
+		moodsFromPage,
 		moodPostAnchorId,
 		replaceMood,
 		summarizeMoodDays,
@@ -213,11 +214,11 @@
 		}
 		loading = true;
 		error = '';
-		getDiaries(actor, { from, to, moods: true })
+		getDiaries(actor, { from, to, moods: true, blueskyMoods: true })
 			.then((page) => {
 				if (version !== loadVersion) return;
 				const value = {
-					moods: page.moods ?? [],
+					moods: moodsFromPage(page),
 					entries: page.items,
 					pending: page.moodPending ?? 0,
 					clock: moodClockFromPage(page),

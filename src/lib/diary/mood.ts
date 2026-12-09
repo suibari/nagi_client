@@ -1,4 +1,4 @@
-import type { DiaryMoodView } from '$lib/api/types';
+import type { BlueskyMoodView, DiaryMoodView } from '$lib/api/types';
 
 export type MoodDay = {
 	date: string;
@@ -12,6 +12,33 @@ export type MoodDay = {
 };
 
 export const isBlueskyMood = (mood: Pick<DiaryMoodView, 'source'>) => mood.source === 'bluesky';
+
+/**
+ * getDiaries の moods と blueskyMoods（API-23）を、グラフが描く1つの配列にする。
+ * Bluesky の点は本文が無いので text を空にし、由来を付ける。同じ URI が両方にあれば Nagi の点を残す。
+ */
+export function moodsFromPage(page: {
+	moods?: DiaryMoodView[];
+	blueskyMoods?: BlueskyMoodView[];
+}): DiaryMoodView[] {
+	const moods = page.moods ?? [];
+	const known = new Set(moods.map((mood) => mood.uri));
+	const bluesky = (Array.isArray(page.blueskyMoods) ? page.blueskyMoods : []).flatMap((mood) =>
+		known.has(mood.uri)
+			? []
+			: [
+					{
+						uri: mood.uri,
+						date: mood.date,
+						createdAt: mood.createdAt,
+						valence: mood.valence,
+						text: '',
+						source: 'bluesky' as const,
+					},
+				],
+	);
+	return bluesky.length ? [...moods, ...bluesky] : moods;
+}
 
 /** 表示する日の中で、Bluesky 由来の点がある最初と最後の日（DIARY-10 の期間の注記）。 */
 export function blueskyMoodRange(

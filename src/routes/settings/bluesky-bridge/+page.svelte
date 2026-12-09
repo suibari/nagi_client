@@ -7,9 +7,24 @@
 	import SettingsSection from '$lib/components/SettingsSection.svelte';
 	import SignedOutNotice from '$lib/components/SignedOutNotice.svelte';
 	import Spinner from '$lib/components/Spinner.svelte';
-	import { deleteBlueskySeed, getBlueskySeed, startBlueskySeed } from '$lib/api/appview';
-	import type { ActorView, BlueskySeedView } from '$lib/api/types';
+	import {
+		cancelBlueskyMoodImport,
+		deleteBlueskyMoodImport,
+		getBlueskyMoodImport,
+		startBlueskyMoodImport,
+	} from '$lib/api/appview';
+	import type { ActorView, BlueskyMoodImportView } from '$lib/api/types';
 	import { classifyBridgeError, reauthorizeBridge } from '$lib/bluesky-bridge/actions';
+	import {
+		moodImportErrorMessage,
+		moodImportRetryText,
+		moodImportStatusText,
+	} from '$lib/bluesky-bridge/messages';
+	import {
+		canStartImport,
+		importRetryAfter,
+		isImportActive,
+	} from '$lib/bluesky-bridge/mood-import';
 	import {
 		findNagiCandidates,
 		importMembers,
@@ -17,32 +32,36 @@
 		readFollowDids,
 		toggleSelection,
 	} from '$lib/bluesky-bridge/follows';
-	import { dateLocale, m } from '$lib/i18n/i18n.svelte';
+	import { m } from '$lib/i18n/i18n.svelte';
 	import { mutes } from '$lib/mute/mutes.svelte';
 	import { oauthReady, session } from '$lib/oauth/session.svelte';
 	import { privateList } from '$lib/private-list/private-list.svelte';
 
-	/** 作成中の状態を読み直す間隔。採点は数分かかるので詰めない。 */
+	/** 取得待ち・採点中の状態を読み直す間隔。300件でおよそ15分かかるので詰めない。 */
 	const POLL_MS = 15_000;
 
-	// ---- 感情グラフ（DIARY-09, PROFILE-09） ----
-	let seed = $state<BlueskySeedView>();
+	// ---- 感情グラフ（DIARY-09〜11, PROFILE-09, API-22） ----
+	let seed = $state<BlueskyMoodImportView>();
 	let seedLoading = $state(false);
 	let seedUnavailable = $state(false);
 	let seedBusy = $state(false);
 	let seedError = $state('');
 	let needsAuthorization = $state(false);
-	let confirmingCancel = $state(false);
+	/** 確認中の操作。取得待ち・採点中は止める（cancel）、完了は取り消す（delete）。 */
+	let confirming = $state<'cancel' | 'delete'>();
 	let seedOwner: string | undefined;
+	/** 再開できる時刻を過ぎたら押せるようにするための時計。 */
+	let now = $state(new Date());
 
 	async function loadSeed(quiet = false) {
 		const did = $session?.did;
 		if (!did) return;
 		if (!quiet) seedLoading = true;
 		try {
-			const value = await getBlueskySeed();
+			const value = await getBlueskyMoodImport();
 			if ($session?.did !== did) return;
 			seed = value;
+			now = new Date();
 			seedUnavailable = false;
 			needsAuthorization = false;
 		} catch (cause) {
@@ -65,26 +84,39 @@
 		void loadSeed();
 	});
 
-	// 作成中のあいだだけ、間隔を空けて読み直す。
+	// 取得待ち・採点中のあいだだけ、間隔を空けて読み直す。
 	$effect(() => {
-		if (seed?.status !== 'pending') return;
+		if (!isImportActive(seed?.state)) return;
 		const timer = setInterval(() => void loadSeed(true), POLL_MS);
 		return () => clearInterval(timer);
 	});
 
-	async function runSeed(action: () => Promise<BlueskySeedView>) {
+	// 再開の間隔中は、その時刻に開始を押せるようにする。
+	$effect(() => {
+		const at = importRetryAfter(seed, now);
+		if (!at) return;
+		const timer = setTimeout(() => (now = new Date()), at.getTime() - Date.now() + 500);
+		return () => clearTimeout(timer);
+	});
+
+	async function runSeed(action: () => Promise<BlueskyMoodImportView>) {
 		if (seedBusy) return;
 		seedBusy = true;
 		seedError = '';
 		needsAuthorization = false;
 		try {
 			seed = await action();
-			confirmingCancel = false;
+			now = new Date();
+			confirming = undefined;
 		} catch (cause) {
 			const kind = classifyBridgeError(cause);
 			if (kind === 'auth') needsAuthorization = true;
 			else if (kind === 'unavailable') seedUnavailable = true;
-			else seedError = m.bridgeMoodActionFailed();
+			else {
+				seedError = moodImportErrorMessage(kind);
+				// 間隔中（rate_limited）は、再開できる時刻を状態から読み直して示す。
+				if (kind === 'rate_limited') await loadSeed(true);
+			}
 		} finally {
 			seedBusy = false;
 		}
@@ -101,34 +133,17 @@
 		}
 	}
 
-	const longDate = (date: string) =>
-		new Date(`${date}T12:00:00`).toLocaleDateString(dateLocale(), {
-			year: 'numeric',
-			month: 'long',
-			day: 'numeric',
-		});
-	const seedDescription = $derived.by(() => {
-		if (seedUnavailable) return m.bridgeUnavailable();
-		switch (seed?.status) {
-			case 'pending':
-				return m.bridgeMoodPending();
-			case 'ready':
-				return seed.from && seed.to
-					? m.bridgeMoodReady({ from: longDate(seed.from), to: longDate(seed.to) })
-					: m.bridgeMoodReadyNoRange();
-			case 'insufficient':
-				return m.bridgeMoodInsufficient();
-			case 'failed':
-				return m.bridgeMoodFailed();
-			case 'none':
-				return m.bridgeMoodNone();
-			default:
-				return undefined;
-		}
-	});
+	const seedDescription = $derived(
+		seedUnavailable ? m.bridgeUnavailable() : seed ? moodImportStatusText(seed) : undefined,
+	);
+	const retryText = $derived(seedUnavailable ? undefined : moodImportRetryText(seed, now));
+	const startable = $derived(canStartImport(seed, now));
+	const startLabel = $derived(
+		seed && seed.state !== 'none' ? m.bridgeMoodRetry() : m.bridgeStart(),
+	);
 
 	// ---- フォローの取り込み（PROFILE-10） ----
-	type FollowState = 'idle' | 'loading' | 'ready' | 'error' | 'homeListUnavailable';
+	type FollowState = 'idle' | 'loading' | 'ready' | 'error' | 'homeListUnavailable' | 'unavailable';
 	let followState = $state<FollowState>('idle');
 	let candidates = $state<ActorView[]>([]);
 	let selected = $state<string[]>([]);
@@ -168,8 +183,10 @@
 			candidates = found;
 			selected = initialSelection(found, remaining);
 			followState = 'ready';
-		} catch {
-			if ($session?.did === did) followState = 'error';
+		} catch (cause) {
+			if ($session?.did !== did) return;
+			// Nagi利用者の照会（API-24）を AppView がまだ持たないときは準備中と示す。
+			followState = classifyBridgeError(cause) === 'unavailable' ? 'unavailable' : 'error';
 		}
 	}
 
@@ -221,10 +238,11 @@
 				{#if seedLoading && !seed}
 					<Spinner />
 				{:else}
-					<p class="status-text" data-seed-status={seedUnavailable ? 'unavailable' : seed?.status}>
-						{#if seed?.status === 'pending'}<Spinner inline size="sm" />{/if}
+					<p class="status-text" data-seed-status={seedUnavailable ? 'unavailable' : seed?.state}>
+						{#if isImportActive(seed?.state)}<Spinner inline size="sm" />{/if}
 						{seedDescription ?? ''}
 					</p>
+					{#if retryText}<p class="retry-text">{retryText}</p>{/if}
 					{#if needsAuthorization}
 						<p class="settings-error" role="alert">{m.bridgeReauthNeeded()}</p>
 					{:else if seedError}
@@ -237,47 +255,55 @@
 							>
 						{:else if seedUnavailable}
 							<Button variant="primary" size="sm" disabled>{m.bridgeStart()}</Button>
-						{:else if seed?.status === 'none'}
-							<Button
-								variant="primary"
-								size="sm"
-								disabled={seedBusy}
-								onclick={() => runSeed(startBlueskySeed)}>{m.bridgeStart()}</Button
-							>
-						{:else if seed?.status === 'insufficient' || seed?.status === 'failed'}
-							<Button
-								variant="secondary"
-								size="sm"
-								disabled={seedBusy}
-								onclick={() => runSeed(startBlueskySeed)}>{m.bridgeMoodRetry()}</Button
-							>
-						{:else if seed?.status === 'ready'}
+						{:else if seed?.state === 'done'}
 							<Button variant="secondary" size="sm" href="/diary">{m.bridgeMoodOpenGraph()}</Button>
-						{/if}
-						{#if (seed?.status === 'ready' || seed?.status === 'pending') && !confirmingCancel && !needsAuthorization}
+							{#if !confirming}
+								<Button
+									variant="ghost"
+									size="sm"
+									disabled={seedBusy}
+									onclick={() => (confirming = 'delete')}>{m.bridgeMoodCancel()}</Button
+								>
+							{/if}
+						{:else if isImportActive(seed?.state)}
+							{#if !confirming}
+								<Button
+									variant="ghost"
+									size="sm"
+									disabled={seedBusy}
+									onclick={() => (confirming = 'cancel')}>{m.bridgeMoodStop()}</Button
+								>
+							{/if}
+						{:else if seed}
 							<Button
-								variant="ghost"
+								variant={seed.state === 'none' ? 'primary' : 'secondary'}
 								size="sm"
-								disabled={seedBusy}
-								onclick={() => (confirmingCancel = true)}>{m.bridgeMoodCancel()}</Button
+								disabled={seedBusy || !startable}
+								onclick={() => runSeed(startBlueskyMoodImport)}>{startLabel}</Button
 							>
 						{/if}
 					</div>
-					{#if confirmingCancel}
-						<div class="confirm" role="group" aria-label={m.bridgeMoodCancel()}>
-							<p>{m.bridgeMoodCancelConfirm()}</p>
+					{#if confirming}
+						{@const label = confirming === 'cancel' ? m.bridgeMoodStop() : m.bridgeMoodCancel()}
+						<div class="confirm" role="group" aria-label={label}>
+							<p>
+								{confirming === 'cancel' ? m.bridgeMoodStopConfirm() : m.bridgeMoodCancelConfirm()}
+							</p>
 							<div class="actions">
 								<Button
 									variant="secondary"
 									size="sm"
 									disabled={seedBusy}
-									onclick={() => (confirmingCancel = false)}>{m.bridgeMoodCancelKeep()}</Button
+									onclick={() => (confirming = undefined)}>{m.bridgeMoodCancelKeep()}</Button
 								>
 								<Button
 									variant="danger"
 									size="sm"
 									disabled={seedBusy}
-									onclick={() => runSeed(deleteBlueskySeed)}>{m.bridgeMoodCancel()}</Button
+									onclick={() =>
+										runSeed(
+											confirming === 'cancel' ? cancelBlueskyMoodImport : deleteBlueskyMoodImport,
+										)}>{label}</Button
 								>
 							</div>
 						</div>
@@ -298,6 +324,8 @@
 						>
 					</div>
 				</div>
+			{:else if followState === 'unavailable'}
+				<SettingRow description={m.bridgeFollowsUnavailable()} />
 			{:else if followState === 'loading'}
 				<SettingRow description={m.bridgeFollowsLoading()}><Spinner /></SettingRow>
 			{:else if followState === 'homeListUnavailable'}
@@ -372,6 +400,7 @@
 <style>
 	.bridge-status {
 		display: grid;
+		grid-template-columns: minmax(0, 1fr);
 		gap: 10px;
 	}
 	.status-text {
@@ -381,6 +410,11 @@
 		margin: 0;
 		font-size: 0.88rem;
 		color: var(--text);
+	}
+	.retry-text {
+		margin: 0;
+		font-size: 0.8rem;
+		color: var(--text-muted);
 	}
 	.actions {
 		display: flex;

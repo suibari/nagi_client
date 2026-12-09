@@ -1,8 +1,11 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { onMount } from 'svelte';
-	import { getBlueskySeed, startBlueskySeed } from '$lib/api/appview';
+	import { getActors, getBlueskyMoodImport, startBlueskyMoodImport } from '$lib/api/appview';
 	import { classifyBridgeError, reauthorizeBridge } from '$lib/bluesky-bridge/actions';
+	import { moodImportErrorMessage, moodImportRetryText } from '$lib/bluesky-bridge/messages';
+	import { canStartImport } from '$lib/bluesky-bridge/mood-import';
+	import { session } from '$lib/oauth/session.svelte';
 	import { m } from '$lib/i18n/i18n.svelte';
 	import Button from './Button.svelte';
 	import Icon from './shell/Icon.svelte';
@@ -19,8 +22,13 @@
 
 	let mood = $state(false);
 	let follows = $state(false);
-	/** 感情グラフの引き継ぎを始められるか。AppView 未対応なら準備中。 */
-	let moodAvailability = $state<'checking' | 'available' | 'started' | 'unavailable'>('checking');
+	/** 感情グラフの引き継ぎを始められるか。AppView 未対応なら準備中、再開の間隔中なら待ち。 */
+	let moodAvailability = $state<'checking' | 'available' | 'started' | 'cooldown' | 'unavailable'>(
+		'checking',
+	);
+	let retryText = $state<string>();
+	/** フォローの取り込みの照会（API-24）を AppView が持つか。 */
+	let followsAvailable = $state(true);
 	let busy = $state(false);
 	let started = $state(false);
 	let error = $state('');
@@ -32,15 +40,26 @@
 		heading?.focus({ preventScroll: true });
 		const previous = document.documentElement.style.overflow;
 		document.documentElement.style.overflow = 'hidden';
-		getBlueskySeed()
-			.then((seed) => {
-				moodAvailability =
-					seed.status === 'pending' || seed.status === 'ready' ? 'started' : 'available';
+		getBlueskyMoodImport()
+			.then((view) => {
+				if (canStartImport(view)) moodAvailability = 'available';
+				else if (view.state === 'queued' || view.state === 'scoring' || view.state === 'done')
+					moodAvailability = 'started';
+				else {
+					moodAvailability = 'cooldown';
+					retryText = moodImportRetryText(view);
+				}
 			})
 			.catch((cause) => {
 				// 権限不足は開始時に再認可へ案内する。ここでは選べるままにする。
 				moodAvailability =
 					classifyBridgeError(cause) === 'unavailable' ? 'unavailable' : 'available';
+			});
+		// 照会のAPIが無い AppView では取り込めないので、項目を準備中にする。
+		const did = $session?.did;
+		if (did)
+			getActors([did]).catch((cause) => {
+				if (classifyBridgeError(cause) === 'unavailable') followsAvailable = false;
 			});
 		return () => {
 			dialog.close();
@@ -53,7 +72,7 @@
 	});
 
 	const moodSelectable = $derived(moodAvailability === 'available');
-	const canStart = $derived(!busy && ((mood && moodSelectable) || follows));
+	const canStart = $derived(!busy && ((mood && moodSelectable) || (follows && followsAvailable)));
 
 	async function start() {
 		if (!canStart) return;
@@ -62,17 +81,15 @@
 		if (mood && moodSelectable) {
 			busy = true;
 			try {
-				await startBlueskySeed();
+				await startBlueskyMoodImport();
 			} catch (cause) {
 				const kind = classifyBridgeError(cause);
 				if (kind === 'auth') needsAuthorization = true;
-				else {
-					if (kind === 'unavailable') {
-						moodAvailability = 'unavailable';
-						mood = false;
-					}
+				else if (kind === 'unavailable') {
+					moodAvailability = 'unavailable';
+					mood = false;
 					error = m.bridgeStartFailed();
-				}
+				} else error = `${moodImportErrorMessage(kind)} ${m.bridgeStartFailed()}`;
 				return;
 			} finally {
 				busy = false;
@@ -82,7 +99,7 @@
 				return;
 			}
 		}
-		onclose(follows ? 'follows' : 'tutorial');
+		onclose(follows && followsAvailable ? 'follows' : 'tutorial');
 	}
 
 	async function reauthorize() {
@@ -134,17 +151,22 @@
 						<span class="option-state">{m.bridgeUnavailable()}</span>
 					{:else if moodAvailability === 'started'}
 						<span class="option-state">{m.bridgeAlreadyStarted()}</span>
+					{:else if moodAvailability === 'cooldown' && retryText}
+						<span class="option-state">{retryText}</span>
 					{/if}
 				</span>
 			</label>
-			<label class="option">
-				<input type="checkbox" bind:checked={follows} disabled={busy} />
+			<label class="option" class:disabled={!followsAvailable}>
+				<input type="checkbox" bind:checked={follows} disabled={busy || !followsAvailable} />
 				<span class="option-text">
 					<span class="option-title">
 						<Icon name="home" size={16} />
 						{m.bridgeFollowsTitle()}
 					</span>
 					<span class="option-body">{m.bridgeFollowsBody()}</span>
+					{#if !followsAvailable}
+						<span class="option-state">{m.bridgeUnavailable()}</span>
+					{/if}
 				</span>
 			</label>
 		</div>
