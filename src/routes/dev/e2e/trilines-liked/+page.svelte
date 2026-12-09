@@ -41,6 +41,10 @@
 		liked: true,
 		reactions: [{ emoji: '👍', reactors: [] }],
 	});
+	const ownOnlyTrilines = diary(viewerDid, 'own-only-trilines', lines, {
+		liked: true,
+		reactions: [{ emoji: '👍', reactors: [friend] }],
+	});
 	const notLiked = diary('did:plc:playwright-trilines-other', 'not-liked', lines, {
 		liked: false,
 		reactions,
@@ -66,6 +70,7 @@
 
 {#if ready}
 	<section data-testid="own-liked"><ChatBubble post={ownLiked} /></section>
+	<section data-testid="own-only-trilines"><ChatBubble post={ownOnlyTrilines} /></section>
 	<section data-testid="other-liked"><ChatBubble post={otherLiked} /></section>
 	<section data-testid="not-liked"><ChatBubble post={notLiked} /></section>
 	<section data-testid="legacy"><ChatBubble post={legacy} /></section>
