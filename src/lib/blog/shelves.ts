@@ -117,6 +117,13 @@ export function blogFilterHref(current: BlogFilter, next: BlogFilter): string {
 	return query ? `/blog?${query}` : '/blog';
 }
 
+/** 一覧の「新着」の見出しのid。絞り込んだ結果の位置（BLOG-08）。 */
+export const BLOG_LATEST_ID = 'blog-latest';
+
+/** 一覧の外や棚から、絞り込んだ一覧の結果の位置へ移るURL。 */
+export const blogResultsHref = (filter: BlogFilter) =>
+	`${blogFilterHref({}, filter)}#${BLOG_LATEST_ID}`;
+
 /** 記事末尾に出す分だけ。プリレンダのページデータに本文を載せないため。 */
 export type BlogLinkItem = Pick<BlogDirectoryItem, 'uri' | 'title' | 'createdAt' | 'author'> & {
 	headerImage?: string;

@@ -22,8 +22,10 @@
 	import { m } from '$lib/i18n/i18n.svelte';
 	import Avatar from '$lib/components/Avatar.svelte';
 	import {
+		BLOG_LATEST_ID,
 		blogAuthors,
 		blogFilterHref,
+		blogResultsHref,
 		blogShelves,
 		blogTagKey,
 		blogTagSummaries,
@@ -47,7 +49,6 @@
 		...(selectedTag ? { tag: selectedTag } : {}),
 		...(selectedAuthor ? { author: selectedAuthor } : {}),
 	});
-	let filtering = $derived(Boolean(selectedTag || selectedAuthor));
 	let mergedItems = $derived([
 		...optimisticPosts.blogs.filter((pending) => !items.some((item) => item.uri === pending.uri)),
 		...items,
@@ -58,7 +59,8 @@
 	// タグの無い記事は一覧に載せないが、著者には数える（BLOG-08）。
 	let tags = $derived(blogTagSummaries(mergedItems));
 	let authors = $derived(blogAuthors(mergedItems));
-	let shelves = $derived(filtering ? [] : blogShelves(mergedItems));
+	// 棚・著者・タグは絞り込みに関わらず全記事から作り、絞り込みは新着一覧だけに効かせる（BLOG-08）。
+	let shelves = $derived(blogShelves(mergedItems));
 	let visibleItems = $derived(filterBlogItems(mergedItems, filter));
 	let selectedTagKey = $derived(selectedTag ? blogTagKey(selectedTag) : '');
 	let tagsOpen = $state(false);
@@ -139,7 +141,7 @@
 					<header class="blog-shelf-header">
 						<h3 id={`blog-shelf-${shelf.key}`}>#{shelf.tag}</h3>
 						<span class="blog-count">{m.blogPostCount({ count: shelf.count })}</span>
-						<a class="blog-shelf-more" href={blogFilterHref({}, { tag: shelf.tag })}
+						<a class="blog-shelf-more" href={blogResultsHref({ tag: shelf.tag })}
 							>{m.blogShelfMore()}<Icon name="chevron" size={16} /></a
 						>
 					</header>
@@ -161,7 +163,8 @@
 	{#if authors.length}
 		<div class="blog-authors">
 			<span id="blog-authors-label" class="blog-filter-label">{m.blogAuthors()}</span>
-			<nav aria-labelledby="blog-authors-label">
+			<!-- 先頭へ戻すと変わらない棚だけが見え、入れ替わった結果が見えないため位置を保つ。 -->
+			<nav aria-labelledby="blog-authors-label" data-sveltekit-noscroll>
 				<a
 					class="blog-chip"
 					href={blogFilterHref(filter, { author: '' })}
@@ -186,7 +189,7 @@
 	{#if tags.length}
 		<details class="blog-tag-filter" bind:open={tagsOpen}>
 			<summary>{m.blogTagFilterHeading()}<Icon name="chevronDown" size={16} /></summary>
-			<nav aria-label={m.blogTags()}>
+			<nav aria-label={m.blogTags()} data-sveltekit-noscroll>
 				<a class="blog-chip" href={blogFilterHref(filter, { tag: '' })} class:active={!selectedTag}
 					>{m.blogAll()}</a
 				>
@@ -204,9 +207,7 @@
 		</details>
 	{/if}
 
-	{#if !filtering && visibleItems.length}
-		<h2 class="blog-section-heading">{m.blogLatest()}</h2>
-	{/if}
+	<h2 id={BLOG_LATEST_ID} class="blog-section-heading blog-latest-heading">{m.blogLatest()}</h2>
 	{#if loading && !visibleItems.length}
 		<Spinner label={m.feedWaiting()} />
 	{:else if error && !visibleItems.length}

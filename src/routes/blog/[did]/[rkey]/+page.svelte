@@ -29,7 +29,7 @@
 	import { mutes } from '$lib/mute/mutes.svelte';
 	import {
 		blogArticleLinks,
-		blogFilterHref,
+		blogResultsHref,
 		type BlogArticleLinks,
 		type BlogLinkItem,
 	} from '$lib/blog/shelves';
@@ -271,7 +271,7 @@
 		</div>
 		{#if tags.length}
 			<div class="blog-tags" aria-label={labels.tags}>
-				{#each tags as tag}<a href={blogFilterHref({}, { tag })}>#{tag}</a>{/each}
+				{#each tags as tag}<a href={blogResultsHref({ tag })}>#{tag}</a>{/each}
 			</div>
 		{/if}
 	</header>
@@ -380,14 +380,14 @@
 			{#if links.tag && links.sameTag.length}
 				{@render relatedList(
 					m.blogSameTag({ tag: links.tag }),
-					blogFilterHref({}, { tag: links.tag }),
+					blogResultsHref({ tag: links.tag }),
 					links.sameTag,
 				)}
 			{/if}
 			{#if links.sameAuthor.length}
 				{@render relatedList(
 					m.blogSameAuthor({ name: author.displayName ?? author.handle }),
-					blogFilterHref({}, { author: author.did }),
+					blogResultsHref({ author: author.did }),
 					links.sameAuthor,
 				)}
 			{/if}
