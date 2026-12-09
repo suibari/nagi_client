@@ -505,6 +505,8 @@ export const en: Messages = {
 	trilinesFailed: 'Could not post your 3 Lines diary',
 	trilinesLabel: '3 Lines',
 	trilinesOpen: 'View on TriLinesAt',
+	trilinesLikedLabel: 'from TriLinesAt',
+	trilinesLikedAria: 'This diary got a ♡ on TriLinesAt. Opens TriLinesAt',
 	trilinesEdit: 'Edit diary',
 	trilinesDelete: 'Delete diary',
 	trilinesDeleteConfirm: 'Delete this 3 Lines diary? It will also be removed from TriLinesAt.',

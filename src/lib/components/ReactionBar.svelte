@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { welcomeTutorial } from '$lib/onboarding/tutorial.svelte';
-	import { onDestroy, tick } from 'svelte';
+	import { onDestroy, tick, type Snippet } from 'svelte';
 	import type { ActorView, EmojiView, ReactionView } from '$lib/api/types';
 	import { session } from '$lib/oauth/session.svelte';
 	import {
@@ -36,6 +36,7 @@
 		onloginrequired,
 		showReactors = false,
 		readOnly = false,
+		trailing,
 	}: {
 		uri: string;
 		cid: string;
@@ -51,6 +52,8 @@
 		showReactors?: boolean;
 		/** 履歴など、リアクションの表示だけを許可して追加・解除をさせない場所。 */
 		readOnly?: boolean;
+		/** リアクションの並びの末尾に置く、絵文字以外の表示。リアクションが無くても行を出す。 */
+		trailing?: Snippet;
 	} = $props();
 	// The appview only learns about reactions via jetstream (a few seconds behind),
 	// so we keep an optimistic local copy and ignore prop-driven resets for a while
@@ -282,7 +285,7 @@
 	}
 </script>
 
-{#if shown.length}
+{#if shown.length || trailing}
 	<div class="reactions">
 		{#each shown as reaction (keyOf(reaction))}
 			<div class="reaction-group">
@@ -342,6 +345,7 @@
 				{/if}
 			</div>
 		{/each}
+		{@render trailing?.()}
 	</div>
 {/if}
 

@@ -205,7 +205,11 @@ export type PostView = {
 	 * TriLinesAt の3行日記（URI は com.suibari.trilinesat.diary）。行の画像は images の添字で指す。
 	 * 本文の text は行を改行でつないだもので、検索・翻訳用。表示はこちらを使う。
 	 */
-	trilines?: { lines: { text: string; imageIndex?: number }[] };
+	trilines?: {
+		lines: { text: string; imageIndex?: number }[];
+		/** TriLinesAtでこの日記に♡が付いているか（API-25）。数は返らない。 */
+		liked?: boolean;
+	};
 	/** 投稿後に編集された（AppView が cid 変化を観測した）か。UI の「編集済み」バッジ用。 */
 	edited?: boolean;
 	deleted?: boolean;
