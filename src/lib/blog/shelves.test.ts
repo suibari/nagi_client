@@ -93,7 +93,7 @@ describe('blog shelves', () => {
 		expect(filterBlogItems(items, { tag: '日記' })).toHaveLength(3);
 	});
 
-	it('counts tags and authors among tagged articles only', () => {
+	it('counts tags among tagged articles and authors among all articles', () => {
 		const items = [
 			item(['a'], 1, 'bob'),
 			item(['a', 'b'], 2),
@@ -107,6 +107,7 @@ describe('blog shelves', () => {
 		expect(blogAuthors(items).map((entry) => [entry.author.did, entry.count])).toEqual([
 			['did:plc:alice', 2],
 			['did:plc:bob', 1],
+			['did:plc:carol', 1],
 		]);
 	});
 
@@ -114,7 +115,19 @@ describe('blog shelves', () => {
 		const match = item(['Diary'], 1, 'bob');
 		const items = [match, item(['diary'], 2), item(['other'], 3, 'bob'), item([], 4, 'bob')];
 		expect(filterBlogItems(items, { tag: '#diary', author: 'did:plc:bob' })).toEqual([match]);
-		expect(filterBlogItems(items, { author: 'did:plc:bob' })).toHaveLength(2);
+		expect(filterBlogItems(items, { author: 'did:plc:bob' })).toHaveLength(3);
+		expect(filterBlogItems(items, {})).toHaveLength(3);
+	});
+
+	it('lists an author whose articles are all untagged and shows them when filtered', () => {
+		const older = item([], 1, 'dave');
+		const newer = item([], 2, 'dave');
+		const items = [older, item(['a'], 3), newer];
+		const dave = blogAuthors(items).find((entry) => entry.author.did === 'did:plc:dave');
+		expect(dave?.count).toBe(2);
+		expect(filterBlogItems(items, { author: 'did:plc:dave' })).toEqual([newer, older]);
+		expect(filterBlogItems(items, { tag: 'a', author: 'did:plc:dave' })).toEqual([]);
+		expect(filterBlogItems(items, {})).toHaveLength(1);
 	});
 
 	it('keeps the other filter in links and drops empty values', () => {

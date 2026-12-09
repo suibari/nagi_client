@@ -9,6 +9,7 @@ const avatar =
 const authors = {
 	piri: { did: 'did:plc:shelf-piri', handle: 'piri.example', displayName: 'ぴり', avatar },
 	sui: { did: 'did:plc:shelf-sui', handle: 'sui.example', displayName: 'すい' },
+	hiro: { did: 'did:plc:shelf-hiro', handle: 'hiro.example', displayName: 'ひろ' },
 };
 type Author = (typeof authors)[keyof typeof authors];
 const blog = (rkey: string, title: string, day: number, author: Author, tags?: string[]) => ({
@@ -27,6 +28,7 @@ const blogs = [
 	blog('n1', 'Nagi開発メモ', 4, authors.sui, ['Nagi']),
 	blog('none', 'タグの無い記事', 5, authors.sui, []),
 	blog('p4', 'ぴりの雑記', 6, authors.piri, ['雑記']),
+	blog('intro', 'ひろの自己紹介', 7, authors.hiro, []),
 ];
 
 async function mock(page: Page) {
@@ -69,6 +71,7 @@ test('blog list shows auto shelves, author chips and two columns (BLOG-08)', asy
 	await expect(shelves.locator('.blog-shelf-header')).toContainText('3件');
 	await expect(page.locator('.sidebar-right')).toHaveCount(0);
 	await expect(page.getByText('タグの無い記事')).toHaveCount(0);
+	await expect(page.getByText('ひろの自己紹介')).toHaveCount(0);
 
 	const list = page.locator('.blog-list');
 	const cards = list.locator('.blog-card');
@@ -84,7 +87,17 @@ test('blog list shows auto shelves, author chips and two columns (BLOG-08)', asy
 	await expect(list.locator('[data-post-uri$="/n1"] .avatar')).toHaveCount(0);
 
 	const chips = page.locator('.blog-authors');
-	await expect(chips.locator('.blog-author-chip')).toHaveCount(2);
+	await expect(chips.locator('.blog-filter-label')).toHaveText('著者');
+	await expect(page.getByRole('navigation', { name: '著者' })).toBeVisible();
+	// 記事がすべてタグなしの著者も並び、件数はタグなしを含む全記事。
+	await expect(chips.locator('.blog-author-chip')).toHaveCount(3);
+	await expect(chips.getByRole('link', { name: /すい/ })).toContainText('2件');
+	await chips.getByRole('link', { name: /ひろ/ }).click();
+	await expect(page).toHaveURL(/\/blog\?author=did%3Aplc%3Ashelf-hiro$/);
+	await expect(cards).toHaveCount(1);
+	await expect(cards.first()).toContainText('ひろの自己紹介');
+	await chips.getByRole('link', { name: 'すべて' }).click();
+	await expect(page).toHaveURL(/\/blog$/);
 	await chips.getByRole('link', { name: /ぴり/ }).click();
 	await expect(page).toHaveURL(/\/blog\?author=did%3Aplc%3Ashelf-piri$/);
 	await expect(page.locator('.blog-shelves')).toHaveCount(0);
