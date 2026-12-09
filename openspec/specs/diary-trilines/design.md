@@ -56,13 +56,13 @@
 
 **理由と制約**：AppViewが同じ `moods` に混ぜて返すと、由来を知らない旧クライアントがNagiの点と見分けずに描き、修正の操作まで出してしまう。そのため受け取りは別の配列にし、混ぜるのはクライアントで行う。混ぜた後は日の窓・月の切り替え・キャッシュの差し替えを二重に持たずに済む。`blueskyMoods` を返さない旧AppViewでも表示は変わらない。返る契約はサーバー側の実装（bot-tan-core#291）を正とした。同じ日にNagiの点があれば、その日はNagiの記録を主として描く。色覚の違いでも見分けられるよう、淡い色調に加えて破線・中抜き・斜線の形と、凡例・期間の注記の文字で示す。注記の期間は表示範囲内の由来の点から作り、点の無い期間を「Blueskyから作った」と示さない。本文と抜粋を採点の後に残さないので、日別一覧では本文の代わりにbsky.appの元投稿へのリンクを出し、気分の修正は出さない。Nagi内のBluesky閲覧はBluesky連携のオプトインが要るため使わない。ふりかえり・日記・相談・初めての気持ち通知などから由来の点を除くのはAppViewとbotの責務である（API-23）。
 
-### D7: TriLinesAtの♡は、真偽値だけをリアクションの横に出す
+### D7: TriLinesAtの♡は、Nagiの❤️のリアクションに溶け込ませる
 
 **課題**：TriLinesAtで♡が付いた3行日記は、Nagiではそれと分からず、TriLinesAtへ行くきっかけが無い。
 
-**採用判断**：AppViewが投稿ビューの `trilines.liked` に♡の有無だけを返し（API-25、bot-tan-core#295）、true のポストではリアクションの並びの末尾に「♡ TriLinesAtより」のラベルを出す（DIARY-12）。ラベルは本文下の「TriLinesAtで見る」と同じ日記のURLを別タブで開き、ログイン中の閲覧者ならTriLinesAtの自動ログインのため閲覧者のDIDを `?did=` で付ける（TriLinesAt #39・#40）。置き場所・全員への表示・数を出さない・通知に出さない・リンク先はオーナー決定（#371）による。
+**採用判断**：AppViewが投稿ビューの `trilines.liked` に♡の有無だけを返し（API-25、bot-tan-core#295）、true のポストではNagiで❤️を選んだときと同じリアクションの並びに溶け込ませる（DIARY-12）。Nagiの❤️の並びがあれば合流し、無ければ空の❤️の並びを末尾に足す。❤️の横のアバターの位置にTriLinesAtのfaviconを円形で出し、押すとTriLinesAtの日記を別タブで開く。ログイン中の閲覧者なら閲覧者のDIDを `?did=` で付ける（TriLinesAt #39・#40）。溶け込ませる見た目・faviconの意味・全員への表示・❤️のボタンは通常のリアクション・数を出さない・通知に出さない・リンク先はオーナー決定（#371）による。最初は「♡ TriLinesAtより」のラベルを出す案だったが、オーナー判断で取りやめた。
 
-**理由と制約**：絵文字リアクションと同じく、にぎやかさを取って閲覧者全員に見せる。Nagiは他人と比べられる数を見せないため、契約から数を外した。ラベルは `ReactionBar` の末尾の差し込み口に置き、絵文字と同じ行で折り返す。リアクションが無いポストでも同じ位置にラベルだけの行を出す。押せる絵文字のチップと見分けるため、背景の無い枠線だけのピル型にする。`liked` を返さない旧AppViewでは何も出ない。DIDのヒントはこのラベルだけに付け、TriLinesAtを姉妹アプリの許可リストには加えない。加えると本文・リンクカードのTriLinesAtのリンクにも閲覧者のDIDが付くためである（AUTH-06）。♡が外れたときは、次に投稿ビューを取得するまでラベルが残る。
+**理由と制約**：絵文字リアクションと同じ見た目にすることで、Nagiの中で特別な部品を増やさず、にぎやかさとして見せる。faviconは「TriLinesAtの利用者1人以上から」を表し、人を示さないので、リアクションした人のアバターを持ち主にだけ見せる扱いとは別に全員へ出す。Nagiは他人と比べられる数を見せないため、契約から数を外した。faviconは閲覧のたびに外部サイトへ取りに行かないよう同梱する。DIDのヒントはこのリンクだけに付け、TriLinesAtを姉妹アプリの許可リストには加えない。加えると本文・リンクカードのTriLinesAtのリンクにも閲覧者のDIDが付くためである（AUTH-06）。`liked` を返さない旧AppViewでは何も変わらない。♡が外れたときは、次に投稿ビューを取得するまで表示が残る。
 
 ## 実装の入口
 
@@ -77,7 +77,8 @@
 | [src/lib/trilines/date.ts](../../../src/lib/trilines/date.ts)                                     | 3行日記の日付と材料範囲                                         |
 | [src/lib/trilines/records.ts](../../../src/lib/trilines/records.ts)                               | 共通レコードの保存                                              |
 | [src/lib/components/TrilinesComposer.svelte](../../../src/lib/components/TrilinesComposer.svelte) | ファイル選択と貼り付けによる行画像の添付                        |
-| [src/lib/components/ChatBubble.svelte](../../../src/lib/components/ChatBubble.svelte)             | TriLinesAtの♡のラベル（ReactionBarの末尾へ渡す）                |
+| [src/lib/components/ChatBubble.svelte](../../../src/lib/components/ChatBubble.svelte)             | TriLinesAtの日記へのリンクをReactionBarへ渡す                   |
+| [src/lib/components/ReactionBar.svelte](../../../src/lib/components/ReactionBar.svelte)           | TriLinesAtの♡を❤️の並びへ合流させ、faviconを出す                |
 | [src/lib/components/MonthlyActivity.svelte](../../../src/lib/components/MonthlyActivity.svelte)   | 活動表示の共有選択                                              |
 | [src/lib/components/DiaryDayDetail.svelte](../../../src/lib/components/DiaryDayDetail.svelte)     | 日記のノート表示とめくり操作                                    |
 | [src/lib/diary/pages.ts](../../../src/lib/diary/pages.ts)                                         | 前後の日記と範囲外の取得月                                      |

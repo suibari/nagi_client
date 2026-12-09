@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { welcomeTutorial } from '$lib/onboarding/tutorial.svelte';
-	import { onDestroy, tick, type Snippet } from 'svelte';
+	import { onDestroy, tick } from 'svelte';
 	import type { ActorView, EmojiView, ReactionView } from '$lib/api/types';
 	import { session } from '$lib/oauth/session.svelte';
 	import {
@@ -24,6 +24,7 @@
 	import { addFavorite, isFavorite, loadFavorites, removeFavorite } from '$lib/emoji/favorites';
 	import { reactionChoiceKey } from '$lib/emoji/reactionUsage';
 	import { visibleReactions } from '$lib/emoji/hiddenEmoji';
+	import { TRILINES_HEART, TRILINES_HEARTS } from '$lib/trilines/records';
 	let {
 		uri,
 		cid,
@@ -36,7 +37,7 @@
 		onloginrequired,
 		showReactors = false,
 		readOnly = false,
-		trailing,
+		trilinesHref,
 	}: {
 		uri: string;
 		cid: string;
@@ -52,8 +53,8 @@
 		showReactors?: boolean;
 		/** 履歴など、リアクションの表示だけを許可して追加・解除をさせない場所。 */
 		readOnly?: boolean;
-		/** リアクションの並びの末尾に置く、絵文字以外の表示。リアクションが無くても行を出す。 */
-		trailing?: Snippet;
+		/** TriLinesAtで♡が付いた3行日記の、TriLinesAtの日記へのリンク（DIARY-12）。 */
+		trilinesHref?: string;
 	} = $props();
 	// The appview only learns about reactions via jetstream (a few seconds behind),
 	// so we keep an optimistic local copy and ignore prop-driven resets for a while
@@ -95,7 +96,14 @@
 	const reactedByViewer = (reaction: ReactionView) =>
 		reaction.reactedByMe ||
 		Boolean($session?.did && reaction.reactors.some((actor) => actor.did === $session?.did));
-	const shown = $derived(visibleReactions(local));
+	const isTrilinesHeart = (reaction: ReactionView) =>
+		Boolean(trilinesHref) && !reaction.bluemoji && TRILINES_HEARTS.includes(reaction.emoji);
+	// TriLinesAtの♡は、Nagiの❤️と同じ並びに合流させる。Nagiに❤️が無ければ空の❤️を末尾に足す。
+	const shown = $derived.by(() => {
+		const visible = visibleReactions(local);
+		if (!trilinesHref || visible.some(isTrilinesHeart)) return visible;
+		return [...visible, { emoji: TRILINES_HEART, reactors: [] }];
+	});
 	// EMOJI-06: リアクションの絵文字の右クリック／長押しメニュー。送り手の通報は置かない（MOD-04）。
 	let menu = $state<{ reaction: ReactionView; x: number; y: number; message?: string }>();
 	let reportEmoji = $state<EmojiView>();
@@ -285,7 +293,7 @@
 	}
 </script>
 
-{#if shown.length || trailing}
+{#if shown.length}
 	<div class="reactions">
 		{#each shown as reaction (keyOf(reaction))}
 			<div class="reaction-group">
@@ -324,9 +332,18 @@
 						title={m.reactionOperatorHidden()}
 						aria-label={m.reactionOperatorHidden()}><Icon name="warning" size={14} /></span
 					>{/if}
-				{#if showReactors && reaction.reactors.length}
+				{#if (showReactors && reaction.reactors.length) || isTrilinesHeart(reaction)}
 					<div class="reaction-actors">
-						{#each reaction.reactors as actor (actor.did)}
+						{#if isTrilinesHeart(reaction)}<a
+								class="reaction-avatar reaction-trilines"
+								href={trilinesHref}
+								target="_blank"
+								rel="noopener"
+								aria-label={m.trilinesLikedAria()}
+								title={m.trilinesLikedTitle()}
+								><img src="/trilinesat-favicon.png" alt="" width="28" height="28" /></a
+							>{/if}
+						{#each showReactors ? reaction.reactors : [] as actor (actor.did)}
 							<AvatarLink
 								{actor}
 								size="small"
@@ -337,7 +354,7 @@
 								title={actor.displayName ?? actor.handle}
 							/>
 						{/each}
-						{#if reaction.hasMoreReactors}<span
+						{#if showReactors && reaction.hasMoreReactors}<span
 								class="reaction-more"
 								aria-label={m.moreReactorsAria()}>…</span
 							>{/if}
@@ -345,7 +362,6 @@
 				{/if}
 			</div>
 		{/each}
-		{@render trailing?.()}
 	</div>
 {/if}
 

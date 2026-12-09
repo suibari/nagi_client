@@ -744,20 +744,11 @@
 					onloginrequired={openReactionLogin}
 					bind:pickerOpen={reactionPickerOpen}
 					pickerAnchor={reactionButton}
-					trailing={post.trilines?.liked ? trilinesLiked : undefined}
+					trilinesHref={post.trilines?.liked
+						? trilinesEntryUrl(post.uri, $session?.did)
+						: undefined}
 				/>
 			{/if}{/if}
-		{#snippet trilinesLiked()}
-			<a
-				class="trilines-liked-label"
-				href={trilinesEntryUrl(post.uri, $session?.did)}
-				target="_blank"
-				rel="noopener"
-				aria-label={m.trilinesLikedAria()}
-				title={m.trilinesLikedAria()}
-				><Icon name="heart" size={16} /><span>{m.trilinesLikedLabel()}</span></a
-			>
-		{/snippet}
 		{#if !displayOnly && !post.deleted && !optimistic}
 			<div class="post-actions">
 				{#if !managementOnly}

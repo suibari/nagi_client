@@ -5,9 +5,14 @@
 	import { session, type OAuthSession } from '$lib/oauth/session.svelte';
 
 	const viewerDid = 'did:plc:playwright-trilines-viewer';
+	const friend = {
+		did: 'did:plc:playwright-trilines-friend',
+		handle: 'friend.nagi.example',
+		displayName: 'なかま',
+	};
 	const reactions: ReactionView[] = [
-		{ emoji: '🌸', reactors: [] },
-		{ emoji: '👍', reactors: [] },
+		{ emoji: '🌸', reactors: [friend] },
+		{ emoji: '❤️', reactors: [friend] },
 	];
 	const diary = (
 		did: string,
@@ -34,6 +39,7 @@
 	const ownLiked = diary(viewerDid, 'own-liked', lines, { liked: true, reactions });
 	const otherLiked = diary('did:plc:playwright-trilines-other', 'other-liked', lines, {
 		liked: true,
+		reactions: [{ emoji: '👍', reactors: [] }],
 	});
 	const notLiked = diary('did:plc:playwright-trilines-other', 'not-liked', lines, {
 		liked: false,
