@@ -53,7 +53,7 @@
 		showReactors?: boolean;
 		/** 履歴など、リアクションの表示だけを許可して追加・解除をさせない場所。 */
 		readOnly?: boolean;
-		/** TriLinesAtで♡が付いた3行日記の、TriLinesAtの日記へのリンク（DIARY-12）。 */
+		/** TriLinesAtで♡が付いた3行日記の、TriLinesAtの日記へのリンク（DIARY-12）。アイコンは showReactors のときだけ出す。 */
 		trilinesHref?: string;
 	} = $props();
 	// The appview only learns about reactions via jetstream (a few seconds behind),
@@ -332,7 +332,7 @@
 						title={m.reactionOperatorHidden()}
 						aria-label={m.reactionOperatorHidden()}><Icon name="warning" size={14} /></span
 					>{/if}
-				{#if (showReactors && reaction.reactors.length) || isTrilinesHeart(reaction)}
+				{#if showReactors && (reaction.reactors.length || isTrilinesHeart(reaction))}
 					<div class="reaction-actors">
 						{#if isTrilinesHeart(reaction)}<a
 								class="reaction-avatar reaction-trilines"
@@ -343,7 +343,7 @@
 								title={m.trilinesLikedTitle()}
 								><img src="/trilinesat-favicon.png" alt="" width="28" height="28" /></a
 							>{/if}
-						{#each showReactors ? reaction.reactors : [] as actor (actor.did)}
+						{#each reaction.reactors as actor (actor.did)}
 							<AvatarLink
 								{actor}
 								size="small"
@@ -354,7 +354,7 @@
 								title={actor.displayName ?? actor.handle}
 							/>
 						{/each}
-						{#if showReactors && reaction.hasMoreReactors}<span
+						{#if reaction.hasMoreReactors}<span
 								class="reaction-more"
 								aria-label={m.moreReactorsAria()}>…</span
 							>{/if}

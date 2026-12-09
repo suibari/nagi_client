@@ -41,7 +41,7 @@ const favicon = '.reaction-trilines';
 const heartGroup = (page: Page, id: string) =>
 	page.getByTestId(id).locator('.reaction-group').filter({ hasText: '❤️' });
 
-test('TriLinesAtの♡は、Nagiの❤️のリアクションに溶け込み、アバターの位置にTriLinesAtのアイコンを出す', async ({
+test('TriLinesAtの♡は、Nagiの❤️のリアクションに溶け込み、持ち主にだけアバターの位置にTriLinesAtのアイコンを出す', async ({
 	page,
 }) => {
 	await mockAppView(page);
@@ -65,20 +65,23 @@ test('TriLinesAtの♡は、Nagiの❤️のリアクションに溶け込み、
 	await expect(own.locator('.reaction-actors > :first-child')).toHaveClass(/reaction-trilines/);
 	await expect(own.getByTitle('なかま')).toBeVisible();
 
-	// Nagiの❤️が無い他人の日記：末尾に❤️の並びを足し、アイコンだけを出す。個人のアバターは出さない。
+	// Nagiの❤️が無い本人の日記：末尾に❤️の並びを足し、アイコンだけを出す。
+	const ownOnly = heartGroup(page, 'own-only-trilines');
+	await expect(ownOnly).toHaveCount(1);
+	await expect(
+		page.getByTestId('own-only-trilines').locator('.reaction-group').last(),
+	).toContainText('❤️');
+	await expect(ownOnly.locator('.reaction-emoji')).toHaveAttribute('aria-pressed', 'false');
+	await expect(ownOnly.locator('.reaction-actors > *')).toHaveCount(1);
+	await expect(ownOnly.locator(favicon)).toBeVisible();
+	// 数は出さない。
+	await expect(ownOnly).not.toContainText(/\d/);
+
+	// 他人の日記：❤️の並びは出すが、アイコンは出さない（Nagiのリアクションのアバターと同じ範囲）。
 	const other = heartGroup(page, 'other-liked');
 	await expect(other).toHaveCount(1);
-	await expect(page.getByTestId('other-liked').locator('.reaction-group').last()).toContainText(
-		'❤️',
-	);
-	await expect(other.locator('.reaction-emoji')).toHaveAttribute('aria-pressed', 'false');
-	await expect(other.locator(favicon)).toHaveAttribute(
-		'href',
-		'https://trilinesat.suibari.com/entry/did:plc:playwright-trilines-other/other-liked?did=did%3Aplc%3Aplaywright-trilines-viewer',
-	);
-	await expect(other.locator('.reaction-actors > *')).toHaveCount(1);
-	// 数は出さない。
-	await expect(other).not.toContainText(/\d/);
+	await expect(page.getByTestId('other-liked').locator(favicon)).toHaveCount(0);
+	await expect(other.locator('.reaction-actors')).toHaveCount(0);
 
 	// ♡が無い日記・旧AppViewではアイコンを出さない。
 	await expect(page.getByTestId('not-liked').locator(favicon)).toHaveCount(0);
@@ -91,27 +94,20 @@ test('Nagi側で❤️を押すと、通常の❤️のリアクションとし�
 	page,
 }) => {
 	await page.goto('/dev/e2e/trilines-liked');
-	const other = heartGroup(page, 'other-liked');
-	await expect(other.locator(favicon)).toBeVisible();
+	const ownOnly = heartGroup(page, 'own-only-trilines');
+	await expect(ownOnly.locator(favicon)).toBeVisible();
 	// 保存先の確認と送信は保留にして、押した直後の表示だけを確かめる。
 	await page.route('**/*', () => new Promise(() => {}));
-	await other.locator('.reaction-emoji').click();
-	await expect(other.locator('.reaction-emoji')).toHaveAttribute('aria-pressed', 'true');
-	await expect(heartGroup(page, 'other-liked')).toHaveCount(1);
-	await expect(other.locator(favicon)).toBeVisible();
+	await ownOnly.locator('.reaction-emoji').click();
+	await expect(ownOnly.locator('.reaction-emoji')).toHaveAttribute('aria-pressed', 'true');
+	await expect(heartGroup(page, 'own-only-trilines')).toHaveCount(1);
+	await expect(ownOnly.locator(favicon)).toBeVisible();
 });
 
-test('ログインしていない閲覧者にもアイコンを出し、リンクに閲覧者のDIDを付けない', async ({
-	page,
-}) => {
+test('ログインしていない閲覧者には、♡の付いた日記でもアイコンを出さない', async ({ page }) => {
 	await mockAppView(page);
 	await page.goto('/dev/e2e/trilines-liked?guest=1');
-	const icon = heartGroup(page, 'other-liked').locator(favicon);
-	await expect(icon).toBeVisible();
-	await expect(icon).toHaveAttribute(
-		'href',
-		'https://trilinesat.suibari.com/entry/did:plc:playwright-trilines-other/other-liked',
-	);
-	// 他人に対しては、本人の投稿でもリアクションした人のアバターを出さない。
-	await expect(heartGroup(page, 'own-liked').locator('.reaction-actors > *')).toHaveCount(1);
+	await expect(heartGroup(page, 'other-liked')).toHaveCount(1);
+	await expect(heartGroup(page, 'own-only-trilines')).toHaveCount(1);
+	await expect(page.locator(favicon)).toHaveCount(0);
 });

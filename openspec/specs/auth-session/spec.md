@@ -135,7 +135,7 @@ Nagi namespaceは公開permission setを基準とし、別namespace・blob・新
 
 #### Scenario: TriLinesAtのアイコン
 
-- **WHEN** ログイン中の閲覧者が、3行日記ポストの❤️の横にあるTriLinesAtのアイコンを開く
+- **WHEN** 投稿の持ち主が、自分の3行日記ポストの❤️の横にあるTriLinesAtのアイコンを開く
 - **THEN** URL に閲覧者の DID ヒント（`?did=`）が付き、SSOチケットは取得せずに新しいタブで移動する
 - **AND** 本文やリンクカードにある TriLinesAt の URL には DID ヒントを付けない
 
