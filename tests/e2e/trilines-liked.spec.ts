@@ -49,7 +49,7 @@ test('TriLinesAtで♡が付いた3行日記だけに、リアクションの横
 	await expect(ownLabel).toHaveAttribute('target', '_blank');
 	await expect(ownLabel).toHaveAttribute(
 		'href',
-		'https://trilinesat.suibari.com/entry/did:plc:playwright-trilines-viewer/own-liked',
+		'https://trilinesat.suibari.com/entry/did:plc:playwright-trilines-viewer/own-liked?did=did%3Aplc%3Aplaywright-trilines-viewer',
 	);
 	// リアクションと同じ並びの末尾に置く。
 	await expect(
@@ -63,6 +63,11 @@ test('TriLinesAtで♡が付いた3行日記だけに、リアクションの横
 	await expect(page.getByTestId('other-liked').locator('.reaction-emoji')).toHaveCount(0);
 	// 数は出さない。
 	await expect(otherLabel).not.toContainText(/\d/);
+	// 他人の日記でも、付けるのは閲覧者の DID。
+	await expect(otherLabel).toHaveAttribute(
+		'href',
+		'https://trilinesat.suibari.com/entry/did:plc:playwright-trilines-other/other-liked?did=did%3Aplc%3Aplaywright-trilines-viewer',
+	);
 
 	await expect(page.getByTestId('not-liked').locator('.trilines-liked-label')).toHaveCount(0);
 	await expect(page.getByTestId('not-liked').locator('.reaction-emoji')).toHaveCount(2);
@@ -73,6 +78,11 @@ test('TriLinesAtで♡が付いた3行日記だけに、リアクションの横
 test('ログインしていない閲覧者にも♡のラベルを出す', async ({ page }) => {
 	await mockAppView(page);
 	await page.goto('/dev/e2e/trilines-liked?guest=1');
-	await expect(page.getByTestId('other-liked').locator('.trilines-liked-label')).toBeVisible();
-	await expect(page.getByTestId('own-liked').locator('.trilines-liked-label')).toBeVisible();
+	const label = page.getByTestId('other-liked').locator('.trilines-liked-label');
+	await expect(label).toBeVisible();
+	// 閲覧者の DID が分からないので、ヒントなしの通常リンクにする。
+	await expect(label).toHaveAttribute(
+		'href',
+		'https://trilinesat.suibari.com/entry/did:plc:playwright-trilines-other/other-liked',
+	);
 });

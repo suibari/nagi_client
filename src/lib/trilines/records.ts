@@ -232,8 +232,12 @@ export async function hasTrilinesDiaryToday(now: Date = new Date()): Promise<boo
 	}
 }
 
-/** TriLinesAt の日記ページ。 */
-export const trilinesEntryUrl = (uri: string) => {
+/**
+ * TriLinesAt の日記ページ。viewerDid は TriLinesAt の自動ログイン用のヒントで、
+ * 渡したときだけ `?did=` を付ける（DIARY-12・AUTH-06）。
+ */
+export const trilinesEntryUrl = (uri: string, viewerDid?: string) => {
 	const [, , did, , rkey] = uri.split('/');
-	return `${TRILINES_ORIGIN}/entry/${did}/${rkey}`;
+	const url = `${TRILINES_ORIGIN}/entry/${did}/${rkey}`;
+	return viewerDid ? `${url}?did=${encodeURIComponent(viewerDid)}` : url;
 };

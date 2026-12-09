@@ -7,7 +7,7 @@ TriLinesAtで♡が付いた3行日記は、Nagiの表示ではそれと分か�
 ## What Changes
 
 - AppViewの投稿ビューの `trilines` に `liked`（真偽値、省略可）を受け取る。AppView側の対応は bot-tan-core#295 で、契約は共通とする。
-- `liked` が true の3行日記ポストでは、リアクションの並びの末尾（リアクションが無ければその位置）に「♡ TriLinesAtより」のラベルを出す。ラベルはTriLinesAtの該当の日記を別タブで開くリンクにする。
+- `liked` が true の3行日記ポストでは、リアクションの並びの末尾（リアクションが無ければその位置）に「♡ TriLinesAtより」のラベルを出す。ラベルはTriLinesAtの該当の日記を別タブで開くリンクにする。ログイン中の閲覧者なら、TriLinesAtの自動ログインのため閲覧者のDIDを `?did=` で付ける（TriLinesAt #39・#40 の形式）。未ログインなら付けない。
 - ラベルは書いた本人だけでなく、そのポストを見る全員に出す。♡の数は出さない。
 - 通知には出さない。`liked` が無い・false のとき、または `liked` を返さない旧AppViewでは何も出さない。
 
@@ -21,6 +21,7 @@ TriLinesAtで♡が付いた3行日記は、Nagiの表示ではそれと分か�
 
 - `diary-trilines` — 3行日記ポストのTriLinesAtの♡のラベルを DIARY-12 として加える。
 - `appview-protocol` — 投稿ビューの `trilines.liked` の受け取りを API-25 として加える。
+- `auth-session` — AUTH-06 のDIDヒントを付ける先に、TriLinesAtの♡のラベルだけを加える。
 
 ## Impact
 

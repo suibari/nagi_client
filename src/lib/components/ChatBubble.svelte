@@ -750,7 +750,7 @@
 		{#snippet trilinesLiked()}
 			<a
 				class="trilines-liked-label"
-				href={trilinesEntryUrl(post.uri)}
+				href={trilinesEntryUrl(post.uri, $session?.did)}
 				target="_blank"
 				rel="noopener"
 				aria-label={m.trilinesLikedAria()}
