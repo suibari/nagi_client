@@ -325,6 +325,7 @@ change [add-news-day-archive](changes/add-news-day-archive/proposal.md) で、JS
 - 契約は `date`（JSTの暦日、YYYY-MM-DD）・`lang`・任意の `category` と、`getPositiveNews` と同じ `{ items, botActor }` の応答を想定した。`category` にはカテゴリタブのID（`entertainment`・`animals`・`food`・`travel`・`sports`・`technology`）を渡す。AppView側のカテゴリの判定方法（一覧のカテゴリタブは `searchNews` の語で絞っている）と、値の対応は未確認。
 - 確認済み：JSTの日付計算と今日のおすすめの選定は単体テスト、一覧の小型カード・今日のおすすめ・日付見出しと末尾のリンク・日付別ページ（カテゴリの引き継ぎ・今日・ニュースの無い日・失敗と再試行・未来の日付・既読を進めないこと・noindex）・詳細ページの↗印と日付のリンクは、AppViewをモックしたChromiumのE2Eで確かめた。PC幅（1280px）とスマホ幅（390px）の表示はスクリーンショットで確認した。
 - 未確認：本番のAppViewでの日付別ページの表示と、カテゴリタブの一覧（関連度順の検索を日付順に並べ直したもの）で続きを読み込んだときに新しい記事が途中へ差し込まれる見え方。
+- change [add-news-today-thumbnail](changes/add-news-today-thumbnail/proposal.md) で、今日のおすすめ枠にだけサムネイルを出すようにした（[NEWS-11](specs/news-chronicle/spec.md#news-11)、[#351](https://github.com/suibari/nagi_client/issues/351)）。画像あり（詳細ページへのリンク・↗なし・小型カードには出ないこと）、画像なし、読み込み失敗の3通りをAppViewと画像をモックしたChromiumのE2Eで確かめた。2026-12-09に本番のAppViewの公開データを開発サーバー経由で読み、PC幅（1280px）とスマホ幅（375px）のライト・ダークで枠の表示を確認した。
 
 ## 一覧の縮小版表示の確認境界（MEDIA-07）
 

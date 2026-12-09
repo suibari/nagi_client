@@ -4,6 +4,7 @@
 	import { newsBotPost, safeNewsUrl } from '$lib/news/bot-post';
 	import { quoteNews, shareNews } from '$lib/news/actions';
 	import { safeNewsImageUrl } from '$lib/news/image';
+	import { onImageError } from '$lib/media/thumbnail';
 	import { m, dateLocale, localeReady, stableDateTime } from '$lib/i18n/i18n.svelte';
 	import { session } from '$lib/oauth/session.svelte';
 	import { deleteOwnNews } from '$lib/atproto/records';
@@ -51,12 +52,9 @@
 		 * 経路でも記事ページへ辿り着ける。
 		 */
 		permalink?: string;
-		/**
-		 * ニュース一覧・日付別ページの小型カード（NEWS-01）。サムネイルを出さず、
-		 * 操作は「コメントする」とリアクションだけ、botたんのコメントは2行で省略する。
-		 */
+		/** ニュース一覧・日付別ページの小型カード（NEWS-11）。 */
 		compact?: boolean;
-		/** 「今日のおすすめ」枠。小型カードの操作のまま、タイトルを大きくしコメントを省略しない。 */
+		/** 「今日のおすすめ」枠（NEWS-11）。`permalink` と画像があればサムネイルを出す。 */
 		featured?: boolean;
 		/** 詳細ページ。botたんのコメントを省略せずに出す（NEWS-10）。 */
 		fullComment?: boolean;
@@ -177,7 +175,19 @@
 						loading="lazy"
 						decoding="async"
 						referrerpolicy="no-referrer"
-						onerror={() => (imageFailed = true)}
+						{@attach onImageError(() => (imageFailed = true))}
+					/></a
+				>{:else if featured && permalink && safeImage && !imageFailed}<a
+					class="news-image"
+					href={permalink}
+					tabindex="-1"
+					aria-hidden="true"
+					><img
+						src={safeImage}
+						alt=""
+						decoding="async"
+						referrerpolicy="no-referrer"
+						{@attach onImageError(() => (imageFailed = true))}
 					/></a
 				>{/if}
 			{#if hasBotComment && compact}<p class="news-bot-line" class:clamped={!featured}>

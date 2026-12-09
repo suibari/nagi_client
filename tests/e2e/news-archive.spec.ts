@@ -32,8 +32,15 @@ function batches(days: number) {
 	return { jstToday, items };
 }
 
-async function mock(page: Page, opts: { byDay?: (url: URL) => object | undefined } = {}) {
+async function mock(
+	page: Page,
+	opts: {
+		byDay?: (url: URL) => object | undefined;
+		edit?: (items: ReturnType<typeof news>[]) => void;
+	} = {},
+) {
 	const { jstToday, items } = batches(3);
+	opts.edit?.(items);
 	const byDayCalls: URL[] = [];
 	await page.addInitScript(() => localStorage.setItem('nagi-locale', 'ja'));
 	await page.route('**/xrpc/**', (route) => {
@@ -74,6 +81,9 @@ test('news list shows compact cards, today pick, and leads to older days (NEWS-0
 			],
 		}),
 	});
+	await page.route('https://example.com/*.jpg', (route) =>
+		route.fulfill({ path: 'tests/e2e/fixtures/thumbnail.jpg', contentType: 'image/jpeg' }),
+	);
 	await page.goto('/news');
 	// 「おすすめ」タブは無い。
 	await expect(page.getByRole('tab', { name: 'すべて' })).toBeVisible({ timeout: 30_000 });
@@ -83,10 +93,18 @@ test('news list shows compact cards, today pick, and leads to older days (NEWS-0
 	const pick = page.locator('.news-today');
 	await expect(pick.getByRole('heading', { name: /今日のおすすめ/ })).toBeVisible();
 	await expect(pick.locator('h3')).toHaveText('ニュースs0i3');
+	// おすすめ枠だけサムネイルを出し、飛び先は詳細ページ（↗なし）。
+	const pickImage = pick.locator('.news-image');
+	await expect(pickImage).toBeVisible();
+	await expect(pickImage).toHaveAttribute('href', '/news/s0i3');
+	await expect(pickImage).not.toHaveAttribute('target', /.*/);
+	await expect(pickImage).not.toContainText('↗');
+	await expect(pickImage.locator('img')).toHaveAttribute('src', 'https://example.com/s0i3.jpg');
 
 	// 小型カード：サムネイル・保存・共有なし、コメントは2行で省略、出典に↗。
 	const card = page.locator('.news-feed > .news-card').first();
 	await expect(card.locator('.news-image')).toHaveCount(0);
+	await expect(page.locator('.news-feed > .news-card .news-image')).toHaveCount(0);
 	await expect(card.getByRole('button', { name: '共有' })).toHaveCount(0);
 	await expect(card.getByRole('button', { name: /コメント/ })).toBeVisible();
 	await expect(card.locator('.news-source')).toContainText('↗');
@@ -126,6 +144,29 @@ test('news list shows compact cards, today pick, and leads to older days (NEWS-0
 	expect(last.searchParams.get('date')).toBe(shift(jstToday, -5));
 	expect(last.searchParams.get('category')).toBe('animals');
 	expect(last.searchParams.get('lang')).toBe('ja');
+});
+
+test('today pick falls back to text only without a usable image (NEWS-11)', async ({ page }) => {
+	await mock(page, {
+		edit: (items) => {
+			const pick = items.find((item) => item.cid === 's0i3')!;
+			delete (pick as { image?: string }).image;
+		},
+	});
+	await page.goto('/news');
+	const pick = page.locator('.news-today');
+	await expect(pick.locator('h3')).toHaveText('ニュースs0i3', { timeout: 30_000 });
+	await expect(pick.locator('.news-image')).toHaveCount(0);
+});
+
+test('today pick hides the thumbnail when the image fails to load (NEWS-11)', async ({ page }) => {
+	await mock(page);
+	await page.route('https://example.com/*.jpg', (route) => route.fulfill({ status: 404 }));
+	await page.goto('/news');
+	const pick = page.locator('.news-today');
+	await expect(pick.locator('h3')).toHaveText('ニュースs0i3', { timeout: 30_000 });
+	await expect(pick.locator('.news-image')).toHaveCount(0);
+	await expect(pick.getByRole('button', { name: /コメント/ })).toBeVisible();
 });
 
 test('category tab headings lead to the category day page (NEWS-01)', async ({ page }) => {
