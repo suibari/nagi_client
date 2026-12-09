@@ -408,7 +408,7 @@
 	.article-tags {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 4px;
+		gap: 6px;
 		min-width: 0;
 		margin: 0;
 		padding: 0;
@@ -419,17 +419,30 @@
 		align-items: center;
 		gap: 3px;
 		min-width: 0;
+		min-height: 28px;
 		padding: 3px 4px 3px 7px;
-		border: 1px solid var(--line-strong);
+		border: 1px solid var(--line);
 		border-radius: 999px;
 		background: var(--surface-1);
+		color: var(--text-sub);
 		font-size: 11px;
+		font-weight: 400;
 		/* 長いタグでモーダルに横スクロールを作らない。 */
 		overflow-wrap: anywhere;
 	}
+	/* 共通の .icon-action（38px角）のままだとチップが太るので、見た目は小さくし、
+	   押せる範囲だけ擬似要素で 38px 相当に広げる。 */
 	.article-tag-remove {
-		min-width: 18px;
-		min-height: 18px;
+		position: relative;
+		flex: none;
+		width: 20px;
+		height: 20px;
+		border-radius: 999px;
+	}
+	.article-tag-remove::before {
+		content: '';
+		position: absolute;
+		inset: -9px;
 	}
 	.article-tag-suggestions {
 		display: grid;

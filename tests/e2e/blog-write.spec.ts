@@ -293,3 +293,20 @@ test('変換確定の Enter ではタグを付けない', async ({ page }) => {
 	await expect(page.locator('.article-tag')).toHaveCount(0);
 	await expect(tagInput).toHaveValue('にっき');
 });
+
+test('付けたタグの外すボタンは、小さな見た目の外側を押しても効く', async ({ page }) => {
+	await mockXrpc(page, tagBlogs);
+	await page.addInitScript(() => localStorage.setItem('nagi-locale', 'ja'));
+	await page.goto('/dev/e2e/blog-write');
+
+	const tagInput = page.getByRole('textbox', { name: 'タグ' });
+	await tagInput.fill('ひとつめ');
+	await tagInput.press('Enter');
+	const chip = page.locator('.article-tag');
+	expect((await chip.boundingBox())!.height).toBeLessThanOrEqual(30);
+	const remove = (await page
+		.getByRole('button', { name: 'タグ「ひとつめ」を外す' })
+		.boundingBox())!;
+	await page.mouse.click(remove.x + remove.width + 8, remove.y + remove.height / 2);
+	await expect(chip).toHaveCount(0);
+});
