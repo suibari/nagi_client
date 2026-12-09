@@ -315,7 +315,7 @@ change [add-blog-shelves](changes/add-blog-shelves/proposal.md) で、ブログ�
 - AppView（別リポジトリ）の `listIndexableBlogs` が `author.avatar` と `tags` を返す変更は別PRで実装中で、このクライアントの変更時点では未デプロイ。返らない間はアバターを出さず、タグは各 document から補う。AppViewが tags を返すまでは、プリレンダが記事数ぶん document を読む。ブラウザ内の遷移で一覧を開いた直後は、取り直しが済むまで棚と一覧が空になる。
 - 確認済み：棚の生成・絞り込み・記事末尾の導線の選び方を単体テストで、一覧の棚・著者チップ・タグの併用・2カラムと1カラム・記事末尾の前後と同じ著者を、AppViewとPDSをモックしたChromiumのE2Eで確かめた。375px・900px・1280px幅のスクリーンショットで配置を確認した。
 - 未確認：本番のAppViewの応答とプリレンダでの静的HTML。
-- change [dedupe-blog-shelves](changes/dedupe-blog-shelves/proposal.md) で、棚同士で記事を重複させないようにした（[#348](https://github.com/suibari/nagi_client/issues/348)）。棚の選び方は単体テストで確かめ、2026-12-09に本番のAppViewの公開データを開発サーバー経由で読み、PC幅（1280px）とスマホ幅（375px）のライト・ダークで一覧の棚を確認した。見出しの記事数は棚に並ぶ記事の数とし、タグの全件は「もっと見る」先で示す。
+- change [dedupe-blog-shelves](changes/dedupe-blog-shelves/proposal.md) で、棚同士で記事を重複させないようにした（[#348](https://github.com/suibari/nagi_client/issues/348)）。棚の選び方は単体テストで確かめ、2026-12-09に本番のAppViewの公開データを開発サーバー経由で読み、PC幅（1280px）とスマホ幅（375px）のライト・ダークで一覧の棚を確認した。見出しの記事数は当初棚に並ぶ記事の数としたが、オーナー判断の変更により change [count-shelves-by-tag-total](changes/count-shelves-by-tag-total/proposal.md) でタグの総数に戻した（[#357](https://github.com/suibari/nagi_client/issues/357)）。そのため見出しの記事数が並ぶカードの数より多いことがある。単体テストの期待値を合わせ、本番のAppViewの公開データで棚の見出しを確認した。
 
 ## ニュースの日付別ページと小型カードの確認境界
 

@@ -52,7 +52,7 @@ export function blogTagSummaries(items: BlogDirectoryItem[]): BlogTagSummary[] {
 
 export type BlogShelf = BlogTagSummary & { items: BlogDirectoryItem[] };
 
-/** 棚は表示順に埋め、先の棚に載った記事を後の棚に出さない。count は棚に並ぶ記事の数。 */
+/** 棚は表示順に埋め、先の棚に載った記事を後の棚に出さない。count はタグの総数のまま（BLOG-08）。 */
 export function blogShelves(items: BlogDirectoryItem[]): BlogShelf[] {
 	const listed = listedBlogItems(items).sort(newestFirst);
 	const shown = new Set<string>();
@@ -67,7 +67,7 @@ export function blogShelves(items: BlogDirectoryItem[]): BlogShelf[] {
 				)
 				.slice(0, SHELF_POSTS);
 			for (const item of shelfItems) shown.add(item.uri);
-			return shelfItems.length ? [{ ...summary, count: shelfItems.length, items: shelfItems }] : [];
+			return shelfItems.length ? [{ ...summary, items: shelfItems }] : [];
 		});
 }
 
