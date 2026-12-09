@@ -7,6 +7,7 @@
 	import { onMount, tick, untrack } from 'svelte';
 	import type { Attachment } from 'svelte/attachments';
 	import { followPostedScroll } from '$lib/feed/post-follow.svelte';
+	import { revealLow } from '$lib/feed/resume-scroll';
 	import { postedSignal } from '$lib/feed/posted-signal.svelte';
 	import { startVisiblePolling } from '$lib/polling';
 	import { announceArrivals } from '$lib/sound/sound.svelte';
@@ -115,13 +116,15 @@
 		continueStatus = 'idle';
 		current.continueReached = true;
 		await tick();
-		// 非表示のカード（中身を描かないもの）は飛ばして、次に描かれたカードへ移る。
+		// 線があればそれを、なければ（一覧の終わりまで読み残しのとき）飛び先のカードを下の方に出す。
+		// 非表示のカード（中身を描かないもの）は飛ばして、ひとつ上の描かれたカードを使う。
 		let entry = timeline?.querySelector<HTMLElement>(
 			`[data-feed-key="${CSS.escape(feedKey(target))}"]`,
 		);
-		while (entry && !entry.firstElementChild) entry = entry.nextElementSibling as HTMLElement;
-		// 途中のカードを見たことにしないよう、スクロールせずに飛ぶ。
-		(entry?.firstElementChild ?? entry)?.scrollIntoView({ block: 'start', behavior: 'instant' });
+		while (entry && !entry.firstElementChild)
+			entry = entry.previousElementSibling as HTMLElement | null;
+		const anchor = timeline?.querySelector('.feed-read-divider') ?? entry?.firstElementChild;
+		if (anchor) revealLow(anchor);
 	}
 
 	/** 削除は今見ているタブだけでなく、キャッシュしている全タブへ伝播させる。 */

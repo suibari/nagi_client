@@ -118,34 +118,41 @@ export class Feed {
 		return Boolean(position && this.#rangesView?.isRead(position));
 	}
 	/**
-	 * 前回の読み残しの最初のカード。読み残しがなければ null、まだ読み込んでいなければ undefined。
-	 * 読み込んだ最初の候補が読んだ範囲に入っていれば、間に投稿が無かったので null。
+	 * 前回の読み残しの最も古いカード（「前回の続きへ」の移動先）。読み残しがなければ null、
+	 * 読み残しの終わりをまだ読み込んでいなければ undefined。
 	 */
 	continueTarget(): FeedItem | null | undefined {
-		const below = this.#firstBelow();
-		if (below === undefined)
-			return this.#rangesView?.continueBelow && this.hasMore ? undefined : null;
-		return below && !this.isReadAtOpen(below) ? below : null;
+		const span = this.#continueSpan();
+		return span && span.oldest;
 	}
-	/** 最新の読んだ範囲より古い最初のカード。読み残しが無い設定なら null、未読込なら undefined。 */
-	#firstBelow(): FeedItem | null | undefined {
+	/**
+	 * 最新の読んだ範囲のすぐ下に続く読み残し。oldest はその最も古いカード、after はその下で
+	 * 開いた時点に読んでいたカード（一覧の終わりまで読み残しなら undefined）。
+	 * 最初の候補が読んだ範囲に入っていれば、間に投稿が無かったので null。
+	 */
+	#continueSpan(): { oldest: FeedItem; after?: FeedItem } | null | undefined {
 		const below = this.#rangesView?.continueBelow;
 		if (!below) return null;
-		return this.items.find((item) => {
+		let oldest: FeedItem | undefined;
+		for (const item of this.items) {
 			const position = positionOf(item);
-			return position && isNewerPosition(below, position);
-		});
+			if (!position || !isNewerPosition(below, position)) continue;
+			if (this.isReadAtOpen(item)) return oldest ? { oldest, after: item } : null;
+			oldest = item;
+		}
+		if (this.hasMore) return undefined;
+		return oldest ? { oldest } : null;
 	}
 	/**
 	 * 「ここまで読んだ」の区切り線を置くカードのキー（FEED-14）。線は1本だけで、前回の読み残しが
-	 * あればその最初のカードの直前、なければ未読のカードが終わって既読が始まる最初の位置。
-	 * 読み残しが未読込のあいだは、後で線が上へ移らないよう出さない。
+	 * あればその最も古いカードの直後、なければ未読のカードが終わって既読が始まる最初の位置。
+	 * 読み残しの終わりが未読込のあいだは、後で線が下へ移らないよう出さない。
 	 */
 	readDividerBefore(selfDid?: string): string | undefined {
 		if (!this.resumable) return undefined;
-		const target = this.continueTarget();
-		if (target) return feedKey(target);
-		if (target === undefined) return undefined;
+		const span = this.#continueSpan();
+		if (span) return span.after && feedKey(span.after);
+		if (span === undefined) return undefined;
 		let pendingUnread = false;
 		for (const item of this.visibleItems) {
 			if (this.isReadAtOpen(item)) {
@@ -155,23 +162,35 @@ export class Feed {
 		return undefined;
 	}
 	/**
-	 * 前回の続きのカードが読み込まれるまで、続きを最大 CONTINUE_MAX_PAGES ページ取得する。
-	 * 間に投稿が無かった場合は、前回最後に読んだすぐ下のカードを返す。見つからなければ null。
+	 * 読み残しの終わりが読み込まれるまで、続きを最大 CONTINUE_MAX_PAGES ページ取得し、
+	 * 読み残しの最も古いカードを返す。間に投稿が無かった場合は、前回最後に読んだすぐ下の
+	 * カードを返す。見つからなければ null。
 	 */
 	async loadUntilContinue(): Promise<FeedItem | null> {
 		for (let page = 0; ; page++) {
-			const below = this.#firstBelow();
-			if (below !== undefined) {
-				// 一覧の末尾だと画面の上まで送れないので、下に続きを1ページ足してから返す。
-				const after = this.items.length - 1 - this.items.indexOf(below!);
-				if (below && after < CONTINUE_TRAILING_ITEMS && this.cursor) await this.loadMore();
-				return below;
+			const span = this.#continueSpan();
+			if (span !== undefined) {
+				const target = span ? span.oldest : this.#firstBelow();
+				if (!target) return null;
+				// 一覧の末尾だと線を画面の下の方まで上げられないので、下に続きを1ページ足してから返す。
+				const after = this.items.length - 1 - this.items.indexOf(target);
+				if (after < CONTINUE_TRAILING_ITEMS && this.cursor) await this.loadMore();
+				return target;
 			}
 			if (page >= CONTINUE_MAX_PAGES || !this.cursor) return null;
 			const before = this.items.length;
 			await this.loadMore();
 			if (this.error || this.items.length === before) return null;
 		}
+	}
+	/** 最新の読んだ範囲より古い最初のカード。 */
+	#firstBelow(): FeedItem | undefined {
+		const below = this.#rangesView?.continueBelow;
+		if (!below) return undefined;
+		return this.items.find((item) => {
+			const position = positionOf(item);
+			return position && isNewerPosition(below, position);
+		});
 	}
 	/**
 	 * カードが画面に見えた。続けて見えたカード（以前から読んでいたものを含む）の並びを

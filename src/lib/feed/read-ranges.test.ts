@@ -140,7 +140,8 @@ describe('feed reading (FEED-13/14)', () => {
 		expect(next.resumable).toBe(true);
 		expect(next.isUnread(next.items[0])).toBe(true);
 		expect(next.isReadAtOpen(next.items[2])).toBe(true);
-		expect(next.continueTarget()?.uri).toBe('at://x/6');
+		// 前回の続きは、読み残し 6〜4 の最も古いカード（#363）。
+		expect(next.continueTarget()?.uri).toBe('at://x/4');
 		// 続けて見ていくと、読み残しが埋まり、以前の範囲とつながる。
 		for (const entry of next.items) next.markSeen(entry);
 		expect(next.continueReached).toBe(true);
@@ -181,7 +182,8 @@ describe('feed reading (FEED-13/14)', () => {
 		);
 		await feed.load();
 		expect(feed.continueTarget()).toBeUndefined();
-		expect((await feed.loadUntilContinue())?.uri).toBe('at://x/29');
+		// 一覧の終わりまで読み残しなので、最後のカードへ移る。
+		expect((await feed.loadUntilContinue())?.uri).toBe('at://x/28');
 
 		const far = createFeedReadRanges('far', undefined, () => storage);
 		far.initialize(pos(1));
@@ -192,6 +194,37 @@ describe('feed reading (FEED-13/14)', () => {
 		expect(await deep.loadUntilContinue()).toBeNull();
 		expect(deep.items).toHaveLength(22);
 	});
+	it('#363-1: reading up from where the continue button lands leaves nothing to continue', async () => {
+		const { storage } = memoryStorage();
+		const ranges = createFeedReadRanges('k', undefined, () => storage);
+		ranges.initialize(pos(10));
+		// 前回は 40〜26 だけ読んで閉じた。25〜11 が読み残し。その後 44〜41 が届いた。
+		ranges.add([range(40, 26)]);
+		const all = Array.from({ length: 40 }, (_, i) => 44 - i);
+		const feed = new Feed(
+			pages(all.slice(0, 10), all.slice(10, 20), all.slice(20)),
+			undefined,
+			undefined,
+			ranges,
+		);
+		await feed.load();
+		const target = await feed.loadUntilContinue();
+		expect(target).toBeTruthy();
+		// 飛んだ先から上へ読み、先頭まで戻る。飛んだ先より下（前回読んだ側）は見ない。
+		const at = feed.items.indexOf(target!);
+		for (const entry of feed.items.slice(0, at + 1).reverse()) feed.markSeen(entry);
+		const reopened = new Feed(
+			pages(all.slice(0, 10), all.slice(10, 20), all.slice(20)),
+			undefined,
+			undefined,
+			ranges,
+		);
+		await reopened.load();
+		await reopened.loadMore();
+		await reopened.loadMore();
+		expect(reopened.continueTarget()).toBeNull();
+	});
+
 	describe('read divider (FEED-14, #355)', () => {
 		async function openWith(stored: ReadRange[], ...chunks: number[][]) {
 			const { storage } = memoryStorage();
@@ -208,13 +241,26 @@ describe('feed reading (FEED-13/14)', () => {
 			expect(feed.readDividerBefore()).toBe('at://x/20');
 		});
 
-		it('puts the only divider where the reader stopped, not below the new posts', async () => {
-			// 前回は 30〜26 だけ読んで閉じ、その後 34〜31 が届いた。
+		it('puts the only divider below the oldest unread of the gap, not below the new posts', async () => {
+			// 前回は 30〜26 だけ読んで閉じ、その後 34〜31 が届いた。読み残しは 25〜21（#363）。
 			const feed = await openWith(
 				[range(30, 26), range(20, null)],
 				[34, 33, 32, 31, 30, 29, 28, 27, 26, 25, 24, 23, 22, 21, 20, 19],
 			);
-			expect(feed.readDividerBefore()).toBe('at://x/25');
+			expect(feed.continueTarget()?.uri).toBe('at://x/21');
+			expect(feed.readDividerBefore()).toBe('at://x/20');
+		});
+
+		it('waits for the end of the gap to load before showing the divider or a target', async () => {
+			const feed = await openWith(
+				[range(30, 26), range(10, null)],
+				[34, 33, 32, 31, 30, 29, 28, 27, 26, 25, 24],
+				[23, 22, 21, 20, 19, 18, 17, 16, 15, 14, 13, 12, 11, 10, 9],
+			);
+			expect(feed.continueTarget()).toBeUndefined();
+			expect(feed.readDividerBefore()).toBeUndefined();
+			expect((await feed.loadUntilContinue())?.uri).toBe('at://x/11');
+			expect(feed.readDividerBefore()).toBe('at://x/10');
 		});
 
 		it('waits for the continuation to load instead of showing a divider that would move', async () => {
@@ -227,10 +273,10 @@ describe('feed reading (FEED-13/14)', () => {
 			expect(feed.readDividerBefore()).toBe('at://x/30');
 		});
 
-		it('does not mark the ends of older gaps further down', async () => {
+		it('only marks the end of the newest gap', async () => {
 			const all = Array.from({ length: 30 }, (_, i) => 34 - i);
 			const feed = await openWith([range(30, 26), range(20, 15), range(10, null)], all);
-			expect(feed.readDividerBefore()).toBe('at://x/25');
+			expect(feed.readDividerBefore()).toBe('at://x/20');
 		});
 	});
 });

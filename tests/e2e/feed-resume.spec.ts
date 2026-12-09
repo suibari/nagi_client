@@ -86,19 +86,20 @@ test('continues from where the reader stopped, loading more pages', async ({ pag
 	const button = page.getByRole('button', { name: '前回の続きへ' });
 	await expect(button).toBeVisible();
 	await button.click();
-	await expect(card(page, 25)).toBeInViewport();
+	// 飛び先は読み残しの最も古い 11 で、4ページ目にある（#363）。
+	await expect(card(page, 11)).toBeInViewport();
 	await expect(button).toHaveCount(0);
-	// 区切り線は飛んだ先（25）の直前の1か所だけ（#355）。
+	// 区切り線は飛んだ先（11）の直後の1か所だけ（#355・#363）。
 	await expect(page.getByRole('separator', { name: 'ここまで読んだ' })).toHaveCount(1);
-	// 飛んだ先より下の読み残しは、まだ読んだことにしない。
+	// 飛んだ先より上の読み残しは、まだ読んだことにしない。
 	const ranges = await readRanges(page);
 	const covers = (n: number) =>
 		ranges.some(
 			(r: ReturnType<typeof range>) =>
 				r.newest.indexedAt >= at(n) && (!r.oldest || r.oldest.indexedAt <= at(n)),
 		);
-	expect(covers(25)).toBe(true);
-	expect(covers(15)).toBe(false);
+	expect(covers(11)).toBe(true);
+	expect(covers(25)).toBe(false);
 });
 
 test('does not count cards added by a refresh above the reader as read', async ({ page }) => {
@@ -146,10 +147,10 @@ test('#355-2: shows a single divider when new posts arrived after stopping halfw
 	await expect(page.getByRole('button', { name: '前回の続きへ' })).toBeVisible();
 	const divider = page.getByRole('separator', { name: 'ここまで読んだ' });
 	await expect(divider).toHaveCount(1);
-	// 線は前回最後に読んだ 26 と、続きの最初の 25 の間にある。
+	// 線は読み残しの最も古い 21 と、前回読んだ 20 の間にある（#363）。
 	const list = await order(page);
-	expect(list.indexOf('divider')).toBe(list.indexOf('26') + 1);
-	expect(list.indexOf('divider')).toBe(list.indexOf('25') - 1);
+	expect(list.indexOf('divider')).toBe(list.indexOf('21') + 1);
+	expect(list.indexOf('divider')).toBe(list.indexOf('20') - 1);
 });
 
 test('#355-1: shows the divider right where the continue button jumps to', async ({ page }) => {
@@ -161,10 +162,89 @@ test('#355-1: shows the divider right where the continue button jumps to', async
 	for (let i = 0; i < all.length; i += 10) chunks.push(all.slice(i, i + 10));
 	await open(page, [range(40, 26), range(10, null)], chunks);
 	await page.getByRole('button', { name: '前回の続きへ' }).click();
-	await expect(card(page, 25)).toBeInViewport();
+	await expect(card(page, 11)).toBeInViewport();
 	const divider = page.getByRole('separator', { name: 'ここまで読んだ' });
 	await expect(divider).toHaveCount(1);
 	await expect(divider).toBeInViewport();
 	const list = await order(page);
-	expect(list.indexOf('divider')).toBe(list.indexOf('25') - 1);
+	expect(list.indexOf('divider')).toBe(list.indexOf('11') + 1);
 });
+
+// issue #363 の再現。
+const fortyPosts = () => {
+	// 前回は 40〜26 だけ読んで閉じた。25〜11 が読み残し、10 以前は読んだ。その後 44〜41 が届いた。
+	const all = Array.from({ length: 40 }, (_, i) => 44 - i);
+	const chunks = [];
+	for (let i = 0; i < all.length; i += 10) chunks.push(all.slice(i, i + 10));
+	return chunks;
+};
+/** 区切り線と画面の見えている範囲（上の固定ヘッダーと下の固定ナビを除いた部分）。 */
+const dividerPlacement = (page: Page) =>
+	page.evaluate(() => {
+		const divider = document.querySelector('.feed-read-divider')!.getBoundingClientRect();
+		const covered = (selector: string) =>
+			Array.from(document.querySelectorAll<HTMLElement>(selector))
+				.map((node) => node.getBoundingClientRect())
+				.filter((rect) => rect.height > 0);
+		const top = Math.max(0, ...covered('.mobile-top, .feed-tabs').map((rect) => rect.bottom));
+		const bottom = Math.min(innerHeight, ...covered('.mobile-nav').map((rect) => rect.top));
+		return { top: divider.top, bottom: divider.bottom, visibleTop: top, visibleBottom: bottom };
+	});
+
+test('#363-1: reading up from where the continue button lands leaves nothing to continue', async ({
+	page,
+}) => {
+	test.setTimeout(90_000);
+	await page.setViewportSize({ width: 800, height: 700 });
+	await open(page, [range(40, 26), range(10, null)], fortyPosts());
+	const button = page.getByRole('button', { name: '前回の続きへ' });
+	await button.click();
+	await expect(button).toHaveCount(0);
+	// 飛んだ先から上へ読みながら、先頭まで戻る。
+	await page.mouse.move(400, 350);
+	for (let i = 0; i < 60 && (await page.evaluate(() => scrollY)) > 0; i++) {
+		await page.mouse.wheel(0, -200);
+		await page.waitForTimeout(80);
+	}
+	await expect(card(page, 44)).toBeInViewport();
+	await page.reload();
+	await expect(page.locator('.thread-unit').first()).toBeVisible({ timeout: 20_000 });
+	await expect(card(page, 44)).toBeInViewport();
+	await expect(button).toHaveCount(0);
+});
+
+for (const viewport of [
+	{ name: 'desktop', width: 1280, height: 800 },
+	{ name: 'phone', width: 375, height: 700 },
+]) {
+	test(`#363-2: lands with the divider low on the screen, the oldest unread just above (${viewport.name})`, async ({
+		page,
+	}) => {
+		test.setTimeout(60_000);
+		await page.setViewportSize(viewport);
+		await open(page, [range(40, 26), range(10, null)], fortyPosts());
+		await page.getByRole('button', { name: '前回の続きへ' }).click();
+		const divider = page.getByRole('separator', { name: 'ここまで読んだ' });
+		await expect(divider).toHaveCount(1);
+		await expect(divider).toBeInViewport();
+		// 線は読み残しの最も古い 11 と、前回読んだ 10 の間にある。
+		const list = await order(page);
+		expect(list.indexOf('divider')).toBe(list.indexOf('11') + 1);
+		expect(list.indexOf('divider')).toBe(list.indexOf('10') - 1);
+		await expect(card(page, 11)).toBeInViewport();
+		// 線は見えている範囲の下の方にあり、固定ヘッダーにも下のナビにも隠れない。
+		const placed = await dividerPlacement(page);
+		const height = placed.visibleBottom - placed.visibleTop;
+		expect(placed.top).toBeGreaterThan(placed.visibleTop + height * 0.6);
+		expect(placed.bottom).toBeLessThan(placed.visibleBottom);
+		// 飛んだ先より上の読み残し（25）は、まだ読んだことにしない。
+		const ranges = await readRanges(page);
+		const covers = (n: number) =>
+			ranges.some(
+				(r: ReturnType<typeof range>) =>
+					r.newest.indexedAt >= at(n) && (!r.oldest || r.oldest.indexedAt <= at(n)),
+			);
+		expect(covers(11)).toBe(true);
+		expect(covers(25)).toBe(false);
+	});
+}
