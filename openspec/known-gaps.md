@@ -232,7 +232,7 @@ change [delete-private-space-data](changes/delete-private-space-data/proposal.md
 - 確認済み：単体テスト（spaceを消せるかの判断、コレクションを問わない全削除、spaceが無いときと権限不足、削除後の残り、一覧と実装の突き合わせ、削除画面の処理順）。削除画面の再認可の案内と、/privacy（日英）の表示をモックで確かめた。
 - 未確認：本物のPDS（`@atproto/pds` 0.6.0）で、存在しないspaceの `listRecords` が返すエラーの形（404と `*NotFound` を「消すものは無い」とみなす）、spaceのレコードだけが参照していた下書きの画像（blob）が参照を失った後に消えること、spaceの権限（`manage=create` の有無）でレコードの削除が通ること。
 - AppViewのテーブルは、AppViewの `deleteAccountData` を2026-12-09に読んで一覧に書いた。このリポジトリのテストでは確かめられない。
-- プライバシーポリシー第6条は、Bluesky連携とstandard.siteで作るレコードについて「Nagi上で投稿を編集・削除すると対応するレコードも追従し、設定の全データ削除でも消去されます」と書く。全データ削除が消すのはNagiのstandard.siteのレコードだけで、Bluesky連携のレコード（`app.bsky.feed.post` ほか）は消さない（一覧の「削除しないもの」）。どちらに揃えるかは未決定。 [PROFILE-09](specs/preferences-profile/spec.md#profile-09) [MOD-09](specs/moderation-privacy/spec.md#mod-09)
+- プライバシーポリシー第6条は、Bluesky連携とstandard.siteで作るレコードについて「Nagi上で投稿を編集・削除すると対応するレコードも追従し、設定の全データ削除でも消去されます」と書いており、Bluesky連携のレコードも消えるように読めた。オーナーの決定（2026-12-09）で、Blueskyのクロスポストなどは全データ削除でも消さないこととし、第6条・第9条（日英）と削除画面の警告をその実態に合わせた（解消済み）。 [PROFILE-09](specs/preferences-profile/spec.md#profile-09) [MOD-09](specs/moderation-privacy/spec.md#mod-09)
 
 ## 自分のPDSに置く下書きの画像（POST-13）
 

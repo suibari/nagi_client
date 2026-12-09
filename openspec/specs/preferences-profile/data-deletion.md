@@ -103,15 +103,15 @@ AppViewは本人のPDSのspaceを消さない（本人の持ち物として扱�
 
 ## 5. 削除しないもの・レコードではないもの
 
-| NSID                           | 理由                                                                         |
-| ------------------------------ | ---------------------------------------------------------------------------- |
-| `com.suibari.nagi.private`     | spaceの型。中身は2で消すが、入れ物のspace自体は消さない                      |
-| `com.suibari.nagi.longPost`    | Bluesky投稿に付ける追加フィールドのキーで、レコードではない                  |
-| `com.suibari.trilinesat.diary` | 3行日記（TriLinesAt）のレコード。別アプリのデータなので消さない              |
-| `app.bsky.feed.post`           | Bluesky連携のクロスポスト・返信・引用。Blueskyの投稿として残す（known-gaps） |
-| `app.bsky.feed.like`           | Bluesky連携のいいね。Blueskyのデータとして残す                               |
-| `app.bsky.feed.repost`         | Bluesky連携のリポスト。Blueskyのデータとして残す                             |
-| `app.bsky.feed.threadgate`     | Bluesky連携の返信の許可。Blueskyのデータとして残す                           |
-| `app.bsky.feed.postgate`       | Bluesky連携の引用の許可。Blueskyのデータとして残す                           |
+| NSID                           | 理由                                                                                       |
+| ------------------------------ | ------------------------------------------------------------------------------------------ |
+| `com.suibari.nagi.private`     | spaceの型。中身は2で消すが、入れ物のspace自体は消さない                                    |
+| `com.suibari.nagi.longPost`    | Bluesky投稿に付ける追加フィールドのキーで、レコードではない                                |
+| `com.suibari.trilinesat.diary` | 3行日記（TriLinesAt）のレコード。別アプリのデータなので消さない                            |
+| `app.bsky.feed.post`           | Bluesky連携のクロスポスト・返信・引用。Blueskyの投稿として残す（オーナー決定、2026-12-09） |
+| `app.bsky.feed.like`           | Bluesky連携のいいね。Blueskyのデータとして残す                                             |
+| `app.bsky.feed.repost`         | Bluesky連携のリポスト。Blueskyのデータとして残す                                           |
+| `app.bsky.feed.threadgate`     | Bluesky連携の返信の許可。Blueskyのデータとして残す                                         |
+| `app.bsky.feed.postgate`       | Bluesky連携の引用の許可。Blueskyのデータとして残す                                         |
 
 botたんのお部屋の来訪記録・贈り物とDiscord連携は、Nagiではなくお部屋とコミュニティの機能なので消さない（プライバシーポリシー第9条）。

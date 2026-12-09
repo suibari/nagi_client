@@ -489,8 +489,13 @@
 	quote settings, reading feeds, and notifications, mutes, bookmarks and reports) are requested only
 	when you enable Bluesky linking. We do not ask for permission to edit Bluesky posts or to follow
 	or block. Posts shown in a Bluesky feed tab are fetched on the spot and are not stored on Nagi's
-	servers. Editing or deleting a post on Nagi updates or removes the matching record, and deleting
-	all of your data from Settings removes them as well.
+	servers. Editing or deleting a Nagi blog post updates or removes the matching standard.site
+	record, and deleting all of your data from Settings removes them as well. Posts written to Bluesky
+	(crossposts, and replies and quotes to Bluesky posts), likes and reposts, and reply and quote
+	settings are treated as Bluesky data and
+	<strong>are not removed when you delete all of your data from Settings</strong>. They are removed
+	only when you delete or undo them in Nagi (including choosing “Also delete the Bluesky copy” when
+	deleting a Nagi post). Editing a post on Nagi does not change its Bluesky copy.
 </p>
 
 <h2 id="p7">7. What is stored on your device</h2>
@@ -618,10 +623,13 @@
 		them after leaving Nagi. If you want them removed, please ask through each of those services.
 	</li>
 	<li>
-		<strong>Other records in your PDS.</strong> This includes Bluemoji created by other apps and Bluemoji
-		registered before Nagi introduced creation markers, and Kossori posts made before 18 August 2026,
-		which are public records in your PDS (Kossori posts made since then are not in any PDS, so they do
-		not apply). To remove them completely, you must delete them from your PDS yourself.
+		<strong>Other records in your PDS.</strong> This includes Bluesky posts (including crossposts),
+		likes, reposts, and reply and quote settings created through Bluesky linking (<a href="#p6"
+			>section 6</a
+		>), Bluemoji created by other apps and Bluemoji registered before Nagi introduced creation
+		markers, and Kossori posts made before 18 August 2026, which are public records in your PDS
+		(Kossori posts made since then are not in any PDS, so they do not apply). To remove them
+		completely, you must delete them from your PDS yourself.
 	</li>
 	<li>
 		Copies of public records fetched or cached by other AppViews or search engines. These are

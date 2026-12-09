@@ -464,12 +464,17 @@ Nagiの画面でプロフィールへ飛ぶアバターは、右クリック、�
 
 ### Requirement: PROFILE-09 全データ削除の対象と一覧
 
-全データ削除は、本人のデータを保存先ごとにすべて消さなければならない（MUST）。保存先は、Nagiのサーバ（AppView）、本人のPDSの公開repoにあるNagiのレコード（Bluemojiとstandard.siteはNagiが作った分だけ）、本人のPDSのspace（`com.suibari.nagi.private`）、端末である。削除対象は保存先ごとに [削除対象の一覧](data-deletion.md) に記し、一覧と実装が消す対象が食い違ったら単体テストを失敗させる。
+全データ削除は、本人のデータを保存先ごとにすべて消さなければならない（MUST）。保存先は、Nagiのサーバ（AppView）、本人のPDSの公開repoにあるNagiのレコード（Bluemojiとstandard.siteはNagiが作った分だけ）、本人のPDSのspace（`com.suibari.nagi.private`）、端末である。削除対象は保存先ごとに [削除対象の一覧](data-deletion.md) に記し、一覧と実装が消す対象が食い違ったら単体テストを失敗させる。Bluesky連携で作ったBlueskyのレコード（クロスポスト・Bluesky投稿への返信と引用・いいね・リポスト・返信と引用の許可）は、Blueskyのデータとして全データ削除の対象にしてはならない（MUST NOT）。
 
 #### Scenario: 一覧に無いレコードの種類を足す
 
 - **WHEN** 開発者がNagiの新しいレコードの種類をソースに足し、削除対象の一覧に載せない
 - **THEN** 単体テストが失敗する
+
+#### Scenario: クロスポストした利用者が全データを削除する
+
+- **WHEN** Nagiの投稿をBlueskyへクロスポストしていた利用者が全データを削除する
+- **THEN** Nagiの投稿は消えるが、BlueskyのクロスポストはBlueskyに残る
 
 <a id="profile-10"></a>
 
