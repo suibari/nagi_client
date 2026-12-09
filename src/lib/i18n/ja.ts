@@ -986,7 +986,7 @@ export const ja = {
 	moodOpenOnBluesky: 'Blueskyで開く ↗',
 	bridgeTitle: 'Blueskyから引き継ぐ',
 	bridgeLead:
-		'Blueskyの持ち物はそのままに、Nagiでの見え方を先に整えられるよ。どちらも、選んだときだけ行います。',
+		'Blueskyの持ち物はそのままに、Nagiでの見え方を先に整えられます。どちらも、選んだときだけ行います。',
 	bridgeMoodTitle: 'これまでの気持ちを感情グラフに',
 	bridgeMoodBody:
 		'直近90日のBlueskyの投稿（返信・引用を含めて最大300件。リポストとラベル付きは除く）から、botたんが気持ちを読み取って感情グラフに載せます。',
@@ -1007,9 +1007,10 @@ export const ja = {
 	bridgeMoodStopConfirm:
 		'止めると、ここまでに読み取った気持ちも残しません。始め直せるのは、前回始めてから6時間後です。',
 	bridgeMoodRetryAfter: (p: { time: string }) => `${p.time}から、もう一度始められます。`,
-	bridgeMoodNotRegistered: 'Nagiの利用登録を確認できませんでした。サインインし直してから試してね。',
+	bridgeMoodNotRegistered:
+		'Nagiの利用登録を確認できませんでした。サインインし直してから、もう一度お試しください。',
 	bridgeMoodRateLimited: '少し前に始めたばかりのため、まだ始められません。',
-	bridgeMoodQueueFull: 'いま混み合っています。しばらくしてから試してね。',
+	bridgeMoodQueueFull: 'いま混み合っています。しばらくしてから、もう一度お試しください。',
 	bridgeFollowsUnavailable: 'フォローの取り込みは準備中です。',
 	bridgeUnavailable: '準備中です',
 	bridgeAlreadyStarted: '開始済みです（設定で確認できます）',
@@ -1034,7 +1035,7 @@ export const ja = {
 	bridgeMoodCancelConfirm:
 		'取り消すと、読み取った気持ちを削除し、感情グラフから消えます。作り直せるのは、前回始めてから6時間後です。',
 	bridgeMoodCancelKeep: 'やめる',
-	bridgeMoodActionFailed: '操作できませんでした。時間をおいて試してね。',
+	bridgeMoodActionFailed: '操作できませんでした。時間をおいて、もう一度お試しください。',
 	bridgeFollowsSection: 'フォローの取り込み',
 	bridgeFollowsLoad: 'Blueskyのフォローを読み込む',
 	bridgeFollowsLoading: 'フォローを読み込んでいます…',
