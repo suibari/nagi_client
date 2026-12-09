@@ -30,9 +30,12 @@ test('unread notifications show the accent bar, read ones do not (NOTIFY-11)', a
 		nodes.map((node) => ({
 			unread: node.classList.contains('unread'),
 			shadow: getComputedStyle(node).boxShadow,
+			radius: getComputedStyle(node).borderRadius,
 		})),
 	);
 	expect(shadows.find((row) => row.unread)?.shadow).toMatch(/inset/);
+	// 角丸があると inset の影が上下端で曲がり、左カッコ形になる（#341）。
+	expect(shadows.find((row) => row.unread)?.radius).toBe('0px');
 	expect(hasBar(shadows.find((row) => !row.unread)?.shadow ?? 'none')).toBe(false);
 });
 
@@ -75,6 +78,7 @@ test('unread news cards on the news page show the accent bar', async ({ page }) 
 	await page.goto('/news');
 	await expect(page.locator('.news-card.unread')).toHaveCount(1, { timeout: 20_000 });
 	await expect(page.locator('.news-card.unread')).toHaveCSS('box-shadow', /inset/);
+	await expect(page.locator('.news-card.unread')).toHaveCSS('border-radius', '0px');
 });
 
 test('the radio frame shows no accent bar', async ({ page }) => {
