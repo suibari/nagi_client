@@ -40,6 +40,16 @@
 
 Nagiの投稿OGPは最大2 MBの添付を配信できる。AppViewのリンクカード画像取得と保存するサムネイルの上限は1 MBなので、編集欄ではAppViewから取得できなかったNagi投稿のOGPだけを同一オリジンで取得し、既存の画像処理で1 MB以内にする。カードの投稿とOGPの参照先を照合し、公開可否はOGP配信時の判定に従う。
 
+### D5: 一覧の画像はBlueskyのCDNの縮小版で読む
+
+**課題**：AppViewの `/api/blob` はblobを原寸で中継するだけで、縮小版を返さない。ブログ一覧（2カラム）やフィードのアバターが原寸画像を件数分読み、表示が遅く、自宅サーバーのAppViewにも負荷がかかっていた（#345）。
+
+**採用判断**：AppViewには縮小版の生成・キャッシュを持たせず、`/api/blob/<did>/<cid>` からDIDとCIDを取り出して、Blueskyの画像CDN（`cdn.bsky.app/img/<preset>/plain/<did>/<cid>@jpeg`）の縮小版を読む（オーナーの決定）。取得できない画像だけ元のURLへ切り替える（オーナーの決定）。対象は `BlogCard` のカバー（`feed_thumbnail`）と `Avatar` 部品（通常・小は `avatar_thumbnail`、大は `avatar`）とし、Bluesky APIが返す `avatar` プリセットのアバターも通常・小では `avatar_thumbnail` に置き換える。カバーは幅数百pxのカードなので長辺1000pxで足り、CDNに横長の小さいプリセットが無いため `srcset` は付けない。プロフィール見出しの76pxは高密度画面で128pxだと粗いので、大サイズだけ `avatar` にする。
+
+**理由と制約**：CDNはDIDからPDSを引いてblobを取るので、Nagi PDS（`pds.nagi.nexus`）を含むどのPDSのblobにも使える。2026-12-09に、本番のブログ一覧の全カバーと著者アバター、Nagi PDS上の記事カバー・投稿画像・アバターがCDNから取れることを確かめた（画像でないblobだけ502）。CDNの縮小版はJPEGで、アニメーションGIFは止まる。表示側の画像情報に形式が無いため、GIFを添付できる投稿の画像（フィードの画像タイル、プロフィールのメディア一覧、フィードに出す記事のヘッダー）は対象にしない。リンクカードは記事本文と部品を共有するので対象にしない。記事ページの本文・カバー、拡大表示、編集、クロスポスト、カード画像のcanvas描画は原寸のURLを使う（canvasは `/api/blob` のCORSを前提にしている）。
+
+失敗の検知は `onerror` 属性ではなくattachment（`{@attach}`）で行う。`onerror` 属性や `use:` を付けた `<img>` は、SSRが `onerror="this.__e=event"` のインラインハンドラを出力し、本番のCSP（`script-src` はハッシュのみ）で止められるため、hydration前の失敗を拾えない。attachmentはhydration後にlistenerを付け、それまでに失敗していた画像（`complete` かつ `naturalWidth` が0）もその場で切り替える。閲覧者のブラウザが `cdn.bsky.app` に接続するので、Bluesky側にアクセス元が伝わる（BlueskyのアバターやBlueskyの投稿の閲覧では従来も同じCDNを使っていた）。CSPの `img-src` は本番でも `https:` を許可しているので変更していない。
+
 ## 実装の入口
 
 現在のコードを調べるための入口。行番号は管理せず、ファイル内の処理名・責務で探す。ファイル移動時はこの一覧を更新する。
@@ -51,6 +61,9 @@ Nagiの投稿OGPは最大2 MBの添付を配信できる。AppViewのリンク�
 | [src/lib/video.ts](../../../src/lib/video.ts)                                                 | 動画サービスの送信・変換 |
 | [src/lib/components/VideoPlayer.svelte](../../../src/lib/components/VideoPlayer.svelte)       | 再生経路                 |
 | [src/lib/components/LinkCardEditor.svelte](../../../src/lib/components/LinkCardEditor.svelte) | リンクカード編集         |
+| [src/lib/media/thumbnail.ts](../../../src/lib/media/thumbnail.ts)                             | 縮小版のURLと失敗の検知  |
+| [src/lib/components/Avatar.svelte](../../../src/lib/components/Avatar.svelte)                 | アバターの縮小版表示     |
+| [src/lib/components/BlogCard.svelte](../../../src/lib/components/BlogCard.svelte)             | ブログカードのカバー     |
 
 ## 出典と変更時の扱い
 

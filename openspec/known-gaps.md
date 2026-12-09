@@ -325,3 +325,11 @@ change [add-news-day-archive](changes/add-news-day-archive/proposal.md) で、JS
 - 契約は `date`（JSTの暦日、YYYY-MM-DD）・`lang`・任意の `category` と、`getPositiveNews` と同じ `{ items, botActor }` の応答を想定した。`category` にはカテゴリタブのID（`entertainment`・`animals`・`food`・`travel`・`sports`・`technology`）を渡す。AppView側のカテゴリの判定方法（一覧のカテゴリタブは `searchNews` の語で絞っている）と、値の対応は未確認。
 - 確認済み：JSTの日付計算と今日のおすすめの選定は単体テスト、一覧の小型カード・今日のおすすめ・日付見出しと末尾のリンク・日付別ページ（カテゴリの引き継ぎ・今日・ニュースの無い日・失敗と再試行・未来の日付・既読を進めないこと・noindex）・詳細ページの↗印と日付のリンクは、AppViewをモックしたChromiumのE2Eで確かめた。PC幅（1280px）とスマホ幅（390px）の表示はスクリーンショットで確認した。
 - 未確認：本番のAppViewでの日付別ページの表示と、カテゴリタブの一覧（関連度順の検索を日付順に並べ直したもの）で続きを読み込んだときに新しい記事が途中へ差し込まれる見え方。
+
+## 一覧の縮小版表示の確認境界（MEDIA-07）
+
+change [add-blob-thumbnails](changes/add-blob-thumbnails/proposal.md) で、ブログカードのカバーとアバターをBlueskyのCDNの縮小版で読み、取得できない画像だけ原寸に戻すようにした（[MEDIA-07](specs/media-processing/spec.md#media-07)）。2026-12-09時点の確認境界は次のとおり。
+
+- 確認済み：本番のブログ一覧に載る全記事のカバーと著者アバター（BlueskyホストのPDS）、Nagi PDS（`pds.nagi.nexus`）上のbot-tanの記事カバー・投稿画像・アバターが、CDNから200で取れることをHTTPで確かめた。本番のAppViewにつないだ開発サーバーで、1件のカバーのCDN応答を502にし、その画像だけが `/api/blob` の原寸に切り替わり、他はCDNのままであることをブラウザで確かめた。CDNの失敗と原寸への切り替えはAppViewとPDSをモックしたChromiumのE2Eでも確かめた。
+- 未確認：CDNが実際に配信を拒むblob（Blueskyのモデレーションで止められたもの、CDNから届かないPDSのもの）での本番の切り替え。2026-12-09時点で該当するカバーは見つからなかった。
+- 既存の不具合（今回は対象外）：`onerror`・`onload` 属性や `use:` を付けた他の `<img>`（`LinkCard`、`AdventCard`、`BluemojiMedia`、`AffirmationCard` など）は、SSRが出力するインラインハンドラ（`onerror="this.__e=event"`）が本番のCSPで止められ、コンソールにCSP違反が出る。hydration前に起きた読み込み失敗はそれらの部品のハンドラに届かない。今回の2部品はattachmentに替えて避けた。
