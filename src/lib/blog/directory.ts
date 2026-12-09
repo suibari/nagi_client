@@ -158,3 +158,15 @@ export function visibleBlogItems(directory: BlogDirectory): BlogDirectoryItem[] 
 	if (directory.mutesVersion === mutes.version) return directory.items;
 	return directory.items.filter((item) => !mutes.hidesProvisionally(item.author.did, item.tags));
 }
+
+/**
+ * 執筆ページのタグ候補の元。AppView がタグを返していればそのまま使い、
+ * 返さない間だけ各 document から補う（BLOG-07）。ミュート中の著者やタグは除く。
+ */
+export async function fetchBlogTagItems(): Promise<BlogDirectoryItem[]> {
+	const posts = await fetchIndexableBlogs();
+	const items = posts.some((post) => Array.isArray(post.tags))
+		? posts.map((post) => buildBlogDirectoryItem(post))
+		: await fetchPublicBlogDirectory();
+	return items.filter((item) => !mutes.hidesProvisionally(item.author.did, item.tags));
+}

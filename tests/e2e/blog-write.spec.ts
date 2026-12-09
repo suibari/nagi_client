@@ -6,7 +6,9 @@ const did = 'did:plc:playwright-blog-writer';
 const documentUri = `at://${did}/site.standard.document/playwright`;
 const cid = 'bafyreidnq5e4j7qaw5l4dpa4g5vjt4y5dpjywqrnit23nkrnnjwf5f24xi';
 
-async function mockXrpc(page: Page) {
+type MockBlog = { author: string; tags: string[] };
+
+async function mockXrpc(page: Page, blogs: MockBlog[] = []) {
 	const saved: Record<string, unknown>[] = [];
 	await page.route('**/xrpc/**', async (route) => {
 		const request = route.request();
@@ -15,6 +17,20 @@ async function mockXrpc(page: Page) {
 		const json = (body: unknown) =>
 			route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
 
+		if (method === 'com.suibari.nagi.listIndexableBlogs') {
+			await json({
+				items: blogs.map((blog, index) => ({
+					uri: `at://${blog.author}/site.standard.document/tag${index}`,
+					text: `# 記事${index}`,
+					createdAt: `2026-11-${String(index + 1).padStart(2, '0')}T00:00:00.000Z`,
+					indexedAt: `2026-11-${String(index + 1).padStart(2, '0')}T00:00:00.000Z`,
+					author: { did: blog.author, handle: 'writer.test' },
+					tags: blog.tags,
+				})),
+				hasMore: false,
+			});
+			return;
+		}
 		if (method === 'com.suibari.nagi.generatePostAssist') {
 			await json({ message: 'いい書き出しだね！' });
 			return;
@@ -217,4 +233,63 @@ test('Nagi投稿のOGPが1MBを超えてもブログのカードに画像を表�
 	});
 	expect(thumbnail.size).toBeLessThanOrEqual(1_000_000);
 	expect(thumbnail.width).toBeGreaterThan(0);
+});
+
+const tagBlogs: MockBlog[] = [
+	{ author: did, tags: ['ゲーム日記'] },
+	{ author: did, tags: ['ゲーム日記', '読書'] },
+	{ author: 'did:plc:other-a', tags: ['日常'] },
+	{ author: 'did:plc:other-b', tags: ['日常'] },
+	{ author: 'did:plc:other-c', tags: ['日常', '日記'] },
+	{ author: 'did:plc:other-a', tags: ['料理'] },
+];
+
+test('タグ欄に入力前から自分のタグとよく使われているタグを出し、押すと付く', async ({ page }) => {
+	await mockXrpc(page, tagBlogs);
+	await page.addInitScript(() => localStorage.setItem('nagi-locale', 'ja'));
+	await page.goto('/dev/e2e/blog-write');
+
+	const own = page.getByRole('group', { name: 'あなたのタグ' });
+	const popular = page.getByRole('group', { name: 'よく使われているタグ' });
+	await expect(own.getByRole('button')).toHaveText(['ゲーム日記', '読書']);
+	// 3件以上の記事に付いたタグだけ。2件以下（日記・料理）は入力前には出さない。
+	await expect(popular.getByRole('button')).toHaveText(['日常']);
+
+	await own.getByRole('button', { name: 'タグ「読書」を付ける' }).click();
+	await expect(page.locator('.article-tag')).toHaveText(['読書']);
+	await expect(own.getByRole('button')).toHaveText(['ゲーム日記']);
+});
+
+test('入力中は打ちかけに合う既存タグを出し、選んでも打ちかけはタグにしない', async ({ page }) => {
+	await mockXrpc(page, tagBlogs);
+	await page.addInitScript(() => localStorage.setItem('nagi-locale', 'ja'));
+	await page.goto('/dev/e2e/blog-write');
+
+	const tagInput = page.getByRole('textbox', { name: 'タグ' });
+	await expect(page.getByRole('group', { name: 'あなたのタグ' })).toBeVisible();
+	await tagInput.fill('日');
+	const matching = page.getByRole('group', { name: '既存のタグ' });
+	await expect(matching.getByRole('button')).toHaveText(['日常', '日記', 'ゲーム日記']);
+	await expect(page.getByRole('group', { name: 'あなたのタグ' })).toHaveCount(0);
+
+	await matching.getByRole('button', { name: 'タグ「日記」を付ける' }).click();
+	await expect(page.locator('.article-tag')).toHaveText(['日記']);
+	await expect(tagInput).toHaveValue('');
+
+	// 候補に無い新しいタグも、今までどおり Enter で付けられる。
+	await tagInput.fill('はじめてのタグ');
+	await tagInput.press('Enter');
+	await expect(page.locator('.article-tag')).toHaveText(['日記', 'はじめてのタグ']);
+});
+
+test('変換確定の Enter ではタグを付けない', async ({ page }) => {
+	await mockXrpc(page, tagBlogs);
+	await page.addInitScript(() => localStorage.setItem('nagi-locale', 'ja'));
+	await page.goto('/dev/e2e/blog-write');
+
+	const tagInput = page.getByRole('textbox', { name: 'タグ' });
+	await tagInput.fill('にっき');
+	await tagInput.dispatchEvent('keydown', { key: 'Enter', isComposing: true, bubbles: true });
+	await expect(page.locator('.article-tag')).toHaveCount(0);
+	await expect(tagInput).toHaveValue('にっき');
 });
