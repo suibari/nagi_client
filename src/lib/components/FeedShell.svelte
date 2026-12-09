@@ -81,18 +81,7 @@
 			feed.items.length > 0 &&
 			feed.continueTarget() !== null,
 	);
-	const dividerBefore = $derived.by(() => {
-		const keys = new Set<string>();
-		if (!feed.resumable) return keys;
-		let pendingUnread = false;
-		for (const item of feed.visibleItems) {
-			if (feed.isReadAtOpen(item)) {
-				if (pendingUnread) keys.add(feedKey(item));
-				pendingUnread = false;
-			} else if (feed.isUnread(item, $session?.did)) pendingUnread = true;
-		}
-		return keys;
-	});
+	const dividerBefore = $derived(feed.readDividerBefore($session?.did));
 	let timeline = $state<HTMLElement>();
 	let seenObserver: IntersectionObserver | undefined;
 	function seenEntry(entry: IntersectionObserverEntry) {
@@ -200,7 +189,7 @@
 				>
 			{/if}
 			{#each feed.visibleItems as item (item.conversation?.threadRootUri ?? item.uri)}
-				{#if dividerBefore.has(feedKey(item))}
+				{#if dividerBefore === feedKey(item)}
 					<div class="feed-read-divider" role="separator" aria-label={m.feedReadDivider()}>
 						<span>{m.feedReadDivider()}</span>
 					</div>
