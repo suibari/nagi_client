@@ -58,9 +58,9 @@ AppViewは、本人だけが使える認証必須のAPIとして、感情グラ�
 
 ### Requirement: API-24 Nagi利用者の照会
 
-AppViewは、DIDの一覧（1回に最大100件）を受けて、そのうち利用登録とNagiプロフィールのある相手だけの `ActorView` を返すAPI（`com.suibari.nagi.getActors`）を提供しなければならない（MUST）。登録の無い相手は応答に含めず、存在を区別できる情報を返さない。
+AppViewは、DIDの一覧（1回に最大100件）を受けて、そのうち利用登録とNagiプロフィールのある相手だけの `ActorView` を返すAPI（`com.suibari.nagi.getProfiles`）を提供しなければならない（MUST）。登録の無い相手は応答に含めず、存在を区別できる情報を返さない。
 
 #### Scenario: 登録の無い相手の照会
 
-- **WHEN** `getActors` に登録の無い相手のDIDを含める
+- **WHEN** `getProfiles` に登録の無い相手のDIDを含める
 - **THEN** その相手を応答に含めない

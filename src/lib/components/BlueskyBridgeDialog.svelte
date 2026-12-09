@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { onMount } from 'svelte';
-	import { getActors, getBlueskyMoodImport, startBlueskyMoodImport } from '$lib/api/appview';
+	import { getProfiles, getBlueskyMoodImport, startBlueskyMoodImport } from '$lib/api/appview';
 	import { classifyBridgeError, reauthorizeBridge } from '$lib/bluesky-bridge/actions';
 	import { moodImportErrorMessage, moodImportRetryText } from '$lib/bluesky-bridge/messages';
 	import { canStartImport } from '$lib/bluesky-bridge/mood-import';
@@ -58,7 +58,7 @@
 		// 照会のAPIが無い AppView では取り込めないので、項目を準備中にする。
 		const did = $session?.did;
 		if (did)
-			getActors([did]).catch((cause) => {
+			getProfiles([did]).catch((cause) => {
 				if (classifyBridgeError(cause) === 'unavailable') followsAvailable = false;
 			});
 		return () => {

@@ -10,7 +10,7 @@ import {
 	toggleSelection,
 } from './follows';
 
-vi.mock('$lib/api/appview', () => ({ GET_ACTORS_LIMIT: 100, getActors: vi.fn() }));
+vi.mock('$lib/api/appview', () => ({ GET_PROFILES_LIMIT: 100, getProfiles: vi.fn() }));
 vi.mock('$lib/atproto/pds', () => ({ listRecords: vi.fn() }));
 
 const follow = (subject: unknown): RepoRecord => ({

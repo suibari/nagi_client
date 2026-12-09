@@ -94,9 +94,9 @@
 
 **課題**：Blueskyからの引き継ぎ（DIARY-09・PROFILE-10）は、AppViewの採点ジョブとNagi利用者の照会を要する。サーバー実装は別リポジトリで行い、このリポジトリでは型と呼び出しまでを持つ。最初はクライアント側で契約を仮定したが、サーバー側の実装（bot-tan-core#291）と食い違ったため、2026-12-09にサーバーのlexiconを正として合わせた（オーナー承認）。
 
-**採用判断**：感情グラフの引き継ぎは、状態の取得・開始・止める・削除の4つのAPI（`get`・`start`・`cancel`・`deleteBlueskyMoodImport`）にする（API-22）。状態は `none`・`queued`・`scoring`・`done`・`insufficient`・`failed`・`canceled` で、件数と順番待ちの位置も返るが、クライアントは表示しない。拒否はsnake_caseの `error`（`not_registered` 403、`rate_limited`・`queue_full` 429と `Retry-After`）で返り、クライアントは `ApiRequestError` の `error` で分ける。採点した点は `getDiaries` に `blueskyMoods=true` を付けたときだけ別の配列 `blueskyMoods` で返す（API-23）。Nagi利用者の照会は、DIDを最大100件受けて登録のある相手だけを返す `getActors` にする（API-24）。いずれも認証必須で、公開フォールバックを付けない。新しいAPIのrpc権限は、permission setの古いキャッシュでも再認可で取れるよう、クライアントの明示スコープにも加える。
+**採用判断**：感情グラフの引き継ぎは、状態の取得・開始・止める・削除の4つのAPI（`get`・`start`・`cancel`・`deleteBlueskyMoodImport`）にする（API-22）。状態は `none`・`queued`・`scoring`・`done`・`insufficient`・`failed`・`canceled` で、件数と順番待ちの位置も返るが、クライアントは表示しない。拒否はsnake_caseの `error`（`not_registered` 403、`rate_limited`・`queue_full` 429と `Retry-After`）で返り、クライアントは `ApiRequestError` の `error` で分ける。採点した点は `getDiaries` に `blueskyMoods=true` を付けたときだけ別の配列 `blueskyMoods` で返す（API-23）。Nagi利用者の照会は、DIDを最大100件受けて登録のある相手だけを返す `getProfiles` にする（API-24）。名前はBlueskyの `app.bsky.actor.getProfiles` に揃える（オーナー決定、2026-12-09。当初の仮名は `getActors`）。いずれも認証必須で、公開フォールバックを付けない。新しいAPIのrpc権限は、permission setの古いキャッシュでも再認可で取れるよう、クライアントの明示スコープにも加える。
 
-**理由と制約**：別の配列にするのは、由来を知らない旧クライアントがBluesky由来の点をNagiの点として描かないためである。`getActors` は#291に含まれず、AppViewに無い。AppViewが未実装の間（404 `not_found`・501・`MethodNotImplemented`）は、画面で「準備中」と示す。`actor_not_found` など意味のある404は未実装とみなさない。古いセッションは新しい権限を持たないので、権限不足は再認可へ案内する。サーバー側の検証はこのリポジトリでは行えず、モックしたE2Eで呼び出しと画面の振る舞いを確かめる。
+**理由と制約**：別の配列にするのは、由来を知らない旧クライアントがBluesky由来の点をNagiの点として描かないためである。`getProfiles` は#291に含まれず、AppViewに無い。AppViewが未実装の間（404 `not_found`・501・`MethodNotImplemented`）は、画面で「準備中」と示す。`actor_not_found` など意味のある404は未実装とみなさない。古いセッションは新しい権限を持たないので、権限不足は再認可へ案内する。サーバー側の検証はこのリポジトリでは行えず、モックしたE2Eで呼び出しと画面の振る舞いを確かめる。
 
 ## 実装の入口
 

@@ -7,7 +7,7 @@
 ## 2. 実装（クライアント）
 
 - [x] 2.1 API型（`BlueskyMoodImportView`、`BlueskyMoodView`、`DiaryPage.blueskyMoods`）と、引き継ぎ・照会APIの呼び出し、明示スコープを追加する。
-- [x] 2.6 サーバー側の実装（bot-tan-core#291）に契約を合わせる：4つのメソッド、7つの状態、snake_caseのエラー、6時間の始め直しの間隔、別配列 `blueskyMoods`、`getActors` 未実装時の準備中。
+- [x] 2.6 サーバー側の実装（bot-tan-core#291）に契約を合わせる：4つのメソッド、7つの状態、snake_caseのエラー、6時間の始め直しの間隔、別配列 `blueskyMoods`、`getProfiles` 未実装時の準備中。
 - [x] 2.2 感情グラフ・月カレンダー・横バー・日別一覧で、Bluesky由来の点を描き分け、注記と凡例を出し、修正の操作を出さない。
 - [x] 2.3 新規作成直後の「Blueskyから引き継ぐ」案内を、チュートリアルより先に一度だけ出す。
 - [x] 2.4 設定の「Blueskyからの引き継ぎ」で、状態の表示・開始・再試行・止める・取消と、フォローの取り込みを行う。
@@ -23,4 +23,4 @@
 
 - [ ] 4.1 AppView：`startBlueskyMoodImport`・`getBlueskyMoodImport`・`cancelBlueskyMoodImport`・`deleteBlueskyMoodImport` と採点ジョブ、`getDiaries` の `blueskyMoods`、他機能からの除外（bot-tan-core#291、レビュー中）。
 - [ ] 4.2 lexiconとpermission set（`com.suibari.nagi.appviewAccess`）へ4つのAPIを追加して公開する（bot-tan-core#291）。
-- [ ] 4.3 AppView：`com.suibari.nagi.getActors`（API-24）を実装し、lexiconとpermission setへ追加する（未着手）。
+- [ ] 4.3 AppView：`com.suibari.nagi.getProfiles`（API-24）を実装し、lexiconとpermission setへ追加する（未着手）。

@@ -1,4 +1,4 @@
-import { GET_ACTORS_LIMIT, getActors } from '$lib/api/appview';
+import { GET_PROFILES_LIMIT, getProfiles } from '$lib/api/appview';
 import type { ActorView } from '$lib/api/types';
 import { listRecords } from '$lib/atproto/pds';
 
@@ -8,7 +8,7 @@ export const MAX_FOLLOW_RECORDS = 5_000;
 const PAGE_SIZE = 100;
 
 type ListRecords = typeof listRecords;
-type LookupActors = (dids: string[]) => Promise<{ actors: ActorView[] }>;
+type LookupProfiles = (dids: string[]) => Promise<{ actors: ActorView[] }>;
 
 /** 本人PDSのフォローを新しい順に読み、フォロー先の DID を重複なしで返す。 */
 export async function readFollowDids(
@@ -44,12 +44,12 @@ export async function readFollowDids(
 export async function findNagiCandidates(
 	followDids: string[],
 	exclude: (did: string) => boolean,
-	lookup: LookupActors = getActors,
+	lookup: LookupProfiles = getProfiles,
 ): Promise<ActorView[]> {
 	const targets = followDids.filter((did) => !exclude(did));
 	const found = new Map<string, ActorView>();
-	for (let index = 0; index < targets.length; index += GET_ACTORS_LIMIT) {
-		const { actors } = await lookup(targets.slice(index, index + GET_ACTORS_LIMIT));
+	for (let index = 0; index < targets.length; index += GET_PROFILES_LIMIT) {
+		const { actors } = await lookup(targets.slice(index, index + GET_PROFILES_LIMIT));
 		for (const actor of Array.isArray(actors) ? actors : []) {
 			if (actor?.did && !actor.isBot && !exclude(actor.did)) found.set(actor.did, actor);
 		}

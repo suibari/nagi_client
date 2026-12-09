@@ -269,7 +269,7 @@ const baseScopes = [
 	'rpc:com.suibari.nagi.cancelBlueskyMoodImport?aud=*',
 	'rpc:com.suibari.nagi.deleteBlueskyMoodImport?aud=*',
 	// フォローの取り込みの照会（API-24）。AppView・permission set への追加待ち。
-	'rpc:com.suibari.nagi.getActors?aud=*',
+	'rpc:com.suibari.nagi.getProfiles?aud=*',
 	'repo:com.suibari.nagi.cardGet',
 	RADIO_COLLECTION_SCOPE,
 	// ふりかえり（SEASON-04〜07）と初凪（SEASON-08〜12）。

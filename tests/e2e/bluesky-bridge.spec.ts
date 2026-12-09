@@ -12,8 +12,8 @@ type Options = {
 	members?: string[];
 	limit?: number;
 	failAddAt?: string;
-	/** getActors（API-24）が AppView に無い状態。 */
-	actorsUnimplemented?: boolean;
+	/** getProfiles（API-24）が AppView に無い状態。 */
+	profilesUnimplemented?: boolean;
 };
 const view = (value: Partial<ImportView>): ImportView => ({
 	state: 'none',
@@ -150,8 +150,8 @@ async function mock(page: Page, options: Options = {}) {
 					retryAfter: new Date(Date.now() + 5 * 3_600_000).toISOString(),
 				});
 				return route.fulfill({ json: seed });
-			case 'com.suibari.nagi.getActors': {
-				if (options.actorsUnimplemented) return unimplemented();
+			case 'com.suibari.nagi.getProfiles': {
+				if (options.profilesUnimplemented) return unimplemented();
 				const dids = url.searchParams.getAll('actors');
 				return route.fulfill({
 					json: { actors: dids.flatMap((did) => (nagiActors[did] ? [nagiActors[did]] : [])) },
@@ -401,7 +401,7 @@ test('an unregistered account is told so instead of being sent to re-authorize',
 test('without the actor lookup on the AppView, importing follows is coming soon', async ({
 	page,
 }) => {
-	await mock(page, { actorsUnimplemented: true });
+	await mock(page, { profilesUnimplemented: true });
 	await open(page);
 	await page.getByRole('button', { name: 'Start as a new user' }).click();
 	const dialog = page.getByRole('dialog', { name: 'Bring things over from Bluesky' });

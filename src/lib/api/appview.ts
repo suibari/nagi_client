@@ -715,15 +715,15 @@ export const cancelBlueskyMoodImport = moodImportProcedure('cancelBlueskyMoodImp
 /** 作った点をすべて消し、未開始に戻す。 */
 export const deleteBlueskyMoodImport = moodImportProcedure('deleteBlueskyMoodImport');
 /** 1回に照会できる DID の数（API-24。AppView は未実装）。 */
-export const GET_ACTORS_LIMIT = 100;
-/** DID のうち Nagi を使っている相手だけを返す（API-24。AppView は未実装で、2026-12-09 時点では 404）。 */
-export const getActors = (dids: string[]) => {
-	if (dids.length > GET_ACTORS_LIMIT) throw new Error('Too many actors');
+export const GET_PROFILES_LIMIT = 100;
+/** DID のうち Nagi を使っている相手だけを返す（API-24。AppView は未実装）。 */
+export const getProfiles = (dids: string[]) => {
+	if (dids.length > GET_PROFILES_LIMIT) throw new Error('Too many actors');
 	const params = new URLSearchParams();
 	for (const did of dids) params.append('actors', did);
 	return call<{ actors: ActorView[] }>(
-		'com.suibari.nagi.getActors',
-		`/xrpc/com.suibari.nagi.getActors?${params}`,
+		'com.suibari.nagi.getProfiles',
+		`/xrpc/com.suibari.nagi.getProfiles?${params}`,
 		{},
 		'required',
 	);
