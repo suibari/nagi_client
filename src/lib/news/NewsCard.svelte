@@ -9,6 +9,7 @@
 	import { deleteOwnNews } from '$lib/atproto/records';
 	import Icon from '$lib/components/shell/Icon.svelte';
 	import ChatBubble from '$lib/components/ChatBubble.svelte';
+	import Avatar from '$lib/components/Avatar.svelte';
 	import { composerHost } from '$lib/post/composer-host.svelte';
 	import ReactionBar from '$lib/components/ReactionBar.svelte';
 	import BookmarkActions from '$lib/components/BookmarkActions.svelte';
@@ -25,6 +26,9 @@
 		reasonGenre,
 		showImage = false,
 		permalink,
+		compact = false,
+		featured = false,
+		fullComment = false,
 	}: {
 		news: NewsView;
 		botActor?: ActorView;
@@ -47,6 +51,15 @@
 		 * 経路でも記事ページへ辿り着ける。
 		 */
 		permalink?: string;
+		/**
+		 * ニュース一覧・日付別ページの小型カード（NEWS-01）。サムネイルを出さず、
+		 * 操作は「コメントする」とリアクションだけ、botたんのコメントは2行で省略する。
+		 */
+		compact?: boolean;
+		/** 「今日のおすすめ」枠。小型カードの操作のまま、タイトルを大きくしコメントを省略しない。 */
+		featured?: boolean;
+		/** 詳細ページ。botたんのコメントを省略せずに出す（NEWS-10）。 */
+		fullComment?: boolean;
 	} = $props();
 	let shared = $state(false);
 	let shareError = $state('');
@@ -113,7 +126,13 @@
 	}
 </script>
 
-{#if !deleted && !moderation.hidden}<article class="news-card" class:unread class:embedded>
+{#if !deleted && !moderation.hidden}<article
+		class="news-card"
+		class:unread
+		class:embedded
+		class:compact
+		class:featured
+	>
 		<ContentWarningMask
 			kind="content"
 			active={moderation.warn}
@@ -129,7 +148,10 @@
 		     サムネイルを出さない一覧（検索・プロフィールなど）のために配信元名を記事リンクにする。 -->
 			<div class="news-meta">
 				{#if safeUrl}<a class="news-source" href={safeUrl} target="_blank" rel="noopener noreferrer"
-						>{news.sourceName ?? m.newsSourceUnknown()}</a
+						>{news.sourceName ?? m.newsSourceUnknown()}<span
+							class="news-external"
+							aria-hidden="true">↗</span
+						><span class="visually-hidden">{m.newsExternalLink()}</span></a
 					>{:else}<span>{news.sourceName ?? m.newsSourceUnknown()}</span
 					>{/if}{#if news.submittedBy}<a
 						class="news-submitter"
@@ -143,12 +165,13 @@
 				{#if permalink}<a class="news-permalink-link" href={permalink}>{news.title}</a
 					>{:else}{news.title}{/if}
 			</h3>
-			{#if showImage && safeImage && safeUrl && !imageFailed}<a
+			{#if showImage && !compact && safeImage && safeUrl && !imageFailed}<a
 					class="news-image"
 					href={safeUrl}
 					target="_blank"
 					rel="noopener noreferrer"
-					><img
+					aria-label={`${m.newsOpenArticle()} ${m.newsExternalLink()}`}
+					><span class="news-image-external" aria-hidden="true">↗</span><img
 						src={safeImage}
 						alt=""
 						loading="lazy"
@@ -157,7 +180,15 @@
 						onerror={() => (imageFailed = true)}
 					/></a
 				>{/if}
-			{#if hasBotComment}<ChatBubble post={botPost} displayOnly />{/if}
+			{#if hasBotComment && compact}<p class="news-bot-line" class:clamped={!featured}>
+					<span class="news-bot-avatar"><Avatar actor={botPost.author} size="small" /></span><span
+						class="visually-hidden">{botPost.author.displayName ?? botPost.author.handle}:</span
+					>{news.botComment}
+				</p>{:else if hasBotComment}<ChatBubble
+					post={botPost}
+					displayOnly
+					collapsible={!fullComment}
+				/>{/if}
 			<div class="news-footer">
 				<ReactionBar
 					uri={news.uri}
@@ -188,8 +219,8 @@
 					>
 						<Icon name="emojiPlus" size={18} />
 					</button>
-					<BookmarkActions subject={{ kind: 'news', uri: news.uri }} />
-					{#if $session && news.submittedBy?.did === $session.did}<button
+					{#if !compact}<BookmarkActions subject={{ kind: 'news', uri: news.uri }} />{/if}
+					{#if !compact && $session && news.submittedBy?.did === $session.did}<button
 							class="ghost icon-action timeline-action"
 							type="button"
 							disabled={deleting}
@@ -197,13 +228,14 @@
 							aria-label={m.newsDelete()}
 							title={m.newsDelete()}><Icon name="trash" size={18} /></button
 						>{/if}
-					<button
-						class="ghost icon-action timeline-action"
-						type="button"
-						onclick={share}
-						aria-label={shared ? m.newsCopied() : m.newsShare()}
-						title={shared ? m.newsCopied() : m.newsShare()}><Icon name="share" size={18} /></button
-					>
+					{#if !compact}<button
+							class="ghost icon-action timeline-action"
+							type="button"
+							onclick={share}
+							aria-label={shared ? m.newsCopied() : m.newsShare()}
+							title={shared ? m.newsCopied() : m.newsShare()}
+							><Icon name="share" size={18} /></button
+						>{/if}
 				</div>
 			</div>
 			{#if shareError}<p class="error" role="alert">{shareError}</p>{/if}
@@ -305,7 +337,12 @@
 		margin-inline-start: auto;
 		font-variant-numeric: tabular-nums;
 	}
+	.news-external {
+		margin-inline-start: 2px;
+		font-size: 0.9em;
+	}
 	.news-image {
+		position: relative;
 		display: block;
 		inline-size: 100%;
 		aspect-ratio: 1.91 / 1;
@@ -314,6 +351,22 @@
 		border: 1px solid var(--line);
 		border-radius: var(--r-md);
 		background: var(--surface-soft);
+	}
+	.news-image-external {
+		position: absolute;
+		z-index: 1;
+		inset-block-start: 8px;
+		inset-inline-end: 8px;
+		display: grid;
+		place-items: center;
+		inline-size: 28px;
+		block-size: 28px;
+		border-radius: 50%;
+		background: var(--bg-raised);
+		color: var(--text);
+		font-size: 14px;
+		line-height: 1;
+		box-shadow: 0 1px 3px rgb(0 0 0 / 0.2);
 	}
 	.news-image img {
 		display: block;
@@ -343,6 +396,47 @@
 		line-clamp: 2;
 		min-block-size: 3.2em;
 		overflow: hidden;
+	}
+	.news-bot-line {
+		display: block;
+		margin: 0;
+		color: var(--text);
+		font-size: 13px;
+		line-height: 1.6;
+		overflow-wrap: anywhere;
+	}
+	.news-bot-line.clamped {
+		display: -webkit-box;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
+		line-clamp: 2;
+		overflow: hidden;
+	}
+	.news-bot-avatar {
+		display: inline-block;
+		margin-inline-end: 6px;
+		vertical-align: middle;
+	}
+	.news-bot-avatar :global(.avatar) {
+		inline-size: 20px;
+		block-size: 20px;
+		font-size: 10px;
+	}
+	.news-card.compact {
+		padding-block: 10px;
+	}
+	.news-card.compact h3 {
+		margin: 4px 0 6px;
+		font-size: 15px;
+		line-height: 1.5;
+	}
+	.news-card.compact .news-actions {
+		margin-top: 4px;
+	}
+	.news-card.featured h3 {
+		margin: 6px 0 10px;
+		font-size: 19px;
+		line-height: 1.55;
 	}
 	.news-footer {
 		margin-top: auto;

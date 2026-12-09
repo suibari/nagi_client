@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { NewsPage, NewsView } from '$lib/api/types';
-import { pickSidebarNews, recommendedReason } from './selection';
+import { pickSidebarNews, pickTodayNews, recommendedReason } from './selection';
 
 const news = (id: string, hour: number, talkScore?: number) =>
 	({
@@ -53,5 +53,22 @@ describe('sidebar news pick', () => {
 	});
 	it('reads the legacy keyword reason', () => {
 		expect(recommendedReason({ ...news('l', 1), reason: { keyword: '料理' } })).toBe('料理');
+	});
+});
+
+describe('today news pick', () => {
+	const at = (id: string, iso: string, talkScore?: number) =>
+		({ uri: id, createdAt: iso, indexedAt: iso, talkScore }) as NewsView;
+	it('picks the highest talkScore from the newest JST day only', () => {
+		// 2026-12-09 00:02 JST の公開分と、前日 18:00 JST の公開分。
+		const items = [
+			at('today-low', '2026-12-08T15:02:00Z', 2),
+			at('today-high', '2026-12-08T15:02:00Z', 4),
+			at('yesterday-top', '2026-12-08T09:00:00Z', 5),
+		];
+		expect(pickTodayNews(items, view)?.uri).toBe('today-high');
+	});
+	it('returns nothing for an empty list', () => {
+		expect(pickTodayNews([], view)).toBeUndefined();
 	});
 });

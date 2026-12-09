@@ -1,6 +1,7 @@
 import type { NewsPage, NewsView, RecommendedNewsView } from '$lib/api/types';
 import type { UnreadView } from '$lib/unread/watermark.svelte';
 import { byNewestFirst } from './order';
+import { newsDayOf } from './day';
 
 /** 「おすすめの理由：〜」に出す関心ジャンル。おすすめ以外のカードでは undefined。 */
 export const recommendedReason = (news: NewsView | RecommendedNewsView) =>
@@ -41,16 +42,44 @@ export function pickSidebarNews(
 	const newest = candidates[0];
 	if (!newest) return undefined;
 	const since = newsTime(newest) - PICK_WINDOW_MS;
-	const rank = (news: NewsView | RecommendedNewsView) => [
+	return pickBest(
+		candidates.filter((news) => newsTime(news) >= since),
+		view,
+	);
+}
+
+/**
+ * 右サイドバーと共通の順位づけ（NEWS-01）。talkScore → 未読 → 関心おすすめの順に比べ、
+ * 安定ソートなので残りの同点は渡した順（新しい順）のまま。
+ */
+function pickBest<T extends NewsView | RecommendedNewsView>(
+	candidates: T[],
+	view: UnreadView | undefined,
+): T | undefined {
+	const rank = (news: T) => [
 		news.talkScore ?? -1,
 		view?.isUnread(news) ? 1 : 0,
 		recommendedReason(news) ? 1 : 0,
 	];
-	// 安定ソートなので、残りの同点は新しい順のまま。
-	return candidates
-		.filter((news) => newsTime(news) >= since)
-		.sort((a, b) => {
-			const [ra, rb] = [rank(a), rank(b)];
-			return rb[0] - ra[0] || rb[1] - ra[1] || rb[2] - ra[2];
-		})[0];
+	return [...candidates].sort((a, b) => {
+		const [ra, rb] = [rank(a), rank(b)];
+		return rb[0] - ra[0] || rb[1] - ra[1] || rb[2] - ra[2];
+	})[0];
+}
+
+/**
+ * ニュース一覧の「今日のおすすめ」。渡された一覧のうち最も新しい JST 暦日のニュースから、
+ * 右サイドバーと同じ順位づけで1件選ぶ。閲覧数やリアクション数は使わない。
+ */
+export function pickTodayNews<T extends NewsView | RecommendedNewsView>(
+	items: T[],
+	view: UnreadView | undefined,
+): T | undefined {
+	const sorted = byNewestFirst(items);
+	const day = sorted[0] && newsDayOf(sorted[0]);
+	if (!day) return undefined;
+	return pickBest(
+		sorted.filter((news) => newsDayOf(news) === day),
+		view,
+	);
 }

@@ -241,6 +241,18 @@ export const getPositiveNews = (lang: 'ja' | 'en', cursor?: string) => {
 		`/xrpc/com.suibari.nagi.getPositiveNews?${params}`,
 	);
 };
+/**
+ * JST 暦日 1日分のニュース（NEWS-09）。`category` はカテゴリタブの ID。
+ * 一覧と同じくビューアごとにミュート・年齢・リアクションが違うので、ログイン中は認証付きで取る。
+ */
+export const getNewsByDay = (date: string, lang: 'ja' | 'en', category?: string) => {
+	const params = new URLSearchParams({ date, lang });
+	if (category && category !== 'all') params.set('category', category);
+	return withPublicFallback<NewsPage>(
+		'com.suibari.nagi.getNewsByDay',
+		`/xrpc/com.suibari.nagi.getNewsByDay?${params}`,
+	);
+};
 /** いまのbotたん（UI-14）。全員が同じ1枚を見る公開の値なので、PDS プロキシを通さない。 */
 export const getBotSprite = () =>
 	call<{ sprite: BotSpriteView | null }>('nagi.getBotSprite', '/api/bot-sprite', {}, 'none');

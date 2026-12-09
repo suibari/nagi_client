@@ -84,7 +84,10 @@ test('shows the news article before the guest introduction and opens login from 
 	);
 
 	await page.goto('/news');
-	const articleLink = page.getByRole('link', { name: news.title, exact: true });
+	// 「今日のおすすめ」にも同じ記事が出るので、日付ごとの一覧のカードから開く。
+	const articleLink = page
+		.locator('.news-feed > .news-card')
+		.getByRole('link', { name: news.title, exact: true });
 	await expect(articleLink).toBeVisible();
 	await expect(page.locator('.hero-join')).toHaveCount(0);
 	await articleLink.click();
