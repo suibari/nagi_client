@@ -558,6 +558,10 @@ export const en: Messages = {
 	articleTagsPlaceholder: 'Type a tag and press Enter',
 	articleTagsHint:
 		'Words that categorize the article. Hashtags in the body are saved alongside these.',
+	articleTagsOwn: 'Your tags',
+	articleTagsPopular: 'Popular tags',
+	articleTagsMatching: 'Existing tags',
+	articleTagAdd: (p: { tag: string }) => `Add the tag “${p.tag}”`,
 	articleTagRemove: (p: { tag: string }) => `Remove the tag “${p.tag}”`,
 	articleTagLimit: 'A tag can be up to 128 characters',
 	articlePublishTargetLabel: 'Published to',

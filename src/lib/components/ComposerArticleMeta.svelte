@@ -9,6 +9,9 @@
 		releaseImage,
 		type ImageAttachment,
 	} from '$lib/images';
+	import { fetchBlogTagItems, type BlogDirectoryItem } from '$lib/blog/directory';
+	import { blogTagSuggestions, matchingBlogTags } from '$lib/blog/tagSuggestions';
+	import { session } from '$lib/oauth/session.svelte';
 	import Icon from './shell/Icon.svelte';
 
 	/**
@@ -43,6 +46,21 @@
 	let dragging = $state(false);
 	let tagDraft = $state('');
 	let tagError = $state('');
+	let tagItems = $state.raw<BlogDirectoryItem[]>([]);
+	$effect(() => {
+		let active = true;
+		// 候補は補助なので、取れなくても自由入力はそのまま使える。
+		fetchBlogTagItems()
+			.then((items) => {
+				if (active) tagItems = items;
+			})
+			.catch(() => {});
+		return () => {
+			active = false;
+		};
+	});
+	const idleSuggestions = $derived(blogTagSuggestions(tagItems, $session?.did, tags));
+	const draftSuggestions = $derived(matchingBlogTags(tagItems, $session?.did, tags, tagDraft));
 	/**
 	 * 狭い画面では本文が潰れないよう畳み、広い画面では常に開いた1枚のパネルにする。
 	 * CSS で開かせることはできない（閉じた details は子の display を上書きしても開かない）
@@ -126,7 +144,37 @@
 		tagError = '';
 		if (!tags.includes(value)) tags = [...tags, value];
 	}
+
+	function addSuggestedTag(tag: string) {
+		tagDraft = '';
+		tagError = '';
+		if (!tags.includes(tag)) tags = [...tags, tag];
+	}
 </script>
+
+{#snippet suggestionGroup(label: string, suggestions: string[])}
+	<div class="article-tag-suggestions" role="group" aria-label={label}>
+		<span class="article-tag-suggestions-label">{label}</span>
+		<ul>
+			{#each suggestions as tag (tag)}
+				<li>
+					<!-- 入力欄の blur で打ちかけがタグとして確定しないよう、押した時点でフォーカスを動かさない。 -->
+					<button
+						type="button"
+						class="article-tag-suggestion"
+						{disabled}
+						aria-label={m.articleTagAdd({ tag })}
+						onmousedown={(event) => event.preventDefault()}
+						onclick={() => addSuggestedTag(tag)}
+					>
+						<Icon name="hash" size={12} />
+						<span>{tag}</span>
+					</button>
+				</li>
+			{/each}
+		</ul>
+	</div>
+{/snippet}
 
 <details class="article-meta" bind:open>
 	<summary>{m.articleMetaLegend()}</summary>
@@ -240,6 +288,18 @@
 				onblur={commitTag}
 			/>
 			{#if tagError}<p class="error" role="alert">{tagError}</p>{/if}
+			{#if tagDraft.trim()}
+				{#if draftSuggestions.length}
+					{@render suggestionGroup(m.articleTagsMatching(), draftSuggestions)}
+				{/if}
+			{:else}
+				{#if idleSuggestions.own.length}
+					{@render suggestionGroup(m.articleTagsOwn(), idleSuggestions.own)}
+				{/if}
+				{#if idleSuggestions.popular.length}
+					{@render suggestionGroup(m.articleTagsPopular(), idleSuggestions.popular)}
+				{/if}
+			{/if}
 			<p class="article-meta-note">{m.articleTagsHint()}</p>
 		</section>
 
@@ -348,7 +408,7 @@
 	.article-tags {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 4px;
+		gap: 6px;
 		min-width: 0;
 		margin: 0;
 		padding: 0;
@@ -359,17 +419,73 @@
 		align-items: center;
 		gap: 3px;
 		min-width: 0;
+		min-height: 28px;
 		padding: 3px 4px 3px 7px;
-		border: 1px solid var(--line-strong);
+		border: 1px solid var(--line);
 		border-radius: 999px;
 		background: var(--surface-1);
+		color: var(--text-sub);
 		font-size: 11px;
+		font-weight: 400;
 		/* 長いタグでモーダルに横スクロールを作らない。 */
 		overflow-wrap: anywhere;
 	}
+	/* 共通の .icon-action（38px角）のままだとチップが太るので、見た目は小さくし、
+	   押せる範囲だけ擬似要素で 38px 相当に広げる。 */
 	.article-tag-remove {
-		min-width: 18px;
-		min-height: 18px;
+		position: relative;
+		flex: none;
+		width: 20px;
+		height: 20px;
+		border-radius: 999px;
+	}
+	.article-tag-remove::before {
+		content: '';
+		position: absolute;
+		inset: -9px;
+	}
+	.article-tag-suggestions {
+		display: grid;
+		gap: 4px;
+		min-width: 0;
+	}
+	.article-tag-suggestions-label {
+		color: var(--text-muted);
+		font-size: 11px;
+	}
+	.article-tag-suggestions ul {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 4px;
+		min-width: 0;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+	.article-tag-suggestion {
+		display: inline-flex;
+		align-items: center;
+		gap: 3px;
+		max-width: 100%;
+		min-height: 28px;
+		padding: 3px 9px 3px 7px;
+		border: 1px dashed var(--line-strong);
+		border-radius: 999px;
+		background: transparent;
+		color: var(--text-sub);
+		font-size: 11px;
+		text-align: start;
+		overflow-wrap: anywhere;
+		cursor: pointer;
+	}
+	.article-tag-suggestion:hover:not(:disabled),
+	.article-tag-suggestion:focus-visible {
+		border-color: var(--accent);
+		color: var(--text);
+	}
+	.article-tag-suggestion:disabled {
+		cursor: default;
+		opacity: 0.6;
 	}
 	.article-tag-input {
 		width: 100%;
