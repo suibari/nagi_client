@@ -232,8 +232,16 @@ export async function hasTrilinesDiaryToday(now: Date = new Date()): Promise<boo
 	}
 }
 
-/** TriLinesAt の日記ページ。 */
-export const trilinesEntryUrl = (uri: string) => {
+/** TriLinesAt の♡を合流させる Nagi の絵文字。ピッカーの「赤いハート」と、異体字セレクタの無い形。 */
+export const TRILINES_HEART = '\u2764\ufe0f';
+export const TRILINES_HEARTS: readonly string[] = [TRILINES_HEART, '\u2764'];
+
+/**
+ * TriLinesAt の日記ページ。viewerDid は TriLinesAt の自動ログイン用のヒントで、
+ * 渡したときだけ `?did=` を付ける（DIARY-12・AUTH-06）。
+ */
+export const trilinesEntryUrl = (uri: string, viewerDid?: string) => {
 	const [, , did, , rkey] = uri.split('/');
-	return `${TRILINES_ORIGIN}/entry/${did}/${rkey}`;
+	const url = `${TRILINES_ORIGIN}/entry/${did}/${rkey}`;
+	return viewerDid ? `${url}?did=${encodeURIComponent(viewerDid)}` : url;
 };

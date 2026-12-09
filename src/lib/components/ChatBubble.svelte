@@ -19,7 +19,7 @@
 	import { isAppviewOwnedUri } from '$lib/post/appview-uri';
 	import ImageGallery from './ImageGallery.svelte';
 	import TrilinesCard from './TrilinesCard.svelte';
-	import { deleteTrilinesDiary } from '$lib/trilines/records';
+	import { deleteTrilinesDiary, trilinesEntryUrl } from '$lib/trilines/records';
 	import VideoPlayer from './VideoPlayer.svelte';
 	import { MAX_IMAGE_COUNT, type PostEditImage } from '$lib/images';
 	import type { LinkCardDraft } from '$lib/atproto/records';
@@ -744,6 +744,9 @@
 					onloginrequired={openReactionLogin}
 					bind:pickerOpen={reactionPickerOpen}
 					pickerAnchor={reactionButton}
+					trilinesHref={post.trilines?.liked
+						? trilinesEntryUrl(post.uri, $session?.did)
+						: undefined}
 				/>
 			{/if}{/if}
 		{#if !displayOnly && !post.deleted && !optimistic}

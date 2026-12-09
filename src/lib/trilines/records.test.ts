@@ -67,6 +67,16 @@ describe('3行日記のレコード', () => {
 			'https://trilinesat.suibari.com/entry/did:plc:a/3abc',
 		);
 	});
+
+	it('閲覧者の DID を渡したときだけ自動ログインのヒントを付ける', () => {
+		const uri = 'at://did:plc:a/com.suibari.trilinesat.diary/3abc';
+		expect(trilinesEntryUrl(uri, 'did:plc:viewer')).toBe(
+			'https://trilinesat.suibari.com/entry/did:plc:a/3abc?did=did%3Aplc%3Aviewer',
+		);
+		expect(trilinesEntryUrl(uri, undefined)).toBe(
+			'https://trilinesat.suibari.com/entry/did:plc:a/3abc',
+		);
+	});
 });
 
 describe('Bluesky への共有文', () => {

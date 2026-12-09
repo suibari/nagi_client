@@ -2063,6 +2063,13 @@ button.reaction-emoji:active {
 .reaction-avatar:first-child {
 	margin-left: 0;
 }
+.reaction-trilines img {
+	display: block;
+	width: 28px;
+	height: 28px;
+	border-radius: 50%;
+	object-fit: cover;
+}
 .reaction-avatar .avatar.small {
 	width: 28px;
 	height: 28px;

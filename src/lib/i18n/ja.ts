@@ -524,6 +524,8 @@ export const ja = {
 	trilinesFailed: '3行日記を投稿できませんでした',
 	trilinesLabel: '3行日記',
 	trilinesOpen: 'TriLinesAtで見る',
+	trilinesLikedTitle: 'TriLinesAtで♡が付いています',
+	trilinesLikedAria: 'TriLinesAtで♡が付いています。TriLinesAtで日記を開きます',
 	trilinesEdit: '日記を編集',
 	trilinesDelete: '日記を削除',
 	trilinesDeleteConfirm: 'この3行日記を削除しますか？TriLinesAtからも消えます。',
