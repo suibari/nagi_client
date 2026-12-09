@@ -134,9 +134,11 @@ export type IndexableBlog = {
 	text: string;
 	createdAt: string;
 	indexedAt: string;
-	author: Pick<ActorView, 'did' | 'handle' | 'displayName'>;
+	author: Pick<ActorView, 'did' | 'handle' | 'displayName' | 'avatar'>;
 	/** 一覧の公開キャッシュから引くので、送り主も自分の反応も入らない絵文字だけ。 */
 	reactions?: ReactionView[];
+	/** document のタグ。返さない AppView では各 document から補う（BLOG-08）。 */
+	tags?: string[];
 };
 export type NewsSubmissionPreview = {
 	articleId: string;

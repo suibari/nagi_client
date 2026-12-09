@@ -56,11 +56,19 @@
 
 ### D7: 一覧と個別記事を共通の中央ペインにそろえる
 
-一覧・個別記事はフィードと同じ中央ペインを基準にする。一覧では、右ペインが出る画面幅で絞り込みタグを右側の列に表示する。右ペインが出ない画面幅では同じタグのナビゲーションを一覧の前に置く。個別記事では右列の位置を余白とし、カバーからコメントまでを中央ペインに収める。ページ間で同じ列を使用することで、一覧から個別記事へ進んでも読み始めの左端が動かない。 [WordPress Twenty Twenty-Five](https://wordpress.org/documentation/article/twenty-twenty-five/) [GOV.UK Layout](https://design-system.service.gov.uk/styles/layout/)
+一覧・個別記事はフィードと同じ中央ペインを基準にする。一覧は右ペインを使わず、メイン列を右ペインの位置まで広げて、棚と2カラムの新着一覧に幅をあてる。個別記事では右列の位置を余白とし、カバーからコメントまでを中央ペインに収める。どちらも同じ左端から始まるので、一覧から個別記事へ進んでも読み始めの左端が動かない。以前は一覧の右側の列に絞り込みタグを並べていたが、タグは記事数より多く、右側の列は余白が目立ったため、change [add-blog-shelves](../../changes/add-blog-shelves/design.md) で上部の棚・著者チップ・折りたたんだタグに置き換えた。 [WordPress Twenty Twenty-Five](https://wordpress.org/documentation/article/twenty-twenty-five/) [GOV.UK Layout](https://design-system.service.gov.uk/styles/layout/)
 
 ログイン中の一覧はミュートで絞った本人向けの一覧を取り直す。プリレンダ・sitemap・記事ページの生成は閲覧者なしの共通の一覧を使う（PROFILE-05、preferences-profileの設計D5）。
 
 未ログイン向けの紹介は記事とコメントの後ろに置く。表示条件と認証の復元中に隠す制御は共通の紹介コンポーネントを引き継ぐ。一覧で本文から作る抜粋は先頭見出しの次から始める。独立した概要があれば優先する。一覧の調整には Damir Sokolovsky（@heydamir）の unslop（CC BY 4.0）を参照した。
+
+### D8: 棚・著者・タグで探し、記事の末尾から連載を続けて読む
+
+**課題**：新着順の一覧だけでは、記事が増えるにつれ過去の連載が埋もれる。タグは記事数より多く、1件だけのタグが大半を占める。記事ページに直接着地したゲストには、連載の続きへ進む導線が無かった。
+
+**採用判断**：棚は設定に直書きせず、3件以上の記事に付いたタグから自動で作り、見出しはタグ名とする。タグの無い記事は一覧に載せない。著者チップとタグで `?author=`・`?tag=` を組み合わせて絞り込み、絞り込み中は棚を隠す。棚・著者チップ・タグには件数を出す。記事の末尾には、棚になるタグを優先した基準タグ内の前後の記事、同じテーマ・同じ著者の記事を3件ずつ出し、同じ記事を2つの欄に繰り返さない。
+
+**理由と制約**：下限を3件にすると、1件だけのタグが棚に並ばず主要なテーマだけが残る。件数は連載の長さや自分の記事数を示すだけで、人気や他人との比較にならない（数を出さない方針の対象外）。タグとアバターは AppView の `listIndexableBlogs` の値を使い、tags が無ければ各 document から補う。プリレンダでは document まで読んで静的な一覧を組むが、ブラウザ内の遷移では待たせずに AppView の値だけで出し、hydration 後の取り直しで補う。記事末尾の導線はプリレンダで閲覧者なしの一覧から作り、ブラウザでミュートを効かせた一覧から作り直す。ページデータには本文を載せず、表示に要る項目だけを渡す。詳細はchange [add-blog-shelves](../../changes/add-blog-shelves/design.md)に記録した。
 
 ## 実装の入口
 
@@ -76,6 +84,8 @@
 | [src/lib/components/BlogWriter.svelte](../../../src/lib/components/BlogWriter.svelte)   | 執筆ページの画面と離脱確認      |
 | [src/lib/blog/edit-target.ts](../../../src/lib/blog/edit-target.ts)                     | 編集する記事の読み込みと初期値  |
 | [src/lib/blog/saved-articles.svelte.ts](../../../src/lib/blog/saved-articles.svelte.ts) | 保存直後の記事の表示            |
+| [src/lib/blog/shelves.ts](../../../src/lib/blog/shelves.ts)                             | 棚・絞り込み・記事末尾の導線    |
+| [src/routes/blog/+page.svelte](../../../src/routes/blog/+page.svelte)                   | ブログ一覧の画面                |
 
 ## 出典と変更時の扱い
 

@@ -20,6 +20,16 @@
 	import { fetchCachedBlogTranslations } from '$lib/blog/directoryTranslations';
 	import { languagePreferences } from '$lib/i18n/languagePreferences.svelte';
 	import { m } from '$lib/i18n/i18n.svelte';
+	import Avatar from '$lib/components/Avatar.svelte';
+	import {
+		blogAuthors,
+		blogFilterHref,
+		blogShelves,
+		blogTagKey,
+		blogTagSummaries,
+		filterBlogItems,
+		type BlogFilter,
+	} from '$lib/blog/shelves';
 
 	let { data } = $props();
 	// svelte-ignore state_referenced_locally -- prerender seed; onMount enriches it with document tags
@@ -28,9 +38,16 @@
 	let loading = $state(false);
 	let error = $state('');
 	let selectedTag = $state('');
+	let selectedAuthor = $state('');
 	afterNavigate(({ to }) => {
 		selectedTag = (to?.url.searchParams.get('tag') ?? '').trim().replace(/^[#＃]+/, '');
+		selectedAuthor = (to?.url.searchParams.get('author') ?? '').trim();
 	});
+	let filter = $derived<BlogFilter>({
+		...(selectedTag ? { tag: selectedTag } : {}),
+		...(selectedAuthor ? { author: selectedAuthor } : {}),
+	});
+	let filtering = $derived(Boolean(selectedTag || selectedAuthor));
 	let mergedItems = $derived([
 		...optimisticPosts.blogs.filter((pending) => !items.some((item) => item.uri === pending.uri)),
 		...items,
@@ -38,16 +55,16 @@
 	$effect(() => {
 		if (postedSignal.count) untrack(() => void load(true));
 	});
-	let tags = $derived(
-		[...new Set(mergedItems.flatMap((item) => item.tags))].sort((a, b) => a.localeCompare(b)),
-	);
-	let visibleItems = $derived(
-		selectedTag
-			? mergedItems.filter((item) =>
-					item.tags.some((tag) => tag.toLowerCase() === selectedTag.toLowerCase()),
-				)
-			: mergedItems,
-	);
+	// タグの無い記事は一覧に載せない（BLOG-08）。
+	let tags = $derived(blogTagSummaries(mergedItems));
+	let authors = $derived(blogAuthors(mergedItems));
+	let shelves = $derived(filtering ? [] : blogShelves(mergedItems));
+	let visibleItems = $derived(filterBlogItems(mergedItems, filter));
+	let selectedTagKey = $derived(selectedTag ? blogTagKey(selectedTag) : '');
+	let tagsOpen = $state(false);
+	$effect(() => {
+		if (selectedTag) tagsOpen = true;
+	});
 
 	// カードの自動翻訳。キャッシュ済みの訳だけを引く（理由は fetchCachedBlogTranslations）。
 	// 記事の言語は一覧に載らないので、原文と同じ言語の訳はそもそもキャッシュに無いことに任せる。
@@ -114,19 +131,79 @@
 		{/snippet}
 	</PageHeader>
 
-	{#if tags.length}
-		<nav class="blog-tags" aria-label={m.blogTags()}>
-			<h2 class="blog-tags-heading">{m.blogTagFilterHeading()}</h2>
-			<a href="/blog" class:active={!selectedTag}>{m.blogAll()}</a>
-			{#each tags as tag (tag)}
+	{#if shelves.length}
+		<section class="blog-shelves" aria-labelledby="blog-shelves-heading">
+			<h2 id="blog-shelves-heading" class="blog-section-heading">{m.blogShelvesHeading()}</h2>
+			{#each shelves as shelf (shelf.key)}
+				<section class="blog-shelf" aria-labelledby={`blog-shelf-${shelf.key}`}>
+					<header class="blog-shelf-header">
+						<h3 id={`blog-shelf-${shelf.key}`}>#{shelf.tag}</h3>
+						<span class="blog-count">{m.blogPostCount({ count: shelf.count })}</span>
+						<a class="blog-shelf-more" href={blogFilterHref({}, { tag: shelf.tag })}
+							>{m.blogShelfMore()}<Icon name="chevron" size={16} /></a
+						>
+					</header>
+					<div class="blog-shelf-items">
+						{#each shelf.items as item (item.optimisticKey ?? item.uri)}
+							<BlogCard
+								{item}
+								variant="shelf"
+								translatedText={translationOf(item)}
+								translatedLang={translationTarget}
+							/>
+						{/each}
+					</div>
+				</section>
+			{/each}
+		</section>
+	{/if}
+
+	{#if authors.length}
+		<nav class="blog-authors" aria-label={m.blogAuthors()}>
+			<a
+				class="blog-chip"
+				href={blogFilterHref(filter, { author: '' })}
+				class:active={!selectedAuthor}>{m.blogAll()}</a
+			>
+			{#each authors as { author, count } (author.did)}
 				<a
-					href={`/blog?tag=${encodeURIComponent(tag)}`}
-					class:active={tag.toLowerCase() === selectedTag.toLowerCase()}>#{tag}</a
+					class="blog-chip blog-author-chip"
+					href={blogFilterHref(filter, { author: author.did })}
+					class:active={author.did === selectedAuthor}
+					aria-current={author.did === selectedAuthor ? 'true' : undefined}
 				>
+					{#if author.avatar}<Avatar actor={author} size="small" />{/if}
+					<span class="blog-chip-label">{author.displayName ?? author.handle}</span>
+					<span class="blog-count">{m.blogPostCount({ count })}</span>
+				</a>
 			{/each}
 		</nav>
 	{/if}
 
+	{#if tags.length}
+		<details class="blog-tag-filter" bind:open={tagsOpen}>
+			<summary>{m.blogTagFilterHeading()}<Icon name="chevronDown" size={16} /></summary>
+			<nav aria-label={m.blogTags()}>
+				<a class="blog-chip" href={blogFilterHref(filter, { tag: '' })} class:active={!selectedTag}
+					>{m.blogAll()}</a
+				>
+				{#each tags as tag (tag.key)}
+					<a
+						class="blog-chip"
+						href={blogFilterHref(filter, { tag: tag.tag })}
+						class:active={tag.key === selectedTagKey}
+						aria-current={tag.key === selectedTagKey ? 'true' : undefined}
+						><span class="blog-chip-label">#{tag.tag}</span>
+						<span class="blog-count">{m.blogPostCount({ count: tag.count })}</span></a
+					>
+				{/each}
+			</nav>
+		</details>
+	{/if}
+
+	{#if !filtering && visibleItems.length}
+		<h2 class="blog-section-heading">{m.blogLatest()}</h2>
+	{/if}
 	{#if loading && !visibleItems.length}
 		<Spinner label={m.feedWaiting()} />
 	{:else if error && !visibleItems.length}
@@ -139,7 +216,13 @@
 			>
 		</div>
 	{:else if !visibleItems.length}
-		<div class="state">{selectedTag ? m.blogTagEmpty({ tag: selectedTag }) : m.blogEmpty()}</div>
+		<div class="state">
+			{selectedAuthor
+				? m.blogFilterEmpty()
+				: selectedTag
+					? m.blogTagEmpty({ tag: selectedTag })
+					: m.blogEmpty()}
+		</div>
 	{:else}
 		<div class="blog-list">
 			{#each visibleItems as item (item.optimisticKey ?? item.uri)}
