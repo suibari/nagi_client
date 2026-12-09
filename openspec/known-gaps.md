@@ -314,3 +314,11 @@ change [add-blog-shelves](changes/add-blog-shelves/proposal.md) で、ブログ�
 - AppView（別リポジトリ）の `listIndexableBlogs` が `author.avatar` と `tags` を返す変更は別PRで実装中で、このクライアントの変更時点では未デプロイ。返らない間はアバターを出さず、タグは各 document から補う。AppViewが tags を返すまでは、プリレンダが記事数ぶん document を読む。ブラウザ内の遷移で一覧を開いた直後は、取り直しが済むまで棚と一覧が空になる。
 - 確認済み：棚の生成・絞り込み・記事末尾の導線の選び方を単体テストで、一覧の棚・著者チップ・タグの併用・2カラムと1カラム・記事末尾の前後と同じ著者を、AppViewとPDSをモックしたChromiumのE2Eで確かめた。375px・900px・1280px幅のスクリーンショットで配置を確認した。
 - 未確認：本番のAppViewの応答とプリレンダでの静的HTML、ダーク配色での見え方。
+
+## 一覧の縮小版表示の確認境界（MEDIA-07）
+
+change [add-blob-thumbnails](changes/add-blob-thumbnails/proposal.md) で、ブログカードのカバーとアバターをBlueskyのCDNの縮小版で読み、取得できない画像だけ原寸に戻すようにした（[MEDIA-07](specs/media-processing/spec.md#media-07)）。2026-12-09時点の確認境界は次のとおり。
+
+- 確認済み：本番のブログ一覧に載る全記事のカバーと著者アバター（BlueskyホストのPDS）、Nagi PDS（`pds.nagi.nexus`）上のbot-tanの記事カバー・投稿画像・アバターが、CDNから200で取れることをHTTPで確かめた。本番のAppViewにつないだ開発サーバーで、1件のカバーのCDN応答を502にし、その画像だけが `/api/blob` の原寸に切り替わり、他はCDNのままであることをブラウザで確かめた。CDNの失敗と原寸への切り替えはAppViewとPDSをモックしたChromiumのE2Eでも確かめた。
+- 未確認：CDNが実際に配信を拒むblob（Blueskyのモデレーションで止められたもの、CDNから届かないPDSのもの）での本番の切り替え。2026-12-09時点で該当するカバーは見つからなかった。
+- 既存の不具合（今回は対象外）：`onerror`・`onload` 属性や `use:` を付けた他の `<img>`（`LinkCard`、`AdventCard`、`BluemojiMedia`、`AffirmationCard` など）は、SSRが出力するインラインハンドラ（`onerror="this.__e=event"`）が本番のCSPで止められ、コンソールにCSP違反が出る。hydration前に起きた読み込み失敗はそれらの部品のハンドラに届かない。今回の2部品はattachmentに替えて避けた。

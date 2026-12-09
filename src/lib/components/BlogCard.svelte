@@ -2,6 +2,7 @@
 	import type { BlogDirectoryItem } from '$lib/blog/directory';
 	import { blogPath } from '$lib/blog/indexable';
 	import { APPVIEW_URL } from '$lib/api/appview';
+	import { onImageError, thumbnailUrl } from '$lib/media/thumbnail';
 	import { translatedBlogSummary } from '$lib/blog/directoryTranslations';
 	import { dateLocale, m } from '$lib/i18n/i18n.svelte';
 	import ReactionBar from './ReactionBar.svelte';
@@ -29,6 +30,16 @@
 		new Intl.DateTimeFormat(dateLocale(), { dateStyle: 'medium' }).format(new Date(item.createdAt)),
 	);
 	const resolve = (url: string) => (url.startsWith('/') ? APPVIEW_URL + url : url);
+	// MEDIA-07
+	let coverThumbnail = $derived(
+		item.headerImage ? thumbnailUrl(item.headerImage, 'feed_thumbnail') : undefined,
+	);
+	let failedCoverThumbnail = $state<string>();
+	let coverSrc = $derived(
+		coverThumbnail && coverThumbnail !== failedCoverThumbnail
+			? coverThumbnail
+			: item.headerImage && resolve(item.headerImage),
+	);
 </script>
 
 <article
@@ -44,7 +55,14 @@
 			tabindex="-1"
 			aria-hidden="true"
 		>
-			<img src={resolve(item.headerImage)} alt="" loading="lazy" />
+			<img
+				src={coverSrc}
+				alt=""
+				loading="lazy"
+				{@attach onImageError(() => {
+					if (coverSrc === coverThumbnail) failedCoverThumbnail = coverThumbnail;
+				})}
+			/>
 		</a>
 	{/if}
 	<div class="blog-card-content">
