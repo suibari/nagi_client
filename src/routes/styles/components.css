@@ -5403,6 +5403,14 @@ a.about-feature:focus-visible {
 	font-size: 1.05rem;
 	font-weight: 600;
 }
+.blog-latest-heading {
+	scroll-margin-top: 16px;
+}
+@media (max-width: 767px) {
+	.blog-latest-heading {
+		scroll-margin-top: calc(var(--mobile-header-h) + 8px);
+	}
+}
 .blog-count {
 	color: var(--text-faint);
 	font-size: 0.75rem;

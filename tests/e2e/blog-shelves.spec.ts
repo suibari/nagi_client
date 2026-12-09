@@ -98,10 +98,17 @@ test('blog list shows auto shelves, author chips and two columns (BLOG-08)', asy
 	await expect(cards.first()).toContainText('ひろの自己紹介');
 	await chips.getByRole('link', { name: 'すべて' }).click();
 	await expect(page).toHaveURL(/\/blog$/);
+	const shelfItems = shelves.locator('.blog-shelf-items .blog-card');
+	const shelfBefore = await shelfItems.allTextContents();
 	await chips.getByRole('link', { name: /ぴり/ }).click();
 	await expect(page).toHaveURL(/\/blog\?author=did%3Aplc%3Ashelf-piri$/);
-	await expect(page.locator('.blog-shelves')).toHaveCount(0);
 	await expect(cards).toHaveCount(4);
+	// 絞り込みは新着一覧だけに効き、棚と並びはそのまま残る。
+	await expect(shelves.locator('.blog-shelf')).toHaveCount(1);
+	expect(await shelfItems.allTextContents()).toEqual(shelfBefore);
+	await expect(chips.locator('.blog-author-chip')).toHaveCount(3);
+	await expect(page.getByRole('heading', { name: '新着' })).toBeVisible();
+	await expect(chips.getByRole('link', { name: /ぴり/ })).toHaveAttribute('aria-current', 'true');
 
 	const tags = page.locator('.blog-tag-filter');
 	await tags.locator('summary').click();
@@ -110,7 +117,32 @@ test('blog list shows auto shelves, author chips and two columns (BLOG-08)', asy
 	await expect(page).toHaveURL(/author=did%3Aplc%3Ashelf-piri/);
 	await expect(cards).toHaveCount(1);
 	await expect(tags).toHaveAttribute('open', '');
+	expect(await shelfItems.allTextContents()).toEqual(shelfBefore);
 	expect(await noOverflow(page)).toBeLessThanOrEqual(0);
+});
+
+test('switching filters in the list keeps the scroll position (BLOG-08)', async ({ page }) => {
+	await page.setViewportSize({ width: 375, height: 800 });
+	await mock(page);
+	await page.goto('/blog');
+	const chips = page.locator('.blog-authors');
+	await chips.scrollIntoViewIfNeeded();
+	await page.evaluate(() => window.scrollBy(0, 40));
+	const before = await page.evaluate(() => window.scrollY);
+	expect(before).toBeGreaterThan(0);
+	await chips.getByRole('link', { name: /ぴり/ }).click();
+	await expect(page).toHaveURL(/author=did%3Aplc%3Ashelf-piri/);
+	await expect(page.locator('.blog-list .blog-card')).toHaveCount(4);
+	expect(Math.abs((await page.evaluate(() => window.scrollY)) - before)).toBeLessThan(2);
+
+	// 棚の「もっと見る」は、絞り込んだ結果の「新着」の見出しを開く。
+	await page.locator('.blog-shelf-more').first().click();
+	await expect(page).toHaveURL(/\/blog\?tag=%E3%83%97%E3%83%AD%E3%82%BB%E3%82%AB#blog-latest$/);
+	await expect(page.locator('.blog-list .blog-card')).toHaveCount(3);
+	await expect(page.locator('.blog-shelves')).toBeVisible();
+	const heading = await page.locator('#blog-latest').boundingBox();
+	expect(heading && heading.y).toBeGreaterThanOrEqual(0);
+	expect(heading && heading.y).toBeLessThan(200);
 });
 
 test('article end links to neighbours in the same tag and the same author (BLOG-08)', async ({
@@ -132,7 +164,7 @@ test('article end links to neighbours in the same tag and the same author (BLOG-
 	await expect(sameAuthor.getByRole('listitem')).toHaveText([/ぴりの雑記/]);
 	await expect(page.locator('.blog-tags a', { hasText: '#プロセカ' })).toHaveAttribute(
 		'href',
-		'/blog?tag=%E3%83%97%E3%83%AD%E3%82%BB%E3%82%AB',
+		'/blog?tag=%E3%83%97%E3%83%AD%E3%82%BB%E3%82%AB#blog-latest',
 	);
 });
 

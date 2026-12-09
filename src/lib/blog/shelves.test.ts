@@ -4,6 +4,7 @@ import {
 	blogArticleLinks,
 	blogAuthors,
 	blogFilterHref,
+	blogResultsHref,
 	blogShelves,
 	blogTagSummaries,
 	filterBlogItems,
@@ -139,6 +140,7 @@ describe('blog shelves', () => {
 			'/blog?author=did%3Aplc%3Aa',
 		);
 		expect(blogFilterHref({}, {})).toBe('/blog');
+		expect(blogResultsHref({ author: 'did:plc:a' })).toBe('/blog?author=did%3Aplc%3Aa#blog-latest');
 	});
 });
 

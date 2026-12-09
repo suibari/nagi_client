@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { BlogDirectoryItem } from '$lib/blog/directory';
 	import { blogPath } from '$lib/blog/indexable';
+	import { blogResultsHref } from '$lib/blog/shelves';
 	import { APPVIEW_URL } from '$lib/api/appview';
 	import { onImageError, thumbnailUrl } from '$lib/media/thumbnail';
 	import { translatedBlogSummary } from '$lib/blog/directoryTranslations';
@@ -96,7 +97,7 @@
 		{#if item.tags.length && variant !== 'shelf'}
 			<ul class="blog-card-tags" aria-label={m.blogTags()}>
 				{#each item.tags as tag (tag)}
-					<li><a href={`/blog?tag=${encodeURIComponent(tag)}`}>#{tag}</a></li>
+					<li><a href={blogResultsHref({ tag })}>#{tag}</a></li>
 				{/each}
 			</ul>
 		{/if}

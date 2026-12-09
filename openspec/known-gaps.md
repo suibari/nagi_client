@@ -316,6 +316,7 @@ change [add-blog-shelves](changes/add-blog-shelves/proposal.md) で、ブログ�
 - 確認済み：棚の生成・絞り込み・記事末尾の導線の選び方を単体テストで、一覧の棚・著者チップ・タグの併用・2カラムと1カラム・記事末尾の前後と同じ著者を、AppViewとPDSをモックしたChromiumのE2Eで確かめた。375px・900px・1280px幅のスクリーンショットで配置を確認した。
 - 未確認：本番のAppViewの応答とプリレンダでの静的HTML。
 - change [dedupe-blog-shelves](changes/dedupe-blog-shelves/proposal.md) で、棚同士で記事を重複させないようにした（[#348](https://github.com/suibari/nagi_client/issues/348)）。棚の選び方は単体テストで確かめ、2026-12-09に本番のAppViewの公開データを開発サーバー経由で読み、PC幅（1280px）とスマホ幅（375px）のライト・ダークで一覧の棚を確認した。見出しの記事数は当初棚に並ぶ記事の数としたが、オーナー判断の変更により change [count-shelves-by-tag-total](changes/count-shelves-by-tag-total/proposal.md) でタグの総数に戻した（[#357](https://github.com/suibari/nagi_client/issues/357)）。そのため見出しの記事数が並ぶカードの数より多いことがある。単体テストの期待値を合わせ、本番のAppViewの公開データで棚の見出しを確認した。
+- change [keep-blog-shelves-while-filtering](changes/keep-blog-shelves-while-filtering/proposal.md) で、絞り込み中も棚・著者チップ・タグの一覧を残し、新着一覧だけを入れ替えるようにした（[#361](https://github.com/suibari/nagi_client/issues/361)）。棚が絞り込みで変わらないこと、チップでスクロール位置を保つこと、外からのリンクが「新着」の見出しを開くことをE2Eで確かめ、2026-12-09に本番のAppViewの公開データを開発サーバー経由で読み、絞り込み前と著者・タグでの絞り込み中をPC幅（1280px）・スマホ幅（375px）のライト・ダークで確認した。
 
 ## ニュースの日付別ページと小型カードの確認境界
 
