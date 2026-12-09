@@ -48,4 +48,13 @@ describe('blog directory', () => {
 			expect(buildBlogDirectoryItem(post, record).description).toBe('今日は風が穏やかでした。');
 		}
 	});
+
+	it('prefers tags returned by the AppView over document tags', () => {
+		const item = buildBlogDirectoryItem(
+			{ ...post, tags: ['#連載', ' 連載', 'Nagi'] },
+			{ tags: ['古い'] },
+		);
+		expect(item.tags).toEqual(['連載', 'Nagi']);
+		expect(buildBlogDirectoryItem({ ...post, tags: [] }, { tags: ['古い'] }).tags).toEqual([]);
+	});
 });

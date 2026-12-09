@@ -306,3 +306,11 @@ change [add-news-from-link-card](changes/archive/2026-12-09-add-news-from-link-c
 - 確認済み：切り替えの表示、送信時の作成・受付・引用、追加済みの記事の既存ニュースの引用、上限でのリンクカードへの戻り、投稿だけ失敗したときの再送信、Bluesky側のリンク先を、AppViewとPDSをモックしたChromiumのE2Eで確かめた。状態の遷移は単体テストで確かめた。AppView（別リポジトリ）の `duplicate_news` に既存ニュースの参照を添える変更は、AppViewの単体テストで応答の形を確かめた。
 - 未確認：本番のAppViewとPDSでの往復と、AppViewのデプロイ前にクライアントだけが先に出た場合の本番での表示（古いAppViewは既存ニュースの参照を返さず、追加済みであることを示して切り替えをオフに戻す想定）。
 - ニュースの追加にはOAuthでの `com.suibari.nagi.news` への書き込み権限が要る。投稿欄では送信前に権限を確かめず、プレビューや送信が権限不足で失敗したときに再認可を案内する。
+
+## ブログの棚と記事末尾の導線の確認境界
+
+change [add-blog-shelves](changes/add-blog-shelves/proposal.md) で、ブログ一覧を棚・著者チップ・タグ・2カラムのカードに改め、記事の末尾に前後・同じテーマ・同じ著者の導線を加えた（[BLOG-08](specs/blog-publication/spec.md#blog-08)）。2026-12-09時点の確認境界は次のとおり。
+
+- AppView（別リポジトリ）の `listIndexableBlogs` が `author.avatar` と `tags` を返す変更は別PRで実装中で、このクライアントの変更時点では未デプロイ。返らない間はアバターを出さず、タグは各 document から補う。AppViewが tags を返すまでは、プリレンダが記事数ぶん document を読む。ブラウザ内の遷移で一覧を開いた直後は、取り直しが済むまで棚と一覧が空になる。
+- 確認済み：棚の生成・絞り込み・記事末尾の導線の選び方を単体テストで、一覧の棚・著者チップ・タグの併用・2カラムと1カラム・記事末尾の前後と同じ著者を、AppViewとPDSをモックしたChromiumのE2Eで確かめた。375px・900px・1280px幅のスクリーンショットで配置を確認した。
+- 未確認：本番のAppViewの応答とプリレンダでの静的HTML、ダーク配色での見え方。

@@ -24,6 +24,15 @@
 	import { followPostedScroll } from '$lib/feed/post-follow.svelte';
 	import { replyDepths, replyIndent } from '$lib/thread/replyIndent';
 	import { m, dateLocale, i18n } from '$lib/i18n/i18n.svelte';
+	import { fetchBlogDirectory, visibleBlogItems } from '$lib/blog/directory';
+	import { blogPath } from '$lib/blog/indexable';
+	import { mutes } from '$lib/mute/mutes.svelte';
+	import {
+		blogArticleLinks,
+		blogFilterHref,
+		type BlogArticleLinks,
+		type BlogLinkItem,
+	} from '$lib/blog/shelves';
 
 	let { data } = $props();
 	// プリレンダHTMLには紹介を残し、認証確認中は GuestHero の CSS で隠す。
@@ -65,6 +74,35 @@
 		if (fetched && savedArticles.get(data.post.uri)?.post.cid === fetched.cid)
 			savedArticles.clear(data.post.uri);
 	});
+	// 記事末尾の導線（BLOG-08）。プリレンダの値を出しておき、ミュートを効かせた一覧で作り直す。
+	let fetchedLinks = $state<{ uri: string; links: BlogArticleLinks }>();
+	let links = $derived(fetchedLinks?.uri === data.post.uri ? fetchedLinks.links : data.links);
+	$effect(() => {
+		void $session?.did;
+		void mutes.version;
+		const article = {
+			uri: data.post.uri,
+			createdAt: data.post.createdAt,
+			authorDid: data.post.author.did,
+			tags,
+		};
+		let cancelled = false;
+		fetchBlogDirectory()
+			.then((directory) => {
+				if (!cancelled)
+					fetchedLinks = {
+						uri: article.uri,
+						links: blogArticleLinks(visibleBlogItems(directory), article),
+					};
+			})
+			.catch(() => undefined);
+		return () => {
+			cancelled = true;
+		};
+	});
+	const shortDate = (value: string) =>
+		new Intl.DateTimeFormat(dateLocale(), { dateStyle: 'medium' }).format(new Date(value));
+	const authorName = (item: BlogLinkItem) => item.author.displayName ?? item.author.handle;
 	let text = $derived(post?.text ?? data.post.text);
 	let original = $derived(splitArticleText(text));
 
@@ -233,9 +271,7 @@
 		</div>
 		{#if tags.length}
 			<div class="blog-tags" aria-label={labels.tags}>
-				{#each tags as tag}<a href={'/search?tag=' + encodeURIComponent(tag.toLowerCase())}
-						>#{tag}</a
-					>{/each}
+				{#each tags as tag}<a href={blogFilterHref({}, { tag })}>#{tag}</a>{/each}
 			</div>
 		{/if}
 	</header>
@@ -298,6 +334,64 @@
 					>{/if}
 			</div>
 		</div>
+	{/if}
+
+	{#if links && (links.previous || links.next || links.sameTag.length || links.sameAuthor.length)}
+		<nav class="blog-related" aria-label={m.blogRelated()}>
+			{#if links.previous || links.next}
+				<div class="blog-pager">
+					{#if links.previous}
+						<a class="blog-pager-link previous" href={blogPath(links.previous.uri)}>
+							<span class="blog-pager-label"
+								><Icon name="chevron" size={14} />{m.blogPrevious()}</span
+							>
+							<span class="blog-pager-title">{links.previous.title}</span>
+						</a>
+					{/if}
+					{#if links.next}
+						<a class="blog-pager-link next" href={blogPath(links.next.uri)}>
+							<span class="blog-pager-label">{m.blogNext()}<Icon name="chevron" size={14} /></span>
+							<span class="blog-pager-title">{links.next.title}</span>
+						</a>
+					{/if}
+				</div>
+			{/if}
+			{#snippet relatedList(heading: string, href: string, items: BlogLinkItem[])}
+				<section class="blog-related-group">
+					<header>
+						<h2>{heading}</h2>
+						<a {href}>{m.blogShelfMore()}</a>
+					</header>
+					<ul>
+						{#each items as item (item.uri)}
+							<li>
+								<a href={blogPath(item.uri)}>
+									<span class="blog-related-title">{item.title}</span>
+									<span class="blog-related-meta"
+										>{authorName(item)} ·
+										<time datetime={item.createdAt}>{shortDate(item.createdAt)}</time></span
+									>
+								</a>
+							</li>
+						{/each}
+					</ul>
+				</section>
+			{/snippet}
+			{#if links.tag && links.sameTag.length}
+				{@render relatedList(
+					m.blogSameTag({ tag: links.tag }),
+					blogFilterHref({}, { tag: links.tag }),
+					links.sameTag,
+				)}
+			{/if}
+			{#if links.sameAuthor.length}
+				{@render relatedList(
+					m.blogSameAuthor({ name: author.displayName ?? author.handle }),
+					blogFilterHref({}, { author: author.did }),
+					links.sameAuthor,
+				)}
+			{/if}
+		</nav>
 	{/if}
 
 	<section class="blog-comments" id="comments" aria-labelledby="comments-title">
@@ -460,6 +554,99 @@
 	.blog-links {
 		margin: 24px 0;
 	}
+	.blog-related {
+		display: grid;
+		gap: 28px;
+		margin-top: 40px;
+	}
+	.blog-pager {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 12px;
+	}
+	.blog-pager-link {
+		display: grid;
+		gap: 4px;
+		min-width: 0;
+		padding: 12px 14px;
+		border: 1px solid var(--line);
+		border-radius: var(--radius-m);
+		color: inherit;
+		text-decoration: none;
+	}
+	.blog-pager-link:hover {
+		border-color: var(--accent);
+	}
+	.blog-pager-link.next {
+		grid-column: 2;
+		text-align: end;
+	}
+	.blog-pager-label {
+		display: inline-flex;
+		align-items: center;
+		gap: 2px;
+		color: var(--text-faint);
+		font-size: 0.78rem;
+	}
+	.blog-pager-link.next .blog-pager-label {
+		justify-content: flex-end;
+	}
+	.blog-pager-link.previous .blog-pager-label :global(svg) {
+		transform: scaleX(-1);
+	}
+	.blog-pager-title {
+		display: -webkit-box;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
+		line-clamp: 2;
+		overflow: hidden;
+		font-weight: 600;
+		overflow-wrap: anywhere;
+	}
+	.blog-related-group header {
+		display: flex;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: 12px;
+		padding-bottom: 8px;
+		border-bottom: 1px solid var(--line);
+	}
+	.blog-related-group h2 {
+		min-width: 0;
+		margin: 0;
+		font-size: 1.05rem;
+		overflow-wrap: anywhere;
+	}
+	.blog-related-group header a {
+		color: var(--accent-strong);
+		font-size: 0.82rem;
+		text-decoration: none;
+		white-space: nowrap;
+	}
+	.blog-related-group ul {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+	.blog-related-group li a {
+		display: grid;
+		gap: 2px;
+		padding: 10px 0;
+		border-bottom: 1px solid var(--line);
+		color: inherit;
+		text-decoration: none;
+	}
+	.blog-related-group li a:hover .blog-related-title {
+		color: var(--accent-strong);
+	}
+	.blog-related-title {
+		font-weight: 600;
+		overflow-wrap: anywhere;
+	}
+	.blog-related-meta {
+		color: var(--text-faint);
+		font-size: 0.78rem;
+	}
 	.blog-comments {
 		margin-top: 48px;
 	}
@@ -503,6 +690,12 @@
 		}
 		.blog-byline {
 			flex-wrap: wrap;
+		}
+		.blog-pager {
+			grid-template-columns: minmax(0, 1fr);
+		}
+		.blog-pager-link.next {
+			grid-column: 1;
 		}
 		.blog-byline time {
 			order: 1;
