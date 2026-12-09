@@ -126,7 +126,7 @@ async function mock(page: Page, options: Options = {}) {
 					});
 				if (result === 'rate_limited' || result === 'queue_full') {
 					if (result === 'rate_limited')
-						seed = { ...seed, retryAfter: new Date(Date.now() + 3 * 3_600_000).toISOString() };
+						seed = { ...seed, retryAfter: new Date(Date.now() + 600_000).toISOString() };
 					return route.fulfill({
 						status: 429,
 						headers: { 'retry-after': '600' },
@@ -147,7 +147,7 @@ async function mock(page: Page, options: Options = {}) {
 			case 'com.suibari.nagi.deleteBlueskyMoodImport':
 				seed = view({
 					state: 'none',
-					retryAfter: new Date(Date.now() + 5 * 3_600_000).toISOString(),
+					retryAfter: new Date(Date.now() + 50 * 60_000).toISOString(),
 				});
 				return route.fulfill({ json: seed });
 			case 'com.suibari.nagi.getProfiles': {
@@ -344,7 +344,7 @@ test('settings show a finished import and delete it after confirming, with the c
 	expect(
 		calls.filter((call) => call.method === 'com.suibari.nagi.deleteBlueskyMoodImport'),
 	).toHaveLength(1);
-	// 前回の開始から6時間は作り直せない（retryAfter）。
+	// 前回の開始から1時間は作り直せない（retryAfter）。
 	await expect(page.getByText(/You can start again at/)).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Start' })).toBeDisabled();
 });

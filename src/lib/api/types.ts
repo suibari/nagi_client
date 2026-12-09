@@ -276,7 +276,7 @@ export type BlueskyMoodImportView = {
 	queuePosition?: number;
 	/** insufficient / failed の理由。未知の値も来うる。 */
 	error?: BlueskyMoodImportError | (string & {});
-	/** これより前は開始を受け付けない（前回の開始から6時間）。 */
+	/** これより前は開始を受け付けない（前回の開始から1時間）。 */
 	retryAfter?: string;
 };
 export type BookmarkSubjectType = 'post' | 'news' | 'diary';

@@ -24,7 +24,7 @@ BSKY-01は、Blueskyのコンテンツを本人PDS経由で取得し、Nagi AppV
 
 採点にはローカルAIが要り、ブラウザには無い。契約はサーバー側の実装（bot-tan-core#291のlexicon）を正とする。クライアントは `startBlueskyMoodImport` で開始を依頼し、`getBlueskyMoodImport` で状態（`none`・`queued`・`scoring`・`done`・`insufficient`・`failed`・`canceled`）を読み、順番待ち・採点中は `cancelBlueskyMoodImport` で止め、作成済みは `deleteBlueskyMoodImport` で削除する。対象の選定（直近90日・最大300件、返信と引用を含める、リポスト・本文の無い投稿・ラベル付き・Nagiからのクロスポストを除く）と、5件未満なら作らない判定はAppViewが行う。クライアントで数えると、ラベルやクロスポストの判定が二重になり、AppViewと食い違うためである。中立と採点された投稿はグラフに載らないので、対象が5件以上でも点が少ないことはある。
 
-AppViewは採点を1人ずつ順に行い（300件でおよそ15分）、順番待ちに上限（30人）を置く。削除と開始の繰り返しで採点を積ませないよう、2回目以降の開始は前回の開始から6時間あける。初回は掛からないので、新規作成直後の案内は妨げない。開始し直しを待つあいだ、クライアントは `retryAfter` の時刻まで開始を押せなくし、時刻を文字で示す。拒まれたときは `ApiRequestError` の `error`（`not_registered`・`rate_limited`・`queue_full`）で理由を分け、権限不足の再認可と混ぜない。
+AppViewは採点を1人ずつ順に行い（300件でおよそ15分）、順番待ちに上限（30人）を置く。削除と開始の繰り返しで採点を積ませないよう、2回目以降の開始は前回の開始から1時間あける。初回は掛からないので、新規作成直後の案内は妨げない。開始し直しを待つあいだ、クライアントは `retryAfter` の時刻まで開始を押せなくし、時刻を文字で示す。拒まれたときは `ApiRequestError` の `error`（`not_registered`・`rate_limited`・`queue_full`）で理由を分け、権限不足の再認可と混ぜない。
 
 応答には件数（`postCount`・`scoredCount`・`moodCount`）と順番待ちの位置（`queuePosition`）があるが、画面には出さない。Nagiは本人の記録を数値で比べさせない方針で、作成済みの期間だけで十分に伝わるためである。
 

@@ -976,7 +976,7 @@ export const en: Messages = {
 	bridgeMoodCanceled: 'Stopped. Nothing read so far was kept.',
 	bridgeMoodStop: 'Stop',
 	bridgeMoodStopConfirm:
-		"If you stop, the feelings read so far won't be kept either. You can start again 6 hours after you last started.",
+		"If you stop, the feelings read so far won't be kept either. You can start again 1 hour after you last started.",
 	bridgeMoodRetryAfter: (p: { time: string }) => `You can start again at ${p.time}.`,
 	bridgeMoodNotRegistered:
 		"Couldn't confirm your Nagi registration. Please sign in again and retry.",
@@ -1004,7 +1004,7 @@ export const en: Messages = {
 	bridgeMoodRetry: 'Try again',
 	bridgeMoodCancel: 'Undo',
 	bridgeMoodCancelConfirm:
-		'Undoing deletes the feelings read from Bluesky and removes them from your mood graph. You can create it again 6 hours after you last started.',
+		'Undoing deletes the feelings read from Bluesky and removes them from your mood graph. You can create it again 1 hour after you last started.',
 	bridgeMoodCancelKeep: 'Keep',
 	bridgeMoodActionFailed: "That didn't work. Please try again later.",
 	bridgeFollowsSection: 'Import follows',
