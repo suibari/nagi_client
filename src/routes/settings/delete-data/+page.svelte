@@ -6,7 +6,14 @@
 	import DeleteAccountDataDialog from '$lib/components/DeleteAccountDataDialog.svelte';
 	import { clearLocalePreference, m } from '$lib/i18n/i18n.svelte';
 	import { clearLanguagePreferences } from '$lib/i18n/languagePreferences.svelte';
-	import { oauthReady, session, signOut } from '$lib/oauth/session.svelte';
+	import {
+		oauthReady,
+		session,
+		setOAuthReturnTo,
+		signIn,
+		signOut,
+	} from '$lib/oauth/session.svelte';
+	import { grantedOptIns } from '$lib/optin/scope-optin';
 	import SignedOutNotice from '$lib/components/SignedOutNotice.svelte';
 	import SettingRow from '$lib/components/SettingRow.svelte';
 	import SettingsPage from '$lib/components/SettingsPage.svelte';
@@ -17,11 +24,17 @@
 	import { clearLocalPreferenceCache } from '$lib/preferences/sync.svelte';
 	import { clearBookmarkPreferenceCache } from '$lib/bookmarks/bookmarks.svelte';
 	import { rememberPrivateSpace } from '$lib/private-space/remembered';
+	import {
+		deleteAllPrivateSpaceRecords,
+		planPrivateSpaceDeletion,
+	} from '$lib/private-space/delete-all';
 
 	let confirmation = $state('');
 	let dialogOpen = $state(false);
 	let busy = $state(false);
 	let error = $state('');
+	let needsSpaceReauth = $state(false);
+	let reauthorizing = $state(false);
 	let matches = $derived(confirmation === m.deleteDataPhrase());
 
 	async function removeEverything() {
@@ -29,9 +42,19 @@
 		if (busy || !current) return;
 		busy = true;
 		error = '';
+		needsSpaceReauth = false;
 		const { did } = current;
 		try {
+			// PROFILE-10: space を消せないなら、どこも消さずに止める。
+			const spacePlan = await planPrivateSpaceDeletion(current);
+			if ($session !== current) return;
+			if (spacePlan === 'reauth') {
+				needsSpaceReauth = true;
+				return;
+			}
 			await prepareDeleteAccountData();
+			if ($session !== current) return;
+			if (spacePlan === 'delete') await deleteAllPrivateSpaceRecords(current);
 			if ($session !== current) return;
 			await deleteAllNagiRecords();
 			if ($session !== current) return;
@@ -61,6 +84,21 @@
 		} finally {
 			busy = false;
 			dialogOpen = false;
+		}
+	}
+
+	async function reauthorizeSpace() {
+		const current = $session;
+		if (!current || reauthorizing) return;
+		reauthorizing = true;
+		try {
+			const options = await grantedOptIns();
+			if ($session !== current) return;
+			setOAuthReturnTo(location.pathname);
+			// 保存先を Nagi に戻した人では grantedOptIns が space を含めないので、明示する。
+			await signIn(current.did, { ...options, privateSpace: true, refreshPermissions: true });
+		} finally {
+			reauthorizing = false;
 		}
 	}
 </script>
@@ -98,6 +136,21 @@
 				>{/if}
 		</div>
 		{#if error}<p class="settings-error" role="alert">{error}</p>{/if}
+		{#if needsSpaceReauth}
+			<div role="status">
+				<SettingsSection>
+					<SettingRow description={m.deleteDataSpaceReauthNeeded()}>
+						<Button
+							variant="secondary"
+							size="sm"
+							type="button"
+							disabled={reauthorizing}
+							onclick={() => void reauthorizeSpace()}>{m.privateSpaceReauth()}</Button
+						>
+					</SettingRow>
+				</SettingsSection>
+			</div>
+		{/if}
 	{/if}
 </SettingsPage>
 

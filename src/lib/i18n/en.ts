@@ -1626,10 +1626,12 @@ export const en: Messages = {
 	imageTypeError: 'Please choose a JPEG, PNG, or WebP image',
 	imageSizeError: 'Please choose an image no larger than 25MB',
 	deleteDataWarning:
-		"Permanently delete all of your data on Nagi's servers, including bookmarks and folders. Nagi posts, reactions, and profile records in your PDS are also deleted, along with Bluemoji that have a marker showing they were created by Nagi. Bluemoji created by other apps and Bluemoji created before marker tracking are not deleted. This cannot be undone.",
+		"Permanently delete all of your data on Nagi's servers, including bookmarks and folders. Nagi posts, reactions, and profile records in your PDS are also deleted, along with Bluemoji that have a marker showing they were created by Nagi. Data you moved to your own PDS under Data storage (mutes, Home list, bookmarks, drafts and their images, settings, and private reactions) is deleted from your PDS as well, including anything left there after switching back to Nagi. Bluemoji created by other apps and Bluemoji created before marker tracking are not deleted. This cannot be undone.",
 	deleteDataKeptNote:
 		"Only your Nagi data is deleted. Your visit history and gifts in Bot-tan's Room, and your Discord link, are kept. They are deliberately left alone so you can keep using the Room and the community after leaving Nagi. If you want those removed too, please ask through each of those services.",
 	deleteDataInstruction: 'To continue, enter the following text.',
+	deleteDataSpaceReauthNeeded:
+		'To also delete the data in your own PDS, this login needs permission to use the private area of your PDS. Nothing has been deleted yet. Update permissions, then delete again.',
 	deleteDataPhrase: 'Delete all my Nagi data',
 	deleteDataButton: 'Delete all data',
 	deleteDataDialogTitle: 'Delete all your data?',

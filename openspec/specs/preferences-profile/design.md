@@ -100,19 +100,29 @@ PDSの対応は、spaceの権限を持たないトークンでの `com.atproto.s
 
 **理由と制約**：字数とは違い、文数の指示はGemmaが守った。本番と同じモデルで各段階14件を生成し、短めが平均2.0文・64字、ふつうが2.8文・89字、長めが5.3文・155字になった（change `add-bot-reply-length` の `llm-samples.md`）。それでも超えることはあるので、切り詰めでも上限を保つ。切り詰めでは文末記号の後ろに続く絵文字や閉じ括弧を前の文に含め、文の途中では切らない。連続値の調節バーにしなかったのは、隣り合う値の違いが返事に現れないためである。既定を短くしたので、以前の長さに慣れた人のために、設定画面の説明で「長め」が以前と同じくらいであることを示す。生成を変えるときは、本番と同じモデルを実際に呼んで確かめる（利用者確認、2026-12-04）。
 
+### D9: 全データ削除は保存先ごとの一覧で管理し、spaceはクライアントが消す
+
+**課題**：全データ削除の範囲は、新しいコレクションや保存先を足したときに足し忘れて、何度か漏れた。自分のPDSへ移した人のspace（`com.suibari.nagi.private`）は、AppViewが「本人の持ち物」として消さず、クライアントも消していなかった（issue #367）。
+
+**採用判断**：削除対象を保存先ごとに [data-deletion.md](data-deletion.md) へ一覧にし、単体テストがその表を読んで、公開repo・spaceのコレクション、ソースに現れるNagiのレコードの種類、削除画面の処理と端末の片付けと突き合わせる（PROFILE-09）。spaceは、AppViewに保存先の記録がある人について、コレクションを指定せずに本人のレコードをすべて消す（PROFILE-10）。処理順はAppViewの保存先の記録を読む→AppViewの準備→space→公開repo→AppView→端末とし、spaceの権限が無ければ何も消さずに削除画面で再認可を示す（change `delete-private-space-data`、2026-12-09）。
+
+**理由と制約**：spaceの権限が無いセッションではspaceの有無をPDSに問い合わせられないため、移行を始めると作られ戻しても消えないAppViewの保存先の記録で判断する。全員に再認可を求めないためである。権限が無いまま公開repoやAppViewだけを消すと、spaceが残るうえに保存先の記録が消え、次に消し直す手がかりを失う。spaceを先に消して失敗したら止めるのも同じ理由である。spaceの型はNagi専用なので、クライアントの `PRIVATE` に無い古い・将来のコレクションも残さない。レコードの種類かXRPCのメソッドかは名前の先頭の動詞で見分けるので、新しい動詞のメソッドを足すとテストが落ちるが、動詞の一覧に足せば済む。AppViewのテーブルはこのリポジトリのテストでは確かめられず、一覧には確かめた日付と範囲を書く。space自体（入れ物）は消さない。下書きの画像のblobは、参照する下書きを消すことで消す。
+
 ## 実装の入口
 
 現在のコードを調べるための入口。行番号は管理せず、ファイル内の処理名・責務で探す。ファイル移動時はこの一覧を更新する。
 
-| ファイル                                                                                              | 探す処理・責務           |
-| ----------------------------------------------------------------------------------------------------- | ------------------------ |
-| [src/lib/preferences/preferences.svelte.ts](../../../src/lib/preferences/preferences.svelte.ts)       | 同期の通信と送信直列化   |
-| [src/lib/preferences/sync.svelte.ts](../../../src/lib/preferences/sync.svelte.ts)                     | 項目別マージ             |
-| [src/lib/private-list/private-list.svelte.ts](../../../src/lib/private-list/private-list.svelte.ts)   | 本人のホームリスト       |
-| [src/lib/components/UserContextMenu.svelte](../../../src/lib/components/UserContextMenu.svelte)       | アバターの文脈メニュー   |
-| [src/routes/settings/bot-reply/+page.svelte](../../../src/routes/settings/bot-reply/+page.svelte)     | 返事の設定（確率と長さ） |
-| [src/lib/onboarding/tutorial.svelte.ts](../../../src/lib/onboarding/tutorial.svelte.ts)               | 新規利用者向け進捗       |
-| [src/routes/settings/delete-data/+page.svelte](../../../src/routes/settings/delete-data/+page.svelte) | 削除後の端末片付け       |
+| ファイル                                                                                                                                    | 探す処理・責務                       |
+| ------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------ |
+| [src/lib/preferences/preferences.svelte.ts](../../../src/lib/preferences/preferences.svelte.ts)                                             | 同期の通信と送信直列化               |
+| [src/lib/preferences/sync.svelte.ts](../../../src/lib/preferences/sync.svelte.ts)                                                           | 項目別マージ                         |
+| [src/lib/private-list/private-list.svelte.ts](../../../src/lib/private-list/private-list.svelte.ts)                                         | 本人のホームリスト                   |
+| [src/lib/components/UserContextMenu.svelte](../../../src/lib/components/UserContextMenu.svelte)                                             | アバターの文脈メニュー               |
+| [src/routes/settings/bot-reply/+page.svelte](../../../src/routes/settings/bot-reply/+page.svelte)                                           | 返事の設定（確率と長さ）             |
+| [src/lib/onboarding/tutorial.svelte.ts](../../../src/lib/onboarding/tutorial.svelte.ts)                                                     | 新規利用者向け進捗                   |
+| [src/routes/settings/delete-data/+page.svelte](../../../src/routes/settings/delete-data/+page.svelte)                                       | 全データ削除の順序と端末片付け       |
+| [src/lib/private-space/delete-all.ts](../../../src/lib/private-space/delete-all.ts)                                                         | spaceを消せるかの判断とspaceの全削除 |
+| [src/routes/settings/delete-data/data-deletion-inventory.test.ts](../../../src/routes/settings/delete-data/data-deletion-inventory.test.ts) | 削除対象の一覧と実装の突き合わせ     |
 
 ## 出典と変更時の扱い
 
