@@ -5507,6 +5507,9 @@ a.about-feature:focus-visible {
 .blog-tag-filter[open] summary {
 	margin-block-end: 8px;
 }
+.blog-tag-filter[open] {
+	margin-block-end: 16px;
+}
 .blog-tag-filter[open] summary svg {
 	transform: rotate(180deg);
 }
