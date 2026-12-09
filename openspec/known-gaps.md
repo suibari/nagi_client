@@ -223,7 +223,16 @@ change [move-private-data-to-pds](changes/archive/2026-12-01-move-private-data-t
 - lexicon: space typeの宣言 `com.suibari.nagi.private`、レコードのlexicon（`com.suibari.nagi.private.*`、権限者は `private.nagi.suibari.com`）、移行用のXRPCはすべて公開済み（2026-12-01）。
 - AUTH-09の再認可の案内は、PDSが権限不足で書き込みを断ったときに画面上部へ出す。
 - 初期実装では、移行の継続を戻り先のクエリで判断し、移行・取り込み・下書きにまたがる処理の一部で後続のセッションを取り直していた。再認可の継続と処理のアカウントを開始元に結び付け、合成アカウントで確認した。 [AUTH-09](specs/auth-session/spec.md#auth-09) [PREF-05](specs/preferences-profile/spec.md#pref-05) [POST-06](specs/post-composer/spec.md#post-06)
-- 日英のプライバシーポリシーには、ミュート・ホームリスト・ブックマークをNagiのサーバーにだけ保存し、下書き画像を保存しないという旧説明が残っている。移行後の保存先とPDS運営者のアクセス範囲は設定画面で説明している。全データ削除時に本人のPDS上のspaceに残るデータの説明も揃える必要がある。 [PREF-04](specs/preferences-profile/spec.md#pref-04) [POST-13](specs/post-composer/spec.md#post-13)
+- 日英のプライバシーポリシーに残っていた移行前の説明（ミュート・ホームリスト・ブックマークをNagiのサーバーにだけ保存、下書き画像を保存しない、リアクションは公開レコード）と、全データ削除で本人のPDSのspaceが残る問題は、change [delete-private-space-data](changes/delete-private-space-data/proposal.md) で解消した（2026-12-09）。下の「全データ削除の対象」を参照。 [PROFILE-10](specs/preferences-profile/spec.md#profile-10) [MOD-09](specs/moderation-privacy/spec.md#mod-09)
+
+## 全データ削除の対象（PROFILE-09・PROFILE-10）
+
+change [delete-private-space-data](changes/delete-private-space-data/proposal.md) で、全データ削除が本人のPDSのspaceも消すようにし、削除対象の一覧 [data-deletion.md](specs/preferences-profile/data-deletion.md) と回帰テストを加えた。2026-12-09時点の確認境界は次のとおり。
+
+- 確認済み：単体テスト（spaceを消せるかの判断、コレクションを問わない全削除、spaceが無いときと権限不足、削除後の残り、一覧と実装の突き合わせ、削除画面の処理順）。削除画面の再認可の案内と、/privacy（日英）の表示をモックで確かめた。
+- 未確認：本物のPDS（`@atproto/pds` 0.6.0）で、存在しないspaceの `listRecords` が返すエラーの形（404と `*NotFound` を「消すものは無い」とみなす）、spaceのレコードだけが参照していた下書きの画像（blob）が参照を失った後に消えること、spaceの権限（`manage=create` の有無）でレコードの削除が通ること。
+- AppViewのテーブルは、AppViewの `deleteAccountData` を2026-12-09に読んで一覧に書いた。このリポジトリのテストでは確かめられない。
+- プライバシーポリシー第6条は、Bluesky連携とstandard.siteで作るレコードについて「Nagi上で投稿を編集・削除すると対応するレコードも追従し、設定の全データ削除でも消去されます」と書いており、Bluesky連携のレコードも消えるように読めた。オーナーの決定（2026-12-09）で、Blueskyのクロスポストなどは全データ削除でも消さないこととし、第6条・第9条（日英）と削除画面の警告をその実態に合わせた（解消済み）。 [PROFILE-09](specs/preferences-profile/spec.md#profile-09) [MOD-09](specs/moderation-privacy/spec.md#mod-09)
 
 ## 自分のPDSに置く下書きの画像（POST-13）
 
@@ -241,7 +250,7 @@ change [fix-mute-coverage](changes/archive/2026-12-03-fix-mute-coverage/proposal
 - 確認済み: AppViewの結合テスト（使い捨てのローカルDB）とクライアントのユニットテスト・E2E（モックのAppView）。
 - 未確認: 本番のAppView・lexiconの公開・Discordへの実際の投稿とボタンの押下。iOSの長押しで絵文字のメニューが開くこと。
 - 未実施: 本番での `emoji:restore-moderated`（過去にrejectで消えた絵文字の取り直しとlegacyの再判定）。件数を確かめてから実行する。
-- 本人の非表示（MOD-06）は、change [treat-report-hides-as-mutes](changes/archive/2026-12-03-treat-report-hides-as-mutes/proposal.md) でミュートの種類にし、保存先に従うようにした。自分のPDSへ移した人の書き込み・取り込みは単体テストで確かめ、本物のPDSでは確かめていない。プライバシーポリシーのミュート設定の説明（日英）には「本サービスのサーバにのみ保存」という旧説明が残っており、移行後の保存先の説明は別途揃える（上の「非公開データの保存先」と同じ課題）。 [MOD-06](specs/moderation-privacy/spec.md#mod-06)
+- 本人の非表示（MOD-06）は、change [treat-report-hides-as-mutes](changes/archive/2026-12-03-treat-report-hides-as-mutes/proposal.md) でミュートの種類にし、保存先に従うようにした。自分のPDSへ移した人の書き込み・取り込みは単体テストで確かめ、本物のPDSでは確かめていない。プライバシーポリシーのミュート設定の説明（日英）は、change [delete-private-space-data](changes/delete-private-space-data/proposal.md) で移行後の保存先に揃えた。 [MOD-06](specs/moderation-privacy/spec.md#mod-06)
 - 全体非表示にした絵文字の画像は、配信を止めてもCDNに残ったものは消えない。 [API-19](specs/appview-protocol/spec.md#api-19)
 - 作者単位の措置を全体非表示に改めた（change [unify-emoji-moderation](changes/archive/2026-12-04-unify-emoji-moderation/proposal.md)）が、AppViewは未反映（本番に既存の `emoji_author` の記録は無いことを2026-12-04に確認済み）。反映までは、作者単位の措置は本人以外の候補から外すだけで、照会（API-21）も使えない。 [API-20](specs/appview-protocol/spec.md#api-20)
 - 通報して非表示にした絵文字・全体非表示の絵文字のリアクション通知は、クライアントの一覧からは除くが、未読の印はAppViewが数えるため、それだけが未読のときも印が付く。通知画面を開けば除いた分も既読になる（change [hide-reported-emojis](changes/archive/2026-12-04-hide-reported-emojis/proposal.md)）。 [MOD-06](specs/moderation-privacy/spec.md#mod-06)
