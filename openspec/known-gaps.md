@@ -306,3 +306,13 @@ change [add-news-from-link-card](changes/archive/2026-12-09-add-news-from-link-c
 - 確認済み：切り替えの表示、送信時の作成・受付・引用、追加済みの記事の既存ニュースの引用、上限でのリンクカードへの戻り、投稿だけ失敗したときの再送信、Bluesky側のリンク先を、AppViewとPDSをモックしたChromiumのE2Eで確かめた。状態の遷移は単体テストで確かめた。AppView（別リポジトリ）の `duplicate_news` に既存ニュースの参照を添える変更は、AppViewの単体テストで応答の形を確かめた。
 - 未確認：本番のAppViewとPDSでの往復と、AppViewのデプロイ前にクライアントだけが先に出た場合の本番での表示（古いAppViewは既存ニュースの参照を返さず、追加済みであることを示して切り替えをオフに戻す想定）。
 - ニュースの追加にはOAuthでの `com.suibari.nagi.news` への書き込み権限が要る。投稿欄では送信前に権限を確かめず、プレビューや送信が権限不足で失敗したときに再認可を案内する。
+
+## ニュースの日付別ページと小型カードの確認境界
+
+change [add-news-day-archive](changes/add-news-day-archive/proposal.md) で、JSTの日付別ページ、一覧の小型カード、今日のおすすめ、詳細ページの回遊を加えた（[NEWS-01](specs/news-chronicle/spec.md#news-01)・[NEWS-09](specs/news-chronicle/spec.md#news-09)〜[NEWS-11](specs/news-chronicle/spec.md#news-11)）。2026-12-09時点の確認境界は次のとおり。
+
+- 再現確認：issue #344 の「スクロールでの追加読み込みが確認できない」は、本番の /news（PC幅・スマホ幅、「すべて」とカテゴリタブ）で再現しなかった。続きのページは読み込まれ、「すべて」はAppViewの14日の窓で止まる。クライアントの無限スクロールは変えていない。
+- AppViewの日付指定API（`com.suibari.nagi.getNewsByDay`）は別リポジトリで実装中で、2026-12-09時点の本番には無い（`not_found` を返す）。デプロイされるまで、本番の日付別ページは読み込みに失敗した表示になる。
+- 契約は `date`（JSTの暦日、YYYY-MM-DD）・`lang`・任意の `category` と、`getPositiveNews` と同じ `{ items, botActor }` の応答を想定した。`category` にはカテゴリタブのID（`entertainment`・`animals`・`food`・`travel`・`sports`・`technology`）を渡す。AppView側のカテゴリの判定方法（一覧のカテゴリタブは `searchNews` の語で絞っている）と、値の対応は未確認。
+- 確認済み：JSTの日付計算と今日のおすすめの選定は単体テスト、一覧の小型カード・今日のおすすめ・日付見出しと末尾のリンク・日付別ページ（カテゴリの引き継ぎ・今日・ニュースの無い日・失敗と再試行・未来の日付・既読を進めないこと・noindex）・詳細ページの↗印と日付のリンクは、AppViewをモックしたChromiumのE2Eで確かめた。PC幅（1280px）とスマホ幅（390px）の表示はスクリーンショットで確認した。
+- 未確認：本番のAppViewでの日付別ページの表示と、カテゴリタブの一覧（関連度順の検索を日付順に並べ直したもの）で続きを読み込んだときに新しい記事が途中へ差し込まれる見え方。
