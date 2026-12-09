@@ -58,8 +58,39 @@ describe('blog shelves', () => {
 		];
 		const shelves = blogShelves(items);
 		expect(shelves.map((shelf) => shelf.tag)).toEqual(['休職レポート', 'Nagi']);
-		expect(shelves[1].count).toBe(5);
+		expect(shelves[1].count).toBe(4);
 		expect(shelves[1].items).toHaveLength(4);
+	});
+
+	it('does not repeat an article already shown on an earlier shelf', () => {
+		const items = [
+			item(['日記'], 1),
+			item(['日記'], 2),
+			item(['プロセカ', '日記'], 3),
+			item(['プロセカ', '日記'], 4),
+			item(['プロセカ', '日記'], 5),
+			item(['プロセカ', '日記'], 6),
+			item(['プロセカ'], 7),
+		];
+		const shelves = blogShelves(items);
+		expect(shelves.map((shelf) => [shelf.tag, shelf.count])).toEqual([
+			['プロセカ', 4],
+			['日記', 3],
+		]);
+		const days = (index: number) =>
+			shelves[index].items.map((entry) => entry.createdAt.slice(8, 10));
+		expect(days(0)).toEqual(['07', '06', '05', '04']);
+		expect(days(1)).toEqual(['03', '02', '01']);
+	});
+
+	it('hides a shelf left empty after removing duplicates', () => {
+		const items = [1, 2, 3].map((day) => item(['プロセカ', '日記'], day));
+		const shelves = blogShelves(items);
+		expect(shelves).toHaveLength(1);
+		expect(shelves[0].items).toHaveLength(3);
+		// 「もっと見る」先の絞り込みは重複を除かない。
+		expect(filterBlogItems(items, { tag: 'プロセカ' })).toHaveLength(3);
+		expect(filterBlogItems(items, { tag: '日記' })).toHaveLength(3);
 	});
 
 	it('counts tags and authors among tagged articles only', () => {
