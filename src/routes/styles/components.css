@@ -3593,12 +3593,12 @@ button.reaction-emoji:active {
 	z-index: 1;
 }
 /* 未読の線（NOTIFY-11）。指定はここだけに置き、部品側には書かない。
-   線とコンテンツの間には内側余白（padding-inline-start: 12px 以上）を確保すること。 */
+   線とコンテンツの間には内側余白（padding-inline-start: 12px 以上）を確保すること。
+   inset の影は角丸に沿って曲がるので、角丸を外して線を直線に保つ。 */
 .notification.unread,
 .news-card.unread {
-	box-shadow:
-		inset 3px 0 0 var(--accent),
-		var(--shadow-card);
+	border-radius: 0;
+	box-shadow: inset 3px 0 0 var(--accent);
 }
 .notification-main {
 	min-width: 0;

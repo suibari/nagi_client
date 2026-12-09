@@ -295,7 +295,9 @@ change [resume-feed-reading](changes/archive/2026-12-08-resume-feed-reading/prop
 テーマの更新（コミット `ecc659e`）で `--shadow-card` が `none` になり、`inset 3px 0 0 var(--accent), var(--shadow-card)` と書いていた未読の線が、通知・フィード・右サイドバーのニュース・ラジオの枠で無効になっていた。change [unify-unread-accent-bar](changes/archive/2026-12-08-unify-unread-accent-bar/proposal.md) で値を見えない影に変え、線の指定を1か所にまとめた。線を出すのは通知とニュース一覧のカードだけにした（[NOTIFY-11](specs/notifications-unread/spec.md#notify-11)）。
 
 - 確認済み：Chromiumのe2eで、未読の通知とニュース一覧の未読のカードに線が出ること、既読の通知・フィードのカード・ラジオの枠に出ないこと。
-- 未確認：右サイドバーのニュースの見た目（線のクラスを外しただけで、e2eは無い）と、各配色・ダークモードでの線の見え方。
+- 未確認：右サイドバーのニュースの見た目（線のクラスを外しただけで、e2eは無い）。
+- 通知の線は `.card` の角丸に沿って上下端が曲がり、左カッコ形に見えていた（issue #341）。change [straighten-unread-accent-bar](changes/archive/2026-12-09-straighten-unread-accent-bar/proposal.md) で角丸を外し、ニュース一覧と同じまっすぐな1本にした。ライト・ダークの既定配色で、通知（Nagiのタブ）とニュース一覧の線をChromiumのスクリーンショットで確認した。e2eは未読の通知とニュース一覧のカードの角丸が0であることを確かめる。
+- 未確認：既定以外の配色での見え方と、Blueskyのタブのスクリーンショット（同じ指定を使う）。
 
 ## リンクカードからのニュース追加の確認境界
 
