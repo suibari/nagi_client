@@ -7,7 +7,7 @@ export type BridgeErrorKind =
 	'auth' | 'unavailable' | 'not_registered' | 'rate_limited' | 'queue_full' | 'other';
 
 /**
- * 引き継ぎのAPIの失敗を、画面の出し分けに使う種類へ分ける（PROFILE-09、API-22）。
+ * 引き継ぎのAPIの失敗を、画面の出し分けに使う種類へ分ける（PROFILE-11、API-22）。
  * not_registered は 403 なので、権限不足（再認可）より先に見る。
  */
 export function classifyBridgeError(error: unknown): BridgeErrorKind {

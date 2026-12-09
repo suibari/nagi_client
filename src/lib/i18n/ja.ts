@@ -1737,10 +1737,12 @@ export const ja = {
 	imageTypeError: 'JPEG、PNG、WebPの画像を選択してください',
 	imageSizeError: '25MB以下の画像を選択してください',
 	deleteDataWarning:
-		'Nagiのサーバに保存されたあなたのデータ（ブックマークとフォルダを含む）をすべて削除します。PDS上のNagiの投稿・リアクション・プロフィールと、Nagiで作成したことを示す管理レコードがあるBluemojiも削除されます。他アプリで作成したBluemojiと、管理レコード導入前のBluemojiは削除されません。この操作は取り消せません。',
+		'Nagiのサーバに保存されたあなたのデータ（ブックマークとフォルダを含む）をすべて削除します。PDS上のNagiの投稿・リアクション・プロフィールと、Nagiで作成したことを示す管理レコードがあるBluemojiも削除されます。「データの保存先」で自分のPDSへ移したデータ（ミュート、ホームリスト、ブックマーク、下書きとその画像、設定、非公開のリアクション）も、自分のPDSから削除されます。Nagiに戻した後に残っている分も含みます。Blueskyへのクロスポストなど、Bluesky連携でBlueskyに書いた投稿・いいね・リポストと、他アプリで作成したBluemoji、管理レコード導入前のBluemojiは削除されません。この操作は取り消せません。',
 	deleteDataKeptNote:
 		'削除されるのはNagiのデータだけです。botたんのお部屋の来訪記録・贈り物と、Discord連携は残ります。Nagiをやめてもお部屋やコミュニティは続けられるように、あえて消していません。これらの削除が必要な場合は、それぞれの窓口から個別に依頼してください。',
 	deleteDataInstruction: '続行するには、次の文字を入力してください。',
+	deleteDataSpaceReauthNeeded:
+		'自分のPDSに置いたデータも削除するには、この端末のログインに、自分のPDSの非公開の領域を使う許可が必要です。まだ何も削除していません。許可を更新してから、もう一度削除してください。',
 	deleteDataPhrase: 'Nagiの全データを削除',
 	deleteDataButton: '全データを削除する',
 	deleteDataDialogTitle: '本当に全データを削除しますか？',

@@ -5,7 +5,7 @@
 	import { oauthReady, session, type OAuthSession } from '$lib/oauth/session.svelte';
 
 	/**
-	 * Blueskyからの引き継ぎ（PROFILE-09・PROFILE-10・DIARY-10）の確認用。AppView と PDS はテスト側でモックする。
+	 * Blueskyからの引き継ぎ（PROFILE-11・PROFILE-12・DIARY-10）の確認用。AppView と PDS はテスト側でモックする。
 	 * 「Start as a new user」で新規作成直後の状態（案内→チュートリアル）を作る。
 	 */
 	const did = 'did:plc:playwright-bridge';

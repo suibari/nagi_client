@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { blueskyBridgeOffer } from './offer.svelte';
 
-describe('blueskyBridgeOffer（PROFILE-09）', () => {
+describe('blueskyBridgeOffer（PROFILE-11）', () => {
 	beforeEach(() => {
 		const storage = new Map<string, string>();
 		vi.stubGlobal('localStorage', {

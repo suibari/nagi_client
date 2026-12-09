@@ -11,7 +11,7 @@
 	import Icon from './shell/Icon.svelte';
 
 	/**
-	 * 新規作成直後の「Blueskyから引き継ぐ」案内（PROFILE-09）。どちらの項目も既定では選ばない。
+	 * 新規作成直後の「Blueskyから引き継ぐ」案内（PROFILE-11）。どちらの項目も既定では選ばない。
 	 * 閉じ方で次を親へ返す：チュートリアルへ進むか、フォローの取り込み画面へ移るか。
 	 */
 	let { onclose }: { onclose: (next: 'tutorial' | 'follows') => void } = $props();

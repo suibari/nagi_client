@@ -40,7 +40,7 @@ export function moodImportRetryText(
 	return m.bridgeMoodRetryAfter({ time });
 }
 
-/** 状態の説明（PROFILE-09）。件数や待ち人数は出さない。 */
+/** 状態の説明（PROFILE-11）。件数や待ち人数は出さない。 */
 export function moodImportStatusText(view: BlueskyMoodImportView): string {
 	switch (view.state) {
 		case 'queued':

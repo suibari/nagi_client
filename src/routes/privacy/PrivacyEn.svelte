@@ -88,16 +88,20 @@
 		<strong
 			>Reactions, profile, custom emoji, and channels created with the retired channel feature.</strong
 		>
-		Also copies. We keep channels so that past posts can be shown under the channel name as a hashtag.
+		Also copies. The authoritative copy of a reaction is in the private area of your PDS (see below) if
+		you chose your own PDS under “Data storage” and added the reaction after moving; otherwise it is a
+		public record in your PDS. We keep channels so that past posts can be shown under the channel name
+		as a hashtag.
 	</li>
 	<li>
 		<strong>The text of "Kossori" posts, and of the diaries Bot-tan writes.</strong>
 		These are not copies but the <strong>only</strong> copy. They are visible to no one but you and Bot-tan.
 		Putting them in a PDS would make them readable by anyone, so we keep them only on our servers — the
-		same reasoning as for mute settings and your Home list. In exchange, they are lost if the Service
-		shuts down and cannot be taken to another app. Kossori posts made before 18 August 2026 also remain
-		in your PDS, as the design at the time required. Diaries written before they became private to you
-		were in Bot-tan's PDS; we have moved them to our servers and deleted them from the PDS.
+		same reasoning as for mute settings and your Home list when your data storage is Nagi. In exchange,
+		they are lost if the Service shuts down and cannot be taken to another app. Kossori posts made before
+		18 August 2026 also remain in your PDS, as the design at the time required. Diaries written before
+		they became private to you were in Bot-tan's PDS; we have moved them to our servers and deleted them
+		from the PDS.
 	</li>
 	<li><strong>Your DID, handle, and PDS URL.</strong></li>
 	<li>
@@ -122,32 +126,51 @@
 		you want to receive. We do not store Bluesky posts or other people's display names.
 	</li>
 	<li>
-		<strong>Mute settings.</strong> Visible only to you. We keep these on our servers rather than in your
-		PDS because records there are readable by anyone, which would make public who you have muted. Besides
-		people and hashtags, you can mute custom emoji by choosing “Mute emoji” in the emoji menu or when
-		reporting, and mute posts and reactions by choosing “Mute post” or “Mute reaction” when reporting.
+		<strong>Data storage, and where your private data lives.</strong> Mute settings, your Home list, bookmarks
+		and folders, drafts, language, moderation, and notification settings, the diary day boundary you chose,
+		favorite emoji and tags, and feed tabs are stored only on our servers at first. If you move them to
+		your own PDS under “Data storage” in Settings, their authoritative copy is kept in a private area
+		(a space) of your PDS, and reactions you add after moving are stored there too. Our servers keep a
+		copy imported from there to display them and send notifications. The private area is not a public
+		record in your PDS; only you and apps you allow (such as Nagi) can read it. It is not encrypted, however,
+		and the operator of your PDS can read its contents. If you switch back to Nagi, later changes are
+		saved on our servers and the data in your PDS stays there. We record which storage you chose on our
+		servers.
 	</li>
 	<li>
-		<strong>Your Home list.</strong> Visible only to you. We keep it on our servers rather than in your
-		PDS so the people you add are not made public.
+		<strong>Mute settings.</strong> Visible only to you. Public records in a PDS are readable by anyone,
+		which would make public who you have muted, so when your data storage is Nagi we keep these only on
+		our servers (if you moved them to your own PDS, see above). Besides people and hashtags, you can mute
+		custom emoji by choosing “Mute emoji” in the emoji menu or when reporting, and mute posts and reactions
+		by choosing “Mute post” or “Mute reaction” when reporting.
+	</li>
+	<li>
+		<strong>Your Home list.</strong> Visible only to you. So the people you add are not made public, it
+		is never a public record in your PDS; when your data storage is Nagi, we keep it only on our servers
+		(if you moved it to your own PDS, see above).
 	</li>
 	<li>
 		<strong>Bookmarks and folders.</strong> We store only folder names and the URIs of bookmarked items
-		and the last-used folder ID on our servers, visible only to you. They are not stored in your PDS,
-		and we do not create a snapshot of the bookmarked content.
+		and the last-used folder ID, visible only to you. When your data storage is Nagi, they are kept only
+		on our servers; if you moved them to your own PDS, see above. They are never public records in your
+		PDS, and we do not create a snapshot of the bookmarked content.
 	</li>
 	<li>
-		<strong>Drafts and synced settings.</strong> For drafts without images, we store text, blog titles
-		and tags, mentions, Bluemoji, link URL/title/description, and quote URI, plus post and translation
-		settings, visible only to you. We do not store images, link thumbnails, or other binary data.
+		<strong>Drafts and synced settings.</strong> We store draft text, blog titles and tags, mentions,
+		Bluemoji, link URL/title/description, and quote URI, plus post and translation settings, visible only
+		to you. When your data storage is Nagi, we store drafts without images on our servers and do not store
+		images, link thumbnails, or other binary data. If you moved your data to your own PDS, drafts are
+		kept in the private area of your PDS together with their images and link card thumbnails; the images
+		themselves are not stored on our servers.
 	</li>
 	<li>
 		<strong>Diary time (time zone and when your day ends).</strong> When you open Nagi, it sends your
 		device's time zone name (for example, Europe/London). If you choose one in settings, we use that instead
 		and stop sending your device's time zone. We use it only to split your diary and mood graph into the
-		right days, and store it on our servers, visible only to you. We do not put it in your PDS because
-		it hints at where you live. So that past diary dates do not shift, we also keep a record of each change
-		and the day it took effect.
+		right days, and store it on our servers, visible only to you. We do not make it a public record in
+		your PDS because it hints at where you live (if you chose the day boundary yourself and moved your
+		data to your own PDS, that choice is kept in the private area described above). So that past diary
+		dates do not shift, we also keep a record of each change and the day it took effect.
 	</li>
 	<li>
 		<strong>Moods read from your Bluesky posts (only if you choose it).</strong> Only if you choose to
@@ -477,8 +500,13 @@
 	quote settings, reading feeds, and notifications, mutes, bookmarks and reports) are requested only
 	when you enable Bluesky linking. We do not ask for permission to edit Bluesky posts or to follow
 	or block. Posts shown in a Bluesky feed tab are fetched on the spot and are not stored on Nagi's
-	servers. Editing or deleting a post on Nagi updates or removes the matching record, and deleting
-	all of your data from Settings removes them as well.
+	servers. Editing or deleting a Nagi blog post updates or removes the matching standard.site
+	record, and deleting all of your data from Settings removes them as well. Posts written to Bluesky
+	(crossposts, and replies and quotes to Bluesky posts), likes and reposts, and reply and quote
+	settings are treated as Bluesky data and
+	<strong>are not removed when you delete all of your data from Settings</strong>. They are removed
+	only when you delete or undo them in Nagi (including choosing “Also delete the Bluesky copy” when
+	deleting a Nagi post). Editing a post on Nagi does not change its Bluesky copy.
 </p>
 
 <h2 id="p7">7. What is stored on your device</h2>
@@ -516,11 +544,21 @@
 
 <h2 id="p8">8. How public your data is</h2>
 <ul>
+	<li>Posts and profiles on the Service are public AT Protocol records.</li>
 	<li>
-		Posts, reactions, and profiles on the Service are public AT Protocol records. Nagi's interface
+		Reactions are stored in the private area of your PDS, and are not public records, only if you
+		chose your own PDS under “Data storage” and added them after moving. Reading your PDS directly
+		does not reveal them to anyone but you and apps you allow. Reactions added before moving,
+		reactions by people whose data storage is Nagi, and reactions by people whose PDS does not
+		support private areas are public records, and they stay public after moving. Nagi's interface
 		and AppView do not show third parties who reacted or another person's reaction history. However,
-		these public records can still be fetched directly from a PDS or displayed by applications other
-		than the Service.
+		reactions that are public records can still be fetched directly from a PDS or displayed by
+		applications other than the Service.
+	</li>
+	<li>
+		Data kept in the private area of your PDS (section 2) is not shown to other users or to apps you
+		have not allowed. It is not encrypted, however, and the operator of your PDS can read its
+		contents.
 	</li>
 	<li>Mute settings are visible only to you. The person you muted is not notified.</li>
 	<li>Your Home list is visible only to you. People you add are not notified.</li>
@@ -552,8 +590,8 @@
 <div class="callout">
 	<p>
 		From "Delete data" in Settings, you can
-		<strong>delete all of your data described in this Policy from our servers.</strong> This cannot be
-		undone.
+		<strong>delete all of your data described in this Policy from our servers.</strong> Nagi data in your
+		PDS is also deleted, as listed below. This cannot be undone.
 	</p>
 </div>
 
@@ -565,13 +603,20 @@
 		so this removes them completely.
 	</li>
 	<li>Nagi post, reaction, and profile records in your PDS</li>
+	<li>
+		<strong>Nagi data in the private area of your PDS.</strong> The mute settings, Home list, bookmarks
+		and folders, drafts and their images, and settings you moved to your own PDS under “Data storage”,
+		and reactions you added after moving, including anything left there after switching back to Nagi.
+		If the login on your device lacks permission to use the private area, you will be asked to update
+		permissions first. Nothing is deleted until you do.
+	</li>
 	<li>Custom emoji in your PDS that have a marker showing they were created by Nagi</li>
 	<li>Semantic vectors used for search</li>
 	<li>AI-generated analysis, diaries, card comments, and radio tracks and DJ comments</li>
 	<li>Your conversation history with Bot-tan</li>
 	<li>
-		Notifications, push notification destinations, mute settings, your Home list, bookmarks, and
-		folders
+		Notifications, push notification destinations, mute settings, your Home list, bookmarks and
+		folders, drafts, and synced settings
 	</li>
 	<li>The date of birth you declared</li>
 	<li>
@@ -589,10 +634,13 @@
 		them after leaving Nagi. If you want them removed, please ask through each of those services.
 	</li>
 	<li>
-		<strong>Other records in your PDS.</strong> This includes Bluemoji created by other apps and Bluemoji
-		registered before Nagi introduced creation markers, and Kossori posts made before 18 August 2026,
-		which are public records in your PDS (Kossori posts made since then are not in any PDS, so they do
-		not apply). To remove them completely, you must delete them from your PDS yourself.
+		<strong>Other records in your PDS.</strong> This includes Bluesky posts (including crossposts),
+		likes, reposts, and reply and quote settings created through Bluesky linking (<a href="#p6"
+			>section 6</a
+		>), Bluemoji created by other apps and Bluemoji registered before Nagi introduced creation
+		markers, and Kossori posts made before 18 August 2026, which are public records in your PDS
+		(Kossori posts made since then are not in any PDS, so they do not apply). To remove them
+		completely, you must delete them from your PDS yourself.
 	</li>
 	<li>
 		Copies of public records fetched or cached by other AppViews or search engines. These are

@@ -18,7 +18,7 @@
 ### Modified Capabilities
 
 - `diary-trilines`：DIARY-09〜11（Bluesky投稿からの初期表示、由来の点の描き分け、使い道と取消）を追加する。
-- `preferences-profile`：PROFILE-03に引き継ぎの案内の順序を加え、PROFILE-09（引き継ぎの案内と設定）とPROFILE-10（フォローの取り込み）を追加する。
+- `preferences-profile`：PROFILE-03に引き継ぎの案内の順序を加え、PROFILE-11（引き継ぎの案内と設定）とPROFILE-12（フォローの取り込み）を追加する。
 - `bluesky-integration`：BSKY-01のデータ境界に、本人が選んだ引き継ぎの例外を加える。
 - `appview-protocol`：API-22〜24（引き継ぎの状態、Bluesky由来の点の返し方、Nagi利用者の照会）を追加する。
 

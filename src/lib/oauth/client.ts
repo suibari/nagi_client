@@ -263,7 +263,7 @@ const baseScopes = [
 	// アドカレはログイン中だけミュートした相手のカードを伏せた結果を取る（SEASON-03）。
 	'rpc:com.suibari.nagi.getAdventCalendar?aud=*',
 	'rpc:com.suibari.nagi.setPostMood?aud=*',
-	// Blueskyからの引き継ぎ（PROFILE-09・PROFILE-10）。permission set にも入っている。
+	// Blueskyからの引き継ぎ（PROFILE-11・PROFILE-12）。permission set にも入っている。
 	'rpc:com.suibari.nagi.getBlueskyMoodImport?aud=*',
 	'rpc:com.suibari.nagi.startBlueskyMoodImport?aud=*',
 	'rpc:com.suibari.nagi.cancelBlueskyMoodImport?aud=*',

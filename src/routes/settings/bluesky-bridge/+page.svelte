@@ -40,7 +40,7 @@
 	/** 取得待ち・採点中の状態を読み直す間隔。300件でおよそ15分かかるので詰めない。 */
 	const POLL_MS = 15_000;
 
-	// ---- 感情グラフ（DIARY-09〜11, PROFILE-09, API-22） ----
+	// ---- 感情グラフ（DIARY-09〜11, PROFILE-11, API-22） ----
 	let seed = $state<BlueskyMoodImportView>();
 	let seedLoading = $state(false);
 	let seedUnavailable = $state(false);
@@ -142,7 +142,7 @@
 		seed && seed.state !== 'none' ? m.bridgeMoodRetry() : m.bridgeStart(),
 	);
 
-	// ---- フォローの取り込み（PROFILE-10） ----
+	// ---- フォローの取り込み（PROFILE-12） ----
 	type FollowState = 'idle' | 'loading' | 'ready' | 'error' | 'homeListUnavailable' | 'unavailable';
 	let followState = $state<FollowState>('idle');
 	let candidates = $state<ActorView[]>([]);

@@ -3,7 +3,7 @@ import type { ActorView } from '$lib/api/types';
 import { listRecords } from '$lib/atproto/pds';
 
 export const FOLLOW_COLLECTION = 'app.bsky.graph.follow';
-/** 読むフォローの上限（PROFILE-10）。100件×50ページ。 */
+/** 読むフォローの上限（PROFILE-12）。100件×50ページ。 */
 export const MAX_FOLLOW_RECORDS = 5_000;
 const PAGE_SIZE = 100;
 
@@ -78,7 +78,7 @@ export function toggleSelection(
 
 export type ImportResult = { added: string[]; failedAt?: string; error?: unknown };
 
-/** 1人ずつ順に加える。失敗したらそこで止め、成功した分を返す（PROFILE-10）。 */
+/** 1人ずつ順に加える。失敗したらそこで止め、成功した分を返す（PROFILE-12）。 */
 export async function importMembers(
 	actors: ActorView[],
 	add: (actor: ActorView) => Promise<unknown>,
