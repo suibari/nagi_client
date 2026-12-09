@@ -68,19 +68,23 @@
 		void feed.refresh();
 	});
 
-	// FEED-13/14: 見えたカードを読んだ範囲へ加え、区切り線と「前回の続きへ」を出す。
+	// FEED-13/14: 見えたカードで最新の既読を進め、区切り線と「前回の続きへ」を出す。
 	let continueStatus = $state<'idle' | 'loading' | 'failed'>('idle');
 	let continueFeed: Feed | undefined;
+	// 境目が最初から見えているときにボタンが一瞬出て消えないよう、最初の判定を待つ。
+	let seenChecked = $state(false);
 	$effect(() => {
 		if (feed === continueFeed) return;
 		continueFeed = feed;
 		continueStatus = 'idle';
+		seenChecked = typeof IntersectionObserver === 'undefined';
 	});
 	const showContinue = $derived(
 		feed.resumable &&
 			!feed.continueReached &&
 			feed.items.length > 0 &&
-			feed.continueTarget() !== null,
+			seenChecked &&
+			feed.continueTarget($session?.did) !== null,
 	);
 	const dividerBefore = $derived(feed.readDividerBefore($session?.did));
 	let timeline = $state<HTMLElement>();
@@ -96,9 +100,15 @@
 	}
 	const observeSeen: Attachment<HTMLElement> = (node) => {
 		if (typeof IntersectionObserver === 'undefined') return;
-		seenObserver ??= new IntersectionObserver((entries) => entries.forEach(seenEntry), {
-			threshold: [0, 0.25, 0.5, 0.75, 1],
-		});
+		seenObserver ??= new IntersectionObserver(
+			(entries) => {
+				entries.forEach(seenEntry);
+				seenChecked = true;
+			},
+			{
+				threshold: [0, 0.25, 0.5, 0.75, 1],
+			},
+		);
 		seenObserver.observe(node);
 		return () => seenObserver?.unobserve(node);
 	};
@@ -200,7 +210,7 @@
 				<div
 					class="feed-entry"
 					data-feed-key={feedKey(item)}
-					{@attach spec.readRanges ? observeSeen : undefined}
+					{@attach spec.readPoint ? observeSeen : undefined}
 				>
 					<ThreadUnit
 						{item}

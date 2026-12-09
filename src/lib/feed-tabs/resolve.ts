@@ -7,8 +7,8 @@ import {
 	searchPostsByQuery,
 } from '$lib/api/appview';
 import type { FeedItem, TimelinePage } from '$lib/api/types';
-import { feedRead, feedReadRanges } from '$lib/feed/unread.svelte';
-import type { FeedReadRanges } from '$lib/feed/read-ranges.svelte';
+import { feedRead, feedReadPoint } from '$lib/feed/unread.svelte';
+import type { FeedReadPoint } from '$lib/feed/read-point.svelte';
 import { m } from '$lib/i18n/i18n.svelte';
 import type { ReadWatermark } from '$lib/unread/watermark.svelte';
 import type { BskyFeedRef } from '$lib/bsky/agent';
@@ -26,8 +26,8 @@ export type FeedTabSpec = {
 	optimisticFilter: (item: FeedItem) => boolean;
 	/** 取得で進める単一の既読位置（おすすめ）。 */
 	watermark?: ReadWatermark;
-	/** 表示で進める読んだ範囲（FEED-13：ホーム・グローバル・タグ）。 */
-	readRanges?: FeedReadRanges;
+	/** 表示で進める最新の既読の1点（FEED-13：ホーム・グローバル・タグ）。 */
+	readPoint?: FeedReadPoint;
 	empty: () => string;
 	/** 未ログイン向けの案内を出すタブ（従来の `/feed`）。 */
 	showGuestHero?: boolean;
@@ -99,7 +99,7 @@ export function resolveFeedTab(
 					key: `${scope}:global`,
 					fetcher: getTimeline,
 					optimisticFilter: (item) => !(item.threadKossori ?? item.kossori),
-					readRanges: feedReadRanges('global'),
+					readPoint: feedReadPoint('global'),
 					empty: m.feedEmpty,
 					showGuestHero: true,
 				};
@@ -107,7 +107,7 @@ export function resolveFeedTab(
 				key: `${scope}:home`,
 				fetcher: homeFetcher(ctx.onAuthError ?? noop),
 				optimisticFilter: (item) => !item.reply && !(item.threadKossori ?? item.kossori),
-				readRanges: feedReadRanges('home', ctx.did),
+				readPoint: feedReadPoint('home', ctx.did),
 				empty: m.homeFeedEmpty,
 				handleHomeAuthError: true,
 			};
@@ -117,7 +117,7 @@ export function resolveFeedTab(
 				key: `${scope}:global`,
 				fetcher: getTimeline,
 				optimisticFilter: (item) => !(item.threadKossori ?? item.kossori),
-				readRanges: feedReadRanges('global', ctx.did),
+				readPoint: feedReadPoint('global', ctx.did),
 				empty: m.feedEmpty,
 				showGuestHero: true,
 			};
@@ -141,7 +141,7 @@ export function resolveFeedTab(
 				// 楽観投稿は本文のタグを解釈しないと一致を判定できないので出さない。
 				optimisticFilter: () => false,
 				// タグの投稿は時系列で並ぶので、未読を持てる。
-				readRanges: feedReadRanges(`hashtag.${encodeURIComponent(tag)}`, ctx.did),
+				readPoint: feedReadPoint(`hashtag.${encodeURIComponent(tag)}`, ctx.did),
 				empty: m.searchTagEmpty,
 				tag,
 			};

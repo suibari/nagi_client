@@ -1,5 +1,5 @@
 import { createReadWatermark, type ReadWatermark } from '$lib/unread/watermark.svelte';
-import { createFeedReadRanges, type FeedReadRanges } from './read-ranges.svelte';
+import { createFeedReadPoint, type FeedReadPoint } from './read-point.svelte';
 
 // フィードは端末ローカルの既読基準だけを持つ。ナビにドットは出さない（グローバルTLは
 // 常に更新されるのでドットが光り続けて煩わしい）ため unread ストアは購読しない。
@@ -39,7 +39,7 @@ function discardLegacy() {
 	removeKeys(storageKeys().filter(isLegacyKey));
 }
 
-const registry = new Map<string, ReadWatermark | FeedReadRanges>();
+const registry = new Map<string, ReadWatermark | FeedReadPoint>();
 
 /**
  * タブ（`home` / `global` / `recommended` / `hashtag.<tag>`）と閲覧者ごとのウォーターマーク。
@@ -57,22 +57,25 @@ export function feedRead(tab: string, viewerDid?: string): ReadWatermark {
 }
 
 /**
- * 読んだ範囲で既読を持つタブ（FEED-13：ホーム・グローバル・タグ）。
- * 新しい形式が無ければ、同じアカウントの単一の既読位置（v2）を引き継ぐ。
+ * 最新の既読の1点で既読を持つタブ（FEED-13：ホーム・グローバル・タグ）。
+ * 新しい形式が無ければ、同じアカウントの読んだ範囲（v3）か単一の既読位置（v2）を引き継ぐ。
  */
-export function feedReadRanges(tab: string, viewerDid?: string): FeedReadRanges {
+export function feedReadPoint(tab: string, viewerDid?: string): FeedReadPoint {
 	discardLegacy();
-	const key = storageKey(tab, viewerDid, 'v3');
+	const key = storageKey(tab, viewerDid, 'v4');
 	const existing = registry.get(key);
-	if (existing) return existing as FeedReadRanges;
-	const ranges = createFeedReadRanges(key, storageKey(tab, viewerDid));
-	registry.set(key, ranges);
-	return ranges;
+	if (existing) return existing as FeedReadPoint;
+	const point = createFeedReadPoint(key, {
+		ranges: storageKey(tab, viewerDid, 'v3'),
+		point: storageKey(tab, viewerDid),
+	});
+	registry.set(key, point);
+	return point;
 }
 
 /** 全データ削除：そのアカウントのフィード既読を消し、生きたインスタンスにも書き戻させない。 */
 export function clearFeedReadState(did: string) {
-	const suffixes = ['v2', 'v3'].map((version) => `.${version}.${scopeOf(did)}`);
+	const suffixes = ['v2', 'v3', 'v4'].map((version) => `.${version}.${scopeOf(did)}`);
 	const owned = (key: string) =>
 		key.startsWith(PREFIX) && suffixes.some((suffix) => key.endsWith(suffix));
 	for (const [key, watermark] of registry) {
