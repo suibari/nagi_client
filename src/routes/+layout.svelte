@@ -40,6 +40,7 @@
 	import { feedTabs } from '$lib/feed-tabs/feed-tabs.svelte';
 	import { tagFavorites } from '$lib/tag-favorites/tag-favorites.svelte';
 	import WelcomeTutorialHost from '$lib/components/WelcomeTutorialHost.svelte';
+	import { blueskyBridgeOffer } from '$lib/bluesky-bridge/offer.svelte';
 	import AnniversaryCardHost from '$lib/components/AnniversaryCardHost.svelte';
 	import { bookmarks } from '$lib/bookmarks/bookmarks.svelte';
 	import GuestPostModal from '$lib/components/GuestPostModal.svelte';
@@ -287,7 +288,10 @@
 							);
 						}
 						myProfile.refresh();
-						if ($session?.did === did) welcomeTutorial.start(did);
+						if ($session?.did === did) {
+							blueskyBridgeOffer.start(did);
+							welcomeTutorial.start(did);
+						}
 					}
 					return;
 				}

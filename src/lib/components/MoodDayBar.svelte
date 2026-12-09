@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { DiaryMoodView } from '$lib/api/types';
 	import {
+		isBlueskyMood,
 		moodColor,
 		moodDayFrame,
 		moodDayOffset,
@@ -47,8 +48,12 @@
 	const hourLabel = (hour: number) =>
 		new Date(2000, 0, 1, hour).toLocaleTimeString(dateLocale(), { hour: 'numeric' });
 	/** ラベル付きの投稿は、本文を読み上げにも出さない（本文側は PostModerationGuard が隠す）。 */
-	const safeText = (point: DiaryMoodView) =>
-		point.selfLabels?.length || point.moderationLabels?.length ? '' : point.text.slice(0, 40);
+	const safeText = (point: DiaryMoodView) => {
+		if (isBlueskyMood(point)) return m.moodBlueskyPost();
+		return point.selfLabels?.length || point.moderationLabels?.length
+			? ''
+			: point.text.slice(0, 40);
+	};
 </script>
 
 <div class="mood-day-bar" role="group" aria-label={m.moodTimelineAria({ date: longDate(date) })}>
@@ -58,6 +63,7 @@
 				<button
 					type="button"
 					class="dot"
+					class:dot--bluesky={isBlueskyMood(point)}
 					style:left={percent(moodDayOffset(date, point.createdAt, clock))}
 					style:--dot-color={moodColor(point.valence)}
 					aria-label={m.moodTimelinePostAria({
@@ -115,6 +121,13 @@
 		box-shadow: 0 0 0 2px var(--bg-raised);
 		transform: translate(-50%, -50%);
 		transition: transform 0.12s ease;
+	}
+	.dot--bluesky::after {
+		box-sizing: border-box;
+		inline-size: 10px;
+		block-size: 10px;
+		border: 2px solid var(--dot-color);
+		background: var(--bg-raised);
 	}
 	.dot:hover::after,
 	.dot:focus-visible::after {

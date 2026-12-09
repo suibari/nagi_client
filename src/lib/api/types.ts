@@ -249,6 +249,14 @@ export type Page<T> = { items: T[]; cursor?: string; hasMore: boolean; botActor?
 export type TimelinePage = Page<FeedItem>;
 /** 本人だけが取得できる、ホームに表示するユーザーの非公開一覧。 */
 export type PrivateListView = { members: ActorView[]; limit: 200 };
+/** 感情グラフの引き継ぎの状態（API-22）。 */
+export type BlueskySeedStatus = 'none' | 'pending' | 'ready' | 'insufficient' | 'failed';
+export type BlueskySeedView = {
+	status: BlueskySeedStatus;
+	/** ready のときだけ。採点した投稿の期間（日記の日付 "YYYY-MM-DD"）。 */
+	from?: string;
+	to?: string;
+};
 export type BookmarkSubjectType = 'post' | 'news' | 'diary';
 export type BookmarkFolderView = {
 	id: string;
@@ -376,6 +384,11 @@ export type DiaryMoodView = {
 	valence: number;
 	/** 本人が setPostMood で直した値なら true。 */
 	edited?: boolean;
+	/**
+	 * 点の由来（DIARY-10, API-23）。"bluesky" は引き継ぎで採点した本人の Bluesky 投稿で、uri は
+	 * app.bsky.feed.post を指し、text は空。無ければ Nagi の投稿（旧 AppView も同じ）。
+	 */
+	source?: 'bluesky';
 	/** 本文の冒頭（最大200字）。 */
 	text: string;
 	selfLabels?: string[];

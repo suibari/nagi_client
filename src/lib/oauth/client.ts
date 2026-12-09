@@ -263,6 +263,11 @@ const baseScopes = [
 	// アドカレはログイン中だけミュートした相手のカードを伏せた結果を取る（SEASON-03）。
 	'rpc:com.suibari.nagi.getAdventCalendar?aud=*',
 	'rpc:com.suibari.nagi.setPostMood?aud=*',
+	// Blueskyからの引き継ぎ（PROFILE-09・PROFILE-10）。
+	'rpc:com.suibari.nagi.getBlueskySeed?aud=*',
+	'rpc:com.suibari.nagi.startBlueskySeed?aud=*',
+	'rpc:com.suibari.nagi.deleteBlueskySeed?aud=*',
+	'rpc:com.suibari.nagi.getActors?aud=*',
 	'repo:com.suibari.nagi.cardGet',
 	RADIO_COLLECTION_SCOPE,
 	// ふりかえり（SEASON-04〜07）と初凪（SEASON-08〜12）。

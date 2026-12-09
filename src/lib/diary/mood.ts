@@ -7,7 +7,35 @@ export type MoodDay = {
 	q1: number;
 	median: number;
 	q3: number;
+	/** その日の点がすべて Bluesky 由来か（DIARY-10）。Nagi の点が1つでもあれば false。 */
+	bluesky: boolean;
 };
+
+export const isBlueskyMood = (mood: Pick<DiaryMoodView, 'source'>) => mood.source === 'bluesky';
+
+/** 表示する日の中で、Bluesky 由来の点がある最初と最後の日（DIARY-10 の期間の注記）。 */
+export function blueskyMoodRange(
+	moods: DiaryMoodView[],
+	days?: readonly string[],
+): { from: string; to: string } | undefined {
+	const inView = days ? new Set(days) : undefined;
+	let from: string | undefined;
+	let to: string | undefined;
+	for (const mood of moods) {
+		if (!isBlueskyMood(mood) || (inView && !inView.has(mood.date))) continue;
+		if (!from || mood.date < from) from = mood.date;
+		if (!to || mood.date > to) to = mood.date;
+	}
+	return from && to ? { from, to } : undefined;
+}
+
+/** bsky.app で元の投稿を開く URL。at://did/app.bsky.feed.post/rkey 以外は undefined。 */
+export function blueskyPostUrl(uri: string): string | undefined {
+	const match = /^at:\/\/(did:[^/]+)\/app\.bsky\.feed\.post\/([^/?#]+)$/.exec(uri);
+	return match
+		? `https://bsky.app/profile/${match[1]}/post/${encodeURIComponent(match[2])}`
+		: undefined;
+}
 
 /** 線形補間の分位点。sorted は昇順で、空でないこと。 */
 export function quantile(sorted: number[], q: number): number {
@@ -38,6 +66,7 @@ export function summarizeMoodDays(moods: DiaryMoodView[]): Map<string, MoodDay> 
 			q1: quantile(values, 0.25),
 			median: quantile(values, 0.5),
 			q3: quantile(values, 0.75),
+			bluesky: points.every(isBlueskyMood),
 		});
 	}
 	return days;

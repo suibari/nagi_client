@@ -89,6 +89,12 @@
 					description={m.settingsHomeListDescription()}
 				/>
 				<SettingsCategoryCard
+					href="/settings/bluesky-bridge"
+					icon="bluesky"
+					title={m.settingsBridgeTitle()}
+					description={m.settingsBridgeDescription()}
+				/>
+				<SettingsCategoryCard
 					href="/settings/tags"
 					icon="hash"
 					title={m.settingsTagsTitle()}

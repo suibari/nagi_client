@@ -42,6 +42,7 @@ import type {
 	RadioHistoryResponse,
 	PreferencesView,
 	PrivateListView,
+	BlueskySeedView,
 	PutPreferencesInput,
 	SearchActorsResult,
 	SearchTagsResult,
@@ -104,6 +105,14 @@ export function isAuthorizationError(error: unknown): boolean {
 		(error.status === 401 ||
 			error.status === 403 ||
 			(error.status === 400 && /scope|permission/i.test(error.message)))
+	);
+}
+
+/** AppView がまだ持たない API（XRPC の未実装）。新機能を「準備中」と示すのに使う。 */
+export function isNotImplementedError(error: unknown): boolean {
+	return (
+		error instanceof ApiRequestError &&
+		(error.status === 404 || error.status === 501 || error.code === 'MethodNotImplemented')
 	);
 }
 
@@ -669,6 +678,42 @@ export const appviewSetPrivateListMember = (memberDid: string, included: boolean
 		{ method: 'POST', body: JSON.stringify({ memberDid, included }) },
 		'required',
 	);
+/** 感情グラフの引き継ぎ（API-22）。本人専用なので公開フォールバックを付けない。 */
+export const getBlueskySeed = () =>
+	call<BlueskySeedView>(
+		'com.suibari.nagi.getBlueskySeed',
+		'/xrpc/com.suibari.nagi.getBlueskySeed',
+		{},
+		'required',
+	);
+export const startBlueskySeed = () =>
+	call<BlueskySeedView>(
+		'com.suibari.nagi.startBlueskySeed',
+		'/xrpc/com.suibari.nagi.startBlueskySeed',
+		{ method: 'POST', body: JSON.stringify({}) },
+		'required',
+	);
+export const deleteBlueskySeed = () =>
+	call<BlueskySeedView>(
+		'com.suibari.nagi.deleteBlueskySeed',
+		'/xrpc/com.suibari.nagi.deleteBlueskySeed',
+		{ method: 'POST', body: JSON.stringify({}) },
+		'required',
+	);
+/** 1回に照会できる DID の数（API-24）。 */
+export const GET_ACTORS_LIMIT = 100;
+/** DID のうち Nagi を使っている相手だけを返す（API-24）。 */
+export const getActors = (dids: string[]) => {
+	if (dids.length > GET_ACTORS_LIMIT) throw new Error('Too many actors');
+	const params = new URLSearchParams();
+	for (const did of dids) params.append('actors', did);
+	return call<{ actors: ActorView[] }>(
+		'com.suibari.nagi.getActors',
+		`/xrpc/com.suibari.nagi.getActors?${params}`,
+		{},
+		'required',
+	);
+};
 export const appviewGetBookmarkFolders = (lang: 'ja' | 'en', oauthSession?: OAuthSession) =>
 	call<BookmarkFoldersView>(
 		'com.suibari.nagi.getBookmarkFolders',

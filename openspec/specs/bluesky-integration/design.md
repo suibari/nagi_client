@@ -108,6 +108,14 @@ SDKが旧フィード設定を読み取り時に新形式へ変換する場合�
 
 **理由と制約**：分割の一部が作成された場合は、その分だけを表示して途中失敗を知らせる。明示的な非表示・削除・セッション変更で一時表示を片付ける。添付の表示用URLは確定データに替わるまでメモリ上で保持する。引用は独立した新規投稿なので既存の完了通知から辿れる。
 
+### D13: 本人が選んだ引き継ぎだけを、データ境界の例外にする
+
+**課題**：感情グラフの初期表示（DIARY-09）には、AppViewが本人のBluesky投稿を読んで採点する必要がある。これはBlueskyのコンテンツをAppViewに保存しないという境界（BSKY-01）の例外になる。
+
+**採用判断**：本人が引き継ぎで選んだ場合に限り、AppViewが本人の投稿を読んで採点し、URI・時刻・日付・気分だけを保存する。本文・抜粋は保存せず、他の利用者へ中継しない。フォローの取り込み（PROFILE-10）では、クライアントが本人PDSの公開フォローレコードを読み、AppViewにはNagiの利用者かどうかの照会だけをする（オーナー決定、#365 2026-12-09）。
+
+**理由と制約**：採点にはローカルAIが要り、ブラウザでは行えない。採点結果は本人だけに見え、取消で削除できる。Blueskyでの削除・編集には追随しない。フォローは公開データで、本人PDSから読めば既存の読み取り経路（API-03）で足りる。
+
 ## 実装の入口
 
 現在のコードを調べるための入口。行番号は管理せず、ファイル内の処理名・責務で探す。ファイル移動時はこの一覧を更新する。
@@ -123,7 +131,7 @@ SDKが旧フィード設定を読み取り時に新形式へ変換する場合�
 | [src/lib/crosspost/content-warning.ts](../../../src/lib/crosspost/content-warning.ts)               | crosspostContentWarningBlock                                                                                 |
 | [src/lib/bsky/interactions.svelte.ts](../../../src/lib/bsky/interactions.svelte.ts)                 | いいね・リポストの自分の状態と楽観表示                                                                       |
 | [src/lib/bsky/compose.ts](../../../src/lib/bsky/compose.ts)                                         | Blueskyにだけ投稿する返信・引用                                                                              |
-| [src/lib/bsky/sent-replies.svelte.ts](../../../src/lib/bsky/sent-replies.svelte.ts) | 作成が確認できた返信の保持と会話取得結果との照合 |
+| [src/lib/bsky/sent-replies.svelte.ts](../../../src/lib/bsky/sent-replies.svelte.ts)                 | 作成が確認できた返信の保持と会話取得結果との照合                                                             |
 | [src/lib/bsky/gates.ts](../../../src/lib/bsky/gates.ts)                                             | threadgate／postgateの組み立てと読み取り                                                                     |
 | [src/lib/bsky/notifications.ts](../../../src/lib/bsky/notifications.ts)                             | Blueskyの通知の絞り込みと変換                                                                                |
 | [src/lib/components/bsky/BskyPostCard.svelte](../../../src/lib/components/bsky/BskyPostCard.svelte) | 操作列と「…」メニュー、長文の「全文を表示」                                                                  |

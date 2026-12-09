@@ -1,0 +1,133 @@
+import { describe, expect, it, vi } from 'vitest';
+import type { ActorView } from '$lib/api/types';
+import type { RepoRecord } from '$lib/atproto/pds';
+import {
+	FOLLOW_COLLECTION,
+	findNagiCandidates,
+	importMembers,
+	initialSelection,
+	readFollowDids,
+	toggleSelection,
+} from './follows';
+
+vi.mock('$lib/api/appview', () => ({ GET_ACTORS_LIMIT: 100, getActors: vi.fn() }));
+vi.mock('$lib/atproto/pds', () => ({ listRecords: vi.fn() }));
+
+const follow = (subject: unknown): RepoRecord => ({
+	uri: `at://did:plc:me/${FOLLOW_COLLECTION}/${String(subject)}`,
+	value: { $type: FOLLOW_COLLECTION, subject, createdAt: '2026-12-01T00:00:00.000Z' },
+});
+const actor = (did: string, over: Partial<ActorView> = {}): ActorView => ({
+	did,
+	handle: `${did.slice(8)}.example`,
+	...over,
+});
+
+describe('readFollowDids', () => {
+	it('本人PDSのフォローを新しい順に、重複と不正な値を除いて読む', async () => {
+		const pages = [
+			{ records: [follow('did:plc:a'), follow('did:plc:b'), follow(42)], cursor: 'c1' },
+			{ records: [follow('did:plc:a'), follow('not-a-did'), follow('did:plc:c')] },
+		];
+		const list = vi.fn(async () => pages.shift()!);
+		expect(await readFollowDids('did:plc:me', { list })).toEqual([
+			'did:plc:a',
+			'did:plc:b',
+			'did:plc:c',
+		]);
+		expect(list).toHaveBeenNthCalledWith(1, 'did:plc:me', FOLLOW_COLLECTION, {
+			limit: 100,
+			cursor: undefined,
+		});
+		expect(list).toHaveBeenNthCalledWith(2, 'did:plc:me', FOLLOW_COLLECTION, {
+			limit: 100,
+			cursor: 'c1',
+		});
+	});
+
+	it('上限の件数で読むのをやめる', async () => {
+		let page = 0;
+		const list = vi.fn(async (_did: string, _c: string, opts: { limit?: number } = {}) => ({
+			records: Array.from({ length: opts.limit ?? 0 }, (_, i) => follow(`did:plc:${page}-${i}`)),
+			cursor: `c${++page}`,
+		}));
+		const dids = await readFollowDids('did:plc:me', { list, max: 250 });
+		expect(dids).toHaveLength(250);
+		expect(list.mock.calls.map((call) => call[2]?.limit)).toEqual([100, 100, 50]);
+	});
+});
+
+describe('findNagiCandidates', () => {
+	it('Nagi利用者だけを、フォローの順のまま返し、除外とbotたんを外す', async () => {
+		const lookup = vi.fn(async (dids: string[]) => ({
+			actors: [
+				actor('did:plc:c'),
+				actor('did:plc:bot', { isBot: true }),
+				actor('did:plc:a'),
+				...(dids.includes('did:plc:muted') ? [actor('did:plc:muted')] : []),
+			].filter((value) => dids.includes(value.did)),
+		}));
+		const exclude = (did: string) => did === 'did:plc:me' || did === 'did:plc:member';
+		const result = await findNagiCandidates(
+			['did:plc:a', 'did:plc:me', 'did:plc:member', 'did:plc:b', 'did:plc:bot', 'did:plc:c'],
+			exclude,
+			lookup,
+		);
+		expect(result.map((value) => value.did)).toEqual(['did:plc:a', 'did:plc:c']);
+		// 除外した相手は照会にも送らない。
+		expect(lookup.mock.calls[0][0]).not.toContain('did:plc:me');
+		expect(lookup.mock.calls[0][0]).not.toContain('did:plc:member');
+	});
+
+	it('100件ずつ照会する', async () => {
+		const lookup = vi.fn(async () => ({ actors: [] }));
+		const dids = Array.from({ length: 230 }, (_, i) => `did:plc:${i}`);
+		await findNagiCandidates(dids, () => false, lookup);
+		expect(lookup.mock.calls.map((call) => (call as unknown as [string[]])[0].length)).toEqual([
+			100, 100, 30,
+		]);
+	});
+});
+
+describe('選択', () => {
+	const candidates = Array.from({ length: 30 }, (_, i) => actor(`did:plc:${i}`));
+
+	it('残り枠まで、新しくフォローした順に選ぶ', () => {
+		expect(initialSelection(candidates, 10)).toEqual(
+			Array.from({ length: 10 }, (_, i) => `did:plc:${i}`),
+		);
+		expect(initialSelection(candidates, 0)).toEqual([]);
+		expect(initialSelection(candidates, -3)).toEqual([]);
+	});
+
+	it('残り枠を超えて選ばせない', () => {
+		const full = ['did:plc:0', 'did:plc:1'];
+		expect(toggleSelection(full, 'did:plc:2', 2)).toEqual(full);
+		expect(toggleSelection(full, 'did:plc:1', 2)).toEqual(['did:plc:0']);
+		expect(toggleSelection(['did:plc:0'], 'did:plc:2', 2)).toEqual(['did:plc:0', 'did:plc:2']);
+	});
+});
+
+describe('importMembers', () => {
+	it('失敗したらそこで止め、成功した分を返す', async () => {
+		const added: string[] = [];
+		const progress: number[] = [];
+		const result = await importMembers(
+			[actor('did:plc:a'), actor('did:plc:b'), actor('did:plc:c')],
+			async (value) => {
+				if (value.did === 'did:plc:b') throw new Error('full');
+				added.push(value.did);
+			},
+			(count) => progress.push(count),
+		);
+		expect(result.added).toEqual(['did:plc:a']);
+		expect(result.failedAt).toBe('did:plc:b');
+		expect(added).toEqual(['did:plc:a']);
+		expect(progress).toEqual([1]);
+	});
+
+	it('全員成功したら failedAt を持たない', async () => {
+		const result = await importMembers([actor('did:plc:a')], async () => {});
+		expect(result).toEqual({ added: ['did:plc:a'] });
+	});
+});

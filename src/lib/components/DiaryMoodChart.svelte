@@ -4,6 +4,7 @@
 	import type { DiaryMoodView, DiaryView } from '$lib/api/types';
 	import { buildDiaryGraphForDate } from '$lib/diary/calendar';
 	import {
+		blueskyMoodRange,
 		clampMoodZoom,
 		formatValence,
 		MOOD_DEFAULT_ZOOM,
@@ -136,20 +137,36 @@
 	const focusDay = $derived(hovered ?? selected ?? (embedded ? fallbackDate : undefined));
 	const focusSummary = $derived(focusDay ? summary.get(focusDay) : undefined);
 
-	/** 投稿のない日で線を切る。帯と同じく、その日の中央値だけを結ぶ。 */
-	const medianPath = $derived.by(() => {
-		let path = '';
-		let previous = false;
+	/**
+	 * 投稿のない日で線を切る。帯と同じく、その日の中央値だけを結ぶ。
+	 * Bluesky 由来だけの日どうしをつなぐ区間は破線の側へ描き分ける（DIARY-10）。
+	 */
+	const medianPaths = $derived.by(() => {
+		let solid = '';
+		let dashed = '';
+		let previous: { x: number; y: number; bluesky: boolean } | undefined;
 		days.forEach((date, index) => {
 			const day = summary.get(date);
 			if (!day) {
-				previous = false;
+				previous = undefined;
 				return;
 			}
-			path += `${previous ? 'L' : 'M'}${index * px + px / 2},${y(day.median)}`;
-			previous = true;
+			const point = { x: index * px + px / 2, y: y(day.median), bluesky: day.bluesky };
+			if (previous) {
+				const segment = `M${previous.x},${previous.y}L${point.x},${point.y}`;
+				if (previous.bluesky && point.bluesky) dashed += segment;
+				else solid += segment;
+			}
+			previous = point;
 		});
-		return path;
+		return { solid, dashed };
+	});
+	const seedRange = $derived(blueskyMoodRange(moods, days));
+	const seedBox = $derived.by(() => {
+		if (!seedRange) return undefined;
+		const start = days.indexOf(seedRange.from);
+		const end = days.indexOf(seedRange.to);
+		return start < 0 || end < 0 ? undefined : { x: start * px, width: (end - start + 1) * px };
 	});
 	const monthTicks = $derived(
 		days.flatMap((date, index) =>
@@ -433,12 +450,23 @@
 						/>
 					{/if}
 
+					{#if seedBox}
+						<rect
+							class="mood-seed-range"
+							x={seedBox.x}
+							y={PAD_TOP - 4}
+							width={seedBox.width}
+							height={HEIGHT - PAD_TOP - PAD_BOTTOM + 8}
+						/>
+					{/if}
+
 					{#each days as date, index (date)}
 						{@const day = summary.get(date)}
 						{#if day}
 							{@const shape = bar(index, day.q1, day.q3)}
 							<rect
 								class="mood-band"
+								class:mood-band--bluesky={day.bluesky}
 								fill={`url(#${gradientId})`}
 								x={shape.x}
 								y={shape.y}
@@ -448,7 +476,8 @@
 							/>
 						{/if}
 					{/each}
-					<path class="mood-median" d={medianPath} />
+					<path class="mood-median" d={medianPaths.solid} />
+					<path class="mood-median mood-median--bluesky" d={medianPaths.dashed} />
 
 					{#each days as date, index (date)}
 						{@const day = summary.get(date)}
@@ -488,7 +517,18 @@
 		<div class="mood-legend" id={legendId}>
 			<span><i class="swatch swatch--band" aria-hidden="true"></i>{m.moodLegendBand()}</span>
 			<span><i class="swatch swatch--median" aria-hidden="true"></i>{m.moodLegendMedian()}</span>
+			{#if seedRange}
+				<span
+					><i class="swatch swatch--band swatch--bluesky" aria-hidden="true"
+					></i>{m.moodLegendBluesky()}</span
+				>
+			{/if}
 		</div>
+		{#if seedRange}
+			<p class="mood-seed-note">
+				{m.moodSeedNote({ from: longDate(seedRange.from), to: longDate(seedRange.to) })}
+			</p>
+		{/if}
 
 		<p class="mood-status" aria-live="polite">
 			{#if loading}
@@ -633,6 +673,19 @@
 		stroke-linejoin: round;
 		stroke-linecap: round;
 	}
+	.mood-median--bluesky {
+		stroke-dasharray: 4 3;
+		opacity: 0.8;
+	}
+	.mood-band--bluesky {
+		fill-opacity: 0.45;
+		stroke: var(--text-faint);
+		stroke-width: 1;
+		stroke-dasharray: 2 2;
+	}
+	.mood-seed-range {
+		fill: color-mix(in srgb, var(--text-faint) 7%, transparent);
+	}
 	.mood-selected {
 		fill: var(--accent-weak);
 		stroke: var(--focus-ring);
@@ -671,10 +724,19 @@
 			var(--mood-scale-5)
 		);
 	}
+	.swatch--bluesky {
+		opacity: 0.5;
+		outline: 1px dashed var(--text-faint);
+		outline-offset: -1px;
+	}
 	.swatch--median {
 		inline-size: 14px;
 		block-size: 2px;
 		background: var(--mood-median);
+	}
+	.mood-seed-note {
+		font-size: 11px;
+		color: var(--text-muted);
 	}
 	.mood-status,
 	.mood-pending,
