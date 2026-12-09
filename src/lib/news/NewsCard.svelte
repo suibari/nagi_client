@@ -362,7 +362,7 @@
 		inline-size: 28px;
 		block-size: 28px;
 		border-radius: 50%;
-		background: var(--surface);
+		background: var(--bg-raised);
 		color: var(--text);
 		font-size: 14px;
 		line-height: 1;

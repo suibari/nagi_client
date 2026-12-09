@@ -237,7 +237,7 @@
 		padding: 12px 16px 4px;
 		border: 1px solid var(--line);
 		border-radius: var(--r-md);
-		background: var(--surface-soft);
+		background: var(--bg-raised);
 	}
 	.news-today-heading {
 		display: flex;
