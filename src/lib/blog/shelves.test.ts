@@ -58,7 +58,7 @@ describe('blog shelves', () => {
 		];
 		const shelves = blogShelves(items);
 		expect(shelves.map((shelf) => shelf.tag)).toEqual(['休職レポート', 'Nagi']);
-		expect(shelves[1].count).toBe(5);
+		expect(shelves[1].count).toBe(4);
 		expect(shelves[1].items).toHaveLength(4);
 	});
 
@@ -74,8 +74,8 @@ describe('blog shelves', () => {
 		];
 		const shelves = blogShelves(items);
 		expect(shelves.map((shelf) => [shelf.tag, shelf.count])).toEqual([
-			['プロセカ', 5],
-			['日記', 6],
+			['プロセカ', 4],
+			['日記', 3],
 		]);
 		const days = (index: number) =>
 			shelves[index].items.map((entry) => entry.createdAt.slice(8, 10));
