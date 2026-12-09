@@ -7,6 +7,7 @@
 	import { onMount, tick, untrack } from 'svelte';
 	import type { Attachment } from 'svelte/attachments';
 	import { followPostedScroll } from '$lib/feed/post-follow.svelte';
+	import { revealLow } from '$lib/feed/resume-scroll';
 	import { postedSignal } from '$lib/feed/posted-signal.svelte';
 	import { startVisiblePolling } from '$lib/polling';
 	import { announceArrivals } from '$lib/sound/sound.svelte';
@@ -67,19 +68,23 @@
 		void feed.refresh();
 	});
 
-	// FEED-13/14: 見えたカードを読んだ範囲へ加え、区切り線と「前回の続きへ」を出す。
+	// FEED-13/14: 見えたカードで最新の既読を進め、区切り線と「前回の続きへ」を出す。
 	let continueStatus = $state<'idle' | 'loading' | 'failed'>('idle');
 	let continueFeed: Feed | undefined;
+	// 境目が最初から見えているときにボタンが一瞬出て消えないよう、最初の判定を待つ。
+	let seenChecked = $state(false);
 	$effect(() => {
 		if (feed === continueFeed) return;
 		continueFeed = feed;
 		continueStatus = 'idle';
+		seenChecked = typeof IntersectionObserver === 'undefined';
 	});
 	const showContinue = $derived(
 		feed.resumable &&
 			!feed.continueReached &&
 			feed.items.length > 0 &&
-			feed.continueTarget() !== null,
+			seenChecked &&
+			feed.continueTarget($session?.did) !== null,
 	);
 	const dividerBefore = $derived(feed.readDividerBefore($session?.did));
 	let timeline = $state<HTMLElement>();
@@ -95,9 +100,15 @@
 	}
 	const observeSeen: Attachment<HTMLElement> = (node) => {
 		if (typeof IntersectionObserver === 'undefined') return;
-		seenObserver ??= new IntersectionObserver((entries) => entries.forEach(seenEntry), {
-			threshold: [0, 0.25, 0.5, 0.75, 1],
-		});
+		seenObserver ??= new IntersectionObserver(
+			(entries) => {
+				entries.forEach(seenEntry);
+				seenChecked = true;
+			},
+			{
+				threshold: [0, 0.25, 0.5, 0.75, 1],
+			},
+		);
 		seenObserver.observe(node);
 		return () => seenObserver?.unobserve(node);
 	};
@@ -115,13 +126,15 @@
 		continueStatus = 'idle';
 		current.continueReached = true;
 		await tick();
-		// 非表示のカード（中身を描かないもの）は飛ばして、次に描かれたカードへ移る。
+		// 線があればそれを、なければ（一覧の終わりまで読み残しのとき）飛び先のカードを下の方に出す。
+		// 非表示のカード（中身を描かないもの）は飛ばして、ひとつ上の描かれたカードを使う。
 		let entry = timeline?.querySelector<HTMLElement>(
 			`[data-feed-key="${CSS.escape(feedKey(target))}"]`,
 		);
-		while (entry && !entry.firstElementChild) entry = entry.nextElementSibling as HTMLElement;
-		// 途中のカードを見たことにしないよう、スクロールせずに飛ぶ。
-		(entry?.firstElementChild ?? entry)?.scrollIntoView({ block: 'start', behavior: 'instant' });
+		while (entry && !entry.firstElementChild)
+			entry = entry.previousElementSibling as HTMLElement | null;
+		const anchor = timeline?.querySelector('.feed-read-divider') ?? entry?.firstElementChild;
+		if (anchor) revealLow(anchor);
 	}
 
 	/** 削除は今見ているタブだけでなく、キャッシュしている全タブへ伝播させる。 */
@@ -197,7 +210,7 @@
 				<div
 					class="feed-entry"
 					data-feed-key={feedKey(item)}
-					{@attach spec.readRanges ? observeSeen : undefined}
+					{@attach spec.readPoint ? observeSeen : undefined}
 				>
 					<ThreadUnit
 						{item}

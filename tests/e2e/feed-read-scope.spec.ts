@@ -48,10 +48,10 @@ test('each account keeps its own home read state (UNREAD-02)', async ({ page }) 
 	await expect(page.getByRole('separator', { name: 'ここまで読んだ' })).toHaveCount(0);
 	const stored = await page.evaluate(
 		([legacy, aKey]) => ({ legacy: localStorage.getItem(legacy), a: localStorage.getItem(aKey) }),
-		['nagi.feed-read-state.home.v1', key(A, 'v3')],
+		['nagi.feed-read-state.home.v1', key(A, 'v4')],
 	);
 	expect(stored.legacy).toBeNull();
-	expect(JSON.parse(stored.a ?? '{}').ranges?.[0]?.newest?.indexedAt).toBe(at(3));
+	expect(JSON.parse(stored.a ?? '{}').seen?.indexedAt).toBe(at(3));
 
 	// B へ切り替えると、A が読んだ分ではなく B 自身の既読（投稿1まで）で印が付く。
 	await page.getByRole('button', { name: 'Bに切り替え' }).click();

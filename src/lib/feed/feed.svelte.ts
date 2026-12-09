@@ -7,7 +7,7 @@ import {
 	type ReadWatermark,
 	type UnreadView,
 } from '$lib/unread/watermark.svelte';
-import type { FeedReadRanges, ReadRange, ReadRangesView } from './read-ranges.svelte';
+import type { FeedReadPoint, ReadPointView } from './read-point.svelte';
 import { optimisticPosts } from './optimistic-posts.svelte';
 import { postFollow } from './post-follow.svelte';
 import { postTranslations } from '$lib/i18n/postTranslations.svelte';
@@ -87,10 +87,10 @@ export class Feed {
 	#fetcher: (cursor?: string) => Promise<Page<FeedItem>>;
 	#optimisticFilter: (item: FeedItem) => boolean;
 	#unread: UnreadView | undefined;
-	#ranges: FeedReadRanges | undefined;
-	#rangesView: ReadRangesView | undefined;
+	#point: FeedReadPoint | undefined;
+	#pointView: ReadPointView | undefined;
 	#seen = new Set<string>();
-	/** 前回の読み残しの最初のカードが見えた（FEED-14）。 */
+	/** 新着と既読の境目（前回読んだ最初のカード）が見えた（FEED-14）。 */
 	continueReached = $state(false);
 	#refreshing = false;
 	#loadRequest = 0;
@@ -98,74 +98,64 @@ export class Feed {
 		fetcher: (cursor?: string) => Promise<Page<FeedItem>>,
 		optimisticFilter: (item: FeedItem) => boolean = () => true,
 		watermark?: ReadWatermark,
-		readRanges?: FeedReadRanges,
+		readPoint?: FeedReadPoint,
 	) {
 		this.#fetcher = fetcher;
 		this.#optimisticFilter = optimisticFilter;
 		// 既読基準はこのインスタンスを作った時点で凍結する。load() は画面ごとに複数回
 		// 走る（onMount + oauthReady）ので、凍結を load() 側に置くとマークが即消える。
 		this.#unread = watermark?.openView();
-		this.#ranges = readRanges;
-		this.#rangesView = readRanges?.openView();
+		this.#point = readPoint;
+		this.#pointView = readPoint?.openView();
 	}
-	/** 読んだ範囲で既読を持つタブか（FEED-13）。区切り線と「前回の続きへ」を出す。 */
+	/** 最新の既読の1点で既読を持つタブか（FEED-13）。区切り線と「前回の続きへ」を出す。 */
 	get resumable() {
-		return Boolean(this.#rangesView?.active);
+		return Boolean(this.#pointView?.active);
 	}
-	/** 開いた時点で読んだ範囲に入っていたか。区切り線の位置に使う。 */
+	/** 開いた時点で既読だったか（1点以前か）。区切り線の位置に使う。 */
 	isReadAtOpen(item: FeedItem) {
 		const position = positionOf(item);
-		return Boolean(position && this.#rangesView?.isRead(position));
+		return Boolean(position && this.#pointView?.isRead(position));
+	}
+	/** 開いた時点で既読だった最初のカード。まだ読み込んでいなければ undefined、一覧に無ければ null。 */
+	#boundary(): FeedItem | null | undefined {
+		const found = this.items.find((item) => this.isReadAtOpen(item));
+		if (found) return found;
+		return this.hasMore ? undefined : null;
 	}
 	/**
-	 * 前回の読み残しの最初のカード。読み残しがなければ null、まだ読み込んでいなければ undefined。
-	 * 読み込んだ最初の候補が読んだ範囲に入っていれば、間に投稿が無かったので null。
+	 * 新着と既読の境目の下のカード（「前回の続きへ」の移動先、区切り線はその直前）。
+	 * 開いた時点で新着（自分の投稿を除く）が無ければ null、境目をまだ読み込んでいなければ undefined。
 	 */
-	continueTarget(): FeedItem | null | undefined {
-		const below = this.#firstBelow();
-		if (below === undefined)
-			return this.#rangesView?.continueBelow && this.hasMore ? undefined : null;
-		return below && !this.isReadAtOpen(below) ? below : null;
-	}
-	/** 最新の読んだ範囲より古い最初のカード。読み残しが無い設定なら null、未読込なら undefined。 */
-	#firstBelow(): FeedItem | null | undefined {
-		const below = this.#rangesView?.continueBelow;
-		if (!below) return null;
-		return this.items.find((item) => {
-			const position = positionOf(item);
-			return position && isNewerPosition(below, position);
-		});
+	continueTarget(selfDid?: string): FeedItem | null | undefined {
+		if (!this.resumable) return null;
+		const boundary = this.#boundary();
+		if (boundary === null) return null;
+		const above = boundary ? this.items.slice(0, this.items.indexOf(boundary)) : this.items;
+		if (!above.some((item) => this.isUnread(item, selfDid))) return null;
+		return boundary;
 	}
 	/**
-	 * 「ここまで読んだ」の区切り線を置くカードのキー（FEED-14）。線は1本だけで、前回の読み残しが
-	 * あればその最初のカードの直前、なければ未読のカードが終わって既読が始まる最初の位置。
-	 * 読み残しが未読込のあいだは、後で線が上へ移らないよう出さない。
+	 * 「ここまで読んだ」の区切り線を置くカードのキー（FEED-14）。線は新着と前回読んだカードの
+	 * 間の1本だけ。境目が未読込のあいだは、後で線が動かないよう出さない。
 	 */
 	readDividerBefore(selfDid?: string): string | undefined {
-		if (!this.resumable) return undefined;
-		const target = this.continueTarget();
-		if (target) return feedKey(target);
-		if (target === undefined) return undefined;
-		let pendingUnread = false;
-		for (const item of this.visibleItems) {
-			if (this.isReadAtOpen(item)) {
-				if (pendingUnread) return feedKey(item);
-			} else if (this.isUnread(item, selfDid)) pendingUnread = true;
-		}
-		return undefined;
+		const target = this.continueTarget(selfDid);
+		return target ? feedKey(target) : undefined;
 	}
 	/**
-	 * 前回の続きのカードが読み込まれるまで、続きを最大 CONTINUE_MAX_PAGES ページ取得する。
-	 * 間に投稿が無かった場合は、前回最後に読んだすぐ下のカードを返す。見つからなければ null。
+	 * 境目が読み込まれるまで、続きを最大 CONTINUE_MAX_PAGES ページ取得し、境目の下のカードを返す。
+	 * 見つからなければ null。
 	 */
 	async loadUntilContinue(): Promise<FeedItem | null> {
 		for (let page = 0; ; page++) {
-			const below = this.#firstBelow();
-			if (below !== undefined) {
-				// 一覧の末尾だと画面の上まで送れないので、下に続きを1ページ足してから返す。
-				const after = this.items.length - 1 - this.items.indexOf(below!);
-				if (below && after < CONTINUE_TRAILING_ITEMS && this.cursor) await this.loadMore();
-				return below;
+			const boundary = this.#boundary();
+			if (boundary !== undefined) {
+				if (!boundary) return null;
+				// 一覧の末尾だと線を画面の下の方まで上げられないので、下に続きを1ページ足してから返す。
+				const after = this.items.length - 1 - this.items.indexOf(boundary);
+				if (after < CONTINUE_TRAILING_ITEMS && this.cursor) await this.loadMore();
+				return boundary;
 			}
 			if (page >= CONTINUE_MAX_PAGES || !this.cursor) return null;
 			const before = this.items.length;
@@ -174,39 +164,37 @@ export class Feed {
 		}
 	}
 	/**
-	 * カードが画面に見えた。続けて見えたカード（以前から読んでいたものを含む）の並びを
-	 * 1つの範囲として保存する。見ていないカードを挟むと範囲は分かれる。
+	 * カードが画面に見えた。今の1点からつながって見えたカードのうち、一番新しいものまで1点を進める。
+	 * 見ていないカードを挟むと、その上は進めない（飛び越えた新着は既読にしない）。
 	 */
 	markSeen(item: FeedItem) {
-		if (!this.#ranges || item.optimisticState) return;
+		if (!this.#point || item.optimisticState) return;
 		const key = feedKey(item);
 		if (this.#seen.has(key)) return;
 		this.#seen.add(key);
-		const target = this.continueTarget();
-		if (target && feedKey(target) === key) this.continueReached = true;
-		const runs: ReadRange[] = [];
-		let run: { newest: ReadPosition; oldest: ReadPosition; fresh: boolean } | undefined;
-		const flush = () => {
-			if (run?.fresh) runs.push({ newest: run.newest, oldest: run.oldest });
-			run = undefined;
-		};
-		for (const entry of this.items) {
+		const boundary = this.#boundary();
+		if (boundary && feedKey(boundary) === key) this.continueReached = true;
+		const point = this.#point.current;
+		let start = point
+			? this.items.findIndex((entry) => {
+					const position = positionOf(entry);
+					return position && !isNewerPosition(position, point);
+				})
+			: -1;
+		if (start < 0) {
+			// 1点がまだ読み込まれていなければ、つながっているか分からないので進めない。
+			if (this.hasMore) return;
+			start = this.items.length;
+		}
+		let newest: ReadPosition | undefined;
+		for (let i = start - 1; i >= 0; i--) {
+			const entry = this.items[i];
 			const position = positionOf(entry);
 			if (!position) continue;
-			const seen = this.#seen.has(feedKey(entry));
-			if (!seen && !this.#ranges.isReadNow(position)) {
-				flush();
-				continue;
-			}
-			if (!run) run = { newest: position, oldest: position, fresh: seen };
-			else {
-				if (isNewerPosition(position, run.newest)) run.newest = position;
-				if (isNewerPosition(run.oldest, position)) run.oldest = position;
-				run.fresh ||= seen;
-			}
+			if (!this.#seen.has(feedKey(entry))) break;
+			if (!newest || isNewerPosition(position, newest)) newest = position;
 		}
-		flush();
-		this.#ranges.add(runs);
+		if (newest) this.#point.advance(newest);
 	}
 	/**
 	 * 楽観投稿を「会話カードへ合流させる返信」と「単独カードとして先頭へ出すもの」に振り分ける。
@@ -264,9 +252,9 @@ export class Feed {
 	 * （＝そのスレッドの最新の人間投稿）で行う。楽観カードと自分の投稿には付けない。
 	 */
 	isUnread(item: FeedItem, selfDid?: string) {
-		if (this.#rangesView) {
+		if (this.#pointView) {
 			return Boolean(
-				this.#rangesView.active &&
+				this.#pointView.active &&
 				!item.optimisticState &&
 				item.author.did !== selfDid &&
 				!this.isReadAtOpen(item),
@@ -299,8 +287,8 @@ export class Feed {
 			this.items = page.items;
 			// 表示した最新分までを既読にする。未読マークは凍結した基準で判定するので消えない。
 			this.#unread?.advance(page.items[0]);
-			// 読んだ範囲は表示で進める（FEED-13）。ここでは初めての端末の基準だけを決める。
-			this.#ranges?.initialize(page.items[0] && positionOf(page.items[0]));
+			// 最新の既読は表示で進める（FEED-13）。ここでは初めての端末の基準だけを決める。
+			this.#point?.initialize(page.items[0] && positionOf(page.items[0]));
 			this.botActor = page.botActor ?? this.botActor;
 			this.cursor = page.cursor;
 			this.hasMore = page.hasMore;
@@ -368,7 +356,7 @@ export class Feed {
 			);
 			this.#markEntering(visuallyFresh, freshPostUris);
 			this.#unread?.advance(page.items[0]);
-			this.#ranges?.initialize(page.items[0] && positionOf(page.items[0]));
+			this.#point?.initialize(page.items[0] && positionOf(page.items[0]));
 			this.botActor = page.botActor ?? this.botActor;
 			if (!this.cursor) {
 				this.cursor = page.cursor;
