@@ -181,6 +181,18 @@ export const ja = {
 	botNowExpand: (p: { status: string }) =>
 		p.status ? `いまのbotたん（${p.status}）を大きく見る` : 'いまのbotたんを大きく見る',
 	botNowCollapse: 'いまのbotたんを小さくする',
+	botNowShareOpen: 'いまのbotたんを画像でシェアする',
+	botNowShareTitle: 'いまのbotたんを画像でシェア',
+	botNowShareIntro: 'いまの姿を画像にしました。Nagiに投稿するか、保存してお使いください。',
+	botNowShareRendering: '画像を作っています…',
+	botNowShareImageAlt: (p: { status: string }) =>
+		p.status ? `いまのbotたん（${p.status}）の画像` : 'いまのbotたんの画像',
+	botNowShareNagi: 'Nagiに投稿',
+	botNowShareText: (p: { status: string }) =>
+		p.status ? `いまのbotたん（${p.status}）` : 'いまのbotたん',
+	botNowShareSave: '画像を保存',
+	botNowShareClose: '閉じる',
+	botNowShareRenderFailed: '画像を作れませんでした。時間をおいて、もう一度お試しください。',
 	sidebarNewsMore: 'もっと見る',
 
 	// sidebar footer / about page hero（本文中にキャラ紹介ページへのリンクを挟むため3分割）
@@ -896,6 +908,8 @@ export const ja = {
 	notifUnreadBadgeAria: (p: { count: number }) => `未読通知 ${p.count} 件`,
 
 	// 名刺カード
+	composerSeedImageKossori:
+		'こっそり投稿には画像を添付できません。投稿範囲を変えてから、もう一度お試しください。',
 	nameCardTitle: '名刺',
 	nameCardClose: '閉じる',
 	nameCardOpenAria: '名刺を大きく表示する',

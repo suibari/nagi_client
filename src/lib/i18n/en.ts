@@ -176,6 +176,17 @@ export const en: Messages = {
 	botNowExpand: (p) =>
 		p.status ? `Show Bot-tan now larger (${p.status})` : 'Show Bot-tan now larger',
 	botNowCollapse: 'Show Bot-tan now smaller',
+	botNowShareOpen: 'Share Bot-tan now as an image',
+	botNowShareTitle: 'Share Bot-tan now as an image',
+	botNowShareIntro: 'Here is Bot-tan right now as an image. Post it on Nagi or save it to use.',
+	botNowShareRendering: 'Creating the image…',
+	botNowShareImageAlt: (p) =>
+		p.status ? `Image of Bot-tan now (${p.status})` : 'Image of Bot-tan now',
+	botNowShareNagi: 'Post on Nagi',
+	botNowShareText: (p) => (p.status ? `Bot-tan now (${p.status})` : 'Bot-tan now'),
+	botNowShareSave: 'Save image',
+	botNowShareClose: 'Close',
+	botNowShareRenderFailed: 'Could not create the image. Please try again later.',
 	sidebarNewsMore: 'See more',
 
 	aboutBeforeLink: 'No likes, no follows. Whatever you write, ',
@@ -870,6 +881,8 @@ export const en: Messages = {
 	notifMoodBody: 'Look back on the feelings read from your posts in Activity',
 	notifUnreadBadgeAria: (p: { count: number }) => `${p.count} unread notifications`,
 
+	composerSeedImageKossori:
+		'Images cannot be attached to a private post. Please change the audience and try again.',
 	nameCardTitle: 'Card',
 	nameCardClose: 'Close',
 	nameCardOpenAria: 'Show the card in a larger view',
