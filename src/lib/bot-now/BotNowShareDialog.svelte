@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { portal } from '$lib/actions/portal';
 	import type { BotSpriteView } from '$lib/api/types';
@@ -7,28 +8,32 @@
 	import Spinner from '$lib/components/Spinner.svelte';
 	import Icon from '$lib/components/shell/Icon.svelte';
 	import { i18n, m } from '$lib/i18n/i18n.svelte';
+	import { session } from '$lib/oauth/session.svelte';
+	import { composerHost } from '$lib/post/composer-host.svelte';
 	import { trackShareClick, type ShareDestination } from '$lib/share/share';
 	import { botNowImageFileName, renderBotNowImage } from './share-image';
 	import { botNowStatusLabel } from './status';
 
 	/**
 	 * UI-18 のダイアログ。押した瞬間の sprite・hour・at を受け取り、開いている間は描き直さない。
-	 * navigator.share はユーザー操作の直後でないと拒むブラウザがあるので、先に画像を作り、
-	 * 「画像を共有」の押下ではすぐ渡す。
+	 * onclose の引数が false のときは、投稿欄やログイン画面へ移るのでフォーカスを戻さない。
 	 */
 	let {
 		sprite,
 		hour,
 		at,
 		onclose,
-	}: { sprite: BotSpriteView; hour: number; at: Date; onclose: () => void } = $props();
+	}: {
+		sprite: BotSpriteView;
+		hour: number;
+		at: Date;
+		onclose: (restoreFocus?: boolean) => void;
+	} = $props();
 
 	let closeButton = $state<HTMLButtonElement>();
 	let file = $state<File>();
 	let previewUrl = $state<string>();
-	let canShareFile = $state(false);
 	let renderFailed = $state(false);
-	let shareFailed = $state(false);
 
 	const status = $derived(botNowStatusLabel(sprite.status));
 
@@ -51,10 +56,6 @@
 				url = URL.createObjectURL(next);
 				file = next;
 				previewUrl = url;
-				canShareFile =
-					typeof navigator.share === 'function' &&
-					typeof navigator.canShare === 'function' &&
-					navigator.canShare({ files: [next] });
 			})
 			.catch(() => {
 				if (!cancelled) renderFailed = true;
@@ -65,16 +66,17 @@
 		};
 	});
 
-	async function share() {
+	function postToNagi() {
 		if (!file) return;
-		track('share_sheet');
-		shareFailed = false;
-		try {
-			await navigator.share({ files: [file], title: m.botNowTitle() });
-		} catch (e) {
-			// 共有シートを閉じただけなら何も出さない。
-			if ((e as DOMException)?.name !== 'AbortError') shareFailed = true;
+		track('nagi');
+		if ($session) {
+			composerHost.showWithImages(m.botNowShareText({ status }), [
+				{ file, alt: m.botNowShareImageAlt({ status }) },
+			]);
+		} else {
+			void goto('/login', { state: { loginReason: 'share' } }).catch(() => undefined);
 		}
+		onclose(false);
 	}
 
 	function save() {
@@ -107,7 +109,7 @@
 				type="button"
 				class="ghost icon-action"
 				aria-label={m.botNowShareClose()}
-				onclick={onclose}
+				onclick={() => onclose()}
 			>
 				<Icon name="close" size={18} />
 			</button>
@@ -131,23 +133,13 @@
 		{/if}
 
 		<div class="card-actions">
-			{#if canShareFile}
-				<Button variant="primary" type="button" disabled={!file} onclick={() => void share()}>
-					<Icon name="share" size={18} />{m.botNowShareSheet()}
-				</Button>
-			{/if}
-			<Button
-				variant={canShareFile ? 'secondary' : 'primary'}
-				type="button"
-				disabled={!file}
-				onclick={save}
-			>
+			<Button variant="primary" type="button" disabled={!file} onclick={postToNagi}>
+				<Icon name="nagi" size={18} />{m.botNowShareNagi()}
+			</Button>
+			<Button variant="secondary" type="button" disabled={!file} onclick={save}>
 				<Icon name="download" size={18} />{m.botNowShareSave()}
 			</Button>
 		</div>
-		{#if shareFailed}
-			<p class="bot-now-share-error" role="alert">{m.botNowShareFailed()}</p>
-		{/if}
 	</div>
 </div>
 

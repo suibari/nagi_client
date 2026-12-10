@@ -2,7 +2,7 @@
 	import { tagFavorites } from '$lib/tag-favorites/tag-favorites.svelte';
 	import Button from '$lib/components/Button.svelte';
 	import Spinner from '$lib/components/Spinner.svelte';
-	import { composerHost } from '$lib/post/composer-host.svelte';
+	import { composerHost, type SeedImage } from '$lib/post/composer-host.svelte';
 	import ComposerTargetCard from './ComposerTargetCard.svelte';
 	import PostModerationGuard from './PostModerationGuard.svelte';
 	import { untrack, type Snippet } from 'svelte';
@@ -1267,6 +1267,37 @@
 			hasTarget: Boolean(replyTarget || quoteTarget || quotePick.ref || quotePick.pending),
 			scope,
 		};
+	}
+
+	/**
+	 * 外から渡された画像を添付する（UI-18）。こっそりは画像を持てないので、まだ何も書いて
+	 * いなければフィードへ切り替え、書きかけがあれば黙って公開しないよう添付せずに知らせる。
+	 */
+	export async function attachImages(images: SeedImage[]): Promise<void> {
+		if (scope === 'kossori') {
+			if (!empty || quotePick.ref) {
+				error = m.composerSeedImageKossori();
+				return;
+			}
+			scope = 'feed';
+		}
+		error = '';
+		busy = true;
+		const errors: string[] = [];
+		try {
+			for (const { file, alt } of images) {
+				if (attachments.length >= MAX_IMAGE_COUNT) {
+					errors.push(m.postImageCountError());
+					break;
+				}
+				const result = await processSelectedImage(file);
+				if (result.image) attachments = [...attachments, { ...result.image, alt }];
+				else errors.push(result.error);
+			}
+		} finally {
+			busy = false;
+		}
+		if (errors.length) error = errors.join('\n');
 	}
 
 	export async function importShared(content: SharedContent, did: string): Promise<string[]> {

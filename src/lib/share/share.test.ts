@@ -65,12 +65,12 @@ describe('trackShareClick', () => {
 		);
 	});
 
-	it('いまのbotたんの画像の共有と保存を送る（UI-18）', () => {
+	it('いまのbotたんの画像のNagiへの投稿と保存を送る（UI-18）', () => {
 		const send = mockTracker();
-		trackShareClick('share_sheet', 'bot_now', '/feed');
+		trackShareClick('nagi', 'bot_now', '/feed');
 		trackShareClick('save_image', 'bot_now', '/feed');
 		expect(send.mock.calls.map(([payload]) => payload.data)).toEqual([
-			{ destination: 'share_sheet', share_kind: 'bot_now' },
+			{ destination: 'nagi', share_kind: 'bot_now' },
 			{ destination: 'save_image', share_kind: 'bot_now' },
 		]);
 	});
@@ -78,6 +78,7 @@ describe('trackShareClick', () => {
 	it('許可値でない値は送らない', () => {
 		const send = mockTracker();
 		trackShareClick('line' as never, 'advent', '/advent');
+		trackShareClick('share_sheet' as never, 'bot_now', '/feed');
 		trackShareClick('nagi', 'news' as never, '/advent');
 		trackShareClick('nagi', 'advent', null);
 		expect(send).not.toHaveBeenCalled();

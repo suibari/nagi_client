@@ -4,7 +4,7 @@
 	import { untrack } from 'svelte';
 	import Button from '$lib/components/Button.svelte';
 	import Spinner from '$lib/components/Spinner.svelte';
-	import { composerHost } from '$lib/post/composer-host.svelte';
+	import { composerHost, type SeedImage } from '$lib/post/composer-host.svelte';
 	import { postedSignal } from '$lib/feed/posted-signal.svelte';
 	import { playSound } from '$lib/sound/sound.svelte';
 	import { m } from '$lib/i18n/i18n.svelte';
@@ -42,7 +42,12 @@
 	let composing = $state(false);
 	let assistSpace = $state(0);
 	let submittable = $state(false);
-	let composer = $state<ShareComposer & { submit: () => Promise<void> }>();
+	let composer = $state<
+		ShareComposer & {
+			submit: () => Promise<void>;
+			attachImages: (images: SeedImage[]) => Promise<void>;
+		}
+	>();
 	let trilinesComposer = $state<{ submit: () => Promise<void> }>();
 	let trilinesSubmittable = $state(false);
 	let bskyComposer = $state<BskyComposer>();
@@ -96,10 +101,19 @@
 			publishingPreferencesVersion += 1;
 		}
 	});
+	// 画像を渡されたら添付する。こっそりから切り替えるかは書きかけの有無で決まるので、
+	// 本文を差し込む前に渡す（本文の差し込みは seedImages が残っている間は待つ）。
+	$effect(() => {
+		const images = composerHost.seedImages;
+		if (!images || !composerHost.open || !composer) return;
+		composerHost.seedImages = undefined;
+		if (!isPlainPostMode(untrack(() => mode))) mode = 'simple';
+		void untrack(() => composer)?.attachImages(images);
+	});
 	// シェアなどから本文を渡されたら、通常のポストの本文へ移す（書きかけは消さない）。
 	$effect(() => {
 		const seed = composerHost.seedText;
-		if (!seed || !composerHost.open) return;
+		if (!seed || !composerHost.open || composerHost.seedImages) return;
 		composerHost.seedText = undefined;
 		if (!isPlainPostMode(mode)) mode = 'simple';
 		const current = untrack(() => text).trim();

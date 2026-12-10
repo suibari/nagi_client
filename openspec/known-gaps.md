@@ -284,9 +284,9 @@ change [unify-share-actions](changes/unify-share-actions/proposal.md) で、季�
 
 確認済み：4つの操作の並び、BlueskyとXの投稿画面のURL、未ログインでのログイン案内、名刺のリンクのコピーをChromiumのE2Eで確認した。計測は単体テストで送信項目と送信条件を確認した。未確認：本番のUmamiでの `share_click` の受信と、実際のX・Blueskyの投稿画面での表示。
 
-change [add-bot-now-image-share](changes/add-bot-now-image-share/proposal.md) で、いまのbotたんの画像（[UI-18](specs/ui-platform/spec.md#ui-18)）は4つの操作ではなく端末の共有シートと画像の保存を使う例外とした（UI-13に明記）。リンクのシェアではないため、ニュース・ラジオのような未決定の対象外とは扱いが異なる。
+change [add-bot-now-image-share](changes/add-bot-now-image-share/proposal.md) で、いまのbotたんの画像（[UI-18](specs/ui-platform/spec.md#ui-18)）は4つの操作ではなく「Nagiに投稿」と「画像を保存」を使う例外とした（UI-13に明記）。リンクのシェアではないため、ニュース・ラジオのような未決定の対象外とは扱いが異なる。Bluesky・Xへ画像を直接渡す手段は無く、保存した画像を各サービスで添付し直す必要がある。
 
-確認済み：画像の寸法とファイル名、共有シートへ画像ファイルだけを渡すこと、画像を共有できない端末で保存だけを出すこと、保存のダウンロードをChromiumのE2Eで、計測の許可値を単体テストで確認した（共有シートは `navigator.share` の差し替えで確認）。未確認：iOS Safari・Androidの実機での共有シートの表示と、共有先のアプリでの画像の受け取り、本番のUmamiでの `bot_now` の受信。
+確認済み：画像の寸法とファイル名、ダイアログの操作の並び、保存のダウンロード、ゲストのログイン案内、ログイン中に画像と初期文面つきで投稿欄が開き文面を編集できること、投稿範囲がこっそりで書きかけが無いときにフィードへ切り替えて添付することをChromiumのE2Eで、計測の許可値を単体テストで確認した。未確認：こっそりで書きかけがあるときの案内のE2E、実際の投稿（PDSへのアップロード）、本番のUmamiでの `bot_now` の受信。
 
 ## フィードの既読のアカウント分離
 

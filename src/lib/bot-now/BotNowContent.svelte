@@ -27,9 +27,9 @@
 	let snapshot = $state<{ sprite: BotSpriteView; hour: number; at: Date }>();
 	let shareButton = $state<HTMLButtonElement>();
 
-	function closeShare() {
+	function closeShare(restoreFocus = true) {
 		snapshot = undefined;
-		shareButton?.focus();
+		if (restoreFocus) shareButton?.focus();
 	}
 
 	const label = $derived(sprite ? botNowStatusLabel(sprite.status) : '');
