@@ -123,6 +123,22 @@
 
 change [resume-feed-reading](../../changes/archive/2026-12-08-resume-feed-reading/proposal.md)（2026-12-08）。
 
+### D13: スレッドのシェアは会話の後ろ、紹介のさらに後ろに置く
+
+**課題**：スレッド詳細にシェアの導線がなかった。紹介（FEED-12）は会話の直後にあり、ゲストを参加へ案内する位置として決めてある（2026-12-10、[#374](https://github.com/suibari/nagi_client/issues/374)、change [add-page-share-and-post-url-copy](../../changes/add-page-share-and-post-url-copy/proposal.md)）。
+
+**採用判断**：シェアの操作（UI-13）を会話を読み終えた位置に置き、紹介が出るときは紹介の後ろに置く（[FEED-15](spec.md#feed-15)）。文は固定文にし、こっそり・削除済み・利用できないルートでは紹介と同じく出さない。スマホ幅でページの最後に来たときは、浮かぶ投稿ボタンの上まで送れるよう下に余白を取る（D11と同じ考え方）。
+
+**理由と制約**：オーナー決定で「読み終わってからシェアする」ため末尾に置き、CTAを押しのけないことが条件だった。先頭の文章はリンク先のOGPに出るので、文に本文を重ねない。
+
+### D14: ポストのURLのコピーはメニューに置き、BlueskyのURLは本人のクロスポストだけ
+
+**課題**：ポストのURLを取るにはスレッドを開いてアドレスバーから拾うしかなかった。クロスポストしたポストにはNagiとBlueskyの2つのURLがある（change [add-page-share-and-post-url-copy](../../changes/add-page-share-and-post-url-copy/proposal.md)）。
+
+**採用判断**：メニューに「NagiのURLをコピー」を常に置き、`ownCrosspost` が参照を返すときだけ「BlueskyのURLをコピー」を足す（[FEED-16](spec.md#feed-16)）。コピーした結果は画面下の通知で伝え、数秒で消す。メニューは項目の長さに合わせて上限まで広げ、1行に収める。
+
+**理由と制約**：AppViewは `crosspost` を作者本人にだけ返すので、他人のクロスポストのBluesky URLはクライアントから分からない。出すにはAppViewの契約変更が要る（[既知の不整合](../../known-gaps.md#シェアの操作の対象外)）。URLのコピーはシェアの操作ではないので計測しない。
+
 ## 実装の入口
 
 現在のコードを調べるための入口。行番号は管理せず、ファイル内の処理名・責務で探す。ファイル移動時はこの一覧を更新する。

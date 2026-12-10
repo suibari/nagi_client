@@ -96,8 +96,9 @@ test('shows the news article before the guest introduction and opens login from 
 	const article = page.locator('.news-permalink');
 	await expect(article.getByText(news.title)).toBeVisible();
 	await expect(article.getByText(news.botComment)).toBeVisible();
+	// 紹介は記事の直後のまま、シェアの操作（NEWS-12）を挟んでみんなのコメントが続く。
 	const hero = page.locator(
-		'.news-permalink + .hero:has(+ [aria-labelledby="news-quotes-heading"])',
+		'.news-permalink + .hero:has(+ .page-share + [aria-labelledby="news-quotes-heading"])',
 	);
 	await expect(hero).toBeVisible();
 	await hero.locator('a.hero-join[href="/login"]').click();

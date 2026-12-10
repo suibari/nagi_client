@@ -3,6 +3,8 @@
 	import { getNewsQuotes, getSimilarNews } from '$lib/api/appview';
 	import type { ActorView, FeedItem, NewsView } from '$lib/api/types';
 	import GuestHero from '$lib/components/GuestHero.svelte';
+	import PageShare from '$lib/components/share/PageShare.svelte';
+	import { nagiPageUrl } from '$lib/share/share';
 	import NewsCard from '$lib/news/NewsCard.svelte';
 	import Spinner from '$lib/components/Spinner.svelte';
 	import Icon from '$lib/components/shell/Icon.svelte';
@@ -113,6 +115,13 @@
 {#if showHero}
 	<GuestHero />
 {/if}
+<!-- NEWS-12: 外部記事ではなくNagiのニュースページを共有する。 -->
+<PageShare
+	heading={m.shareNewsHeading()}
+	url={nagiPageUrl(`/news/${newsRkey(data.news.uri)}`)}
+	text={data.news.title}
+	kind="news"
+/>
 
 <section class="news-related" aria-labelledby="news-quotes-heading">
 	<h2 id="news-quotes-heading">{m.newsQuotesHeading()}</h2>

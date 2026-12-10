@@ -42,6 +42,8 @@
 	import { tick } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { postPageHref } from '$lib/feed/post-follow.svelte';
+	import { nagiPageUrl } from '$lib/share/share';
+	import { blueskyPostUrl } from '$lib/diary/mood';
 	import PostImageEditor from './PostImageEditor.svelte';
 	import PostVideoEditor, { type ExistingVideoEdit } from './PostVideoEditor.svelte';
 	import type { VideoAttachment } from '$lib/video-attachment.svelte';
@@ -251,9 +253,23 @@
 	let canReportReactions = $derived(
 		Boolean($session) && !localGuest && $session?.did === post.author.did,
 	);
+	// FEED-16。端末保存のゲスト投稿には共有できるページが無い。
+	let canCopyNagiUrl = $derived(!localGuest && !managementOnly);
+	let blueskyUrl = $derived.by(() => {
+		const copy = canCopyNagiUrl ? ownCrosspost(post, $session?.did) : undefined;
+		return copy ? blueskyPostUrl(copy.root.uri) : undefined;
+	});
 	let hasSecondaryActions = $derived(
-		canTranslateExternally || mine || canReportPost || canReportReactions,
+		canTranslateExternally || canCopyNagiUrl || mine || canReportPost || canReportReactions,
 	);
+	async function copyUrl(url: string) {
+		try {
+			await navigator.clipboard.writeText(url);
+			postFollowNotice.flash(m.postUrlCopied());
+		} catch {
+			postFollowNotice.notify(m.postUrlCopyFailed());
+		}
+	}
 	let editHasContent = $derived(
 		Boolean(
 			editText.trim() ||
@@ -801,6 +817,29 @@
 								>
 									<Icon name="language" size={17} />
 									<span>{m.translateExternally()}</span>
+								</button>
+							{/if}
+							{#if canCopyNagiUrl}
+								<button
+									role="menuitem"
+									onclick={() =>
+										runSecondaryAction(
+											closeMenu,
+											() => void copyUrl(nagiPageUrl(postPageHref(post))),
+										)}
+								>
+									<Icon name="link" size={17} />
+									<span>{m.copyNagiUrl()}</span>
+								</button>
+							{/if}
+							{#if blueskyUrl}
+								{@const url = blueskyUrl}
+								<button
+									role="menuitem"
+									onclick={() => runSecondaryAction(closeMenu, () => void copyUrl(url))}
+								>
+									<Icon name="bluesky" size={17} />
+									<span>{m.copyBlueskyUrl()}</span>
 								</button>
 							{/if}
 							{#if mine}

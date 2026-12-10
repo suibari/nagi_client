@@ -12,7 +12,13 @@
 	import { goto } from '$app/navigation';
 	import { oauthReady, session } from '$lib/oauth/session.svelte';
 	import { optimisticPosts } from '$lib/feed/optimistic-posts.svelte';
-	import { followPostedScroll, threadRootUriFromPage } from '$lib/feed/post-follow.svelte';
+	import {
+		followPostedScroll,
+		postHref,
+		threadRootUriFromPage,
+	} from '$lib/feed/post-follow.svelte';
+	import PageShare from '$lib/components/share/PageShare.svelte';
+	import { nagiPageUrl } from '$lib/share/share';
 	import ThreadFlags from '$lib/components/ThreadFlags.svelte';
 	import ReplyToViewerMark from '$lib/components/ReplyToViewerMark.svelte';
 	import { isReplyToViewer } from '$lib/thread/reply-to-viewer';
@@ -25,6 +31,10 @@
 	let entryGeneration = 0;
 	const uri = threadRootUriFromPage(page.params.did!, page.params.rkey!, page.url.searchParams);
 	let threadRootUri = $derived(thread?.post.uri ?? uri);
+	// FEED-15
+	let shareable = $derived(
+		Boolean(thread && !kossori && !thread.post.deleted && !thread.post.unavailableReason),
+	);
 	async function refreshThread() {
 		const next = (await getThread(uri)).thread;
 		void postTranslations.prepare([next.post, ...next.replies]);
@@ -138,8 +148,16 @@
 				/>
 			{/each}
 		</article>
-		{#if $oauthReady && !$session && !kossori && !thread.post.deleted && !thread.post.unavailableReason}
+		{#if $oauthReady && !$session && shareable}
 			<GuestHero />
+		{/if}
+		{#if shareable}
+			<PageShare
+				heading={m.shareThreadHeading()}
+				url={nagiPageUrl(postHref(thread.post.uri))}
+				text={m.shareThreadText()}
+				kind="thread"
+			/>
 		{/if}
 	{/if}
 </section>
