@@ -4,7 +4,7 @@
 
 ### Requirement: SEO-12 シェア操作の計測
 
-SEO-08の送信条件の範囲で、UI-13のシェアの操作が押されたことをUmamiに `share_click` として送らなければならない（MUST）。宛先は `destination`（許可値 `nagi`・`bluesky`・`x`・`copy_link`）、シェアの種類は `share_kind`（許可値 `advent`・`wrapped`・`omikuji`・`name_card`・`thread`・`blog`・`news`）で記録する。ポストのメニューのURLのコピー（FEED-16）は計測しない。
+SEO-08の送信条件の範囲で、UI-13のシェアの操作が押されたことをUmamiに `share_click` として送らなければならない（MUST）。宛先は `destination`（許可値 `nagi`・`bluesky`・`x`・`copy_link`）、シェアの種類は `share_kind`（許可値 `advent`・`wrapped`・`omikuji`・`name_card`・`thread`・`blog`・`news`）で記録する。ポストのメニューのURLのコピー（FEED-16・BSKY-17）は計測しない。
 
 #### Scenario: シェアの操作を押す
 

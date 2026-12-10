@@ -116,6 +116,14 @@ SDKが旧フィード設定を読み取り時に新形式へ変換する場合�
 
 **理由と制約**：採点にはローカルAIが要り、ブラウザでは行えない。採点結果は本人だけに見え、取消で削除できる。採点中に止めた場合も採点済みの分を残さない。Blueskyでの削除・編集には追随しない。フォローは公開データで、本人PDSから読めば既存の読み取り経路（API-03）で足りる。
 
+### D14: Blueskyの画面ではBlueskyのURLをコピーする
+
+**課題**：Blueskyの投稿のURLは「Blueskyで開く」から開いた先で拾うしかなかった（2026-12-10、[#374](https://github.com/suibari/nagi_client/issues/374)、change [add-page-share-and-post-url-copy](../../changes/add-page-share-and-post-url-copy/proposal.md)）。
+
+**採用判断**：Blueskyのカードのメニューに「BlueskyのURLをコピー」を置く（[BSKY-17](spec.md#bsky-17)）。Nagiのクロスポストのコピーでも、Blueskyの画面ではBlueskyのURLだけをコピーする。Nagiの画面との使い分けはfeed-threadのD14に従う。
+
+**理由と制約**：メニューは操作を出しているカードにだけある既存の構造に合わせ、操作を出さない表示のために新しいメニューは作らない。
+
 ## 実装の入口
 
 現在のコードを調べるための入口。行番号は管理せず、ファイル内の処理名・責務で探す。ファイル移動時はこの一覧を更新する。

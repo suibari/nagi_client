@@ -169,34 +169,17 @@ test.describe('ポストのURLのコピー（FEED-16）', () => {
 		return page.getByRole('menu');
 	}
 
-	test('自分のクロスポストにはNagiとBlueskyのURLのコピーを出す', async ({ page }) => {
-		await page.goto('/dev/e2e/crosspost');
-		const menu = await openMenu(page, 'crossposted');
-		await expect(menu.getByRole('menuitem', { name: 'NagiのURLをコピー' })).toBeVisible();
-		await menu.getByRole('menuitem', { name: 'BlueskyのURLをコピー' }).click();
-		await expect(page.getByRole('status').getByText('URLをコピーしました')).toBeVisible();
-		expect(await clipboard(page)).toBe(
-			'https://bsky.app/profile/did:plc:crosspost-viewer/post/root',
-		);
-
-		await (
-			await openMenu(page, 'crossposted')
-		)
-			.getByRole('menuitem', { name: 'NagiのURLをコピー' })
-			.click();
-		expect(new URL(await clipboard(page)).pathname).toBe(
-			'/thread/did:plc:crosspost-viewer/crossposted',
-		);
-	});
-
-	for (const testId of ['other', 'local']) {
-		test(`クロスポストの参照が無いポスト（${testId}）にはNagiのURLのコピーだけを出す`, async ({
-			page,
-		}) => {
+	// Nagiの上で表示しているポストは、クロスポスト済みでもNagiのURLだけをコピーする。
+	for (const testId of ['crossposted', 'other', 'local']) {
+		test(`Nagiのフィードのポスト（${testId}）はNagiのURLをコピーする`, async ({ page }) => {
 			await page.goto('/dev/e2e/crosspost');
 			const menu = await openMenu(page, testId);
-			await expect(menu.getByRole('menuitem', { name: 'NagiのURLをコピー' })).toBeVisible();
 			await expect(menu.getByRole('menuitem', { name: 'BlueskyのURLをコピー' })).toHaveCount(0);
+			await menu.getByRole('menuitem', { name: 'NagiのURLをコピー' }).click();
+			await expect(page.getByRole('status').getByText('URLをコピーしました')).toBeVisible();
+			expect(new URL(await clipboard(page)).pathname).toMatch(
+				new RegExp(`^/thread/did:plc:[^/]+/${testId}$`),
+			);
 		});
 	}
 });
