@@ -12,6 +12,8 @@
 	import ImageGallery from '$lib/components/ImageGallery.svelte';
 	import LinkCard from '$lib/components/LinkCard.svelte';
 	import GuestHero from '$lib/components/GuestHero.svelte';
+	import PageShare from '$lib/components/share/PageShare.svelte';
+	import { nagiPageUrl } from '$lib/share/share';
 	import Icon from '$lib/components/shell/Icon.svelte';
 	import { splitArticleText } from '$lib/blog/articleText';
 	import { articleMedia } from '$lib/blog/articleMedia';
@@ -336,6 +338,16 @@
 		</div>
 	{/if}
 
+	{#if !post?.deleted}
+		<!-- BLOG-09: 翻訳表示中でも原文のタイトルを使う（リンク先のOGPが原文のため）。 -->
+		<PageShare
+			heading={m.shareBlogHeading()}
+			url={nagiPageUrl(blogPath(data.post.uri))}
+			text={original.title}
+			kind="blog"
+		/>
+	{/if}
+
 	{#if links && (links.previous || links.next || links.sameTag.length || links.sameAuthor.length)}
 		<nav class="blog-related" aria-label={m.blogRelated()}>
 			{#if links.previous || links.next}
@@ -539,6 +551,11 @@
 	.blog-interactions-end {
 		margin-top: 32px;
 		border-top: 1px solid var(--line);
+	}
+	/* 操作の行の下線と重ねない。 */
+	.blog-interactions-end + :global(.page-share) {
+		margin-block-start: 0;
+		border-block-start: 0;
 	}
 	.blog-action-buttons {
 		display: flex;

@@ -42,6 +42,8 @@
 	import { tick } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { postPageHref } from '$lib/feed/post-follow.svelte';
+	import { nagiPageUrl } from '$lib/share/share';
+	import { copyPostUrl } from '$lib/share/copy-url';
 	import PostImageEditor from './PostImageEditor.svelte';
 	import PostVideoEditor, { type ExistingVideoEdit } from './PostVideoEditor.svelte';
 	import type { VideoAttachment } from '$lib/video-attachment.svelte';
@@ -251,8 +253,10 @@
 	let canReportReactions = $derived(
 		Boolean($session) && !localGuest && $session?.did === post.author.did,
 	);
+	// FEED-16。端末保存のゲスト投稿には共有できるページが無い。
+	let canCopyNagiUrl = $derived(!localGuest && !managementOnly);
 	let hasSecondaryActions = $derived(
-		canTranslateExternally || mine || canReportPost || canReportReactions,
+		canTranslateExternally || canCopyNagiUrl || mine || canReportPost || canReportReactions,
 	);
 	let editHasContent = $derived(
 		Boolean(
@@ -801,6 +805,19 @@
 								>
 									<Icon name="language" size={17} />
 									<span>{m.translateExternally()}</span>
+								</button>
+							{/if}
+							{#if canCopyNagiUrl}
+								<button
+									role="menuitem"
+									onclick={() =>
+										runSecondaryAction(
+											closeMenu,
+											() => void copyPostUrl(nagiPageUrl(postPageHref(post))),
+										)}
+								>
+									<Icon name="link" size={17} />
+									<span>{m.copyNagiUrl()}</span>
 								</button>
 							{/if}
 							{#if mine}

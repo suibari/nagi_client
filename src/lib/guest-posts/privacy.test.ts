@@ -199,7 +199,8 @@ describe('guest post privacy boundary', () => {
 		}
 		expect(blogArticle.indexOf('<GuestHero />')).toBeGreaterThan(blogArticle.indexOf('</article>'));
 		expect(newsArticle).toMatch(
-			/<\/article>\s*\{#if showHero\}\s*<GuestHero \/>\s*\{\/if\}\s*<section [^>]*aria-labelledby="news-quotes-heading"/,
+			// NEWS-05の紹介は記事の直後。NEWS-12のシェアの操作が紹介とみんなのコメントの間に入る。
+			/<\/article>\s*\{#if showHero\}\s*<GuestHero \/>\s*\{\/if\}\s*(?:<!--[^>]*-->\s*)?<PageShare[\s\S]*?\/>\s*<section [^>]*aria-labelledby="news-quotes-heading"/,
 		);
 		expect(blogList).not.toContain('GuestHero');
 		expect(newsList).not.toContain('GuestHero');

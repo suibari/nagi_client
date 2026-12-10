@@ -123,6 +123,22 @@
 
 change [resume-feed-reading](../../changes/archive/2026-12-08-resume-feed-reading/proposal.md)（2026-12-08）。
 
+### D13: 会話であるスレッドにはシェアを置かない
+
+**課題**：#374 で読み物のページの末尾にシェアの操作（UI-13）を置くことになり、当初はスレッド詳細の会話の後ろにも置いた（2026-12-10、[#374](https://github.com/suibari/nagi_client/issues/374)、change [add-page-share-and-post-url-copy](../../changes/add-page-share-and-post-url-copy/proposal.md)）。
+
+**採用判断**：オーナー決定で、スレッド詳細にはシェアの操作を置かない（[UI-13](../ui-platform/spec.md#ui-13)）。ポストのURLのコピー（[FEED-16](spec.md#feed-16)）は残し、紹介をスレッド詳細に出す条件（FEED-12）も変えない。
+
+**理由と制約**：スレッドは人と人の会話であり、読み物として外へ広めるページではない。末尾にシェアボタンを並べると、会話を外へ広めることを促しているように見え、安心して表現できる、のんびりした空気というNagiの考え方に合わない。ブログ記事とニュースは、外へ紹介される前提の読み物なのでシェアを置く。個々のポストを紹介したい人は、メニューからURLをコピーできる。
+
+### D14: ポストのURLのコピーは表示している文脈で1つに決める
+
+**課題**：ポストのURLを取るにはスレッドを開いてアドレスバーから拾うしかなかった。クロスポストしたポストにはNagiとBlueskyの2つのURLがある（2026-12-10、[#374](https://github.com/suibari/nagi_client/issues/374)、change [add-page-share-and-post-url-copy](../../changes/add-page-share-and-post-url-copy/proposal.md)）。
+
+**採用判断**：Nagiの画面のポストのメニューには「NagiのURLをコピー」だけを置く（[FEED-16](spec.md#feed-16)）。Blueskyの画面の投稿は「BlueskyのURLをコピー」にする（[BSKY-17](../bluesky-integration/spec.md#bsky-17)）。コピーした結果は画面下の通知で伝え、数秒で消す。メニューは項目の長さに合わせて上限まで広げ、1行に収める。
+
+**理由と制約**：当初はクロスポスト済みのポストにNagiとBlueskyの2項目を並べたが、オーナーの修正で、表示している場所に合うURLを1つだけ出す形にした。どちらのURLを取るかを利用者が見比べなくて済む。AppViewは `crosspost` を作者本人にだけ返すため、クロスポストの有無で項目を変えると本人と他人で見え方がずれる点も避けられる。URLのコピーはシェアの操作ではないので計測しない。
+
 ## 実装の入口
 
 現在のコードを調べるための入口。行番号は管理せず、ファイル内の処理名・責務で探す。ファイル移動時はこの一覧を更新する。

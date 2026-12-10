@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { blueskyShareUrl, shareBody, trackShareClick, xShareUrl } from './share';
+import { blueskyShareUrl, nagiPageUrl, shareBody, trackShareClick, xShareUrl } from './share';
 
 afterEach(() => {
 	vi.unstubAllGlobals();
@@ -21,6 +21,22 @@ describe('share intent URLs', () => {
 		expect(intent.origin + intent.pathname).toBe('https://x.com/intent/post');
 		expect(intent.searchParams.get('text')).toBe(text);
 		expect(intent.searchParams.get('url')).toBe(url);
+	});
+});
+
+describe('nagiPageUrl', () => {
+	it('表示中のオリジンにパスを付ける', () => {
+		expect(nagiPageUrl('/news/abc', 'http://localhost:5173')).toBe(
+			'http://localhost:5173/news/abc',
+		);
+		expect(nagiPageUrl('/thread/did:plc:a/r?diary', 'https://nagi.suibari.com')).toBe(
+			'https://nagi.suibari.com/thread/did:plc:a/r?diary',
+		);
+	});
+
+	it('location が無ければ正規のオリジンを使う', () => {
+		vi.stubGlobal('location', undefined);
+		expect(nagiPageUrl('/blog/did:plc:a/r')).toBe('https://nagi.suibari.com/blog/did:plc:a/r');
 	});
 });
 
@@ -65,6 +81,14 @@ describe('trackShareClick', () => {
 		);
 	});
 
+	it.each(['blog', 'news'] as const)('読み物のページのシェア %s を送る', (kind) => {
+		const send = mockTracker();
+		trackShareClick('copy_link', kind, '/news/[rkey]');
+		expect(send).toHaveBeenCalledExactlyOnceWith(
+			expect.objectContaining({ data: { destination: 'copy_link', share_kind: kind } }),
+		);
+	});
+
 	it('いまのbotたんの画像のNagiへの投稿と保存を送る（UI-18）', () => {
 		const send = mockTracker();
 		trackShareClick('nagi', 'bot_now', '/feed');
@@ -78,8 +102,9 @@ describe('trackShareClick', () => {
 	it('許可値でない値は送らない', () => {
 		const send = mockTracker();
 		trackShareClick('line' as never, 'advent', '/advent');
+		trackShareClick('nagi', 'radio' as never, '/advent');
+		trackShareClick('nagi', 'thread' as never, '/thread/[did]/[rkey]');
 		trackShareClick('share_sheet' as never, 'bot_now', '/feed');
-		trackShareClick('nagi', 'news' as never, '/advent');
 		trackShareClick('nagi', 'advent', null);
 		expect(send).not.toHaveBeenCalled();
 	});
