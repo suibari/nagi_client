@@ -5,15 +5,7 @@ import { SITE_ORIGIN } from '$lib/seo/seo';
 export const SHARE_DESTINATIONS = ['nagi', 'bluesky', 'x', 'copy_link'] as const;
 export type ShareDestination = (typeof SHARE_DESTINATIONS)[number];
 
-export const SHARE_KINDS = [
-	'advent',
-	'wrapped',
-	'omikuji',
-	'name_card',
-	'thread',
-	'blog',
-	'news',
-] as const;
+export const SHARE_KINDS = ['advent', 'wrapped', 'omikuji', 'name_card', 'blog', 'news'] as const;
 export type ShareKind = (typeof SHARE_KINDS)[number];
 
 /** Nagiのページの絶対URL。プリレンダなど location が無いときは正規のオリジンを使う。 */

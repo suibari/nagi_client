@@ -81,7 +81,7 @@ describe('trackShareClick', () => {
 		);
 	});
 
-	it.each(['thread', 'blog', 'news'] as const)('読み物のページのシェア %s を送る', (kind) => {
+	it.each(['blog', 'news'] as const)('読み物のページのシェア %s を送る', (kind) => {
 		const send = mockTracker();
 		trackShareClick('copy_link', kind, '/news/[rkey]');
 		expect(send).toHaveBeenCalledExactlyOnceWith(
@@ -93,6 +93,7 @@ describe('trackShareClick', () => {
 		const send = mockTracker();
 		trackShareClick('line' as never, 'advent', '/advent');
 		trackShareClick('nagi', 'radio' as never, '/advent');
+		trackShareClick('nagi', 'thread' as never, '/thread/[did]/[rkey]');
 		trackShareClick('nagi', 'advent', null);
 		expect(send).not.toHaveBeenCalled();
 	});

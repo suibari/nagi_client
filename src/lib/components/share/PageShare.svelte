@@ -26,12 +26,6 @@
 		padding-block-start: 16px;
 		border-block-start: 1px solid var(--line);
 	}
-	@media (max-width: 767px) {
-		/* ページ末尾に来ても、浮かぶ投稿ボタン（56px）の上までスクロールできるようにする。 */
-		.page-share:last-child {
-			padding-block-end: 72px;
-		}
-	}
 	h2 {
 		margin: 0;
 		color: var(--text-strong);

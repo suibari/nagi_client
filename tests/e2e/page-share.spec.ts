@@ -44,42 +44,15 @@ const openedUrls = (page: Page) =>
 	page.evaluate(() => (window as unknown as { __opened: string[] }).__opened);
 const clipboard = (page: Page) => page.evaluate(() => navigator.clipboard.readText());
 
-test.describe('スレッド（FEED-15）', () => {
-	const threadUrl = `/thread/${author.did}/root`;
-
-	test('未ログインでは会話・紹介・シェアの順に並び、Xへ固定文とスレッドのURLを渡す', async ({
-		page,
-	}) => {
-		await page.route('**/xrpc/com.suibari.nagi.getThread?*', (route) =>
-			route.fulfill({ json: { thread: { post, replies: [] } } }),
-		);
-		await page.goto(threadUrl);
-		const share = page.locator('article.thread-unit + .hero + .page-share');
-		await expect(share.getByRole('heading', { name: 'この会話をシェア' })).toBeVisible();
-		const group = await shareGroup(share);
-
-		await group.getByRole('button', { name: 'Xでシェア' }).click();
-		const [x] = (await openedUrls(page)).map((value) => new URL(value));
-		expect(x.searchParams.get('text')).toBe('Nagiでの会話です');
-		expect(new URL(x.searchParams.get('url')!).pathname).toBe(threadUrl);
-		expect(x.searchParams.get('text')).not.toContain(post.text);
-	});
-
-	for (const [state, flags] of [
-		['こっそり', { threadKossori: true }],
-		['削除済み', { deleted: true }],
-		['利用不可', { deleted: true, unavailableReason: 'processing-failed' }],
-	] as const satisfies ReadonlyArray<readonly [string, Partial<FeedItem>]>) {
-		test(`${state}のスレッドにはシェアを出さない`, async ({ page }) => {
-			await page.route('**/xrpc/com.suibari.nagi.getThread?*', (route) =>
-				route.fulfill({ json: { thread: { post: { ...post, ...flags }, replies: [] } } }),
-			);
-			await page.goto(threadUrl);
-			await expect(page.locator('article.thread-unit')).toBeVisible();
-			await expect(page.locator('html')).not.toHaveAttribute('data-oauth-pending');
-			await expect(page.locator('.page-share')).toHaveCount(0);
-		});
-	}
+test('人と人の会話であるスレッドには、末尾にシェアを置かない', async ({ page }) => {
+	await page.route('**/xrpc/com.suibari.nagi.getThread?*', (route) =>
+		route.fulfill({ json: { thread: { post, replies: [] } } }),
+	);
+	await page.goto(`/thread/${author.did}/root`);
+	await expect(page.getByText(post.text)).toBeVisible();
+	await expect(page.locator('article.thread-unit + .hero')).toBeVisible();
+	await expect(page.locator('.page-share')).toHaveCount(0);
+	await expect(page.getByRole('group', { name: 'シェア' })).toHaveCount(0);
 });
 
 test('ニュースはNagiのニュースページを共有し、外部記事のURLにしない（NEWS-12）', async ({

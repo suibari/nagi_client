@@ -86,7 +86,7 @@ SEO-11では、ローカル削除の実行元で理由を判定する。削除�
 
 SEO-12では、シェアの操作を押した時点で `share_click` を送る。X・Blueskyのタブを開いたあと実際に投稿されたかは分からないため、シェアの成立数ではなく押した回数として扱う。宛先とシェアの種類は許可値だけに絞り、共有するURL・文・DIDを送らない。URL欄は他のイベントと同じく固定のルートIDにする。送信条件はSEO-08の登録イベントと同じ判定（`activeUmamiScript`）を使う（change [unify-share-actions](../../changes/unify-share-actions/proposal.md)）。
 
-2026-12-10に `share_kind` へ `thread`・`blog`・`news` を加えた。ポストのメニューのURLのコピー（FEED-16・BSKY-17）はシェアの操作ではないため計測せず、プライバシーポリシーの範囲を広げない（change [add-page-share-and-post-url-copy](../../changes/add-page-share-and-post-url-copy/proposal.md)）。
+2026-12-10に `share_kind` へ `blog`・`news` を加えた。スレッドにはシェアの操作を置かないので `thread` は許可値にしない。ポストのメニューのURLのコピー（FEED-16・BSKY-17）はシェアの操作ではないため計測せず、プライバシーポリシーの範囲を広げない（change [add-page-share-and-post-url-copy](../../changes/add-page-share-and-post-url-copy/proposal.md)）。
 
 ### D7. Nagi Space とブラウザ用 favicon の角丸を揃える
 

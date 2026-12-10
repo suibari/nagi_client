@@ -282,7 +282,7 @@ change [unify-share-actions](changes/unify-share-actions/proposal.md) で、季�
 - ニュースカード（一覧・個別ページのカード・右サイドバー）：端末の共有シートを使い、無ければ元記事のURLをコピーする（[NEWS-03](specs/news-chronicle/spec.md#news-03)）。2026-12-10に個別ページへNagiのニュースページを共有するシェアの操作を加えた（[NEWS-12](specs/news-chronicle/spec.md#news-12)）が、カード内のボタンは変えていない。個別ページでは2つの共有が並ぶ。
 - ラジオ（ブース・棚）：端末の共有シートを使い、無ければ曲の外部URLをコピーする（[RADIO-04](specs/radio/spec.md#radio-04)）。曲ごとのNagiの公開ページが無い。
 
-確認済み：4つの操作の並び、BlueskyとXの投稿画面のURL、未ログインでのログイン案内、名刺のリンクのコピーをChromiumのE2Eで確認した。スレッド・ブログ・ニュースのシェアと、ポストのメニューのURLのコピーも、change [add-page-share-and-post-url-copy](changes/add-page-share-and-post-url-copy/proposal.md) でChromiumのE2Eを追加して確認した。計測は単体テストで送信項目と送信条件を確認した。未確認：本番のUmamiでの `share_click` の受信と、実際のX・Blueskyの投稿画面での表示。
+確認済み：4つの操作の並び、BlueskyとXの投稿画面のURL、未ログインでのログイン案内、名刺のリンクのコピーをChromiumのE2Eで確認した。ブログ・ニュースのシェア、スレッドにシェアを出さないこと、ポストのメニューのURLのコピーも、change [add-page-share-and-post-url-copy](changes/add-page-share-and-post-url-copy/proposal.md) でChromiumのE2Eを追加して確認した。計測は単体テストで送信項目と送信条件を確認した。未確認：本番のUmamiでの `share_click` の受信と、実際のX・Blueskyの投稿画面での表示。
 
 ## フィードの既読のアカウント分離
 
