@@ -92,7 +92,11 @@ test('PC幅では帯を出さず、右サイドバーの枠に同じ状態を出
 	await page.goto('/global');
 	await expect(sidebarCard(page)).toBeVisible();
 	await expect(sidebarCard(page).locator('.bot-now-status')).toHaveText('自由時間');
-	await expect(sidebarCard(page).getByRole('button')).toHaveCount(0);
+	// 右サイドバーの枠の操作は、画像でシェアする操作（UI-18）だけ。
+	await expect(sidebarCard(page).getByRole('button')).toHaveCount(1);
+	await expect(sidebarCard(page).getByRole('button')).toHaveAccessibleName(
+		'いまのbotたんを画像でシェアする',
+	);
 	await expect(strip(page)).toHaveCount(0);
 	await page.screenshot({ path: 'test-results/bot-now-desktop.png' });
 
@@ -115,4 +119,82 @@ test('絵が無いときは帯を出さない', async ({ page }) => {
 	await expect.poll(() => calls.spriteCalls()).toBe(1);
 	await expect(page.locator('.feed-tabs')).toBeVisible();
 	await expect(page.locator('.bot-now-compact')).toHaveCount(0);
+});
+
+test('右サイドバーの枠から画像を作り、保存できる。共有できない端末では保存だけを出す', async ({
+	page,
+}) => {
+	await page.setViewportSize({ width: 1280, height: 900 });
+	await page.addInitScript(() => {
+		// 画像ファイルを共有できない端末として扱う。
+		Object.defineProperty(navigator, 'canShare', { value: () => false, configurable: true });
+	});
+	await setup(page);
+	await page.goto('/global');
+	const open = sidebarCard(page).getByRole('button', { name: 'いまのbotたんを画像でシェアする' });
+	// シーンの右下の角に重ねる。
+	const stage = await sidebarCard(page).locator('.bot-now-stage').boundingBox();
+	const button = await open.boundingBox();
+	expect(stage!.x + stage!.width - (button!.x + button!.width)).toBeLessThan(12);
+	expect(stage!.y + stage!.height - (button!.y + button!.height)).toBeLessThan(12);
+
+	await open.click();
+	const dialog = page.getByRole('dialog', { name: 'いまのbotたんを画像でシェア' });
+	await expect(dialog).toBeVisible();
+	const preview = dialog.getByRole('img', { name: 'いまのbotたん（自由時間）の画像' });
+	await expect(preview).toBeVisible();
+	expect(await preview.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(1200);
+	expect(await preview.evaluate((img: HTMLImageElement) => img.naturalHeight)).toBe(675);
+	await expect(dialog.getByRole('button', { name: '画像を共有' })).toHaveCount(0);
+
+	const download = page.waitForEvent('download');
+	await dialog.getByRole('button', { name: '画像を保存' }).click();
+	expect((await download).suggestedFilename()).toMatch(/^nagi-bot-now-\d{8}-\d{4}\.png$/);
+
+	await page.keyboard.press('Escape');
+	await expect(dialog).toHaveCount(0);
+	await expect(open).toBeFocused();
+});
+
+test('帯を展開した枠から、画像ファイルを端末の共有シートへ渡す', async ({ page }) => {
+	await page.setViewportSize({ width: 390, height: 844 });
+	await page.addInitScript(() => {
+		const shared: { names: string[]; types: string[]; keys: string[] }[] = [];
+		(window as unknown as { __shared: typeof shared }).__shared = shared;
+		Object.defineProperty(navigator, 'canShare', {
+			value: (data: ShareData) => Boolean(data.files?.length),
+			configurable: true,
+		});
+		Object.defineProperty(navigator, 'share', {
+			value: async (data: ShareData) => {
+				shared.push({
+					names: (data.files ?? []).map((f) => f.name),
+					types: (data.files ?? []).map((f) => f.type),
+					keys: Object.keys(data).sort(),
+				});
+			},
+			configurable: true,
+		});
+	});
+	await setup(page);
+	await page.goto('/feed');
+	// 畳んだ帯には出さない。
+	await expect(strip(page).getByRole('button', { name: /画像でシェア/ })).toHaveCount(0);
+	await strip(page).click();
+	const expanded = page.locator('.bot-now-compact .bot-now');
+	await expanded.getByRole('button', { name: 'いまのbotたんを画像でシェアする' }).click();
+	const dialog = page.getByRole('dialog', { name: 'いまのbotたんを画像でシェア' });
+	await expect(dialog.getByRole('img')).toBeVisible();
+	await dialog.getByRole('button', { name: '画像を共有' }).click();
+	await expect
+		.poll(() => page.evaluate(() => (window as unknown as { __shared: unknown[] }).__shared))
+		.toEqual([
+			{
+				names: [expect.stringMatching(/^nagi-bot-now-\d{8}-\d{4}\.png$/)],
+				types: ['image/png'],
+				// リンクや文面は付けない。
+				keys: ['files', 'title'],
+			},
+		]);
+	await expect(dialog.getByRole('alert')).toHaveCount(0);
 });

@@ -86,6 +86,8 @@ SEO-11では、ローカル削除の実行元で理由を判定する。削除�
 
 SEO-12では、シェアの操作を押した時点で `share_click` を送る。X・Blueskyのタブを開いたあと実際に投稿されたかは分からないため、シェアの成立数ではなく押した回数として扱う。宛先とシェアの種類は許可値だけに絞り、共有するURL・文・DIDを送らない。URL欄は他のイベントと同じく固定のルートIDにする。送信条件はSEO-08の登録イベントと同じ判定（`activeUmamiScript`）を使う（change [unify-share-actions](../../changes/unify-share-actions/proposal.md)）。
 
+2026-12-10に、いまのbotたんの画像（UI-18）の「画像を共有」「画像を保存」も同じ `share_click` で数えるようにした。新しいイベント名を作らず、シェアの種類 `bot_now` と宛先 `share_sheet`・`save_image` を許可値に足して、既存の集計の形に合わせた（オーナーの指示）。共有シートの宛先は端末に任されて分からないので、宛先は「共有シートを開いた」までしか表さない。画像・状態のラベル・時刻は送らない（change [add-bot-now-image-share](../../changes/add-bot-now-image-share/proposal.md)、[#375](https://github.com/suibari/nagi_client/issues/375)）。
+
 ### D7. Nagi Space とブラウザ用 favicon の角丸を揃える
 
 共通 HTML の `rel="icon"` でブラウザ用の透過 PNG を参照する。既存の 96 × 96 px のアイコンから半径 21 px の角丸を作り、輪郭の透明度に中間値を付けて縮小表示でも滑らかにする。半径の比率は Nagi Space の元画像（512 × 512、`rx="112"`）に基づく。 [Nagi Space の元画像](https://github.com/suibari/nagi_space/blob/78889fcc33af040db14facd036b1181d049307b1/static/icons/icon.svg) [favicon 生成処理](https://github.com/suibari/nagi_space/blob/78889fcc33af040db14facd036b1181d049307b1/scripts/build-icons.mjs)

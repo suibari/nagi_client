@@ -79,7 +79,8 @@ describe('BotNowContent', () => {
 describe('BotNowContent collapse button', () => {
 	it('shows no collapse button in the sidebar', () => {
 		const { body } = render(BotNowContent, { props: { sprite, hour: 12 } });
-		expect(body).not.toContain('<button');
+		expect(body).not.toContain('いまのbotたんを小さくする');
+		expect(body).not.toContain('aria-expanded');
 	});
 
 	it('shows a collapse button when expanded from the feed strip', () => {
@@ -88,6 +89,24 @@ describe('BotNowContent collapse button', () => {
 		});
 		expect(body).toContain('aria-expanded="true"');
 		expect(body).toContain('aria-label="いまのbotたんを小さくする"');
+	});
+});
+
+describe('BotNowContent image share (UI-18)', () => {
+	it('overlays the share button on the scene once the sprite has loaded', () => {
+		const { body } = render(BotNowContent, { props: { sprite, hour: 12 } });
+		const stage = body.slice(body.indexOf('class="bot-now-stage'), body.indexOf('bot-now-status'));
+		expect(stage).toContain('aria-label="いまのbotたんを画像でシェアする"');
+	});
+
+	it('shows no share button on the collapsed strip', () => {
+		const { body } = render(BotNowStrip, { props: { sprite, hour: 12, onExpand: () => {} } });
+		expect(body).not.toContain('画像でシェア');
+	});
+
+	it('shows no share button while loading', () => {
+		const { body } = render(BotNowContent, { props: { hour: 12 } });
+		expect(body).not.toContain('画像でシェア');
 	});
 });
 

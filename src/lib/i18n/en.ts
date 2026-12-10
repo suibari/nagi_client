@@ -176,6 +176,17 @@ export const en: Messages = {
 	botNowExpand: (p) =>
 		p.status ? `Show Bot-tan now larger (${p.status})` : 'Show Bot-tan now larger',
 	botNowCollapse: 'Show Bot-tan now smaller',
+	botNowShareOpen: 'Share Bot-tan now as an image',
+	botNowShareTitle: 'Share Bot-tan now as an image',
+	botNowShareIntro: 'Here is Bot-tan right now as an image. Share it or save it to use.',
+	botNowShareRendering: 'Creating the image…',
+	botNowShareImageAlt: (p) =>
+		p.status ? `Image of Bot-tan now (${p.status})` : 'Image of Bot-tan now',
+	botNowShareSheet: 'Share image',
+	botNowShareSave: 'Save image',
+	botNowShareClose: 'Close',
+	botNowShareRenderFailed: 'Could not create the image. Please try again later.',
+	botNowShareFailed: 'Could not share the image. Please save it and use it instead.',
 	sidebarNewsMore: 'See more',
 
 	aboutBeforeLink: 'No likes, no follows. Whatever you write, ',

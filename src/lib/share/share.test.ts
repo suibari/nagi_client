@@ -65,6 +65,16 @@ describe('trackShareClick', () => {
 		);
 	});
 
+	it('いまのbotたんの画像の共有と保存を送る（UI-18）', () => {
+		const send = mockTracker();
+		trackShareClick('share_sheet', 'bot_now', '/feed');
+		trackShareClick('save_image', 'bot_now', '/feed');
+		expect(send.mock.calls.map(([payload]) => payload.data)).toEqual([
+			{ destination: 'share_sheet', share_kind: 'bot_now' },
+			{ destination: 'save_image', share_kind: 'bot_now' },
+		]);
+	});
+
 	it('許可値でない値は送らない', () => {
 		const send = mockTracker();
 		trackShareClick('line' as never, 'advent', '/advent');

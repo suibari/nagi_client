@@ -1,10 +1,17 @@
 import type { RouteId } from '$app/types';
 import { activeUmamiScript, trackUmami } from '$lib/analytics/umami';
 
-export const SHARE_DESTINATIONS = ['nagi', 'bluesky', 'x', 'copy_link'] as const;
+export const SHARE_DESTINATIONS = [
+	'nagi',
+	'bluesky',
+	'x',
+	'copy_link',
+	'share_sheet',
+	'save_image',
+] as const;
 export type ShareDestination = (typeof SHARE_DESTINATIONS)[number];
 
-export const SHARE_KINDS = ['advent', 'wrapped', 'omikuji', 'name_card'] as const;
+export const SHARE_KINDS = ['advent', 'wrapped', 'omikuji', 'name_card', 'bot_now'] as const;
 export type ShareKind = (typeof SHARE_KINDS)[number];
 
 /** Nagi・Blueskyの投稿欄に入れる本文。文とリンクを1つの本文にする。 */

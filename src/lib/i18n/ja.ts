@@ -181,6 +181,17 @@ export const ja = {
 	botNowExpand: (p: { status: string }) =>
 		p.status ? `いまのbotたん（${p.status}）を大きく見る` : 'いまのbotたんを大きく見る',
 	botNowCollapse: 'いまのbotたんを小さくする',
+	botNowShareOpen: 'いまのbotたんを画像でシェアする',
+	botNowShareTitle: 'いまのbotたんを画像でシェア',
+	botNowShareIntro: 'いまの姿を画像にしました。共有するか、保存してお使いください。',
+	botNowShareRendering: '画像を作っています…',
+	botNowShareImageAlt: (p: { status: string }) =>
+		p.status ? `いまのbotたん（${p.status}）の画像` : 'いまのbotたんの画像',
+	botNowShareSheet: '画像を共有',
+	botNowShareSave: '画像を保存',
+	botNowShareClose: '閉じる',
+	botNowShareRenderFailed: '画像を作れませんでした。時間をおいて、もう一度お試しください。',
+	botNowShareFailed: '共有できませんでした。画像を保存してお使いください。',
 	sidebarNewsMore: 'もっと見る',
 
 	// sidebar footer / about page hero（本文中にキャラ紹介ページへのリンクを挟むため3分割）

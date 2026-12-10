@@ -284,6 +284,10 @@ change [unify-share-actions](changes/unify-share-actions/proposal.md) で、季�
 
 確認済み：4つの操作の並び、BlueskyとXの投稿画面のURL、未ログインでのログイン案内、名刺のリンクのコピーをChromiumのE2Eで確認した。計測は単体テストで送信項目と送信条件を確認した。未確認：本番のUmamiでの `share_click` の受信と、実際のX・Blueskyの投稿画面での表示。
 
+change [add-bot-now-image-share](changes/add-bot-now-image-share/proposal.md) で、いまのbotたんの画像（[UI-18](specs/ui-platform/spec.md#ui-18)）は4つの操作ではなく端末の共有シートと画像の保存を使う例外とした（UI-13に明記）。リンクのシェアではないため、ニュース・ラジオのような未決定の対象外とは扱いが異なる。
+
+確認済み：画像の寸法とファイル名、共有シートへ画像ファイルだけを渡すこと、画像を共有できない端末で保存だけを出すこと、保存のダウンロードをChromiumのE2Eで、計測の許可値を単体テストで確認した（共有シートは `navigator.share` の差し替えで確認）。未確認：iOS Safari・Androidの実機での共有シートの表示と、共有先のアプリでの画像の受け取り、本番のUmamiでの `bot_now` の受信。
+
 ## フィードの既読のアカウント分離
 
 フィードの既読（未読の印の基準）は端末とタブの組ごとに1つで、アカウントで分けていなかった。1台で複数のアカウントを使うと、あるアカウントで読んだ分が別のアカウントの既読になり、サインアウト中に読んだグローバルもサインイン後の既読に混ざっていた。全データ削除でもフィードの既読は端末に残っていた。change [scope-feed-read-by-account](changes/archive/2026-12-08-scope-feed-read-by-account/proposal.md) でアカウント（またはguest）ごとに分け、分ける前の共通の既読は捨て、全データ削除で消すようにした（[UNREAD-02](specs/notifications-unread/spec.md#unread-02)）。
