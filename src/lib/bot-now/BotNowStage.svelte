@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { Snippet } from 'svelte';
 	import type { BotSpriteView } from '$lib/api/types';
 	import Spinner from '$lib/components/Spinner.svelte';
 	import {
@@ -17,7 +18,7 @@
 	/**
 	 * いまのbotたんのシーン（UI-15 の空と、下端にそろえたドット絵）。枠（UI-14）と帯（UI-17）で共有する。
 	 * hour は JST の時刻（小数の時）。arcTop〜arcBottom は太陽と月が動く範囲（上端からの px）。
-	 * sprite が無い間はスピナーを出し、height を保つ。
+	 * sprite が無い間はスピナーを出し、height を保つ。children はシーンの上に重ねる操作（UI-18）。
 	 */
 	let {
 		sprite,
@@ -27,6 +28,7 @@
 		arcBottom,
 		scale = 1,
 		alt,
+		children,
 	}: {
 		sprite?: BotSpriteView;
 		hour: number;
@@ -35,6 +37,7 @@
 		arcBottom: number;
 		scale?: number;
 		alt: string;
+		children?: Snippet;
 	} = $props();
 
 	const sky = $derived(skyGradient(hour));
@@ -101,6 +104,7 @@
 	{:else}
 		<Spinner />
 	{/if}
+	{@render children?.()}
 </div>
 
 <style>

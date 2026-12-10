@@ -2,6 +2,7 @@
 	import type { BotSpriteView } from '$lib/api/types';
 	import Icon from '$lib/components/shell/Icon.svelte';
 	import { i18n, m } from '$lib/i18n/i18n.svelte';
+	import BotNowShareDialog from './BotNowShareDialog.svelte';
 	import BotNowStage from './BotNowStage.svelte';
 	import { botNowStatusLabel } from './status';
 
@@ -21,6 +22,15 @@
 	// 太陽と月が動く範囲（上端からの px）。下の方は botたんに隠れる。
 	const ARC_TOP = 10;
 	const ARC_BOTTOM = 104;
+
+	// UI-18: 押した瞬間の絵と時刻を固定してダイアログへ渡す。
+	let snapshot = $state<{ sprite: BotSpriteView; hour: number; at: Date }>();
+	let shareButton = $state<HTMLButtonElement>();
+
+	function closeShare(restoreFocus = true) {
+		snapshot = undefined;
+		if (restoreFocus) shareButton?.focus();
+	}
 
 	const label = $derived(sprite ? botNowStatusLabel(sprite.status) : '');
 	const timeLabel = $derived(
@@ -59,10 +69,32 @@
 		arcTop={ARC_TOP}
 		arcBottom={ARC_BOTTOM}
 		alt={m.botNowAlt({ status: label })}
-	/>
+	>
+		{#if sprite}
+			<button
+				bind:this={shareButton}
+				type="button"
+				class="bot-now-share-open"
+				aria-label={m.botNowShareOpen()}
+				aria-haspopup="dialog"
+				onclick={() => (snapshot = { sprite: $state.snapshot(sprite), hour, at: new Date() })}
+			>
+				<Icon name="share" size={16} />
+			</button>
+		{/if}
+	</BotNowStage>
 	<!-- 読み込み中・ラベルの無い状態でも行の高さを確保し、取得後に下の枠をずらさない。 -->
 	<p class="bot-now-status">{label}</p>
 </section>
+
+{#if snapshot}
+	<BotNowShareDialog
+		sprite={snapshot.sprite}
+		hour={snapshot.hour}
+		at={snapshot.at}
+		onclose={closeShare}
+	/>
+{/if}
 
 <style>
 	/* 枠・見出し・文字サイズはラジオ・ニュースの枠（RadioContent / NewsSidebarContent）とそろえる。 */
@@ -116,6 +148,29 @@
 	.bot-now-collapse:hover {
 		background: var(--bg-hover);
 		color: var(--text);
+	}
+	/* 帯の展開アイコン（BotNowStrip）と同じく、どの空の上でも読めるよう白い丸に載せる。 */
+	.bot-now-share-open {
+		position: absolute;
+		right: 8px;
+		bottom: 8px;
+		display: grid;
+		place-items: center;
+		width: 32px;
+		height: 32px;
+		padding: 0;
+		border: 0;
+		border-radius: 999px;
+		background: rgb(255 255 255 / 0.85);
+		color: #3a4a5c;
+		cursor: pointer;
+	}
+	.bot-now-share-open:hover {
+		background: #ffffff;
+	}
+	.bot-now-share-open:focus-visible {
+		outline: 2px solid var(--accent);
+		outline-offset: 2px;
 	}
 	.bot-now-status {
 		min-height: 1.5em;

@@ -92,7 +92,11 @@ test('PC幅では帯を出さず、右サイドバーの枠に同じ状態を出
 	await page.goto('/global');
 	await expect(sidebarCard(page)).toBeVisible();
 	await expect(sidebarCard(page).locator('.bot-now-status')).toHaveText('自由時間');
-	await expect(sidebarCard(page).getByRole('button')).toHaveCount(0);
+	// 右サイドバーの枠の操作は、画像でシェアする操作（UI-18）だけ。
+	await expect(sidebarCard(page).getByRole('button')).toHaveCount(1);
+	await expect(sidebarCard(page).getByRole('button')).toHaveAccessibleName(
+		'いまのbotたんを画像でシェアする',
+	);
 	await expect(strip(page)).toHaveCount(0);
 	await page.screenshot({ path: 'test-results/bot-now-desktop.png' });
 
@@ -115,4 +119,103 @@ test('絵が無いときは帯を出さない', async ({ page }) => {
 	await expect.poll(() => calls.spriteCalls()).toBe(1);
 	await expect(page.locator('.feed-tabs')).toBeVisible();
 	await expect(page.locator('.bot-now-compact')).toHaveCount(0);
+});
+
+test('右サイドバーの枠から画像を作って保存でき、ゲストがNagiに投稿を押すとログインへ案内する', async ({
+	page,
+}) => {
+	await page.setViewportSize({ width: 1280, height: 900 });
+	await setup(page);
+	await page.goto('/global');
+	const open = sidebarCard(page).getByRole('button', { name: 'いまのbotたんを画像でシェアする' });
+	// シーンの右下の角に重ねる。
+	const stage = await sidebarCard(page).locator('.bot-now-stage').boundingBox();
+	const button = await open.boundingBox();
+	expect(stage!.x + stage!.width - (button!.x + button!.width)).toBeLessThan(12);
+	expect(stage!.y + stage!.height - (button!.y + button!.height)).toBeLessThan(12);
+
+	await open.click();
+	const dialog = page.getByRole('dialog', { name: 'いまのbotたんを画像でシェア' });
+	await expect(dialog).toBeVisible();
+	const preview = dialog.getByRole('img', { name: 'いまのbotたん（自由時間）の画像' });
+	await expect(preview).toBeVisible();
+	expect(await preview.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(1200);
+	expect(await preview.evaluate((img: HTMLImageElement) => img.naturalHeight)).toBe(675);
+	// 操作は「Nagiに投稿」と「画像を保存」の2つで、端末の共有シートは使わない。
+	await expect(dialog.locator('.card-actions').getByRole('button')).toHaveText([
+		'Nagiに投稿',
+		'画像を保存',
+	]);
+
+	const download = page.waitForEvent('download');
+	await dialog.getByRole('button', { name: '画像を保存' }).click();
+	expect((await download).suggestedFilename()).toMatch(/^nagi-bot-now-\d{8}-\d{4}\.png$/);
+
+	await page.keyboard.press('Escape');
+	await expect(dialog).toHaveCount(0);
+	await expect(open).toBeFocused();
+
+	await open.click();
+	await expect(dialog.getByRole('img')).toBeVisible();
+	await dialog.getByRole('button', { name: 'Nagiに投稿' }).click();
+	await expect(page).toHaveURL(/\/login$/);
+	await expect(page.getByText('ログインするとNagiでシェアできます')).toBeVisible();
+});
+
+test('帯を展開した枠にも画像でシェアする操作を出し、畳んだ帯には出さない', async ({ page }) => {
+	await page.setViewportSize({ width: 390, height: 844 });
+	await setup(page);
+	await page.goto('/feed');
+	await expect(strip(page).getByRole('button', { name: /画像でシェア/ })).toHaveCount(0);
+	await strip(page).click();
+	const expanded = page.locator('.bot-now-compact .bot-now');
+	await expanded.getByRole('button', { name: 'いまのbotたんを画像でシェアする' }).click();
+	const dialog = page.getByRole('dialog', { name: 'いまのbotたんを画像でシェア' });
+	await expect(dialog.getByRole('img')).toBeVisible();
+	await expect(dialog.getByRole('button', { name: 'Nagiに投稿' })).toBeEnabled();
+});
+
+async function setupLoggedIn(page: Page, scope?: 'kossori' | 'feed') {
+	await page.addInitScript((value) => {
+		localStorage.setItem('nagi-locale', 'ja');
+		if (value) localStorage.setItem('nagi-last-post-scope', value);
+	}, scope);
+	await page.route('**/xrpc/**', (route) =>
+		route.fulfill({ json: { items: [], folders: [], uris: [], drafts: [] } }),
+	);
+	await page.goto('/dev/e2e/bot-now-share');
+	await page.getByRole('button', { name: 'いまのbotたんを画像でシェアする' }).click();
+	const dialog = page.getByRole('dialog', { name: 'いまのbotたんを画像でシェア' });
+	await expect(dialog.getByRole('img')).toBeVisible();
+	await dialog.getByRole('button', { name: 'Nagiに投稿' }).click();
+	await expect(dialog).toHaveCount(0);
+	const composer = page.getByRole('dialog').last();
+	await expect(composer).toBeVisible();
+	return composer;
+}
+
+test('ログイン中にNagiに投稿を押すと、画像を添付し文面を編集できる投稿欄が開く', async ({
+	page,
+}) => {
+	const composer = await setupLoggedIn(page);
+	await expect(composer.getByLabel('画像の説明（任意）')).toHaveValue(
+		'いまのbotたん（自由時間）の画像',
+	);
+	const text = composer.getByRole('textbox').first();
+	await expect(text).toHaveText('いまのbotたん（自由時間）');
+	// 本文は入力欄の文字なので、そのまま書き換えられる。
+	await text.click();
+	await page.keyboard.press('ControlOrMeta+a');
+	await page.keyboard.type('いまのbotたん、のんびりしてる');
+	await expect(text).toHaveText('いまのbotたん、のんびりしてる');
+});
+
+test('最後の投稿範囲がこっそりでも、書きかけが無ければフィードに切り替えて画像を添付する', async ({
+	page,
+}) => {
+	const composer = await setupLoggedIn(page, 'kossori');
+	await expect(composer.getByLabel('画像の説明（任意）')).toHaveCount(1);
+	await expect(composer.getByRole('button', { name: /投稿範囲：/ })).not.toHaveAccessibleName(
+		/こっそり/,
+	);
 });
