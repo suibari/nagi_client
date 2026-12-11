@@ -298,8 +298,20 @@ const baseScopes = [
  */
 export const PRIVATE_SPACE_SCOPE_NAME = 'space:com.suibari.nagi.private';
 export const PRIVATE_SPACE_SCOPE = `${PRIVATE_SPACE_SCOPE_NAME}?manage=create`;
+/** manage=create は space の作成とメンバーの管理に要る。真実源は nagi-lexicon の NAGI_LIST_SPACE_SCOPE。 */
+export const LIST_SPACE_SCOPE_NAME = 'space:com.suibari.nagi.listSpace';
+export const LIST_SPACE_SCOPE = `${LIST_SPACE_SCOPE_NAME}?manage=create`;
 /** standardSite は旧呼び出し元との互換用。standard.site 権限は常に base に含む。 */
-export type ScopeOptIns = { crosspost?: boolean; standardSite?: boolean; privateSpace?: boolean };
+export type ScopeOptIns = {
+	crosspost?: boolean;
+	standardSite?: boolean;
+	privateSpace?: boolean;
+	/**
+	 * リスト限定投稿の space（AUTH-14）。初めてリストで投稿するとき・リスト限定投稿へ返信や
+	 * リアクションをするときにだけ要求する。
+	 */
+	listSpace?: boolean;
+};
 
 /**
  * オプトインの組み合わせからスコープ文字列を組み立てる。
@@ -311,12 +323,18 @@ export function buildScope(optIns: ScopeOptIns = {}): string {
 	if (optIns.crosspost)
 		scopes.push(CROSSPOST_SCOPE, ...BLUESKY_VIEW_SCOPES, ...BLUESKY_INTERACTION_SCOPES);
 	if (optIns.privateSpace) scopes.push(PRIVATE_SPACE_SCOPE);
+	if (optIns.listSpace) scopes.push(LIST_SPACE_SCOPE);
 	return scopes.join(' ');
 }
 
 // standard.site は必須、Bluesky 連携（クロスポスト・閲覧・操作）だけがオプトイン。
 export const BASE_SCOPE = buildScope();
-export const FULL_SCOPE = buildScope({ crosspost: true, standardSite: true, privateSpace: true });
+export const FULL_SCOPE = buildScope({
+	crosspost: true,
+	standardSite: true,
+	privateSpace: true,
+	listSpace: true,
+});
 const scope = FULL_SCOPE;
 
 let oauthClient: NagiOAuthClient | undefined;

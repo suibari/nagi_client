@@ -477,6 +477,7 @@
 		externalDisabledReason={m.postScopeExternalUnavailable()}
 		kossoriDisabled
 		kossoriDisabledReason={m.trilinesScopeKossori()}
+		listDisabledReason={m.trilinesScopeList()}
 		onselect={(next) => {
 			scope = next;
 			setLastPostScope(next);

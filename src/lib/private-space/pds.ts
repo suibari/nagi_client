@@ -31,7 +31,8 @@ export class SpaceCallError extends Error {
 /** applyWrites の1回あたりの上限（@atproto/pds 0.6.0）。 */
 export const APPLY_WRITES_LIMIT = 200;
 
-async function call<T>(
+/** PDS の space の XRPC を呼ぶ。リスト限定の space（$lib/list-space）も同じ口を使う。 */
+export async function call<T>(
 	session: OAuthSession,
 	method: string,
 	init: { query?: Record<string, string>; body?: unknown } = {},

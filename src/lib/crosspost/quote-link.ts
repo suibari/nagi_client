@@ -9,7 +9,7 @@ import type { QuoteLinkCard } from './bluesky';
 
 /** 引用先。Composer の quoteTarget と、貼り付けで付いた引用（post だけ）の両方を受ける。 */
 export type QuoteLinkSource = {
-	post?: Pick<PostView, 'uri' | 'kossori' | 'threadKossori'>;
+	post?: Pick<PostView, 'uri' | 'kossori' | 'threadKossori' | 'threadListOnly'>;
 	news?: Pick<NewsView, 'uri'>;
 	radio?: RadioTrack;
 };
@@ -20,8 +20,15 @@ export type QuoteLinkSource = {
  */
 export function quoteLinkUrl(source: QuoteLinkSource): string | undefined {
 	if (source.post) {
-		const { uri, kossori, threadKossori } = source.post;
-		if (kossori || threadKossori || isAppviewOwnedUri(uri)) return undefined;
+		const { uri, kossori, threadKossori, threadListOnly } = source.post;
+		if (
+			kossori ||
+			threadKossori ||
+			threadListOnly ||
+			isAppviewOwnedUri(uri) ||
+			uri.startsWith('at:space/')
+		)
+			return undefined;
 		return `${NAGI_PUBLIC_ORIGIN}${postHref(uri)}`;
 	}
 	// ニュースは元記事ではなく Nagi のニュースページへ誘導する（NEWS-03）。

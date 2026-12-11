@@ -5,6 +5,7 @@ import {
 	BLUESKY_VIEW_RPC_SCOPES,
 	CROSSPOST_COLLECTION_SCOPE,
 	CROSSPOST_SCOPE,
+	LIST_SPACE_SCOPE_NAME,
 	PRIVATE_SPACE_SCOPE_NAME,
 	STANDARD_SITE_COLLECTION_SCOPES,
 	type ScopeOptIns,
@@ -177,7 +178,23 @@ export async function grantedOptIns(): Promise<ScopeOptIns> {
 			privateStorage.needsReauth)
 	)
 		granted.privateSpace = true;
+	// 一度リスト限定の space の権限を得た人は、再認可で落とさない（AUTH-14）。
+	if (await hasListSpaceScope()) granted.listSpace = true;
 	return granted;
+}
+
+/** リスト限定の space の権限（AUTH-14）。付与済みの scope の形は grantsPrivateSpace と同じ。 */
+export function grantsListSpace(grantedScope: string) {
+	return grantedScope.split(' ').some((value) => {
+		if (value !== LIST_SPACE_SCOPE_NAME && !value.startsWith(`${LIST_SPACE_SCOPE_NAME}?`))
+			return false;
+		return new URLSearchParams(value.split('?', 2)[1] ?? '').getAll('manage').includes('create');
+	});
+}
+
+export async function hasListSpaceScope(): Promise<boolean> {
+	const scope = await grantedScope();
+	return scope !== undefined && grantsListSpace(scope);
 }
 
 /**

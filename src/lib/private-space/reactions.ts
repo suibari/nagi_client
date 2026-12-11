@@ -2,6 +2,8 @@ import { get } from 'svelte/store';
 import type { EmojiView } from '$lib/api/types';
 import { bluemojiRefOf } from '$lib/atproto/bluemoji';
 import { createReaction, deleteRecord as deletePublicRecord } from '$lib/atproto/records';
+import { createListReaction, deleteListRecord } from '$lib/list-space/pds';
+import { parseListRecordUri } from '$lib/list-space/records';
 import { session, type OAuthSession } from '$lib/oauth/session.svelte';
 import { handOffPrivateSpace, loadPrivateStorage } from './controller';
 import { deleteRecord, putRecord, SpaceCallError } from './pds';
@@ -93,6 +95,8 @@ export async function sendReaction(
 ): Promise<{ uri: string }> {
 	const current = get(session);
 	if (!current) throw new Error('Authentication required');
+	// リスト限定投稿へのリアクションは、保存先によらず持ち主の space に置く（FEED-22）。
+	if (parseListRecordUri(subject.uri)) return createListReaction(current, subject, emoji);
 	const destination = await reactionDestination(current);
 	if (destination === 'migrating') throw new ReactionMigratingError();
 	if (destination === 'space') return createSpaceReaction(current, subject, emoji);
@@ -104,6 +108,10 @@ export async function sendReaction(
 export async function withdrawReaction(uri: string): Promise<void> {
 	const current = get(session);
 	if (!current) throw new Error('Authentication required');
+	if (parseListRecordUri(uri)) {
+		await deleteListRecord(current, uri);
+		return;
+	}
 	if (uri.startsWith('at:space/')) {
 		if (!(await deleteSpaceReaction(current, uri))) throw new Error('Not your reaction');
 		return;

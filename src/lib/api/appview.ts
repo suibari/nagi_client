@@ -1310,6 +1310,20 @@ export const syncPrivateSpace = (delegationToken: string, oauthSession?: OAuthSe
 		oauthSession,
 	);
 
+/** リスト限定投稿の space を取り込ませる（API-27）。token は呼び出した本人の PDS で取る。 */
+export const syncListSpace = (
+	space: string,
+	delegationToken: string,
+	oauthSession?: OAuthSession,
+) =>
+	call<{ outcome: 'synced' | 'failed'; syncedAt?: string }>(
+		'com.suibari.nagi.syncListSpace',
+		'/xrpc/com.suibari.nagi.syncListSpace',
+		{ method: 'POST', body: JSON.stringify({ space, delegationToken }) },
+		'required',
+		oauthSession,
+	);
+
 type PrivateWrites = typeof import('$lib/private-space/writes');
 const loadPrivateWrites = (): Promise<PrivateWrites> => import('$lib/private-space/writes');
 

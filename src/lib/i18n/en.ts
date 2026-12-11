@@ -530,6 +530,28 @@ export const en: Messages = {
 	postScopeKossoriShort: 'Limited',
 	postScopeKossoriDetail:
 		'Only you and bot-tan can read this post. It stays out of shared feeds. You can find it on your own profile or through search. All replies that follow are also limited. Choosing Limited partway through a thread does not change earlier posts.',
+	postScopeList: 'List',
+	postScopeListShort: 'List',
+	postScopeListDetail:
+		'Only people on your Home list and bot-tan can read this post. It is stored on your PDS and is not public. Replies and reactions in this thread stay with the same people.',
+	postScopeListUnsupported: 'Your PDS does not support Spaces, so List is not available',
+	postScopeListChecking: 'Checking whether your PDS supports Spaces',
+	postScopeListArticle: 'A blog post cannot be List-only',
+	postScopeListPublicReply:
+		'A reply to a public post cannot be List-only. Choose “Nagi” as the post scope.',
+	postScopeListLocked: 'Replies to a List post stay with the people who can read it.',
+	postScopeListMedia: 'List posts cannot have images, videos, link cards or quotes yet',
+	listReplyUnsupported:
+		'Your PDS does not support Spaces, so you cannot reply to or react to List posts',
+	listFirstNoticeTitle: 'Before posting to your List',
+	listFirstNoticeBody:
+		'People on your Home list and bot-tan can read this post. Anyone you add to your Home list later can also read your earlier List posts. People you remove from your Home list can no longer read them on Nagi.',
+	listFirstNoticeConfirm: 'Post',
+	listScopeReauth:
+		'Posting to your List needs an extra permission. You will be taken to the permission screen.',
+	trilinesScopeList: '3 Lines diaries are also public on TriLinesAt, so they cannot be List-only',
+	listBadge: 'List',
+	listBadgeAria: 'List post (only the author’s Home list and bot-tan can read it)',
 	postScopeFeed: 'Nagi',
 	postScopeFeedShort: 'Nagi',
 	postScopeFeedDetail:
