@@ -2,7 +2,7 @@
 	import { tagFavorites } from '$lib/tag-favorites/tag-favorites.svelte';
 	import Button from '$lib/components/Button.svelte';
 	import Spinner from '$lib/components/Spinner.svelte';
-	import { composerHost } from '$lib/post/composer-host.svelte';
+	import { composerHost, type SeedImage } from '$lib/post/composer-host.svelte';
 	import ComposerTargetCard from './ComposerTargetCard.svelte';
 	import PostModerationGuard from './PostModerationGuard.svelte';
 	import { untrack, type Snippet } from 'svelte';
@@ -16,7 +16,7 @@
 	} from '$lib/atproto/records';
 	import { toPostEditImage, type BlogEditTarget } from '$lib/blog/edit-target';
 	import { createdArticleView, savedArticles } from '$lib/blog/saved-articles.svelte';
-	import type { PostView } from '$lib/api/types';
+	import type { PostView, StrongRef } from '$lib/api/types';
 	import { hasRadioScope } from '$lib/radio/share';
 	import { computeBlobCid } from '$lib/atproto/cid';
 	import {
@@ -63,6 +63,8 @@
 	import { isAppviewOwnedUri } from '$lib/post/appview-uri';
 	import ComposerQuoteEditor from './ComposerQuoteEditor.svelte';
 	import { QuotePick } from '$lib/post/quote-pick.svelte';
+	import { NewsPick } from '$lib/news/news-pick.svelte';
+	import ComposerNewsPick from '$lib/news/ComposerNewsPick.svelte';
 	import PostScopeDialog from './PostScopeDialog.svelte';
 	import { DEFAULT_BSKY_GATES, type BskyGateSettings } from '$lib/bsky/gates';
 	import Icon from './shell/Icon.svelte';
@@ -161,6 +163,8 @@
 	let dismissedUrls = $state<string[]>([]);
 	// Nagi のスレッドURLを貼ったときだけ引き取る引用スロット。本文には URL を入れない。
 	const quotePick = new QuotePick();
+	// リンクカードを「ニュースとして追加」して引用にする（NEWS-06〜08）。
+	const newsPick = new NewsPick();
 	let draftListOpen = $state(false);
 	let draftError = $state('');
 	let draftSaveStatus = $state<'idle' | 'saving' | 'saved'>('idle');
@@ -355,7 +359,9 @@
 			listedLinkCards.length ||
 			quotePick.pending ||
 			quotePick.post ||
-			quotePick.error,
+			quotePick.error ||
+			newsPick.active ||
+			newsPick.error,
 		),
 	);
 	/** 編集で比べる中身。並べ替え・alt・ヘッダーの付け替えも変更として数える。 */
@@ -411,6 +417,7 @@
 			!articleBlockedReason &&
 			!kossoriReplyBlockedReason &&
 			!radioScopeBlocked &&
+			!newsPick.pending &&
 			!(scope === 'external' && !externalEligible);
 	});
 
@@ -423,6 +430,16 @@
 	let reauthorizingArticle = $state(false);
 	const kossori = $derived(scope === 'kossori');
 	const blog = $derived(mode === 'blog');
+	/** リンクカードを「ニュースとして追加」できるか（NEWS-06）。 */
+	const newsAllowed = $derived(
+		Boolean($session) && isPlainPostMode(mode) && !kossori && !quoteTarget && !quotePick.active,
+	);
+	$effect(() => {
+		const url = newsPick.url;
+		if (!url) return;
+		if (!newsAllowed || !linkCards.some((card) => card.uri === url))
+			untrack(() => newsPick.disable());
+	});
 	// こっそりは画像とリンクカードを持てない。blob は参照レコードのある PDS でしか
 	// 保持されず、こっそり投稿にはその参照レコードが無いので、いずれ壊れた画像になる。
 	// 切り替えた時点で添付を落とす（そのまま投稿できてしまうと黙って消える）。
@@ -470,8 +487,10 @@
 	const quoting = $derived(quotePick.active || Boolean(quoteTarget));
 	const hasThreadTarget = $derived(quoting || Boolean(replyTarget));
 	const crosspostTargetPost = $derived(replyTarget?.post ?? quoteTarget?.post ?? quotePick.post);
+	/** ニュースの引用は送信時に作るので、Bluesky では送信後にニュースページのリンクで出す。 */
+	const newsQuoting = $derived(newsPick.active);
 	const crosspostTargetRef = $derived(
-		hasThreadTarget && !(quoting && replyTarget)
+		hasThreadTarget && !((quoting || newsQuoting) && replyTarget)
 			? ownCrosspost(crosspostTargetPost, $session?.did)
 			: undefined,
 	);
@@ -525,7 +544,7 @@
 					? m.crosspostDisabledMediaWarning()
 					: !hasThreadTarget
 						? ''
-						: quoting && replyTarget
+						: (quoting || newsQuoting) && replyTarget
 							? m.crosspostReplyWithQuote()
 							: !replyTarget
 								? quotePick.pending
@@ -716,6 +735,7 @@
 		emojis = [];
 		dismissedUrls = [];
 		quotePick.clear();
+		newsPick.clear();
 		if (mode !== 'blog') composerHost.clearAllTargets();
 		scope = restorePostScope(defaultScope);
 		articleTitle = '';
@@ -968,6 +988,21 @@
 			(scope === 'external' && !externalEligible)
 		)
 			return;
+		// ニュースも引用先はこの時点で作る。失敗したらリンクカードに戻して止める（NEWS-08）。
+		let newsRef: StrongRef | undefined;
+		const newsUrl = newsPick.url;
+		if (newsUrl) {
+			if (!newsPick.ready) return;
+			busy = true;
+			error = '';
+			try {
+				newsRef = await newsPick.resolve();
+			} catch {
+				return;
+			} finally {
+				busy = false;
+			}
+		} else void newsPick.discardCreated();
 		// ラジオの引用先は投稿するこの時点で作る（キャンセルしたら何も残らない）。
 		// 同じ回は rkey が同じなので、何度ポストしてもレコードは1つ。
 		let radioRef: { uri: string; cid: string } | undefined;
@@ -990,7 +1025,7 @@
 		else if (quoting) {
 			if (crosspostTargetRef && quoteCopyUsable) target.quote = crosspostTargetRef.root;
 			else target.quoteLink = quoteLink;
-		}
+		} else if (newsRef) target.quoteLink = quoteLinkUrl({ news: newsRef });
 		// 投稿本文はここで確定するので、クリア前にタイトルを解決しておく。
 		const article = publishesArticle ? { title: (headingTitle ?? articleTitle).trim() } : undefined;
 		// ブログのタイトルは本文の先頭見出しとして保存する。こうしておくと Nagi の
@@ -1026,13 +1061,15 @@
 		});
 		const quotedPost = quoteTarget?.post ?? quotePick.post;
 		const quoteRef =
-			radioRef ?? (quoteTarget ? { uri: quoteTarget.uri, cid: quoteTarget.cid } : quotePick.ref);
+			radioRef ??
+			newsRef ??
+			(quoteTarget ? { uri: quoteTarget.uri, cid: quoteTarget.cid } : quotePick.ref);
 		const draft = preparePostDraft(
 			body,
 			reply,
 			quoteRef,
 			postedAttachments,
-			linkCards,
+			newsRef ? linkCards.filter((card) => card.uri !== newsUrl) : linkCards,
 			shift(mentions),
 			shift(emojis),
 			kossori,
@@ -1230,6 +1267,37 @@
 			hasTarget: Boolean(replyTarget || quoteTarget || quotePick.ref || quotePick.pending),
 			scope,
 		};
+	}
+
+	/**
+	 * 外から渡された画像を添付する（UI-18）。こっそりは画像を持てないので、まだ何も書いて
+	 * いなければフィードへ切り替え、書きかけがあれば黙って公開しないよう添付せずに知らせる。
+	 */
+	export async function attachImages(images: SeedImage[]): Promise<void> {
+		if (scope === 'kossori') {
+			if (!empty || quotePick.ref) {
+				error = m.composerSeedImageKossori();
+				return;
+			}
+			scope = 'feed';
+		}
+		error = '';
+		busy = true;
+		const errors: string[] = [];
+		try {
+			for (const { file, alt } of images) {
+				if (attachments.length >= MAX_IMAGE_COUNT) {
+					errors.push(m.postImageCountError());
+					break;
+				}
+				const result = await processSelectedImage(file);
+				if (result.image) attachments = [...attachments, { ...result.image, alt }];
+				else errors.push(result.error);
+			}
+		} finally {
+			busy = false;
+		}
+		if (errors.length) error = errors.join('\n');
 	}
 
 	export async function importShared(content: SharedContent, did: string): Promise<string[]> {
@@ -1464,9 +1532,19 @@
 						disabled={busy}
 						article={blog}
 						inline={inlineEmbeds}
+						newsUrl={newsPick.url}
+						{newsAllowed}
+						onaddnews={(uri) => void newsPick.enable(uri)}
 					/>
 				{/if}
 				<ComposerQuoteEditor quote={quotePick} disabled={busy} />
+				<ComposerNewsPick
+					pick={newsPick}
+					card={linkCards.find((card) => card.uri === newsPick.url)}
+					disabled={busy}
+					reauthorizing={reauthorizingArticle}
+					onreauthorize={authorizeArticle}
+				/>
 			</div>
 		</div>
 		{#if blog}

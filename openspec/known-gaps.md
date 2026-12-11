@@ -223,7 +223,16 @@ change [move-private-data-to-pds](changes/archive/2026-12-01-move-private-data-t
 - lexicon: space typeの宣言 `com.suibari.nagi.private`、レコードのlexicon（`com.suibari.nagi.private.*`、権限者は `private.nagi.suibari.com`）、移行用のXRPCはすべて公開済み（2026-12-01）。
 - AUTH-09の再認可の案内は、PDSが権限不足で書き込みを断ったときに画面上部へ出す。
 - 初期実装では、移行の継続を戻り先のクエリで判断し、移行・取り込み・下書きにまたがる処理の一部で後続のセッションを取り直していた。再認可の継続と処理のアカウントを開始元に結び付け、合成アカウントで確認した。 [AUTH-09](specs/auth-session/spec.md#auth-09) [PREF-05](specs/preferences-profile/spec.md#pref-05) [POST-06](specs/post-composer/spec.md#post-06)
-- 日英のプライバシーポリシーには、ミュート・ホームリスト・ブックマークをNagiのサーバーにだけ保存し、下書き画像を保存しないという旧説明が残っている。移行後の保存先とPDS運営者のアクセス範囲は設定画面で説明している。全データ削除時に本人のPDS上のspaceに残るデータの説明も揃える必要がある。 [PREF-04](specs/preferences-profile/spec.md#pref-04) [POST-13](specs/post-composer/spec.md#post-13)
+- 日英のプライバシーポリシーに残っていた移行前の説明（ミュート・ホームリスト・ブックマークをNagiのサーバーにだけ保存、下書き画像を保存しない、リアクションは公開レコード）と、全データ削除で本人のPDSのspaceが残る問題は、change [delete-private-space-data](changes/delete-private-space-data/proposal.md) で解消した（2026-12-09）。下の「全データ削除の対象」を参照。 [PROFILE-10](specs/preferences-profile/spec.md#profile-10) [MOD-09](specs/moderation-privacy/spec.md#mod-09)
+
+## 全データ削除の対象（PROFILE-09・PROFILE-10）
+
+change [delete-private-space-data](changes/delete-private-space-data/proposal.md) で、全データ削除が本人のPDSのspaceも消すようにし、削除対象の一覧 [data-deletion.md](specs/preferences-profile/data-deletion.md) と回帰テストを加えた。2026-12-09時点の確認境界は次のとおり。
+
+- 確認済み：単体テスト（spaceを消せるかの判断、コレクションを問わない全削除、spaceが無いときと権限不足、削除後の残り、一覧と実装の突き合わせ、削除画面の処理順）。削除画面の再認可の案内と、/privacy（日英）の表示をモックで確かめた。
+- 未確認：本物のPDS（`@atproto/pds` 0.6.0）で、存在しないspaceの `listRecords` が返すエラーの形（404と `*NotFound` を「消すものは無い」とみなす）、spaceのレコードだけが参照していた下書きの画像（blob）が参照を失った後に消えること、spaceの権限（`manage=create` の有無）でレコードの削除が通ること。
+- AppViewのテーブルは、AppViewの `deleteAccountData` を2026-12-09に読んで一覧に書いた。このリポジトリのテストでは確かめられない。
+- プライバシーポリシー第6条は、Bluesky連携とstandard.siteで作るレコードについて「Nagi上で投稿を編集・削除すると対応するレコードも追従し、設定の全データ削除でも消去されます」と書いており、Bluesky連携のレコードも消えるように読めた。オーナーの決定（2026-12-09）で、Blueskyのクロスポストなどは全データ削除でも消さないこととし、第6条・第9条（日英）と削除画面の警告をその実態に合わせた（解消済み）。 [PROFILE-09](specs/preferences-profile/spec.md#profile-09) [MOD-09](specs/moderation-privacy/spec.md#mod-09)
 
 ## 自分のPDSに置く下書きの画像（POST-13）
 
@@ -241,7 +250,7 @@ change [fix-mute-coverage](changes/archive/2026-12-03-fix-mute-coverage/proposal
 - 確認済み: AppViewの結合テスト（使い捨てのローカルDB）とクライアントのユニットテスト・E2E（モックのAppView）。
 - 未確認: 本番のAppView・lexiconの公開・Discordへの実際の投稿とボタンの押下。iOSの長押しで絵文字のメニューが開くこと。
 - 未実施: 本番での `emoji:restore-moderated`（過去にrejectで消えた絵文字の取り直しとlegacyの再判定）。件数を確かめてから実行する。
-- 本人の非表示（MOD-06）は、change [treat-report-hides-as-mutes](changes/archive/2026-12-03-treat-report-hides-as-mutes/proposal.md) でミュートの種類にし、保存先に従うようにした。自分のPDSへ移した人の書き込み・取り込みは単体テストで確かめ、本物のPDSでは確かめていない。プライバシーポリシーのミュート設定の説明（日英）には「本サービスのサーバにのみ保存」という旧説明が残っており、移行後の保存先の説明は別途揃える（上の「非公開データの保存先」と同じ課題）。 [MOD-06](specs/moderation-privacy/spec.md#mod-06)
+- 本人の非表示（MOD-06）は、change [treat-report-hides-as-mutes](changes/archive/2026-12-03-treat-report-hides-as-mutes/proposal.md) でミュートの種類にし、保存先に従うようにした。自分のPDSへ移した人の書き込み・取り込みは単体テストで確かめ、本物のPDSでは確かめていない。プライバシーポリシーのミュート設定の説明（日英）は、change [delete-private-space-data](changes/delete-private-space-data/proposal.md) で移行後の保存先に揃えた。 [MOD-06](specs/moderation-privacy/spec.md#mod-06)
 - 全体非表示にした絵文字の画像は、配信を止めてもCDNに残ったものは消えない。 [API-19](specs/appview-protocol/spec.md#api-19)
 - 作者単位の措置を全体非表示に改めた（change [unify-emoji-moderation](changes/archive/2026-12-04-unify-emoji-moderation/proposal.md)）が、AppViewは未反映（本番に既存の `emoji_author` の記録は無いことを2026-12-04に確認済み）。反映までは、作者単位の措置は本人以外の候補から外すだけで、照会（API-21）も使えない。 [API-20](specs/appview-protocol/spec.md#api-20)
 - 通報して非表示にした絵文字・全体非表示の絵文字のリアクション通知は、クライアントの一覧からは除くが、未読の印はAppViewが数えるため、それだけが未読のときも印が付く。通知画面を開けば除いた分も既読になる（change [hide-reported-emojis](changes/archive/2026-12-04-hide-reported-emojis/proposal.md)）。 [MOD-06](specs/moderation-privacy/spec.md#mod-06)
@@ -270,7 +279,91 @@ change [add-wrapped-circle](changes/archive/2026-12-04-add-wrapped-circle/propos
 
 change [unify-share-actions](changes/unify-share-actions/proposal.md) で、季節イベントと名刺のシェアの操作を共通の4つにそろえた（[UI-13](specs/ui-platform/spec.md#ui-13)）。2026-12-08時点で、次の箇所はオーナーの判断で対象外とした。
 
-- ニュース（一覧カード・右サイドバー）：端末の共有シートを使い、無ければ元記事のURLをコピーする（[NEWS-03](specs/news-chronicle/spec.md#news-03)）。Nagiのニュースページ（`/news/[rkey]`）を共有するように変えるかは未決定。
+- ニュースカード（一覧・個別ページのカード・右サイドバー）：端末の共有シートを使い、無ければ元記事のURLをコピーする（[NEWS-03](specs/news-chronicle/spec.md#news-03)）。2026-12-10に個別ページへNagiのニュースページを共有するシェアの操作を加えた（[NEWS-12](specs/news-chronicle/spec.md#news-12)）が、カード内のボタンは変えていない。個別ページでは2つの共有が並ぶ。
 - ラジオ（ブース・棚）：端末の共有シートを使い、無ければ曲の外部URLをコピーする（[RADIO-04](specs/radio/spec.md#radio-04)）。曲ごとのNagiの公開ページが無い。
 
-確認済み：4つの操作の並び、BlueskyとXの投稿画面のURL、未ログインでのログイン案内、名刺のリンクのコピーをChromiumのE2Eで確認した。計測は単体テストで送信項目と送信条件を確認した。未確認：本番のUmamiでの `share_click` の受信と、実際のX・Blueskyの投稿画面での表示。
+確認済み：4つの操作の並び、BlueskyとXの投稿画面のURL、未ログインでのログイン案内、名刺のリンクのコピーをChromiumのE2Eで確認した。ブログ・ニュースのシェア、スレッドにシェアを出さないこと、ポストのメニューのURLのコピーも、change [add-page-share-and-post-url-copy](changes/add-page-share-and-post-url-copy/proposal.md) でChromiumのE2Eを追加して確認した。計測は単体テストで送信項目と送信条件を確認した。未確認：本番のUmamiでの `share_click` の受信と、実際のX・Blueskyの投稿画面での表示。
+
+change [add-bot-now-image-share](changes/add-bot-now-image-share/proposal.md) で、いまのbotたんの画像（[UI-18](specs/ui-platform/spec.md#ui-18)）は4つの操作ではなく「Nagiに投稿」と「画像を保存」を使う例外とした（UI-13に明記）。リンクのシェアではないため、ニュース・ラジオのような未決定の対象外とは扱いが異なる。Bluesky・Xへ画像を直接渡す手段は無く、保存した画像を各サービスで添付し直す必要がある。
+
+確認済み：画像の寸法とファイル名、ダイアログの操作の並び、保存のダウンロード、ゲストのログイン案内、ログイン中に画像と初期文面つきで投稿欄が開き文面を編集できること、投稿範囲がこっそりで書きかけが無いときにフィードへ切り替えて添付することをChromiumのE2Eで、計測の許可値を単体テストで確認した。未確認：こっそりで書きかけがあるときの案内のE2E、実際の投稿（PDSへのアップロード）、本番のUmamiでの `bot_now` の受信。
+
+## フィードの既読のアカウント分離
+
+フィードの既読（未読の印の基準）は端末とタブの組ごとに1つで、アカウントで分けていなかった。1台で複数のアカウントを使うと、あるアカウントで読んだ分が別のアカウントの既読になり、サインアウト中に読んだグローバルもサインイン後の既読に混ざっていた。全データ削除でもフィードの既読は端末に残っていた。change [scope-feed-read-by-account](changes/archive/2026-12-08-scope-feed-read-by-account/proposal.md) でアカウント（またはguest）ごとに分け、分ける前の共通の既読は捨て、全データ削除で消すようにした（[UNREAD-02](specs/notifications-unread/spec.md#unread-02)）。
+
+- 確認済み：単体テスト（キーの分離、共通の既読の破棄、全データ削除と残った参照からの書き戻し防止）と、Chromiumのe2e（開発用ページでAからBへ切り替え、Bの未読の印がB自身の既読で付くこと、共通の既読が使われず消えること）。
+- 未確認：本番のOAuthセッションでの実際のアカウント切り替え。
+
+## 前回の続きから読む（FEED-13・FEED-14）
+
+change [resume-feed-reading](changes/archive/2026-12-08-resume-feed-reading/proposal.md) で、ホーム・グローバル・タグのタブの既読を、取得ではなく表示したカードで進めるようにした。「ここまで読んだ」の区切り線と「前回の続きへ」も加えた。当初は見たカードの並びを「読んだ範囲」として保存していたが、change [anchor-feed-read-point](changes/anchor-feed-read-point/proposal.md) で「最新の既読の1点」に統一した。
+
+- 確認済み：単体テスト（1点の保存・前にしか進まないこと・別タブとの突き合わせ・読んだ範囲と単一の位置からの引き継ぎ、境目からつながって見た分だけ進めること、読み直しで足されたカード、自分の投稿を新着にしないこと、続きの取得と10ページの上限）。Chromiumのe2e（区切り線の位置、境目が見えているときにボタンを一瞬も出さないこと、前回の続きへの移動と4ページ目の取得、読み直しで上に足されたカードを既読にしないこと、以前の形式の読み残しを案内しないこと、先頭だけ見て閉じたときに境目が残ること、PC幅・スマホ幅で移動後に線が見えている範囲の下の方にあること）。
+- 修正（2026-12-09、issue #355、change [fix-feed-read-divider](changes/fix-feed-read-divider/proposal.md)）：区切り線を未読から既読への境目すべてに出していたため、途中まで読んだあとに新着が届くと「ここまで読んだ」が2本出て、「前回の続きへ」の移動先には線がなかった。線を1本にした。このときの「読み残しの始まりに線を置く」決定は、change anchor-feed-read-point で置き換えた。
+- 修正（2026-12-09、issue #363、change [anchor-feed-read-point](changes/anchor-feed-read-point/proposal.md)）：読んだ範囲の間の読み残しを「前回の続き」として案内していたため、新着を読み切っても、また飛んで上へ読み戻っても、下の読み残しを全部表示しない限りリロードで「前回の続きへ」が復活した。スマホ幅では、移動直後の線が上部ヘッダーの下に隠れていた。既読を1点に統一し、境目からつながって見た分だけ進め、境目へ移ったときは線を見えている範囲の下の方に出す。新しいモデルを前提としたe2eで症状を再現してから直した。
+- 未確認：iOSのSafariとPWAの実機での、表示の検出と続きへの移動。本番のフィード画面ではヘッダーの下にタブが追従するが、e2eの開発用ページにはタブが無い。追従する帯を差し込んだ一時的な確認だけで見ている。
+- 30秒ごとの読み直しは1ページ分しか足さないので、それを超えて溜まった新着は取得されない。間の新着が読み込まれないと境目までつながらず、1点は進まない。下へ読み進めて境目とつながれば進む。
+
+## 未読の線が表示されていなかった
+
+テーマの更新（コミット `ecc659e`）で `--shadow-card` が `none` になり、`inset 3px 0 0 var(--accent), var(--shadow-card)` と書いていた未読の線が、通知・フィード・右サイドバーのニュース・ラジオの枠で無効になっていた。change [unify-unread-accent-bar](changes/archive/2026-12-08-unify-unread-accent-bar/proposal.md) で値を見えない影に変え、線の指定を1か所にまとめた。線を出すのは通知とニュース一覧のカードだけにした（[NOTIFY-11](specs/notifications-unread/spec.md#notify-11)）。
+
+- 確認済み：Chromiumのe2eで、未読の通知とニュース一覧の未読のカードに線が出ること、既読の通知・フィードのカード・ラジオの枠に出ないこと。
+- 未確認：右サイドバーのニュースの見た目（線のクラスを外しただけで、e2eは無い）。
+- 通知の線は `.card` の角丸に沿って上下端が曲がり、左カッコ形に見えていた（issue #341）。change [straighten-unread-accent-bar](changes/archive/2026-12-09-straighten-unread-accent-bar/proposal.md) で角丸を外し、ニュース一覧と同じまっすぐな1本にした。ライト・ダークの既定配色で、通知（Nagiのタブ）とニュース一覧の線をChromiumのスクリーンショットで確認した。e2eは未読の通知とニュース一覧のカードの角丸が0であることを確かめる。
+- 未確認：既定以外の配色での見え方と、Blueskyのタブのスクリーンショット（同じ指定を使う）。
+
+## リンクカードからのニュース追加の確認境界
+
+change [add-news-from-link-card](changes/archive/2026-12-09-add-news-from-link-card/proposal.md) で、投稿欄のリンクカードから本人が選んでニュースを追加し、その引用投稿にできるようにした（[NEWS-06](specs/news-chronicle/spec.md#news-06)〜[NEWS-08](specs/news-chronicle/spec.md#news-08)）。2026-12-09時点の確認境界は次のとおり。
+
+- 確認済み：切り替えの表示、送信時の作成・受付・引用、追加済みの記事の既存ニュースの引用、上限でのリンクカードへの戻り、投稿だけ失敗したときの再送信、Bluesky側のリンク先を、AppViewとPDSをモックしたChromiumのE2Eで確かめた。状態の遷移は単体テストで確かめた。AppView（別リポジトリ）の `duplicate_news` に既存ニュースの参照を添える変更は、AppViewの単体テストで応答の形を確かめた。
+- 未確認：本番のAppViewとPDSでの往復と、AppViewのデプロイ前にクライアントだけが先に出た場合の本番での表示（古いAppViewは既存ニュースの参照を返さず、追加済みであることを示して切り替えをオフに戻す想定）。
+- ニュースの追加にはOAuthでの `com.suibari.nagi.news` への書き込み権限が要る。投稿欄では送信前に権限を確かめず、プレビューや送信が権限不足で失敗したときに再認可を案内する。
+
+## ブログの棚と記事末尾の導線の確認境界
+
+change [add-blog-shelves](changes/add-blog-shelves/proposal.md) で、ブログ一覧を棚・著者チップ・タグ・2カラムのカードに改め、記事の末尾に前後・同じテーマ・同じ著者の導線を加えた（[BLOG-08](specs/blog-publication/spec.md#blog-08)）。2026-12-09時点の確認境界は次のとおり。
+
+- AppView（別リポジトリ）の `listIndexableBlogs` が `author.avatar` と `tags` を返す変更は別PRで実装中で、このクライアントの変更時点では未デプロイ。返らない間はアバターを出さず、タグは各 document から補う。AppViewが tags を返すまでは、プリレンダが記事数ぶん document を読む。ブラウザ内の遷移で一覧を開いた直後は、取り直しが済むまで棚と一覧が空になる。
+- 確認済み：棚の生成・絞り込み・記事末尾の導線の選び方を単体テストで、一覧の棚・著者チップ・タグの併用・2カラムと1カラム・記事末尾の前後と同じ著者を、AppViewとPDSをモックしたChromiumのE2Eで確かめた。375px・900px・1280px幅のスクリーンショットで配置を確認した。
+- 未確認：本番のAppViewの応答とプリレンダでの静的HTML。
+- change [dedupe-blog-shelves](changes/dedupe-blog-shelves/proposal.md) で、棚同士で記事を重複させないようにした（[#348](https://github.com/suibari/nagi_client/issues/348)）。棚の選び方は単体テストで確かめ、2026-12-09に本番のAppViewの公開データを開発サーバー経由で読み、PC幅（1280px）とスマホ幅（375px）のライト・ダークで一覧の棚を確認した。見出しの記事数は当初棚に並ぶ記事の数としたが、オーナー判断の変更により change [count-shelves-by-tag-total](changes/count-shelves-by-tag-total/proposal.md) でタグの総数に戻した（[#357](https://github.com/suibari/nagi_client/issues/357)）。そのため見出しの記事数が並ぶカードの数より多いことがある。単体テストの期待値を合わせ、本番のAppViewの公開データで棚の見出しを確認した。
+- change [keep-blog-shelves-while-filtering](changes/keep-blog-shelves-while-filtering/proposal.md) で、絞り込み中も棚・著者チップ・タグの一覧を残し、新着一覧だけを入れ替えるようにした（[#361](https://github.com/suibari/nagi_client/issues/361)）。棚が絞り込みで変わらないこと、チップでスクロール位置を保つこと、外からのリンクが「新着」の見出しを開くことをE2Eで確かめ、2026-12-09に本番のAppViewの公開データを開発サーバー経由で読み、絞り込み前と著者・タグでの絞り込み中をPC幅（1280px）・スマホ幅（375px）のライト・ダークで確認した。
+
+## ニュースの日付別ページと小型カードの確認境界
+
+change [add-news-day-archive](changes/add-news-day-archive/proposal.md) で、JSTの日付別ページ、一覧の小型カード、今日のおすすめ、詳細ページの回遊を加えた（[NEWS-01](specs/news-chronicle/spec.md#news-01)・[NEWS-09](specs/news-chronicle/spec.md#news-09)〜[NEWS-11](specs/news-chronicle/spec.md#news-11)）。2026-12-09時点の確認境界は次のとおり。
+
+- 再現確認：issue #344 の「スクロールでの追加読み込みが確認できない」は、本番の /news（PC幅・スマホ幅、「すべて」とカテゴリタブ）で再現しなかった。続きのページは読み込まれ、「すべて」はAppViewの14日の窓で止まる。クライアントの無限スクロールは変えていない。
+- AppViewの日付指定API（`com.suibari.nagi.getNewsByDay`）は別リポジトリで実装中で、2026-12-09時点の本番には無い（`not_found` を返す）。デプロイされるまで、本番の日付別ページは読み込みに失敗した表示になる。
+- 契約は `date`（JSTの暦日、YYYY-MM-DD）・`lang`・任意の `category` と、`getPositiveNews` と同じ `{ items, botActor }` の応答を想定した。`category` にはカテゴリタブのID（`entertainment`・`animals`・`food`・`travel`・`sports`・`technology`）を渡す。AppView側のカテゴリの判定方法（一覧のカテゴリタブは `searchNews` の語で絞っている）と、値の対応は未確認。
+- 確認済み：JSTの日付計算と今日のおすすめの選定は単体テスト、一覧の小型カード・今日のおすすめ・日付見出しと末尾のリンク・日付別ページ（カテゴリの引き継ぎ・今日・ニュースの無い日・失敗と再試行・未来の日付・既読を進めないこと・noindex）・詳細ページの↗印と日付のリンクは、AppViewをモックしたChromiumのE2Eで確かめた。PC幅（1280px）とスマホ幅（390px）の表示はスクリーンショットで確認した。
+- 未確認：本番のAppViewでの日付別ページの表示と、カテゴリタブの一覧（関連度順の検索を日付順に並べ直したもの）で続きを読み込んだときに新しい記事が途中へ差し込まれる見え方。
+- change [add-news-today-thumbnail](changes/add-news-today-thumbnail/proposal.md) で、今日のおすすめ枠にだけサムネイルを出すようにした（[NEWS-11](specs/news-chronicle/spec.md#news-11)、[#351](https://github.com/suibari/nagi_client/issues/351)）。画像あり（詳細ページへのリンク・↗なし・小型カードには出ないこと）、画像なし、読み込み失敗の3通りをAppViewと画像をモックしたChromiumのE2Eで確かめた。2026-12-09に本番のAppViewの公開データを開発サーバー経由で読み、PC幅（1280px）とスマホ幅（375px）のライト・ダークで枠の表示を確認した。
+
+## 一覧の縮小版表示の確認境界（MEDIA-07）
+
+change [add-blob-thumbnails](changes/add-blob-thumbnails/proposal.md) で、ブログカードのカバーとアバターをBlueskyのCDNの縮小版で読み、取得できない画像だけ原寸に戻すようにした（[MEDIA-07](specs/media-processing/spec.md#media-07)）。2026-12-09時点の確認境界は次のとおり。
+
+- 確認済み：本番のブログ一覧に載る全記事のカバーと著者アバター（BlueskyホストのPDS）、Nagi PDS（`pds.nagi.nexus`）上のbot-tanの記事カバー・投稿画像・アバターが、CDNから200で取れることをHTTPで確かめた。本番のAppViewにつないだ開発サーバーで、1件のカバーのCDN応答を502にし、その画像だけが `/api/blob` の原寸に切り替わり、他はCDNのままであることをブラウザで確かめた。CDNの失敗と原寸への切り替えはAppViewとPDSをモックしたChromiumのE2Eでも確かめた。
+- 未確認：CDNが実際に配信を拒むblob（Blueskyのモデレーションで止められたもの、CDNから届かないPDSのもの）での本番の切り替え。2026-12-09時点で該当するカバーは見つからなかった。
+- 既存の不具合（今回は対象外）：`onerror`・`onload` 属性や `use:` を付けた他の `<img>`（`LinkCard`、`AdventCard`、`BluemojiMedia`、`AffirmationCard` など）は、SSRが出力するインラインハンドラ（`onerror="this.__e=event"`）が本番のCSPで止められ、コンソールにCSP違反が出る。hydration前に起きた読み込み失敗はそれらの部品のハンドラに届かない。今回の2部品はattachmentに替えて避けた。
+
+## Blueskyからの引き継ぎの確認境界（DIARY-09〜11、PROFILE-11・12、API-22〜24）
+
+change [bridge-from-bluesky](changes/bridge-from-bluesky/proposal.md) で、本人が選んだときだけBlueskyの過去投稿から感情グラフの初期表示を作り、Bluesky のフォローをホームリストへ一度きりで取り込む導線を加えた（[#365](https://github.com/suibari/nagi_client/issues/365)）。2026-12-09時点の確認境界は次のとおり。
+
+- サーバー側の実装：感情グラフの4つのAPI（`startBlueskyMoodImport`・`getBlueskyMoodImport`・`cancelBlueskyMoodImport`・`deleteBlueskyMoodImport`）、採点ジョブ、`getDiaries` の `blueskyMoods`、permission setへの追加は bot-tan-core#291（2026-12-09時点でレビュー中）にあり、クライアントはそのlexiconに合わせた。デプロイされるまで、本番では感情グラフの引き継ぎが「準備中」と表示される。
+- 未実装（別リポジトリ、未着手）：Nagi利用者の照会 `com.suibari.nagi.getProfiles`（API-24）とpermission setへの追加。#291にも既存のAPIにも無い。実装されるまで、案内のフォローの取り込みは選べず、設定では「準備中」と表示される。
+- 確認済み：候補の選定（除外・順序・残り枠）、取り込みの途中失敗、由来の判定・期間・元投稿のURL・別配列の混ぜ方、状態ごとの開始可否と始め直しの時刻、エラーの分類、案内の端末記録は単体テスト、案内とチュートリアルの順序・既定で選ばれないこと・設定の状態・止める・取消・始め直しの待ち・開始の拒否理由・AppView未対応の表示・照会未対応の表示・フォローの取り込み・グラフの描き分けは、#291の応答形に合わせてAppViewとPDSをモックしたChromiumのE2Eで確かめた。
+- 未確認：本番のAppViewとの往復（#291を含むAppViewとの実接続）、採点にかかる時間、5,000件を超えるフォローを持つ利用者の読み込み時間、古いセッションでの再認可の往復。
+
+## 範囲のバッジ（FEED-18・BSKY-18・API-26）
+
+change [unify-scope-badges](changes/archive/2026-12-08-unify-scope-badges/proposal.md) で追加した。2026-12-08時点の確認境界は次のとおり。
+
+- 確認済み：クライアントのバッジの判定と、こっそりのバッジの表示を単体テストで、AppViewの `crossposted` の返し方を単体テストで確かめた。
+- 未実施：AppView（bsky-affirmative-bot、ブランチ `suibari/unify-scope-badges`）の本番への反映。反映までは、他の人にはクロスポストのバッジが出ない（変更前と同じ）。実際のAppViewにつないだ画面での確認。
+- 未確認：NagiからBlueskyのコピーを消したとき（BSKY-10）に、Nagi投稿のコピーへの参照も外れるか。外れなければ、消した後も他の人にはバッジが出る。Bluesky側で直接コピーを消した場合は、AppViewが知る手段が無いため、他の人にはバッジが残る。本人の端末は、消えたと分かった時点でバッジを外す。 [BSKY-18](specs/bluesky-integration/spec.md#bsky-18) [API-26](specs/appview-protocol/spec.md#api-26)

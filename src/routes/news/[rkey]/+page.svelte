@@ -3,6 +3,8 @@
 	import { getNewsQuotes, getSimilarNews } from '$lib/api/appview';
 	import type { ActorView, FeedItem, NewsView } from '$lib/api/types';
 	import GuestHero from '$lib/components/GuestHero.svelte';
+	import PageShare from '$lib/components/share/PageShare.svelte';
+	import { nagiPageUrl } from '$lib/share/share';
 	import NewsCard from '$lib/news/NewsCard.svelte';
 	import Spinner from '$lib/components/Spinner.svelte';
 	import Icon from '$lib/components/shell/Icon.svelte';
@@ -11,6 +13,7 @@
 	import { i18n, m } from '$lib/i18n/i18n.svelte';
 	import { safeNewsImageUrl } from '$lib/news/image';
 	import { newsRkey } from '$lib/news/indexable';
+	import { newsDayLabel, newsDayOf, newsDayPath, shiftNewsDay, todayNewsDay } from '$lib/news/day';
 	import { oauthReady, session } from '$lib/oauth/session.svelte';
 	import { untrack } from 'svelte';
 
@@ -77,6 +80,19 @@
 		void loadSimilar(uri);
 	});
 
+	// 記事の日（JST）と前日・翌日の日付別ページ（NEWS-10）。翌日は今日より先なら出さない。
+	const day = $derived(newsDayOf(data.news));
+	const dayLinks = $derived.by(() => {
+		if (!day) return undefined;
+		const today = todayNewsDay();
+		const next = shiftNewsDay(day, 1);
+		return {
+			day: { href: newsDayPath(day), label: m.newsDayTitle({ date: newsDayLabel(day, today) }) },
+			prev: { href: newsDayPath(shiftNewsDay(day, -1)), label: m.newsDayPrev() },
+			next: next <= today ? { href: newsDayPath(next), label: m.newsDayNext() } : undefined,
+		};
+	});
+
 	// プリレンダHTMLには紹介を残し、認証確認中は GuestHero の CSS で隠す。
 	const showHero = $derived(!$session);
 
@@ -94,11 +110,18 @@
 	>{m.newsBackToList()}</a
 >
 <article class="news-permalink">
-	<NewsCard news={data.news} botActor={data.botActor} showImage clampTitle={false} />
+	<NewsCard news={data.news} botActor={data.botActor} showImage fullComment clampTitle={false} />
 </article>
 {#if showHero}
 	<GuestHero />
 {/if}
+<!-- NEWS-12: 外部記事ではなくNagiのニュースページを共有する。 -->
+<PageShare
+	heading={m.shareNewsHeading()}
+	url={nagiPageUrl(`/news/${newsRkey(data.news.uri)}`)}
+	text={data.news.title}
+	kind="news"
+/>
 
 <section class="news-related" aria-labelledby="news-quotes-heading">
 	<h2 id="news-quotes-heading">{m.newsQuotesHeading()}</h2>
@@ -155,6 +178,19 @@
 			{/each}
 		</ul>
 	</section>
+{/if}
+
+{#if dayLinks}
+	<nav class="news-day-links" aria-label={dayLinks.day.label}>
+		<a class="news-day-link prev" href={dayLinks.prev.href}
+			><span class="news-back-icon" aria-hidden="true"><Icon name="chevron" size={16} /></span
+			>{dayLinks.prev.label}</a
+		>
+		<a class="news-day-link day" href={dayLinks.day.href}>{dayLinks.day.label}</a>
+		{#if dayLinks.next}<a class="news-day-link next" href={dayLinks.next.href}
+				>{dayLinks.next.label}<Icon name="chevron" size={16} /></a
+			>{/if}
+	</nav>
 {/if}
 
 <style>
@@ -266,6 +302,35 @@
 		font-weight: 700;
 		line-height: 1.5;
 		overflow-wrap: anywhere;
+	}
+	.news-day-links {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 8px;
+		margin-block-start: 24px;
+		padding-block-start: 16px;
+		border-block-start: 1px solid var(--line);
+	}
+	.news-day-link {
+		display: inline-flex;
+		align-items: center;
+		gap: 4px;
+		padding: 6px 12px;
+		border: 1px solid var(--line);
+		border-radius: 999px;
+		color: var(--text);
+		font-size: 14px;
+		font-weight: 500;
+		text-decoration: none;
+	}
+	.news-day-link.day {
+		margin-inline: auto;
+	}
+	.news-day-link:hover,
+	.news-day-link:focus-visible {
+		border-color: var(--accent);
+		color: var(--accent-strong);
 	}
 	.news-similar-source {
 		color: var(--text-muted);

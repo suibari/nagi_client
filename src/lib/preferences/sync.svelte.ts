@@ -52,6 +52,7 @@ import {
 	type LanguagePreference,
 } from '$lib/i18n/languagePreferences.svelte';
 import type { TranslationProvider } from '$lib/i18n/translationProviders';
+import { clearFeedReadState } from '$lib/feed/unread.svelte';
 import { clearSections, reconcileSections, sectionWatermark } from '$lib/unread/sections.svelte';
 import { preferences } from './preferences.svelte';
 
@@ -346,6 +347,7 @@ export function clearLocalPreferenceCache(did: string) {
 		}
 	}
 	clearSections();
+	clearFeedReadState(did);
 	setFavoritesScope(undefined);
 	setFeedTabsScope(undefined);
 	setTagFavoritesScope(undefined);

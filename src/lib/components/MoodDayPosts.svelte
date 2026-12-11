@@ -4,7 +4,9 @@
 	import type { DiaryMoodView } from '$lib/api/types';
 	import type { MoodClock, MoodDay } from '$lib/diary/mood';
 	import {
+		blueskyPostUrl,
 		formatValence,
+		isBlueskyMood,
 		MOOD_EDIT_VALUES,
 		moodColor,
 		moodDayFrame,
@@ -122,18 +124,25 @@
 		<ol>
 			{#each day.points as point, index (point.uri)}
 				{@const rail = segment(index)}
+				{@const bluesky = isBlueskyMood(point)}
+				{@const blueskyUrl = bluesky ? blueskyPostUrl(point.uri) : undefined}
 				<li
 					id={moodPostAnchorId(point.uri)}
 					class:gap={isGap(index)}
-					class:editing={editable && editing === point.uri}
+					class:editing={editable && !bluesky && editing === point.uri}
+					class:bluesky
 					tabindex="-1"
 				>
 					<span class="rail" aria-hidden="true">
 						{#if isGap(index)}<span class="rail-gap">〜</span>{/if}
 						{#if rail}<span class="rail-line" style:background={rail}></span>{/if}
-						<span class="rail-dot" style:background={moodColor(point.valence)}></span>
+						<span
+							class="rail-dot"
+							class:rail-dot--bluesky={bluesky}
+							style:--dot-color={moodColor(point.valence)}
+						></span>
 					</span>
-					{#if editable}
+					{#if editable && !bluesky}
 						<button
 							type="button"
 							class={`mood-chip mood-chip--${tone(point.valence)}`}
@@ -148,7 +157,24 @@
 							class:mood-chip--edited={point.edited}>{formatValence(point.valence)}</span
 						>
 					{/if}
-					{#if preview}
+					{#if bluesky}
+						<!-- DIARY-10: 本文は保存しないので、由来と時刻だけを示して元の投稿へ送る。 -->
+						<svelte:element
+							this={blueskyUrl ? 'a' : 'span'}
+							class="mood-post"
+							href={blueskyUrl}
+							target={blueskyUrl ? '_blank' : undefined}
+							rel={blueskyUrl ? 'noopener noreferrer' : undefined}
+						>
+							<span class="mood-meta">
+								<time datetime={point.createdAt}>{timeLabel(point.createdAt)}</time>
+								<span class="mood-source">{m.moodFromBluesky()}</span>
+							</span>
+							<span class="mood-text mood-text--bluesky"
+								>{blueskyUrl ? m.moodOpenOnBluesky() : m.moodBlueskyPost()}</span
+							>
+						</svelte:element>
+					{:else if preview}
 						<span class="mood-post">
 							<time datetime={point.createdAt}>{timeLabel(point.createdAt)}</time>
 							<span class="mood-text">{point.text}</span>
@@ -164,7 +190,7 @@
 							</PostModerationGuard>
 						</a>
 					{/if}
-					{#if editable && editing === point.uri}
+					{#if editable && !bluesky && editing === point.uri}
 						<div class="mood-editor" role="group" aria-label={m.moodEditAria()}>
 							<p class="mood-editor-hint">{m.moodEditHint()}</p>
 							<div class="mood-scale">
@@ -268,6 +294,7 @@
 		inline-size: 10px;
 		block-size: 10px;
 		border-radius: 50%;
+		background: var(--dot-color);
 		box-shadow: 0 0 0 2px var(--bg-raised);
 		transform: translate(-50%, -50%);
 	}
@@ -301,6 +328,18 @@
 	}
 	a.mood-post:hover .mood-text {
 		text-decoration: underline;
+	}
+	.rail-dot--bluesky {
+		box-sizing: border-box;
+		border: 2px solid var(--dot-color);
+		background: var(--bg-raised);
+	}
+	.mood-source {
+		font-size: 11px;
+		color: var(--text-muted);
+	}
+	.mood-text--bluesky {
+		color: var(--text-muted);
 	}
 	.mood-meta {
 		display: flex;

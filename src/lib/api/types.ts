@@ -91,6 +91,16 @@ export type PostVideoView = {
 export type Facet = { index: { byteStart: number; byteEnd: number }; features: unknown[] };
 export type LinkCardView = { uri: string; title: string; description?: string; thumb?: string };
 export type StrongRef = { uri: string; cid: string };
+/** いまのbotたんのドット絵（UI-14）。image は data URL。 */
+export type BotSpriteView = {
+	id: number;
+	status: string;
+	image: string;
+	width: number;
+	height: number;
+	updatedAt: string;
+};
+
 export type NewsView = {
 	uri: string;
 	cid: string;
@@ -124,9 +134,11 @@ export type IndexableBlog = {
 	text: string;
 	createdAt: string;
 	indexedAt: string;
-	author: Pick<ActorView, 'did' | 'handle' | 'displayName'>;
+	author: Pick<ActorView, 'did' | 'handle' | 'displayName' | 'avatar'>;
 	/** 一覧の公開キャッシュから引くので、送り主も自分の反応も入らない絵文字だけ。 */
 	reactions?: ReactionView[];
+	/** document のタグ。返さない AppView では各 document から補う（BLOG-08）。 */
+	tags?: string[];
 };
 export type NewsSubmissionPreview = {
 	articleId: string;
@@ -156,6 +168,8 @@ export type PostView = {
 	replyDisabled?: boolean;
 	uri: string;
 	cid: string;
+	/** Bluesky にもクロスポストした投稿。AppView は閲覧者にかかわらず返す（API-26）。 */
+	crossposted?: boolean;
 	/** Bluesky に同時投稿したコピー。AppView は作者本人にだけ返す。 */
 	crosspost?: CrosspostRef;
 	author: ActorView;
@@ -193,7 +207,11 @@ export type PostView = {
 	 * TriLinesAt の3行日記（URI は com.suibari.trilinesat.diary）。行の画像は images の添字で指す。
 	 * 本文の text は行を改行でつないだもので、検索・翻訳用。表示はこちらを使う。
 	 */
-	trilines?: { lines: { text: string; imageIndex?: number }[] };
+	trilines?: {
+		lines: { text: string; imageIndex?: number }[];
+		/** TriLinesAtでこの日記に♡が付いているか（API-25）。数は返らない。 */
+		liked?: boolean;
+	};
 	/** 投稿後に編集された（AppView が cid 変化を観測した）か。UI の「編集済み」バッジ用。 */
 	edited?: boolean;
 	deleted?: boolean;
@@ -237,6 +255,36 @@ export type Page<T> = { items: T[]; cursor?: string; hasMore: boolean; botActor?
 export type TimelinePage = Page<FeedItem>;
 /** 本人だけが取得できる、ホームに表示するユーザーの非公開一覧。 */
 export type PrivateListView = { members: ActorView[]; limit: 200 };
+/** Bluesky の過去投稿から作った感情グラフの点（API-23）。本文は無い。 */
+export type BlueskyMoodView = {
+	uri: string;
+	date: string;
+	createdAt: string;
+	valence: number;
+	source: 'bluesky';
+};
+/** Bluesky 過去投稿の取り込みの状態（API-22、com.suibari.nagi.getBlueskyMoodImport#status）。 */
+export type BlueskyMoodImportState =
+	'none' | 'queued' | 'scoring' | 'done' | 'insufficient' | 'failed' | 'canceled';
+export type BlueskyMoodImportError =
+	'too_few_posts' | 'actor_unavailable' | 'fetch_failed' | 'expired';
+export type BlueskyMoodImportView = {
+	state: BlueskyMoodImportState;
+	requestedAt?: string;
+	finishedAt?: string;
+	/** 対象期間（datetime）。取得が済んでから。 */
+	windowStart?: string;
+	windowEnd?: string;
+	postCount: number;
+	scoredCount: number;
+	moodCount: number;
+	/** queued / scoring のとき、前に待っている人数。 */
+	queuePosition?: number;
+	/** insufficient / failed の理由。未知の値も来うる。 */
+	error?: BlueskyMoodImportError | (string & {});
+	/** これより前は開始を受け付けない（前回の開始から1時間）。 */
+	retryAfter?: string;
+};
 export type BookmarkSubjectType = 'post' | 'news' | 'diary';
 export type BookmarkFolderView = {
 	id: string;
@@ -364,6 +412,11 @@ export type DiaryMoodView = {
 	valence: number;
 	/** 本人が setPostMood で直した値なら true。 */
 	edited?: boolean;
+	/**
+	 * 点の由来（DIARY-10）。AppView の moods には付かない。getDiaries の blueskyMoods（API-23）を
+	 * クライアントで同じ配列へ混ぜるときに "bluesky" を付ける。そのとき uri は app.bsky.feed.post で text は空。
+	 */
+	source?: 'bluesky';
 	/** 本文の冒頭（最大200字）。 */
 	text: string;
 	selfLabels?: string[];
@@ -375,6 +428,8 @@ export type DiaryPage = {
 	hasMore: boolean;
 	/** moods を要求したときだけ。 */
 	moods?: DiaryMoodView[];
+	/** moods と blueskyMoods を要求したときだけ（API-23）。Bluesky の過去投稿から作った点。 */
+	blueskyMoods?: BlueskyMoodView[];
 	/** 期間内でまだ採点されていない投稿の数（導入直後のバックフィル中）。 */
 	moodPending?: number;
 	/**

@@ -7,6 +7,9 @@ import type { ThreadView } from '$lib/api/types';
 import { getThread } from '$lib/api/appview';
 import { getRecord } from '$lib/atproto/pds';
 import { savedArticles } from '$lib/blog/saved-articles.svelte';
+import { browser } from '$app/environment';
+import { fetchPublicBlogDirectory } from '$lib/blog/directory';
+import { blogArticleLinks, type BlogArticleLinks } from '$lib/blog/shelves';
 
 export const ssr = true;
 export const prerender = true;
@@ -26,6 +29,8 @@ export const load = async ({
 	post: IndexableBlog;
 	thread?: ThreadView;
 	tags: string[];
+	/** プリレンダで作った記事末尾の導線。ブラウザではミュートを効かせた一覧から作り直す。 */
+	links?: BlogArticleLinks;
 	seo: PageSeo;
 }> => {
 	const path = `/blog/${params.did}/${params.rkey}`;
@@ -69,6 +74,7 @@ export const load = async ({
 	const title = extractTitle(text) ?? text.slice(0, 80);
 	let tags: string[] = [];
 	if (saved) tags = savedArticles.get(documentUri)?.tags ?? [];
+	else if (Array.isArray(indexedPost?.tags)) tags = indexedPost.tags;
 	else
 		try {
 			const record = await getRecord(params.did, 'site.standard.document', params.rkey);
@@ -77,10 +83,19 @@ export const load = async ({
 		} catch {
 			// 旧記事や PDS の一時エラーではタグ欄だけを省く。
 		}
+	const links = browser
+		? undefined
+		: blogArticleLinks(await fetchPublicBlogDirectory(), {
+				uri: post.uri,
+				createdAt: post.createdAt,
+				authorDid: post.author.did,
+				tags,
+			});
 	return {
 		post,
 		thread,
 		tags,
+		links,
 		seo: {
 			title: `${title} | Nagi（ナギ）`,
 			description: stripMarkdown(text).slice(0, 160),

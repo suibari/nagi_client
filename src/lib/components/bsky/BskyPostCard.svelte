@@ -23,6 +23,7 @@
 	import { playSound } from '$lib/sound/sound.svelte';
 	import { composerHost } from '$lib/post/composer-host.svelte';
 	import ActionMenu from '$lib/components/ActionMenu.svelte';
+	import { copyPostUrl } from '$lib/share/copy-url';
 	import PostDeleteDialog from '$lib/components/PostDeleteDialog.svelte';
 	import type { BskyInteractionKind } from '$lib/bsky/interactions.svelte';
 	import type { BskyActor, BskyFeedItemView } from '$lib/bsky/mapView';
@@ -338,6 +339,16 @@
 									>
 										<Icon name="bluesky" size={17} />
 										<span>{m.bskyOpenInBluesky()}</span>
+									</button>
+									<button
+										role="menuitem"
+										onclick={() => {
+											closeMenu();
+											if (post.url) void copyPostUrl(post.url);
+										}}
+									>
+										<Icon name="link" size={17} />
+										<span>{m.copyBlueskyUrl()}</span>
 									</button>
 								{/if}
 								<button

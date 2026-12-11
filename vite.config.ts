@@ -36,6 +36,7 @@ export default defineConfig(({ command, mode }) => {
 							'/xrpc': { target: appViewTarget, changeOrigin: true },
 							'/api/blob': { target: appViewTarget, changeOrigin: true },
 							'/api/emoji-asset': { target: appViewTarget, changeOrigin: true },
+							'/api/bot-sprite': { target: appViewTarget, changeOrigin: true },
 						},
 					}
 				: undefined,

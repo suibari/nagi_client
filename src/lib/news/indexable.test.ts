@@ -6,9 +6,9 @@ const item = (uri: string) => ({ uri }) as NewsView;
 
 describe('newsRkey', () => {
 	it('takes the record key from an at-uri', () => {
-		expect(newsRkey('at://did:plc:bot/com.suibari.nagi.news/0123456789abcdef0123456789abcdef')).toBe(
-			'0123456789abcdef0123456789abcdef',
-		);
+		expect(
+			newsRkey('at://did:plc:bot/com.suibari.nagi.news/0123456789abcdef0123456789abcdef'),
+		).toBe('0123456789abcdef0123456789abcdef');
 	});
 });
 

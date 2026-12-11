@@ -1,9 +1,12 @@
 <script lang="ts">
+	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
+	import { blueskyBridgeOffer } from '$lib/bluesky-bridge/offer.svelte';
 	import { untrack } from 'svelte';
 	import { postedSignal } from '$lib/feed/posted-signal.svelte';
 	import { welcomeTutorial } from '$lib/onboarding/tutorial.svelte';
 	import { session } from '$lib/oauth/session.svelte';
+	import BlueskyBridgeDialog from './BlueskyBridgeDialog.svelte';
 	import WelcomeTutorialDialog from './WelcomeTutorialDialog.svelte';
 
 	/*
@@ -13,7 +16,20 @@
 	 */
 	$effect(() => {
 		welcomeTutorial.load($session?.did);
+		blueskyBridgeOffer.load($session?.did);
 	});
+
+	/**
+	 * 引き継ぎの案内（PROFILE-11）に答えたら、チュートリアルへ進む。フォローの取り込みを選んだときは
+	 * 取り込みの画面を優先し、チュートリアルはフィードの入口から開いてもらう。
+	 */
+	function closeBridge(next: 'tutorial' | 'follows') {
+		blueskyBridgeOffer.answer();
+		if (next === 'follows') {
+			welcomeTutorial.close();
+			void goto('/settings/bluesky-bridge?follows=1');
+		} else welcomeTutorial.show();
+	}
 
 	// 投稿の合図はカウンタなので、マウント時点の値は「済んだ」扱いにしない。
 	let postedBaseline = untrack(() => postedSignal.count);
@@ -31,6 +47,8 @@
 	});
 </script>
 
-{#if welcomeTutorial.open}
+{#if blueskyBridgeOffer.open}
+	<BlueskyBridgeDialog onclose={closeBridge} />
+{:else if welcomeTutorial.open}
 	<WelcomeTutorialDialog />
 {/if}

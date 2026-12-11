@@ -74,25 +74,55 @@ Misskeyと同じく、別のタブや別のアプリを見ている間も鳴ら�
 
 **理由と制約**：宛先や挙動を画面ごとに書くと、追加や修正のたびにずれる。共有シートは端末によって出る宛先が変わり、どこへシェアされたかも分からないため、同じ並びと計測を優先した。ニュースとラジオは外部の記事・曲のURLを共有しており、Nagiのページの共有へ変えるかは別の判断になるため、今回は対象外とした（[既知の不整合](../../known-gaps.md#シェアの操作の対象外)）。
 
+2026-12-10の change [add-page-share-and-post-url-copy](../../changes/add-page-share-and-post-url-copy/proposal.md) で、ブログ・ニュースの個別ページにも置いた。読み物のページでは見出し付きの枠 `PageShare` で包み、内容を読み終えた位置に置く。内容の直後にあるNagi紹介は動かさず、その後ろに置く。ニュースはオーナー決定でNagiのニュースページを共有する。スレッド詳細は人と人の会話なので、オーナー決定で対象外とした（feed-threadの[D13](../feed-thread/design.md)）。カード内の共有ボタンとラジオも引き続き対象外。
+
+**追記（2026-12-10、change [add-bot-now-image-share](../../changes/add-bot-now-image-share/proposal.md)、[#375](https://github.com/suibari/nagi_client/issues/375)）**：いまのbotたんの画像（UI-18）だけは、この4つの操作ではなく「Nagiに投稿」と「画像を保存」を使う。4つの操作はリンクのシェアであり、画像そのものはXやBlueskyの投稿画面のURLへ渡せないため。オーナーが画像シェア（その瞬間の姿が残る形）を選んだので例外とした。一度は端末の共有シートで画像を渡したが、行き先が端末のアプリに限られNagiへ届かないため、オーナーの決定で外した。端末の共有シートを使わない点は4つの操作と同じ。新しくリンクをシェアする操作を加えるときは、引き続き4つを使う。
+
+### D8: いまのbotたんは眺めるだけの枠にし、mood の文を出さない
+
+**課題**：botたんは mood を1日約30回更新しているが、Nagi の画面からは見えなかった（2026-12-08、change [add-bot-now-sidebar](../../changes/archive/2026-12-08-add-bot-now-sidebar/proposal.md)）。
+
+**採用判断**：右サイドバーの検索ボックスの下、ラジオ・ニュースの枠の上に「いまのbotたん」を置き、AppView の `GET /api/bot-sprite` が返すドット絵と status のラベルを出す（UI-14・UI-15）。置き場所はオーナーの指定、右サイドバーの全ページ・認証状態を問わず出すのはオーナーの選択。絵は bsky-affirmative-bot 側で mood が変わるたびに描かれ、128px の透過 PNG（減色なし）で届く。これを等倍で `image-rendering: pixelated` により出す。最初は2倍（256px）で出したが、オーナーが半分の大きさを望んだ（高解像度の画面では1ドットが2画素になり、くっきり見える）。96px を右サイドバーの幅へ合わせたときは2.6倍になり、粗く、ドットの大きさもそろわなかった（2026-12-08 の比較）。背景の空は bot-tan.com のお部屋（bot-tan-room の `timeBasedBackground.ts`）と同じ色の節目を日本時間で補間し、8本の帯に区切ってドット絵になじませる。太陽（5〜19時）と月（18〜翌6時）を1px の四角のドット絵で半円の弧に沿って動かし、星は18〜20時と4〜6時に出入りさせる。閲覧者の時間帯ではなく日本時間なのは、botたんの一日の見え方をお部屋とそろえるため。
+
+**理由と制約**：mood の文には、お部屋（bot-tan.com）に来た人の Bluesky 表示名が入ることがあるので、Nagi には出さず status から作るラベルだけを出す。全員が同じ1枚を見る公開の値なので、PDS プロキシを通さず AppView から直接取る。取り直しは5分ごとで、mood の更新は最短5分おき・AppView の応答は1分キャッシュなので、詰めても新しい絵は来ない。最初の取得中はスピナーで絵とラベルの行の大きさを確保し、取得後に下の枠をずらさない。絵が無い・最初の取得に失敗したときは空の枠を見せないよう枠ごと出さず、AppView が未デプロイで 404 のときも同じ扱いになる。描画は GPU 機に依存し、失敗すると前の絵が残るが、更新時刻を出すので古さは分かる。
+
+**追記（2026-12-09、change [add-bot-now-compact](../../changes/add-bot-now-compact/proposal.md)、[#338](https://github.com/suibari/nagi_client/issues/338)）**：右サイドバーは幅1180px未満で消えるため、スマホ・タブレット・狭いPCではbotたんが見えなかった。そこで1180px未満では、フィード画面の「フィード」の見出しの上に帯を出す（UI-17）。幅・置き場所・初期状態・帯の見た目はオーナーの決定である。右サイドバーが消える幅とそろえ、どの幅でも「いまのbotたん」がちょうど1か所に出るようにした。最初はタブの直後に置き、小さな絵の横に状態のラベルと更新時刻を並べていたが、オーナーの修正指示で、見出しの上に置き、シーンを帯いっぱいに敷いた文字の無い1枚の絵に改めた。タブとタブの内容より外なので、横スワイプで帯が動かず、タブを替えても取り直さない。見出しの無い昔のURL（`/global` と `/affirmation`）ではタブの上に置く。シーンの描画は `BotNowStage` で枠と帯が共有する。帯は高さ80pxで、botたんは128px の絵を半分の64px で `pixelated` により下端にそろえる（整数分の1でドットがそろい、絵は128px いっぱいに描かれているので切り抜かない）。文字が無いので、状態はボタンの読み上げ用の名前で伝える。押せることを示すため、右下の角に展開アイコンを白い丸に載せて重ねる（オーナーの指示）。押すとPC版と同じ枠に置き換わり、見出しの行の畳むボタンで戻る。展開状態は保存せず、開くたびに投稿一覧の開始位置が同じになるようにする。帯は高さが限られるので、完全に閉じる操作は付けない。取得・取り直し・時計は `$lib/bot-now/` の共有ストアにまとめ、枠と帯がそれぞれ自分の見える幅を登録して、見えている表示があるときだけ取得する。1180px を境に片方だけが見えるので同時に2回取得せず、幅をまたいでも取り直しは1本のまま続く。帯は sticky にせず、スクロールすると流れる。一言セリフは対象外のまま（issue の参考、別途検討）。
+
+### D9: いまのbotたんの画像はブラウザで描き、Nagiの投稿欄へ添付して渡す
+
+**課題**：「いまのbotたん」が好評で、いまの姿をシェアしたいという需要が高かったが、眺める以外の手段が無かった（2026-12-10、[#375](https://github.com/suibari/nagi_client/issues/375)、change [add-bot-now-image-share](../../changes/add-bot-now-image-share/proposal.md)）。
+
+**採用判断**：方式はリンクや文面ではなく画像シェア、置き場所は展開した BotNowStage の中（オーナーの決定）。`BotNowStage` に重ねる要素を受け取れるようにし、`BotNowContent` がシーンの右下にシェアの操作を載せる。畳んだ帯（`BotNowStrip`）は絵そのものが展開ボタンなので載せない。押すと、その瞬間の絵・空の時刻・押した時刻を固定してダイアログを開き、`share-image.ts` が Canvas で 1200×675 の PNG を描く。名刺（`card/render.ts`）と同じくブラウザで描き、サーバーを増やさない。絵は AppView がデータURLで返すので Canvas が汚染されない。空・太陽・月・星は `sky.ts` の同じ関数とドット絵の表を使い、ドット絵は4倍の整数倍で `imageSmoothingEnabled = false` にしてぼかさない。見出し・状態のラベル・押した時刻は左下、Nagi のアイコンと名前は右下の白い札に載せる（どの空の色でも読めるようにするため。最初は左上に置いたが、夕方から夜の月が隠れたので左下へ移し、画像の中の弧の地平を札より上にした）。時刻は AppView の更新時刻ではなく押した時刻とし、空の色・天体の位置と一致させる。色はテーマに追従させず、文言は閲覧者の表示言語にする（名刺と同じ理由）。ダイアログでは先に画像を作って見本を見せ、主な操作「Nagiに投稿」で `composerHost.showWithImages` に画像ファイルと初期文面を渡して投稿欄を開き、「画像を保存」で `<a download>` を実行する。
+
+**理由と制約**：最初は `navigator.share` で端末の共有シートへ画像を渡したが、行き先が端末のアプリに限られ Nagi へ届かないため、オーナーの決定で「Nagiに投稿」に置き換えた。投稿欄は `+layout.svelte` に常駐しているので、`composerHost.seedImages` に画像を置き、`PostModal` が `Composer.attachImages` へ渡す（通常の画像選択と同じ `processSelectedImage` を通し、枚数上限も同じ）。こっそりは画像を持てず、切り替えると添付を落とすので、書きかけが無ければフィードへ切り替えて添付し、書きかけがあれば黙って公開へ広げないよう添付せずに案内する。この判定が初期文面を書きかけと数えないよう、画像の添付を本文の差し込み（`seedText`）より先に行う。ログインしていなければ、UI-13 と同じくシェアの案内つきでログイン画面へ移し、画像は持ち越さない（ログインのリダイレクトをまたいで画像を保つ仕組みを増やさないため）。ダイアログは右サイドバーの `overflow` に切られないよう `portal` で `body` 直下へ移す。投稿欄やログイン画面へ移るときは、背後のシェアボタンへフォーカスを戻さない。Canvas の文字は端末のフォントで描くので、端末によって字形が少し変わる。
+
 ## 実装の入口
 
 現在のコードを調べるための入口。行番号は管理せず、ファイル内の処理名・責務で探す。ファイル移動時はこの一覧を更新する。
 
-| ファイル                                                                                              | 探す処理・責務                               |
-| ----------------------------------------------------------------------------------------------------- | -------------------------------------------- |
-| [src/lib/dnd/sortable.svelte.ts](../../../src/lib/dnd/sortable.svelte.ts)                             | 共通の並べ替え                               |
-| [src/lib/layout/floating-menu.ts](../../../src/lib/layout/floating-menu.ts)                           | 表示領域へ収める計算                         |
-| [src/lib/polling.ts](../../../src/lib/polling.ts)                                                     | startVisiblePolling                          |
-| [src/lib/components/shell/nav.ts](../../../src/lib/components/shell/nav.ts)                           | ナビ表示                                     |
-| [src/lib/components/shell/SidebarMore.svelte](../../../src/lib/components/shell/SidebarMore.svelte)   | もっと見るのポップアップ                     |
-| [src/lib/space/live-notice.ts](../../../src/lib/space/live-notice.ts)                                 | Spaceの開催状況の取得                        |
-| [src/lib/landing/showcase-posts.ts](../../../src/lib/landing/showcase-posts.ts)                       | 公開見本の選定                               |
-| [src/lib/sound/sound.svelte.ts](../../../src/lib/sound/sound.svelte.ts)                               | サウンドの再生と、鳴らすかの判断             |
-| [src/lib/sound/settings.ts](../../../src/lib/sound/settings.ts)                                       | サウンドの設定と既定値                       |
-| [src/lib/sound/synth.ts](../../../src/lib/sound/synth.ts)                                             | 効果音の合成                                 |
-| [src/routes/dev/sound/+page.svelte](../../../src/routes/dev/sound/+page.svelte)                       | 音の聞き比べと、実際の条件での再生（開発用） |
-| [src/lib/components/share/ShareActions.svelte](../../../src/lib/components/share/ShareActions.svelte) | シェアの操作の共通部品                       |
-| [src/lib/share/share.ts](../../../src/lib/share/share.ts)                                             | シェア先のURLとシェア操作の計測              |
+| ファイル                                                                                                | 探す処理・責務                                |
+| ------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| [src/lib/dnd/sortable.svelte.ts](../../../src/lib/dnd/sortable.svelte.ts)                               | 共通の並べ替え                                |
+| [src/lib/layout/floating-menu.ts](../../../src/lib/layout/floating-menu.ts)                             | 表示領域へ収める計算                          |
+| [src/lib/polling.ts](../../../src/lib/polling.ts)                                                       | startVisiblePolling                           |
+| [src/lib/components/shell/nav.ts](../../../src/lib/components/shell/nav.ts)                             | ナビ表示                                      |
+| [src/lib/components/shell/SidebarMore.svelte](../../../src/lib/components/shell/SidebarMore.svelte)     | もっと見るのポップアップ                      |
+| [src/lib/space/live-notice.ts](../../../src/lib/space/live-notice.ts)                                   | Spaceの開催状況の取得                         |
+| [src/lib/landing/showcase-posts.ts](../../../src/lib/landing/showcase-posts.ts)                         | 公開見本の選定                                |
+| [src/lib/sound/sound.svelte.ts](../../../src/lib/sound/sound.svelte.ts)                                 | サウンドの再生と、鳴らすかの判断              |
+| [src/lib/sound/settings.ts](../../../src/lib/sound/settings.ts)                                         | サウンドの設定と既定値                        |
+| [src/lib/sound/synth.ts](../../../src/lib/sound/synth.ts)                                               | 効果音の合成                                  |
+| [src/routes/dev/sound/+page.svelte](../../../src/routes/dev/sound/+page.svelte)                         | 音の聞き比べと、実際の条件での再生（開発用）  |
+| [src/lib/components/share/ShareActions.svelte](../../../src/lib/components/share/ShareActions.svelte)   | シェアの操作の共通部品                        |
+| [src/lib/share/share.ts](../../../src/lib/share/share.ts)                                               | シェア先のURLとシェア操作の計測               |
+| [src/lib/components/shell/SidebarBotNow.svelte](../../../src/lib/components/shell/SidebarBotNow.svelte) | 右サイドバーのいまのbotたんを出す幅           |
+| [src/lib/bot-now/bot-now.svelte.ts](../../../src/lib/bot-now/bot-now.svelte.ts)                         | いまのbotたんの取得と取り直し（枠と帯で共有） |
+| [src/lib/bot-now/BotNowCompact.svelte](../../../src/lib/bot-now/BotNowCompact.svelte)                   | フィードの帯を出す幅と、展開・畳む切り替え    |
+| [src/lib/bot-now/BotNowStrip.svelte](../../../src/lib/bot-now/BotNowStrip.svelte)                       | フィードの畳んだ帯の見た目                    |
+| [src/lib/bot-now/BotNowStage.svelte](../../../src/lib/bot-now/BotNowStage.svelte)                       | 空とbotたんのシーン（枠と帯で共有）           |
+| [src/lib/bot-now/BotNowContent.svelte](../../../src/lib/bot-now/BotNowContent.svelte)                   | いまのbotたんの枠の見た目                     |
+| [src/lib/bot-now/BotNowShareDialog.svelte](../../../src/lib/bot-now/BotNowShareDialog.svelte)           | いまのbotたんの画像の見本・Nagiに投稿・保存   |
+| [src/lib/bot-now/share-image.ts](../../../src/lib/bot-now/share-image.ts)                               | いまのbotたんの画像の描画とファイル名         |
 
 ## 出典と変更時の扱い
 

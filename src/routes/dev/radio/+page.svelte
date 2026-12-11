@@ -71,7 +71,7 @@
 		<RadioPlaylist tracks={tracks.slice(0, count)} unreadSlotKey={tracks[0].slotKey} />
 	{:else}
 		{#each tracks.slice(0, count) as track (track.slotKey)}
-			<RadioContent {track} unread={track === tracks[0]} variant="page" />
+			<RadioContent {track} variant="page" />
 		{/each}
 	{/if}
 </div>

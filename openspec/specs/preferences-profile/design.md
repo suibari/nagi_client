@@ -100,19 +100,43 @@ PDSの対応は、spaceの権限を持たないトークンでの `com.atproto.s
 
 **理由と制約**：字数とは違い、文数の指示はGemmaが守った。本番と同じモデルで各段階14件を生成し、短めが平均2.0文・64字、ふつうが2.8文・89字、長めが5.3文・155字になった（change `add-bot-reply-length` の `llm-samples.md`）。それでも超えることはあるので、切り詰めでも上限を保つ。切り詰めでは文末記号の後ろに続く絵文字や閉じ括弧を前の文に含め、文の途中では切らない。連続値の調節バーにしなかったのは、隣り合う値の違いが返事に現れないためである。既定を短くしたので、以前の長さに慣れた人のために、設定画面の説明で「長め」が以前と同じくらいであることを示す。生成を変えるときは、本番と同じモデルを実際に呼んで確かめる（利用者確認、2026-12-04）。
 
+### D9: 全データ削除は保存先ごとの一覧で管理し、spaceはクライアントが消す
+
+**課題**：全データ削除の範囲は、新しいコレクションや保存先を足したときに足し忘れて、何度か漏れた。自分のPDSへ移した人のspace（`com.suibari.nagi.private`）は、AppViewが「本人の持ち物」として消さず、クライアントも消していなかった（issue #367）。
+
+**採用判断**：削除対象を保存先ごとに [data-deletion.md](data-deletion.md) へ一覧にし、単体テストがその表を読んで、公開repo・spaceのコレクション、ソースに現れるNagiのレコードの種類、削除画面の処理と端末の片付けと突き合わせる（PROFILE-09）。spaceは、AppViewに保存先の記録がある人について、コレクションを指定せずに本人のレコードをすべて消す（PROFILE-10）。処理順はAppViewの保存先の記録を読む→AppViewの準備→space→公開repo→AppView→端末とし、spaceの権限が無ければ何も消さずに削除画面で再認可を示す（change `delete-private-space-data`、2026-12-09）。
+
+**理由と制約**：spaceの権限が無いセッションではspaceの有無をPDSに問い合わせられないため、移行を始めると作られ戻しても消えないAppViewの保存先の記録で判断する。全員に再認可を求めないためである。権限が無いまま公開repoやAppViewだけを消すと、spaceが残るうえに保存先の記録が消え、次に消し直す手がかりを失う。spaceを先に消して失敗したら止めるのも同じ理由である。spaceの型はNagi専用なので、クライアントの `PRIVATE` に無い古い・将来のコレクションも残さない。レコードの種類かXRPCのメソッドかは名前の先頭の動詞で見分けるので、新しい動詞のメソッドを足すとテストが落ちるが、動詞の一覧に足せば済む。AppViewのテーブルはこのリポジトリのテストでは確かめられず、一覧には確かめた日付と範囲を書く。space自体（入れ物）は消さない。下書きの画像のblobは、参照する下書きを消すことで消す。
+
+### D10: Blueskyからの引き継ぎは、新規作成直後に一度だけ案内し、フォローは一度きりで取り込む
+
+**課題**：Blueskyから来た人は、ホームに誰を加えればよいか分からないまま始まり、感情グラフも空である（#365）。勝手に取り込むと、本人が選んでいない相手や分析が混ざる。
+
+**採用判断**：新規作成直後に、チュートリアルより先に「Blueskyから引き継ぐ」案内を出し、感情グラフの初期表示とフォローの取り込みを別々に選ばせる（PROFILE-11）。どちらも既定では選ばない。案内の記録はチュートリアルと同じく端末のDIDごとに持ち、答えるまでは再読み込みで出し直す。フォローの取り込みを選んだら取り込みの画面を優先し、チュートリアルは重ねずフィードの入口から開いてもらう。設定の「Blueskyからの引き継ぎ」で、あとから開始・止める・取消・取り込みができる。止める（順番待ち・採点中）と取消（作成済み）はAPIが別で、どちらも1時間は始め直せないので、確認の文言に添える。件数と順番待ちの位置は、数値で比べさせない方針から出さない。
+
+フォローは本人PDSの公開レコード `app.bsky.graph.follow` を認証不要の `listRecords` で新しい順に最大5,000件読み、AppViewの `getProfiles` でNagiを使っている相手だけに絞る（PROFILE-12）。自分・botたん・既存メンバー・ミュート中の相手を除き、ホームリストの上限（200人）の残り枠まで選んだ状態で示す。取り込みは既存の `setPrivateListMember` を1人ずつ呼び、途中で失敗したら止めて成功分を残す。
+
+**理由と制約**：Bluesky AppViewの `getFollows` を使わないのは、BSKY-01の経路（本人PDS）に揃え、Bluesky連携のオプトインを要さないためである。`listRecords` は新しい順に返るので、そのまま新しくフォローした順になる。一括APIを新設せずに1人ずつ書くのは、保存先がPDSのspaceの場合の振り分け（D6）をそのまま使えるためである。ミュートやホームリストを読めないときは、除外や上限を判定できないので取り込ませない。取り込みは一度きりのスナップショットで、その後のフォロー・フォロー解除には追随しない（オーナー決定、#365 2026-12-09）。候補と既定の選択、導線は利用者確認（2026-12-09、change `bridge-from-bluesky`）による。AppViewが引き継ぎのAPIを持たない間は、感情グラフの引き継ぎを「準備中」と示す。フォローの取り込みは `getProfiles` に依り、これはbot-tan-core#291に無いので、照会が未実装（404 `not_found`）の間は案内で選べなくし、設定では読み込もうとしたときに「準備中」と示す。
+
 ## 実装の入口
 
 現在のコードを調べるための入口。行番号は管理せず、ファイル内の処理名・責務で探す。ファイル移動時はこの一覧を更新する。
 
-| ファイル                                                                                              | 探す処理・責務           |
-| ----------------------------------------------------------------------------------------------------- | ------------------------ |
-| [src/lib/preferences/preferences.svelte.ts](../../../src/lib/preferences/preferences.svelte.ts)       | 同期の通信と送信直列化   |
-| [src/lib/preferences/sync.svelte.ts](../../../src/lib/preferences/sync.svelte.ts)                     | 項目別マージ             |
-| [src/lib/private-list/private-list.svelte.ts](../../../src/lib/private-list/private-list.svelte.ts)   | 本人のホームリスト       |
-| [src/lib/components/UserContextMenu.svelte](../../../src/lib/components/UserContextMenu.svelte)       | アバターの文脈メニュー   |
-| [src/routes/settings/bot-reply/+page.svelte](../../../src/routes/settings/bot-reply/+page.svelte)     | 返事の設定（確率と長さ） |
-| [src/lib/onboarding/tutorial.svelte.ts](../../../src/lib/onboarding/tutorial.svelte.ts)               | 新規利用者向け進捗       |
-| [src/routes/settings/delete-data/+page.svelte](../../../src/routes/settings/delete-data/+page.svelte) | 削除後の端末片付け       |
+| ファイル                                                                                                                                    | 探す処理・責務                           |
+| ------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- |
+| [src/lib/preferences/preferences.svelte.ts](../../../src/lib/preferences/preferences.svelte.ts)                                             | 同期の通信と送信直列化                   |
+| [src/lib/preferences/sync.svelte.ts](../../../src/lib/preferences/sync.svelte.ts)                                                           | 項目別マージ                             |
+| [src/lib/private-list/private-list.svelte.ts](../../../src/lib/private-list/private-list.svelte.ts)                                         | 本人のホームリスト                       |
+| [src/lib/components/UserContextMenu.svelte](../../../src/lib/components/UserContextMenu.svelte)                                             | アバターの文脈メニュー                   |
+| [src/routes/settings/bot-reply/+page.svelte](../../../src/routes/settings/bot-reply/+page.svelte)                                           | 返事の設定（確率と長さ）                 |
+| [src/lib/onboarding/tutorial.svelte.ts](../../../src/lib/onboarding/tutorial.svelte.ts)                                                     | 新規利用者向け進捗                       |
+| [src/routes/settings/delete-data/+page.svelte](../../../src/routes/settings/delete-data/+page.svelte)                                       | 全データ削除の順序と端末片付け           |
+| [src/lib/private-space/delete-all.ts](../../../src/lib/private-space/delete-all.ts)                                                         | spaceを消せるかの判断とspaceの全削除     |
+| [src/routes/settings/delete-data/data-deletion-inventory.test.ts](../../../src/routes/settings/delete-data/data-deletion-inventory.test.ts) | 削除対象の一覧と実装の突き合わせ         |
+| [src/lib/bluesky-bridge/offer.svelte.ts](../../../src/lib/bluesky-bridge/offer.svelte.ts)                                                   | 引き継ぎの案内の端末記録                 |
+| [src/lib/components/WelcomeTutorialHost.svelte](../../../src/lib/components/WelcomeTutorialHost.svelte)                                     | 引き継ぎの案内とチュートリアルの順序     |
+| [src/lib/bluesky-bridge/follows.ts](../../../src/lib/bluesky-bridge/follows.ts)                                                             | フォローの読み取り・候補の選定・取り込み |
+| [src/routes/settings/bluesky-bridge/+page.svelte](../../../src/routes/settings/bluesky-bridge/+page.svelte)                                 | 引き継ぎの設定画面                       |
 
 ## 出典と変更時の扱い
 

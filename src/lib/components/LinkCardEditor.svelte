@@ -27,6 +27,10 @@
 		inline = false,
 		// 取得中の URL。入力欄に重ねたカードにも「取得中」を出せるよう公開している。
 		loading = $bindable([]),
+		// 「ニュースとして追加」（NEWS-06）。ニュースにしたカードは引用表示に置き換わるので一覧に出さない。
+		newsUrl = undefined,
+		newsAllowed = false,
+		onaddnews = undefined,
 	}: {
 		text: string;
 		cards: LinkCardDraft[];
@@ -35,6 +39,9 @@
 		article?: boolean;
 		inline?: boolean;
 		loading?: string[];
+		newsUrl?: string;
+		newsAllowed?: boolean;
+		onaddnews?: (uri: string) => void;
 	} = $props();
 	let urls = $derived(article ? articleCardUrls(text) : parsePostText(text).cardUrls);
 	let limit = $derived(article ? Infinity : MAX_POST_LINK_CARDS);
@@ -45,7 +52,8 @@
 
 	let placed = $derived(new Set(article && inline ? urls : []));
 	const isPlaced = (card: LinkCardDraft) => placed.has(httpUrl(card.uri) ?? card.uri);
-	let listed = $derived(cards.filter((card) => !isPlaced(card)));
+	let listed = $derived(cards.filter((card) => !isPlaced(card) && card.uri !== newsUrl));
+	let showNewsToggle = $derived(newsAllowed && !newsUrl && Boolean(onaddnews));
 	const sortableItems = $derived(listed.map((card) => ({ ...card, id: card.id ?? card.uri })));
 
 	const sortable = createSortable<LinkCardDraft & { id: string }>({
@@ -196,6 +204,7 @@
 				<article
 					class="link-card-preview"
 					class:loading={loading.includes(card.uri)}
+					class:has-news-toggle={showNewsToggle && !loading.includes(card.uri)}
 					class:dragging={sortable.draggingId === (card.id ?? card.uri)}
 					class:drop-target={sortable.isDropTarget(card.id ?? card.uri)}
 					data-sortable-id={card.id ?? card.uri}
@@ -222,6 +231,18 @@
 								/>{:else}{card.uri}{/if}</small
 						>
 					</span>
+					{#if showNewsToggle && !loading.includes(card.uri)}
+						<button
+							type="button"
+							class="link-card-news"
+							{disabled}
+							title={m.newsPickToggleHint()}
+							onclick={() => onaddnews?.(card.uri)}
+						>
+							<Icon name="newspaper" size={15} />
+							<span>{m.newsPickToggle()}</span>
+						</button>
+					{/if}
 					<button
 						type="button"
 						class="link-card-remove"

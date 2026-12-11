@@ -12,14 +12,14 @@
 	import ActorBadges from './ActorBadges.svelte';
 	import PostDeleteDialog from './PostDeleteDialog.svelte';
 	import ReportDialog from './ReportDialog.svelte';
-	import { ownCrosspost } from '$lib/crosspost/target.svelte';
+	import { crosspostBadge, ownCrosspost } from '$lib/crosspost/target.svelte';
 	import { canInteractWithBsky, deleteCrosspostCopies } from '$lib/bsky/agent';
 	import { postFollowNotice } from '$lib/feed/post-follow.svelte';
 	import { deletePost, preparePostDraft, updatePost } from '$lib/atproto/records';
 	import { isAppviewOwnedUri } from '$lib/post/appview-uri';
 	import ImageGallery from './ImageGallery.svelte';
 	import TrilinesCard from './TrilinesCard.svelte';
-	import { deleteTrilinesDiary } from '$lib/trilines/records';
+	import { deleteTrilinesDiary, trilinesEntryUrl } from '$lib/trilines/records';
 	import VideoPlayer from './VideoPlayer.svelte';
 	import { MAX_IMAGE_COUNT, type PostEditImage } from '$lib/images';
 	import type { LinkCardDraft } from '$lib/atproto/records';
@@ -42,6 +42,8 @@
 	import { tick } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { postPageHref } from '$lib/feed/post-follow.svelte';
+	import { nagiPageUrl } from '$lib/share/share';
+	import { copyPostUrl } from '$lib/share/copy-url';
 	import PostImageEditor from './PostImageEditor.svelte';
 	import PostVideoEditor, { type ExistingVideoEdit } from './PostVideoEditor.svelte';
 	import type { VideoAttachment } from '$lib/video-attachment.svelte';
@@ -176,9 +178,9 @@
 			: undefined,
 	);
 	let articleHeader = $derived(blogMedia?.cover);
-	// 自分のクロスポストにだけ付ける目印。返信・引用を Bluesky にも続けられることが分かるように。
-	// 他人のクロスポストには付けない（AppView も作者本人にしか参照を返さない）。
-	let showsCrosspostLabel = $derived(Boolean(ownCrosspost(post, $session?.did)) && !isBlogPost);
+	// BSKY-18。説明だけは本人（返信を Bluesky へ続けられる）と他の人で分ける。
+	let crosspostLabel = $derived(isBlogPost ? undefined : crosspostBadge(post, $session?.did));
+	let showsCrosspostLabel = $derived(crosspostLabel !== undefined);
 	// 3行日記は行ごとに画像を添えるので、本文下のギャラリーには出さない。
 	let trilines = $derived(post.trilines ? { ...post, trilines: post.trilines } : undefined);
 	// ヘッダーや本文に出した画像は本文下のギャラリーから外す（同じ画像を二度出さない）。
@@ -251,8 +253,10 @@
 	let canReportReactions = $derived(
 		Boolean($session) && !localGuest && $session?.did === post.author.did,
 	);
+	// FEED-16。端末保存のゲスト投稿には共有できるページが無い。
+	let canCopyNagiUrl = $derived(!localGuest && !managementOnly);
 	let hasSecondaryActions = $derived(
-		canTranslateExternally || mine || canReportPost || canReportReactions,
+		canTranslateExternally || canCopyNagiUrl || mine || canReportPost || canReportReactions,
 	);
 	let editHasContent = $derived(
 		Boolean(
@@ -567,7 +571,11 @@
 						{#if trilines}<span class="post-blog-label"
 								><Icon name="edit" size={14} />{m.trilinesLabel()}</span
 							>{/if}
-						{#if showsCrosspostLabel}<span class="post-blog-label" title={m.crosspostLabelHint()}
+						{#if showsCrosspostLabel}<span
+								class="post-blog-label"
+								title={crosspostLabel === 'own'
+									? m.crosspostLabelHint()
+									: m.crosspostLabelHintOther()}
 								><Icon name="bluesky" size={14} />{m.crosspostLabel()}</span
 							>{/if}
 						{#if !hideTimestamp}
@@ -744,6 +752,9 @@
 					onloginrequired={openReactionLogin}
 					bind:pickerOpen={reactionPickerOpen}
 					pickerAnchor={reactionButton}
+					trilinesHref={post.trilines?.liked
+						? trilinesEntryUrl(post.uri, $session?.did)
+						: undefined}
 				/>
 			{/if}{/if}
 		{#if !displayOnly && !post.deleted && !optimistic}
@@ -798,6 +809,19 @@
 								>
 									<Icon name="language" size={17} />
 									<span>{m.translateExternally()}</span>
+								</button>
+							{/if}
+							{#if canCopyNagiUrl}
+								<button
+									role="menuitem"
+									onclick={() =>
+										runSecondaryAction(
+											closeMenu,
+											() => void copyPostUrl(nagiPageUrl(postPageHref(post))),
+										)}
+								>
+									<Icon name="link" size={17} />
+									<span>{m.copyNagiUrl()}</span>
 								</button>
 							{/if}
 							{#if mine}

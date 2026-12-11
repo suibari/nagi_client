@@ -27,7 +27,6 @@
 		ondeleted,
 		onposted,
 		hiddenPostUri,
-		unread = false,
 		entering = false,
 		isPostEntering = () => false,
 		collapseBotReplies = true,
@@ -38,8 +37,6 @@
 		onposted?: () => void | Promise<void>;
 		/** 別枠で表示済みの投稿など、このURIの吹き出しだけを通常タイムラインから省く。 */
 		hiddenPostUri?: string;
-		/** 前回このフィードを見た時点より新しいスレッドか。カード全体に1本だけマークを出す。 */
-		unread?: boolean;
 		/** 新着スレッドの吹き出しをアバターから登場させる。 */
 		entering?: boolean;
 		/** 既存スレッドへ後着した返信を発言単位で登場させる。 */
@@ -165,7 +162,6 @@
 {#if conv && showConversation}
 	<article
 		class="thread-unit"
-		class:unread
 		class:optimistic={Boolean(item.optimisticState)}
 		class:feed-entering={entering}
 		data-post-uri={item.uri}
@@ -203,7 +199,6 @@
 {:else if hasVisiblePost}
 	<article
 		class="thread-unit"
-		class:unread
 		class:optimistic={Boolean(item.optimisticState)}
 		class:feed-entering={entering}
 		data-post-uri={item.uri}
