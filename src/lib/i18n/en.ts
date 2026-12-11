@@ -653,6 +653,7 @@ export const en: Messages = {
 	quoteRemove: 'Remove quote',
 	crosspostLabel: 'Also on Bluesky',
 	crosspostLabelHint: 'Posted to Bluesky too. Replies and quotes can continue there as well',
+	crosspostLabelHintOther: 'This post is also on Bluesky',
 	crosspostTargetNotOwn:
 		'Only replies to your own posts that are also on Bluesky can go to Bluesky',
 	crosspostQuoteUnavailable:
