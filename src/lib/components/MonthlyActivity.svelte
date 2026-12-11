@@ -11,6 +11,7 @@
 	} from '$lib/diary/calendar';
 	import {
 		moodClockFromPage,
+		moodsFromPage,
 		moodPostAnchorId,
 		replaceMood,
 		summarizeMoodDays,
@@ -96,11 +97,11 @@
 		const version = ++loadVersion;
 		loading = true;
 		error = '';
-		loadDiaries(actor, { from, to, moods: true })
+		loadDiaries(actor, { from, to, moods: true, blueskyMoods: true })
 			.then((page) => {
 				if (version !== loadVersion) return;
 				const value = {
-					moods: page.moods ?? [],
+					moods: moodsFromPage(page),
 					entries: page.items,
 					pending: page.moodPending ?? 0,
 					clock: moodClockFromPage(page),

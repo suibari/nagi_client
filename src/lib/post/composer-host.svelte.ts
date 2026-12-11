@@ -37,6 +37,8 @@ export type BskyComposeTarget = {
 	parent: StrongRef;
 };
 
+export type SeedImage = { file: File; alt: string };
+
 /**
  * ポストモーダルの開閉と、「いま見ているフィード」の文脈。
  *
@@ -64,6 +66,18 @@ class ComposerHost {
 	 * すぐに消す。書きかけがあれば消さずに後ろへ足す。
 	 */
 	seedText = $state<string | undefined>(undefined);
+
+	/**
+	 * 開くときに添付する画像（いまのbotたんの画像など、UI-18）。PostModal が Composer へ渡して
+	 * すぐに消す。本文の差し込み（seedText）より先に渡す。
+	 */
+	seedImages = $state<SeedImage[] | undefined>(undefined);
+
+	/** 画像を添付し、本文を入れた状態で通常のポストとして開く。 */
+	showWithImages(text: string, images: SeedImage[]) {
+		this.seedImages = images;
+		this.showWithText(text);
+	}
 
 	/** 本文を入れた状態で、通常のポストとして開く。URL はリンクカードになる。 */
 	showWithText(text: string) {

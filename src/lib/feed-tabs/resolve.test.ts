@@ -11,11 +11,31 @@ vi.mock('$lib/api/appview', () => ({
 	searchPostsByQuery: vi.fn(),
 }));
 vi.mock('$lib/feed/unread.svelte', () => ({
-	feedRead: vi.fn(),
-	globalFeedRead: {},
-	homeFeedRead: {},
-	recommendedFeedRead: {},
+	feedRead: vi.fn((tab: string, did?: string) => ({ storageKey: `${tab}:${did ?? 'guest'}` })),
+	feedReadPoint: vi.fn((tab: string, did?: string) => ({
+		storageKey: `${tab}:${did ?? 'guest'}`,
+	})),
 }));
+
+describe('feed read scope (UNREAD-02)', () => {
+	it('gives each account and guest its own read state', () => {
+		const home = (did?: string) => resolveFeedTab({ id: 'home', kind: 'list' }, { did }).readPoint;
+		expect(home('did:plc:a')?.storageKey).toBe('home:did:plc:a');
+		expect(home('did:plc:b')?.storageKey).toBe('home:did:plc:b');
+		expect(home(undefined)?.storageKey).toBe('global:guest');
+		const tag = resolveFeedTab(
+			{ id: 't', kind: 'hashtag', query: 'nagi' },
+			{ did: 'did:plc:a' },
+		).readPoint;
+		expect(tag?.storageKey).toBe('hashtag.nagi:did:plc:a');
+		const recommended = resolveFeedTab(
+			{ id: 'recommended', kind: 'custom', source: 'recommended' },
+			{ did: 'did:plc:a' },
+		);
+		expect(recommended.readPoint).toBeUndefined();
+		expect(recommended.watermark?.storageKey).toBe('recommended:did:plc:a');
+	});
+});
 
 describe('shared feed optimistic scope', () => {
 	for (const kind of ['list', 'global'] as const) {

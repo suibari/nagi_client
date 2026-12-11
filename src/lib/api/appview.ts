@@ -42,6 +42,7 @@ import type {
 	RadioHistoryResponse,
 	PreferencesView,
 	PrivateListView,
+	BlueskyMoodImportView,
 	PutPreferencesInput,
 	SearchActorsResult,
 	SearchTagsResult,
@@ -58,6 +59,7 @@ import type {
 	OmikujiView,
 	WrappedView,
 	ReactionSenderView,
+	BotSpriteView,
 } from './types';
 const base = PUBLIC_APPVIEW_URL || 'http://localhost:3002';
 // AppView へのアクセスはユーザ自身の PDS 経由でプロキシする（atproto-proxy ヘッダー）。
@@ -87,6 +89,8 @@ export class ApiRequestError extends Error {
 		public readonly status: number,
 		public readonly code: string | undefined,
 		message: string,
+		/** エラー応答の本文。`error`・`message` 以外の項目を読むときに使う。 */
+		public readonly body: Record<string, unknown> = {},
 	) {
 		super(message);
 		this.name = 'ApiRequestError';
@@ -101,6 +105,20 @@ export function isAuthorizationError(error: unknown): boolean {
 		(error.status === 401 ||
 			error.status === 403 ||
 			(error.status === 400 && /scope|permission/i.test(error.message)))
+	);
+}
+
+/**
+ * AppView がまだ持たない API（XRPC の未実装）。新機能を「準備中」と示すのに使う。
+ * AppView は未知のエンドポイントに 404 `not_found` を返す。actor_not_found など、
+ * 実在する API の 404 は含めない。
+ */
+export function isNotImplementedError(error: unknown): boolean {
+	return (
+		error instanceof ApiRequestError &&
+		(error.status === 501 ||
+			error.code === 'MethodNotImplemented' ||
+			(error.status === 404 && (error.code === 'not_found' || error.code === undefined)))
 	);
 }
 
@@ -138,14 +156,16 @@ async function call<T>(
 ): Promise<T> {
 	const response = await request(path, options, auth, oauthSession);
 	if (!response.ok) {
-		const body = (await response.json().catch(() => ({}))) as {
+		const parsed: unknown = await response.json().catch(() => ({}));
+		const body = (parsed && typeof parsed === 'object' ? parsed : {}) as Record<string, unknown> & {
 			error?: string;
 			message?: string;
 		};
 		throw new ApiRequestError(
 			response.status,
-			body.error,
-			body.message ?? `Request failed (${response.status})`,
+			typeof body.error === 'string' ? body.error : undefined,
+			typeof body.message === 'string' ? body.message : `Request failed (${response.status})`,
+			body,
 		);
 	}
 	return response.json();
@@ -236,6 +256,21 @@ export const getPositiveNews = (lang: 'ja' | 'en', cursor?: string) => {
 		`/xrpc/com.suibari.nagi.getPositiveNews?${params}`,
 	);
 };
+/**
+ * JST 暦日 1日分のニュース（NEWS-09）。`category` はカテゴリタブの ID。
+ * 一覧と同じくビューアごとにミュート・年齢・リアクションが違うので、ログイン中は認証付きで取る。
+ */
+export const getNewsByDay = (date: string, lang: 'ja' | 'en', category?: string) => {
+	const params = new URLSearchParams({ date, lang });
+	if (category && category !== 'all') params.set('category', category);
+	return withPublicFallback<NewsPage>(
+		'com.suibari.nagi.getNewsByDay',
+		`/xrpc/com.suibari.nagi.getNewsByDay?${params}`,
+	);
+};
+/** いまのbotたん（UI-14）。全員が同じ1枚を見る公開の値なので、PDS プロキシを通さない。 */
+export const getBotSprite = () =>
+	call<{ sprite: BotSpriteView | null }>('nagi.getBotSprite', '/api/bot-sprite', {}, 'none');
 /**
  * ニュース1件。`/news/<rkey>` がプリレンダ済みでないとき（公開直後）だけ使う。
  *
@@ -448,13 +483,22 @@ export const getProfileWebsite = (actor: string) =>
  */
 export const getDiaries = (
 	actor: string,
-	opts: { month?: string; from?: string; to?: string; cursor?: string; moods?: boolean } = {},
+	opts: {
+		month?: string;
+		from?: string;
+		to?: string;
+		cursor?: string;
+		moods?: boolean;
+		/** moods と一緒に、Bluesky の過去投稿から作った点も別配列で受け取る（API-23）。 */
+		blueskyMoods?: boolean;
+	} = {},
 ) => {
 	const params = new URLSearchParams({ actor });
 	if (opts.month) params.set('month', opts.month);
 	if (opts.from) params.set('from', opts.from);
 	if (opts.to) params.set('to', opts.to);
 	if (opts.moods) params.set('moods', 'true');
+	if (opts.moods && opts.blueskyMoods) params.set('blueskyMoods', 'true');
 	if (opts.cursor) params.set('cursor', opts.cursor);
 	return call<DiaryPage>(
 		'com.suibari.nagi.getDiaries',
@@ -649,6 +693,41 @@ export const appviewSetPrivateListMember = (memberDid: string, included: boolean
 		{ method: 'POST', body: JSON.stringify({ memberDid, included }) },
 		'required',
 	);
+/** Bluesky 過去投稿の取り込み（API-22）。本人専用なので公開フォールバックを付けない。 */
+export const getBlueskyMoodImport = () =>
+	call<BlueskyMoodImportView>(
+		'com.suibari.nagi.getBlueskyMoodImport',
+		'/xrpc/com.suibari.nagi.getBlueskyMoodImport',
+		{},
+		'required',
+	);
+const moodImportProcedure = (name: string) => () =>
+	call<BlueskyMoodImportView>(
+		`com.suibari.nagi.${name}`,
+		`/xrpc/com.suibari.nagi.${name}`,
+		{ method: 'POST' },
+		'required',
+	);
+/** 開始。取得待ち・採点中・完了なら何もせず状態を返す。完了を作り直すには先に削除する。 */
+export const startBlueskyMoodImport = moodImportProcedure('startBlueskyMoodImport');
+/** 取得待ち・採点中を止める。採点済みの分も残らない。 */
+export const cancelBlueskyMoodImport = moodImportProcedure('cancelBlueskyMoodImport');
+/** 作った点をすべて消し、未開始に戻す。 */
+export const deleteBlueskyMoodImport = moodImportProcedure('deleteBlueskyMoodImport');
+/** 1回に照会できる DID の数（API-24。AppView は未実装）。 */
+export const GET_PROFILES_LIMIT = 100;
+/** DID のうち Nagi を使っている相手だけを返す（API-24。AppView は未実装）。 */
+export const getProfiles = (dids: string[]) => {
+	if (dids.length > GET_PROFILES_LIMIT) throw new Error('Too many actors');
+	const params = new URLSearchParams();
+	for (const did of dids) params.append('actors', did);
+	return call<{ actors: ActorView[] }>(
+		'com.suibari.nagi.getProfiles',
+		`/xrpc/com.suibari.nagi.getProfiles?${params}`,
+		{},
+		'required',
+	);
+};
 export const appviewGetBookmarkFolders = (lang: 'ja' | 'en', oauthSession?: OAuthSession) =>
 	call<BookmarkFoldersView>(
 		'com.suibari.nagi.getBookmarkFolders',

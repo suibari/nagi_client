@@ -29,8 +29,8 @@
 ### Modified Capabilities
 
 - `feed-thread`：範囲のバッジの方針とこっそりのバッジ（FEED-18）。
-- `bluesky-integration`：クロスポストのバッジ（BSKY-17）。
-- `appview-protocol`：クロスポストしたかどうかを全員に返す（API-24）。
+- `bluesky-integration`：クロスポストのバッジ（BSKY-18）。
+- `appview-protocol`：クロスポストしたかどうかを全員に返す（API-26）。
 
 ## Impact
 

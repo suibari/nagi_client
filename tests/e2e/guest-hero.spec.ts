@@ -84,7 +84,10 @@ test('shows the news article before the guest introduction and opens login from 
 	);
 
 	await page.goto('/news');
-	const articleLink = page.getByRole('link', { name: news.title, exact: true });
+	// 「今日のおすすめ」にも同じ記事が出るので、日付ごとの一覧のカードから開く。
+	const articleLink = page
+		.locator('.news-feed > .news-card')
+		.getByRole('link', { name: news.title, exact: true });
 	await expect(articleLink).toBeVisible();
 	await expect(page.locator('.hero-join')).toHaveCount(0);
 	await articleLink.click();
@@ -93,8 +96,9 @@ test('shows the news article before the guest introduction and opens login from 
 	const article = page.locator('.news-permalink');
 	await expect(article.getByText(news.title)).toBeVisible();
 	await expect(article.getByText(news.botComment)).toBeVisible();
+	// 紹介は記事の直後のまま、シェアの操作（NEWS-12）を挟んでみんなのコメントが続く。
 	const hero = page.locator(
-		'.news-permalink + .hero:has(+ [aria-labelledby="news-quotes-heading"])',
+		'.news-permalink + .hero:has(+ .page-share + [aria-labelledby="news-quotes-heading"])',
 	);
 	await expect(hero).toBeVisible();
 	await hero.locator('a.hero-join[href="/login"]').click();

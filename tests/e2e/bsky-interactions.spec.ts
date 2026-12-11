@@ -593,6 +593,21 @@ const openMenu = async (page: Page, target = card(page)) => {
 	await target.getByRole('button', { name: 'その他の投稿操作' }).click();
 };
 
+test('copies the Bluesky URL from a post shown in a Bluesky feed (BSKY-17)', async ({
+	page,
+	context,
+}) => {
+	await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+	await signIn(page);
+	await openMenu(page);
+	await expect(page.getByRole('menuitem', { name: 'NagiのURLをコピー' })).toHaveCount(0);
+	await page.getByRole('menuitem', { name: 'BlueskyのURLをコピー' }).click();
+	await expect(page.getByRole('status').getByText('URLをコピーしました')).toBeVisible();
+	expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+		'https://bsky.app/profile/did:plc:interaction-author/post/root',
+	);
+});
+
 test('mutes an author on Bluesky and hides their posts here', async ({ page }) => {
 	await signIn(page);
 	await openMenu(page);

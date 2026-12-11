@@ -69,6 +69,10 @@
 			"headers": [{ "key": "X-Robots-Tag", "value": "noindex, follow" }]
 		},
 		{
+			"source": "/news/day/:date",
+			"headers": [{ "key": "X-Robots-Tag", "value": "noindex, follow" }]
+		},
+		{
 			"source": "/notifications",
 			"headers": [{ "key": "X-Robots-Tag", "value": "noindex, follow" }]
 		},
@@ -162,6 +166,7 @@
 		{ "source": "/emoji", "destination": "/200" },
 		{ "source": "/feed", "destination": "/200" },
 		{ "source": "/login", "destination": "/200" },
+		{ "source": "/news/day/:date", "destination": "/200" },
 		{ "source": "/notifications", "destination": "/200" },
 		{ "source": "/oauth/:path*", "destination": "/200" },
 		{ "source": "/onboarding", "destination": "/200" },

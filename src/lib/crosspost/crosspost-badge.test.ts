@@ -14,7 +14,7 @@ function post(author: string, fields: Partial<PostView> = {}) {
 	};
 }
 
-describe('crosspost badge (BSKY-17)', () => {
+describe('crosspost badge (BSKY-18)', () => {
 	it('shows the badge to other viewers from the AppView flag', () => {
 		expect(crosspostBadge(post(OTHER, { crossposted: true }), ME)).toBe('other');
 		expect(crosspostBadge(post(OTHER, { crossposted: true }), undefined)).toBe('other');

@@ -8,11 +8,9 @@
 	import { quoteRadio, radioComment, shareRadioTrack } from './share';
 	let {
 		track,
-		unread = false,
 		variant = 'sidebar',
 	}: {
 		track: RadioTrack;
-		unread?: boolean;
 		variant?: 'sidebar' | 'page';
 	} = $props();
 	const songCard = $derived(radioSongCard(track));
@@ -37,7 +35,7 @@
 	);
 </script>
 
-<div class="radio-content" class:radio-page={variant === 'page'} class:is-unread={unread}>
+<div class="radio-content" class:radio-page={variant === 'page'}>
 	<div class="radio-heading">
 		<div class="radio-station"><Icon name="music" size={14} /><span>{m.radioTitle()}</span></div>
 		<time datetime={track.publishedAt}>{dateLabel}</time>
@@ -86,11 +84,6 @@
 		padding: 14px;
 		font-size: 13px;
 		min-width: 0;
-	}
-	.radio-content.is-unread {
-		box-shadow:
-			inset 3px 0 0 var(--accent),
-			var(--shadow-card);
 	}
 	.radio-heading {
 		display: flex;

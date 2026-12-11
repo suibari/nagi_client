@@ -55,7 +55,7 @@ export function ownCrosspost(
 }
 
 /**
- * クロスポストのバッジ（BSKY-17）。本人の投稿は参照が使えるときだけ 'own'（返信を Bluesky へ続けられる）、
+ * クロスポストのバッジ（BSKY-18）。本人の投稿は参照が使えるときだけ 'own'（返信を Bluesky へ続けられる）、
  * 他人の投稿は AppView の真偽値で 'other'。こっそりには出さない。
  */
 export function crosspostBadge(

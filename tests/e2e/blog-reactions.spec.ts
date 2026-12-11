@@ -7,6 +7,7 @@ const blog = (rkey: string, title: string, reactions: unknown[]) => ({
 	indexedAt: '2026-11-01T00:00:00.000Z',
 	author: { did: 'did:plc:blog-author', handle: 'author.nagi.example', displayName: '書いた人' },
 	reactions,
+	tags: ['テスト'],
 });
 
 for (const width of [375, 1280]) {

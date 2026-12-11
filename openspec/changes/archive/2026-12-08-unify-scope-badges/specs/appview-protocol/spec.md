@@ -2,7 +2,7 @@
 
 ## ADDED Requirements
 
-### Requirement: API-24 クロスポストしたかどうか
+### Requirement: API-26 クロスポストしたかどうか
 
 AppViewは、Nagi投稿のレコードがBlueskyのコピーへの参照を持つとき、PostViewにクロスポストしたことを示す真偽値を、閲覧者にかかわらず返さなければならない（MUST）。コピーへの参照（`crosspost`）は、今までどおり作者本人にだけ返す。こっそりの投稿では真偽値を返さない。
 

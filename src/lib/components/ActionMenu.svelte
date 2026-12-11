@@ -126,6 +126,8 @@
 		inset-block-start: calc(100% + 5px);
 		inset-inline-end: 0;
 		display: grid;
+		/* 絶対配置の幅は狭いトリガー基準で縮むので、項目の長さに合わせて上限まで広げる。 */
+		inline-size: max-content;
 		min-inline-size: 180px;
 		max-inline-size: min(280px, calc(100vw - 32px));
 		max-block-size: min(480px, calc(100dvh - 96px));

@@ -76,6 +76,15 @@ export const postFollowNotice = {
 	notify(message: string) {
 		state.notice = { message };
 	},
+	/** 短い確認（URLをコピーした、など）。しばらくして、差し替わっていなければ消す。 */
+	flash(message: string, duration = 3_000) {
+		state.notice = { message };
+		// state は深いプロキシになるので、代入したオブジェクトとの同一性では比べられない。
+		const shown = state.notice;
+		setTimeout(() => {
+			if (state.notice === shown) state.notice = undefined;
+		}, duration);
+	},
 	/** Bluesky にだけ投稿した（BSKY-09）。href は bsky.app の投稿。 */
 	showBluesky(href: string, warning?: string) {
 		state.notice = { href, bluesky: true, ...(warning ? { warning } : {}) };

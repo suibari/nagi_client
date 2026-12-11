@@ -263,6 +263,13 @@ const baseScopes = [
 	// アドカレはログイン中だけミュートした相手のカードを伏せた結果を取る（SEASON-03）。
 	'rpc:com.suibari.nagi.getAdventCalendar?aud=*',
 	'rpc:com.suibari.nagi.setPostMood?aud=*',
+	// Blueskyからの引き継ぎ（PROFILE-11・PROFILE-12）。permission set にも入っている。
+	'rpc:com.suibari.nagi.getBlueskyMoodImport?aud=*',
+	'rpc:com.suibari.nagi.startBlueskyMoodImport?aud=*',
+	'rpc:com.suibari.nagi.cancelBlueskyMoodImport?aud=*',
+	'rpc:com.suibari.nagi.deleteBlueskyMoodImport?aud=*',
+	// フォローの取り込みの照会（API-24）。AppView・permission set への追加待ち。
+	'rpc:com.suibari.nagi.getProfiles?aud=*',
 	'repo:com.suibari.nagi.cardGet',
 	RADIO_COLLECTION_SCOPE,
 	// ふりかえり（SEASON-04〜07）と初凪（SEASON-08〜12）。
