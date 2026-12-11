@@ -86,7 +86,7 @@ describe('migration keeps reactions', () => {
 	});
 });
 
-describe('sendReaction (FEED-13)', () => {
+describe('sendReaction (FEED-19)', () => {
 	it('保存先が自分の PDS なら space へ書き、公開 repo へは書かない', async () => {
 		const owner = account();
 		session.set(owner.oauth);
@@ -153,7 +153,7 @@ describe('sendReaction (FEED-13)', () => {
 	});
 });
 
-describe('withdrawReaction (FEED-14)', () => {
+describe('withdrawReaction (FEED-20)', () => {
 	it('移行前の公開リアクションは公開 repo から消す', async () => {
 		const owner = account();
 		session.set(owner.oauth);

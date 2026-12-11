@@ -2,7 +2,7 @@
 
 ## ADDED Requirements
 
-### Requirement: FEED-13 リアクションの保存先
+### Requirement: FEED-19 リアクションの保存先
 
 保存先が自分のPDSの利用者のリアクションは、本人のspace（`com.suibari.nagi.private`）へ `com.suibari.nagi.private.reaction` として書き、直後にAppViewへ取り込みを依頼しなければならない（MUST）。spaceの権限が無いセッションでも公開repoへは書かず、AUTH-09の再認可へ案内する。移行中はリアクションを送らない。
 
@@ -36,7 +36,7 @@
 - **WHEN** 端末が利用者の保存先をまだ把握しておらず、AppViewへの問い合わせでも確認できない
 - **THEN** リアクションは保存されず、楽観表示を巻き戻す
 
-### Requirement: FEED-14 リアクションの取り消し
+### Requirement: FEED-20 リアクションの取り消し
 
 取り消しは、保存先ではなくリアクションが置かれている場所で行わなければならない（MUST）。公開repoのリアクション（`at://`）は公開repoから、spaceのリアクション（`at:space/`）はspaceから消し、spaceから消したときはAppViewへ取り込みを依頼する。spaceの権限が無いセッションでspaceのリアクションを取り消そうとしたら、表示を巻き戻してAUTH-09の再認可へ案内する。
 

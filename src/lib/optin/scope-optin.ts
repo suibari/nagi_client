@@ -173,7 +173,7 @@ export async function grantedOptIns(): Promise<ScopeOptIns> {
 		privateStorage.did === current.did &&
 		(privateStorage.mode === 'space' ||
 			privateStorage.mode === 'migrating' ||
-			// Nagi に戻した人が space のリアクションを消そうとして断られた（FEED-14）。
+			// Nagi に戻した人が space のリアクションを消そうとして断られた（FEED-20）。
 			privateStorage.needsReauth)
 	)
 		granted.privateSpace = true;

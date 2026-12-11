@@ -42,7 +42,7 @@ feedの表示名は、投稿範囲モーダルと送信欄の投稿範囲ボタ�
 
 ### Requirement: POST-14 リスト限定投稿の保存先
 
-listの投稿は、投稿者のPDSのリスト限定のspace（`memberspace`）へ書き、直後にAppViewへ取り込みを依頼しなければならない（MUST）。公開repo（`com.atproto.repo.*`）にもAppViewのこっそり投稿にも書いてはならない（MUST NOT）。spaceが無ければ作り、ホームリストの人とbotたんをメンバーにしてから書く（PROFILE-09）。
+listの投稿は、投稿者のPDSのリスト限定のspace（`memberspace`）へ書き、直後にAppViewへ取り込みを依頼しなければならない（MUST）。公開repo（`com.atproto.repo.*`）にもAppViewのこっそり投稿にも書いてはならない（MUST NOT）。spaceが無ければ作り、ホームリストの人とbotたんをメンバーにしてから書く（PROFILE-13）。
 
 PDSがSpacesに対応していない利用者には、listを表示したまま押せなくし、理由を示さなければならない（MUST）。対応を確かめられない間も押せなくする。spaceの権限が無いセッションでは、送信前にAUTH-14の再認可へ案内し、公開repoへ逃がさない。
 

@@ -33,9 +33,9 @@ ATproto Spaces（提案0016）の `memberspace` を使えば、投稿者のPDS�
 ### Modified Capabilities
 
 - `post-composer`：投稿範囲の4段階化（POST-01）、リスト限定投稿の保存先（POST-14）、リスト限定スレッドへの返信（POST-15）。
-- `feed-thread`：リスト限定投稿の表示範囲（FEED-15）、リスト限定投稿へのリアクション（FEED-16）、リスト限定の目印（FEED-17）。
-- `appview-protocol`：リスト限定のspaceの取り込み（API-22）と閲覧者の絞り込み（API-23）。
-- `preferences-profile`：ホームリストとspaceのメンバーの同期（PROFILE-09）。
+- `feed-thread`：リスト限定投稿の表示範囲（FEED-21）、リスト限定投稿へのリアクション（FEED-22）、リスト限定の目印（FEED-23）。
+- `appview-protocol`：リスト限定のspaceの取り込み（API-27）と閲覧者の絞り込み（API-28）。
+- `preferences-profile`：ホームリストとspaceのメンバーの同期（PROFILE-13）。
 - `bluesky-integration`：リスト限定投稿をクロスポストしない（BSKY-04）。
 - `auth-session`：リスト限定のspaceの権限（AUTH-14）。
 

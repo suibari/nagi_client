@@ -218,7 +218,7 @@ export function mirrorWrites(
 			(write) => ({ op: have.has(key(write)) ? 'update' : 'create', ...write }) as SpaceWrite,
 		),
 		...existing
-			// リアクションは移行で移すデータではなく、AppView の書き出しにも入らない（FEED-13）。
+			// リアクションは移行で移すデータではなく、AppView の書き出しにも入らない（FEED-19）。
 			// 消すと、戻して移し直したときに付けたリアクションが失われる。
 			.filter((r) => !want.has(key(r)) && r.collection !== PRIVATE.reaction)
 			.map((r) => ({ op: 'delete' as const, collection: r.collection, rkey: r.rkey })),
