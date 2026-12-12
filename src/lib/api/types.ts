@@ -197,6 +197,8 @@ export type PostView = {
 	kossori?: boolean;
 	/** ルート投稿から解決した、スレッド全体の有効なこっそり状態。 */
 	threadKossori?: boolean;
+	/** リスト限定投稿のスレッド（FEED-21）。読めるのは持ち主のホームリストの人とbotたん。 */
+	threadListOnly?: boolean;
 	/**
 	 * ブログとして書かれた投稿。本文先頭の見出しをタイトル、1枚目の画像を
 	 * ヘッダーとして記事の体裁で描画する。先頭が見出しなだけの通常投稿と

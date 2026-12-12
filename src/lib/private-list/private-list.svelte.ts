@@ -1,6 +1,7 @@
 import { get } from 'svelte/store';
 import { getPrivateList, setPrivateListMember } from '$lib/api/appview';
 import type { ActorView } from '$lib/api/types';
+import { mirrorListMember } from '$lib/list-space/pds';
 import { session } from '$lib/oauth/session.svelte';
 
 /**
@@ -64,6 +65,8 @@ class PrivateList {
 		this.pending = [...this.pending, actor.did];
 		try {
 			await setPrivateListMember(actor.did, included);
+			// リスト限定投稿を読める人も合わせる（PROFILE-13）。失敗は次の投稿で照合し直す。
+			void mirrorListMember(actor.did, included);
 		} catch (error) {
 			if (get(session)?.did === ownerDid) this.members = previous;
 			throw error;

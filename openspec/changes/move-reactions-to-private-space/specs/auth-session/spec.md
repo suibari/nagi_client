@@ -4,7 +4,7 @@
 
 ### Requirement: AUTH-09 spaceの権限の追加認可
 
-Nagiの非公開データのspaceの権限（`space:com.suibari.nagi.private?manage=create`）は、利用者が「データの保存先」で移行を選んだとき、保存先がすでに自分のPDSであるとき、またはspaceに書いたリアクションを取り消そうとしたとき（FEED-14）だけ要求しなければならない（MUST）。permission setには含めず、全員への再同意を起こさない。付与されたかは、AUTH-04と同じく実際の付与scopeで判定する。
+Nagiの非公開データのspaceの権限（`space:com.suibari.nagi.private?manage=create`）は、利用者が「データの保存先」で移行を選んだとき、保存先がすでに自分のPDSであるとき、またはspaceに書いたリアクションを取り消そうとしたとき（FEED-20）だけ要求しなければならない（MUST）。permission setには含めず、全員への再同意を起こさない。付与されたかは、AUTH-04と同じく実際の付与scopeで判定する。
 
 保存先が自分のPDSなのに、今のセッションがspaceの権限を持たない場合は、閲覧を止めずに、移ったデータを変えようとしたときに再認可へ案内する（AUTH-08と同じ扱い）。次にログインし直すときは、spaceの権限を含めて要求する。保存先がNagiに戻った利用者がspaceのリアクションを取り消そうとして、今のセッションがspaceの権限を持たない場合も、同じく再認可へ案内する。
 

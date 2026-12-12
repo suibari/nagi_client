@@ -550,6 +550,27 @@ export const ja = {
 	postScopeKossoriShort: 'こっそり',
 	postScopeKossoriDetail:
 		'自分とbotたんだけが読める投稿です。共有フィードには表示されず、自分のプロフィールや検索で確認できます。ここから続く返信もすべてこっそりになります。途中で選んでも、それまでの投稿は変わりません。',
+	postScopeList: 'リスト',
+	postScopeListShort: 'リスト',
+	postScopeListDetail:
+		'ホームリストの人とbotたんだけが読める投稿です。あなたのPDSに置かれ、公開はされません。ここから続く返信やリアクションも、読める人だけのものになります。',
+	postScopeListUnsupported: 'お使いのPDSがSpacesに対応していないため、リストは選べません',
+	postScopeListChecking: 'お使いのPDSがSpacesに対応しているか確かめています',
+	postScopeListArticle: 'ブログはリストにはできません',
+	postScopeListPublicReply:
+		'公開の投稿にはリストで返信できません。投稿範囲で「Nagiに」を選んでください。',
+	postScopeListLocked: 'リスト限定のスレッドへの返信は、読める人だけのものになります。',
+	postScopeListMedia: 'リスト限定の投稿には、まだ画像・動画・リンクカード・引用を付けられません',
+	listReplyUnsupported:
+		'お使いのPDSがSpacesに対応していないため、リスト限定の投稿には返信・リアクションできません',
+	listFirstNoticeTitle: 'リストで投稿する前に',
+	listFirstNoticeBody:
+		'この投稿は、ホームリストの人とbotたんが読めます。あとからホームリストに加えた人も、それまでのリスト限定の投稿を読めるようになります。ホームリストから外した人は、Nagiでは読めなくなります。',
+	listFirstNoticeConfirm: '投稿する',
+	listScopeReauth: 'リストで投稿するには、追加の権限が必要です。許可の画面へ進みます。',
+	trilinesScopeList: '3行日記はTriLinesAtでも公開されるため、リストにはできません',
+	listBadge: 'リスト',
+	listBadgeAria: 'リスト限定の投稿（投稿者のホームリストの人とbotたんだけが読めます）',
 	postScopeFeed: 'Nagiに',
 	postScopeFeedShort: 'Nagiに',
 	postScopeFeedDetail:

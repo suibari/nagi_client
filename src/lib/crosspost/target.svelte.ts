@@ -46,11 +46,17 @@ export const goneCrossposts = new GoneCrossposts();
  * （他人のクロスポストへは続けない。相手が Nagi で書いたものに Bluesky で反応が付くのを避ける）。
  */
 export function ownCrosspost(
-	post: Pick<PostView, 'uri' | 'author' | 'crosspost' | 'kossori' | 'threadKossori'> | undefined,
+	post:
+		| Pick<
+				PostView,
+				'uri' | 'author' | 'crosspost' | 'kossori' | 'threadKossori' | 'threadListOnly'
+		  >
+		| undefined,
 	viewerDid: string | undefined,
 ): CrosspostRef | undefined {
 	if (!post?.crosspost || !viewerDid || post.author.did !== viewerDid) return undefined;
-	if (post.kossori || post.threadKossori || goneCrossposts.has(post.uri)) return undefined;
+	if (post.kossori || post.threadKossori || post.threadListOnly || goneCrossposts.has(post.uri))
+		return undefined;
 	return post.crosspost;
 }
 

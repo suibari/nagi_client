@@ -22,6 +22,8 @@ import { hasContentWarning } from './contentWarning';
 import { PostSubmissionError } from '$lib/post/submission-error';
 import { createKossoriPost, deleteKossoriPost, ensureRecord } from '$lib/api/appview';
 import { isAppviewOwnedUri } from '$lib/post/appview-uri';
+import { deleteListRecord } from '$lib/list-space/pds';
+import { parseListRecordUri } from '$lib/list-space/records';
 import { buildRecord as buildArticleRecord, usableAsCoverImage } from '$lib/standardsite/record';
 import { DOCUMENT } from '$lib/standardsite/types';
 import { extractTitle } from './markdown';
@@ -519,6 +521,8 @@ export async function attachCrosspost(uri: string, crosspost: CrosspostRecordRef
  */
 export async function deletePost(uri: string, cid?: string) {
 	if (isAppviewOwnedUri(uri)) return deleteKossoriPost(uri);
+	// リスト限定は書いた人の PDS の space にある（POST-14）。公開 repo には無い。
+	if (parseListRecordUri(uri)) return deleteListRecord(current(), uri);
 	const match = /^at:\/\/[^/]+\/(com\.suibari\.nagi\.post|site\.standard\.document)\/([^/]+)$/.exec(
 		uri,
 	);

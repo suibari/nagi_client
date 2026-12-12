@@ -17,6 +17,7 @@
 	import { postFollowNotice } from '$lib/feed/post-follow.svelte';
 	import { deletePost, preparePostDraft, updatePost } from '$lib/atproto/records';
 	import { isAppviewOwnedUri } from '$lib/post/appview-uri';
+	import { listThreadOwner } from '$lib/list-space/records';
 	import ImageGallery from './ImageGallery.svelte';
 	import TrilinesCard from './TrilinesCard.svelte';
 	import { deleteTrilinesDiary, trilinesEntryUrl } from '$lib/trilines/records';
@@ -235,6 +236,10 @@
 	let replyIsKossori = $derived(
 		isAppviewOwnedUri(post.reply?.root.uri ?? post.uri) || Boolean(post.kossori),
 	);
+	/** リスト限定のスレッドの投稿か（FEED-21）。返信は同じ範囲、引用と編集はできない。 */
+	let listPost = $derived(
+		Boolean(post.threadListOnly || listThreadOwner(post.reply?.root.uri ?? post.uri)),
+	);
 	let optimistic = $derived(Boolean(post.optimisticState));
 	// リンクは URI から組む。こっそり投稿の URI は著者ではなく AppView の DID 配下なので、
 	// author.did から組むとスレッドを開けない。
@@ -296,7 +301,7 @@
 			void goto('/login', { state: { loginReason: mode } });
 			return;
 		}
-		const defaultScope = replyIsKossori ? 'kossori' : 'feed';
+		const defaultScope = replyIsKossori ? 'kossori' : listPost ? 'list' : 'feed';
 		if (mode === 'reply') {
 			composerHost.openReply(post, defaultScope);
 		} else {
@@ -773,7 +778,7 @@
 							title={m.replyPost()}
 							onclick={() => openComposer('reply')}><Icon name="reply" size={17} /></button
 						>{/if}
-					{#if post.isBot || mine}<button
+					{#if (post.isBot || mine) && !listPost}<button
 							class="ghost timeline-action"
 							class:active={composerHost.open && composerHost.quoteTarget?.post?.cid === post.cid}
 							type="button"
@@ -824,7 +829,8 @@
 									<span>{m.copyNagiUrl()}</span>
 								</button>
 							{/if}
-							{#if mine}
+							<!-- リスト限定は space が正本で、編集の書き込み先がまだ無い。 -->
+							{#if mine && !listPost}
 								<button
 									role="menuitem"
 									class:active={editing}
