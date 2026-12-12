@@ -249,7 +249,7 @@ change [fix-mute-coverage](changes/archive/2026-12-03-fix-mute-coverage/proposal
 
 - 確認済み: AppViewの結合テスト（使い捨てのローカルDB）とクライアントのユニットテスト・E2E（モックのAppView）。
 - 未確認: 本番のAppView・lexiconの公開・Discordへの実際の投稿とボタンの押下。iOSの長押しで絵文字のメニューが開くこと。
-- 未実施: 本番での `emoji:restore-moderated`（過去にrejectで消えた絵文字の取り直しとlegacyの再判定）。件数を確かめてから実行する。
+- 実施済み: 本番での `emoji:restore-moderated`（過去にrejectで消えた絵文字の取り直しとlegacyの再判定）。2026-12-12にlegacy 683件で `--apply` した。実行前はlegacyが他の利用者の候補から外れ、判定導入前の絵文字が候補から消えたように見えていた。実行後、Nagi利用者のPDSにあって公開の `searchEmojis` に出ない絵文字は688件から5件に減った。残りのうち3件は、カスタム絵文字の初期実装（2026-07-21〜07-30）が `fallbackText` に `:名前:` を書いたもので、lexiconの上限（1書記素）を超えるため、AppViewもクライアントも準拠しないレコードとして取り込まない。
 - 本人の非表示（MOD-06）は、change [treat-report-hides-as-mutes](changes/archive/2026-12-03-treat-report-hides-as-mutes/proposal.md) でミュートの種類にし、保存先に従うようにした。自分のPDSへ移した人の書き込み・取り込みは単体テストで確かめ、本物のPDSでは確かめていない。プライバシーポリシーのミュート設定の説明（日英）は、change [delete-private-space-data](changes/delete-private-space-data/proposal.md) で移行後の保存先に揃えた。 [MOD-06](specs/moderation-privacy/spec.md#mod-06)
 - 全体非表示にした絵文字の画像は、配信を止めてもCDNに残ったものは消えない。 [API-19](specs/appview-protocol/spec.md#api-19)
 - 作者単位の措置を全体非表示に改めた（change [unify-emoji-moderation](changes/archive/2026-12-04-unify-emoji-moderation/proposal.md)）が、AppViewは未反映（本番に既存の `emoji_author` の記録は無いことを2026-12-04に確認済み）。反映までは、作者単位の措置は本人以外の候補から外すだけで、照会（API-21）も使えない。 [API-20](specs/appview-protocol/spec.md#api-20)
