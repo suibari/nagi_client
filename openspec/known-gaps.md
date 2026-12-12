@@ -378,7 +378,7 @@ change [hide-unavailable-advent-cards](changes/archive/2026-12-13-hide-unavailab
 
 ## ふりかえり・初凪の使えなくなったアカウント（SEASON-17）
 
-change [hide-unavailable-seasonal-actors](changes/hide-unavailable-seasonal-actors/proposal.md) で追加した。2026-12-13時点の確認境界は次のとおり。
+change [hide-unavailable-seasonal-actors](changes/archive/2026-12-13-hide-unavailable-seasonal-actors/proposal.md) で追加した。2026-12-13時点の確認境界は次のとおり。
 
 - 確認済み：AppViewの紐・おみくじ1枚・シェアしたふりかえり・プロフィールのボタンでの判定（停止・凍結、ミュートとの重なり、結び目が空かないこと、戻ったら表示）は、AppViewのPostgresのテストで確かめた。クライアントの無地の紙・案内・公開ページ、アバターの頭文字への切り替えは、AppViewをモックしたChromiumのE2Eで確かめた。
 - 未実施：AppView（bsky-affirmative-bot、ブランチ `suibari/advent-withdrawn`）の本番への反映。反映までは、使えないアカウントのおみくじとシェアしたふりかえりは今までどおり表示される。
