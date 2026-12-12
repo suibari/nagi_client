@@ -2266,6 +2266,9 @@ export const en: Messages = {
 	adventMutedOrnamentAria: (p: { day: number }) =>
 		`December ${p.day} (a card from someone you muted)`,
 	adventMutedBody: 'This card is hidden because it is from someone you muted.',
+	adventUnavailableOrnamentAria: (p: { day: number }) =>
+		`December ${p.day} (a card that can’t be shown)`,
+	adventUnavailableBody: 'This card can’t be shown.',
 	adventDialogTitle: (p: { day: number }) => `Christmas card for December ${p.day}`,
 	adventDialogTitleMine: (p: { day: number }) => `December ${p.day} is from your post`,
 	adventMineNote: 'Your happy moment became a present for everyone on Nagi.',

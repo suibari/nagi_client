@@ -144,13 +144,17 @@ export function unopenedOwnDays(
  * 伏せる日を足す。公開の取得へ落ちたときや、ミュートした直後の古い結果でも中身を出さないため。
  */
 export function hideMutedAdventCards(
-	calendar: Pick<AdventCalendarView, 'cards' | 'mutedDays'>,
+	calendar: Pick<AdventCalendarView, 'cards' | 'mutedDays' | 'unavailableDays'>,
 	isMuted: (did: string) => boolean,
-): { cards: AdventCardView[]; mutedDays: number[] } {
+): { cards: AdventCardView[]; mutedDays: number[]; unavailableDays: number[] } {
 	const cards = calendar.cards.filter((card) => !isMuted(card.actor.did));
 	const hidden = calendar.cards.filter((card) => isMuted(card.actor.did)).map((card) => card.day);
 	const mutedDays = [...new Set([...(calendar.mutedDays ?? []), ...hidden])]
 		.filter((day) => !cards.some((card) => card.day === day))
 		.sort((a, b) => a - b);
-	return { cards, mutedDays };
+	// SEASON-15: 重なる日はミュートとして扱う（AppView と同じ）。
+	const unavailableDays = [...new Set(calendar.unavailableDays ?? [])]
+		.filter((day) => !mutedDays.includes(day) && !cards.some((card) => card.day === day))
+		.sort((a, b) => a - b);
+	return { cards, mutedDays, unavailableDays };
 }

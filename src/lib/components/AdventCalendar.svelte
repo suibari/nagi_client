@@ -64,6 +64,11 @@
 	const selectedMuted = $derived(
 		selectedDay !== undefined && visible.mutedDays.includes(selectedDay) ? selectedDay : undefined,
 	);
+	const selectedUnavailable = $derived(
+		selectedDay !== undefined && visible.unavailableDays.includes(selectedDay)
+			? selectedDay
+			: undefined,
+	);
 	const letterCard = $derived(letterDay ? byDay.get(letterDay) : undefined);
 
 	function select(day: number) {
@@ -112,6 +117,7 @@
 		<AdventTree
 			cards={visible.cards}
 			mutedDays={visible.mutedDays}
+			unavailableDays={visible.unavailableDays}
 			openedDay={calendar.openedDay}
 			{viewerDid}
 			onselect={select}
@@ -125,6 +131,8 @@
 	<AdventCardDialog card={selected} arrived={arrivedFromLetter} onclose={closeCard} />
 {:else if selectedMuted !== undefined}
 	<AdventMutedDialog day={selectedMuted} onclose={closeCard} />
+{:else if selectedUnavailable !== undefined}
+	<AdventMutedDialog day={selectedUnavailable} reason="unavailable" onclose={closeCard} />
 {/if}
 
 <style>

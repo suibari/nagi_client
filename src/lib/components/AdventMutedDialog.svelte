@@ -3,8 +3,15 @@
 	import { m } from '$lib/i18n/i18n.svelte';
 	import Icon from './shell/Icon.svelte';
 
-	/** ミュートした相手のカードの日を押したとき。中身・名刺・元の投稿への導線は出さない（SEASON-03）。 */
-	let { day, onclose }: { day: number; onclose: () => void } = $props();
+	/**
+	 * 伏せた日を押したとき。中身・名刺・元の投稿への導線は出さない。
+	 * muted はミュートした相手（SEASON-03）、unavailable は書いた人のアカウントが使えない（SEASON-15）。
+	 */
+	let {
+		day,
+		reason = 'muted',
+		onclose,
+	}: { day: number; reason?: 'muted' | 'unavailable'; onclose: () => void } = $props();
 	let closeButton = $state<HTMLElement>();
 
 	onMount(() => {
@@ -34,7 +41,9 @@
 				<Icon name="close" size={20} />
 			</button>
 		</div>
-		<p class="body">{m.adventMutedBody()}</p>
+		<p class="body">
+			{reason === 'unavailable' ? m.adventUnavailableBody() : m.adventMutedBody()}
+		</p>
 	</div>
 </div>
 

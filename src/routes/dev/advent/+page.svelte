@@ -47,6 +47,10 @@
 	let version = $state(0);
 	/** 3日目をミュートした相手のカードとして伏せる（SEASON-03）。 */
 	let muteDay3 = $state(false);
+	/** 5日目を書いた人のアカウントが使えないカードとして伏せる（SEASON-15）。 */
+	let unavailableDay5 = $state(false);
+	/** 6日目のアバターを読み込めない URL にする。 */
+	let brokenAvatarDay6 = $state(false);
 
 	const calendar = $derived.by<AdventCalendarView>(() => {
 		const cards: AdventCardView[] = Array.from({ length: opened }, (_, index) => {
@@ -60,7 +64,12 @@
 					did: mine ? VIEWER : `did:plc:user${day}`,
 					handle: mine ? 'me.bsky.social' : `user${day}.bsky.social`,
 					displayName: mine ? 'わたし' : `ユーザー${day}`,
-					...(day % 4 === 0 ? {} : { avatar: '/nagi_icon_512.png' }),
+					...(day % 4 === 0
+						? {}
+						: {
+								avatar:
+									brokenAvatarDay6 && day === 6 ? '/dev-missing-avatar.png' : '/nagi_icon_512.png',
+							}),
 				},
 				...(day % 5 === 0 ? {} : { postUri: `at://did:plc:user${day}/com.suibari.nagi.post/x` }),
 				titleJa,
@@ -71,14 +80,18 @@
 			};
 		});
 		const hidden = muteDay3 && opened >= 3;
+		const unavailable = unavailableDay5 && opened >= 5;
 		return {
 			year: 2026,
 			openedDay: opened,
 			...(hidden ? { mutedDays: [3] } : {}),
+			...(unavailable ? { unavailableDays: [5] } : {}),
 			...(opened < 25
 				? { nextOpenAt: new Date(Date.UTC(2026, 11, opened + 1) - 9 * 3600_000).toISOString() }
 				: {}),
-			cards: hidden ? cards.filter((card) => card.day !== 3) : cards,
+			cards: cards.filter(
+				(card) => !(hidden && card.day === 3) && !(unavailable && card.day === 5),
+			),
 		};
 	});
 
@@ -97,6 +110,14 @@
 	<label>
 		<input type="checkbox" bind:checked={muteDay3} />
 		3日目をミュートした相手のカードにする
+	</label>
+	<label>
+		<input type="checkbox" bind:checked={unavailableDay5} />
+		5日目を表示できない人のカードにする
+	</label>
+	<label>
+		<input type="checkbox" bind:checked={brokenAvatarDay6} />
+		6日目のアバターを読み込めなくする
 	</label>
 	<button type="button" onclick={showLetter} disabled={!opened}>
 		{opened}日目を自分のカードにして手紙を開ける

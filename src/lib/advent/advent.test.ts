@@ -114,5 +114,15 @@ describe('hideMutedAdventCards', () => {
 		const result = hideMutedAdventCards({ cards: [card(1, 'a')] }, () => false);
 		expect(result.cards.map((c) => c.day)).toEqual([1]);
 		expect(result.mutedDays).toEqual([]);
+		expect(result.unavailableDays).toEqual([]);
+	});
+
+	it('表示できない日はミュートと分けて返し、重なる日はミュートにする（SEASON-15）', () => {
+		const result = hideMutedAdventCards(
+			{ cards: [card(1, 'a')], mutedDays: [2], unavailableDays: [4, 2, 3] },
+			() => false,
+		);
+		expect(result.mutedDays).toEqual([2]);
+		expect(result.unavailableDays).toEqual([3, 4]);
 	});
 });

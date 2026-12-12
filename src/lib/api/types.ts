@@ -1209,6 +1209,8 @@ export type AdventCalendarView = {
 	cards: AdventCardView[];
 	/** 閲覧者がミュートした相手のカードを伏せた日（SEASON-03）。閲覧者付きの応答にだけ付く。 */
 	mutedDays?: number[];
+	/** 書いた人のアカウントが使えないカードを伏せた日（SEASON-15）。閲覧者によらない。 */
+	unavailableDays?: number[];
 };
 export type AdventReadState = {
 	year: number;
