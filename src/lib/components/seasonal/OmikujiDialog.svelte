@@ -7,16 +7,21 @@
 	import OmikujiPaper from './OmikujiPaper.svelte';
 	import ShareActions from '../share/ShareActions.svelte';
 
-	/** 結ばれたおみくじを開く（SEASON-11/12）。ミュートした相手なら中身を出さない。 */
+	/**
+	 * 結ばれたおみくじを開く（SEASON-11/12）。ミュートした相手（SEASON-11）と、
+	 * 結んだ人のアカウントが使えないとき（SEASON-17）は中身を出さない。
+	 */
 	let {
 		paper,
 		actor,
 		muted = false,
+		unavailable = false,
 		onclose,
 	}: {
 		paper?: OmikujiPaperView;
 		actor?: ActorView;
 		muted?: boolean;
+		unavailable?: boolean;
 		onclose: () => void;
 	} = $props();
 	let closeButton = $state<HTMLElement>();
@@ -49,6 +54,8 @@
 		</button>
 		{#if muted}
 			<p class="muted">{m.hatsunagiMutedBody()}</p>
+		{:else if unavailable}
+			<p class="muted">{m.hatsunagiUnavailableBody()}</p>
 		{:else if paper}
 			<OmikujiPaper {paper} {actor} />
 			{#if url}

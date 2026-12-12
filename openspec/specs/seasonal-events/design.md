@@ -118,6 +118,14 @@
 
 **理由と制約**：行を消すとその日が「準備中」に見え、選出ワーカーの「選出済み」の判定も崩れる。抜け殻の行にはDIDが無いので、もう一度登録しても戻らない。退会した人を「ミュートしている人」と示すのは事実と違うため、文だけ分けた。共有画像の関数は匿名で `getAdventCalendar` を読み、その日のカードが無ければ既定の画像を返す。AppViewがカードを返さないだけで条件を満たすので、関数は変えていない。`unavailableDays` を知らない古いクライアントは、伏せた日を「準備中」の飾りにする（中身は出ない）。
 
+### D15: ふりかえり・初凪でも、使えなくなったアカウントは見るたびに伏せる
+
+**課題**：全データ削除ではふりかえりとおみくじの行ごと消えるので問題ない。しかしPDSのアカウントが一時停止・凍結されたときは、`getOmikujiBoard`・`getOmikuji`・`getWrapped` がアカウントの状態を見ておらず、名前・アバター・内容を出し続けていた。アバターは読めずに壊れうる。
+
+**採用判断**：D14と同じく、`nagi.actors` の行があり `status` が `active` であることを「使える」とする（2026-12-13、[SEASON-17](spec.md#season-17)）。初凪の紐では、使えない人の結び目を `unavailable` の無地の紙にし、紐から外さない。`getOmikuji` は `{ unavailable: true }` だけを返し、公開ページは「このおみくじは表示できません」を出す。共有画像の関数は既定の画像に落とす。ミュートと重なるときはミュートを優先する。ふりかえりは、本人以外への `getWrapped` と、プロフィールのボタンの `getSharedWrappedYear` を、シェアしていないときと同じ扱いにする。シェアの状態は消さない。あわせて `Avatar.svelte` を、縮小版・原寸・頭文字の順に落とすようにした。
+
+**理由と制約**：紐から外すと結び目が空いて見え、結べると思わせる。行は残るので、実際にその結び目は他の人が取れない。`getOmikuji` をNotFoundにしないのは、紐の上に紙が残っているのと食い違わないため。本人は使えないアカウントではログインできないので、本人向けの応答は変えていない。`unavailable` を知らない古いクライアントは、名前の無い紙として出し、押すと内容の取得を試みる。AppViewは内容を返さない。
+
 ## 実装の入口
 
 アドベントカレンダー・ふりかえり・初凪の暦・画面・状態管理・共有画像の実装である。AppView・botたんの側は別リポジトリ（bsky-affirmative-bot）の `queries/advent.ts`・`services/deleteAccountData.ts`・`NagiAdventWorker.ts`・`queries/wrapped.ts`・`queries/omikuji.ts`・`NagiWrappedFeature.ts`・`NagiSeasonalWorker.ts`・`shared-configs/seasonalEvents.ts`・`wrappedStats.ts` にある。

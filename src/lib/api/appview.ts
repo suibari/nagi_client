@@ -56,6 +56,7 @@ import type {
 	OmikujiBoardView,
 	OmikujiMineView,
 	OmikujiMutedView,
+	OmikujiUnavailableView,
 	OmikujiView,
 	WrappedView,
 	ReactionSenderView,
@@ -903,8 +904,8 @@ export const getOmikuji = (actor: string, year?: number) => {
 	const query = new URLSearchParams({ actor, ...(year ? { year: String(year) } : {}) });
 	const path = `/xrpc/${lxm}?${query}`;
 	return get(session)
-		? withPublicFallback<OmikujiView | OmikujiMutedView>(lxm, path)
-		: call<OmikujiView | OmikujiMutedView>(lxm, path, {}, 'none');
+		? withPublicFallback<OmikujiView | OmikujiMutedView | OmikujiUnavailableView>(lxm, path)
+		: call<OmikujiView | OmikujiMutedView | OmikujiUnavailableView>(lxm, path, {}, 'none');
 };
 export const drawOmikuji = () =>
 	call<OmikujiMineView>(

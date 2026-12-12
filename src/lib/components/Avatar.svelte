@@ -22,7 +22,15 @@
 			: undefined,
 	);
 	let failedThumbnail = $state<string>();
-	let src = $derived(thumbnail && thumbnail !== failedThumbnail ? thumbnail : original);
+	let failedOriginal = $state<string>();
+	// 縮小版 → 原寸 → 頭文字の順に落とす。
+	let src = $derived.by(() => {
+		if (thumbnail && thumbnail !== failedThumbnail) return thumbnail;
+		// 縮小版と原寸が同じ URL のときは、縮小版の失敗で原寸も失敗とみなす。
+		return original && original !== failedOriginal && original !== failedThumbnail
+			? original
+			: undefined;
+	});
 	let initial = $derived(
 		actor?.displayName?.slice(0, 1) ?? actor?.handle?.slice(0, 1)?.toUpperCase() ?? '○',
 	);
@@ -35,6 +43,7 @@
 			loading="lazy"
 			{@attach onImageError(() => {
 				if (src === thumbnail) failedThumbnail = thumbnail;
+				else if (src === original) failedOriginal = original;
 			})}
 		/>{:else}{initial}{/if}
 </span>

@@ -375,3 +375,11 @@ change [hide-unavailable-advent-cards](changes/archive/2026-12-13-hide-unavailab
 - 確認済み：AppViewの `unavailableDays` の返し方（全データ削除で行が無い、停止・凍結、戻ったら表示、ミュートとの重なり）と、全データ削除でのカードの抜け殻・公開前のカードの選び直し・既読と見送りの記録の削除は、AppViewのPostgresのテストで確かめた。手動適用用のSQLは開発用DBでロールバック前提で流して確かめた。クライアントの無地の飾り・案内・アバターの読み込み失敗時の頭文字は、開発用ページのChromiumのE2Eで確かめた。
 - 未実施：AppView（bsky-affirmative-bot、ブランチ `suibari/advent-withdrawn`）の本番への反映と、`nagi.advent_cards` のスキーマの反映。反映までは、退会した人のカードは今までどおり控えで表示される。すでに全データ削除をした人のカードの行は、`nagi.actors` の行が無いことで伏せられるが、行に残った本人の情報は消えていない。反映後に、手動適用用のSQL（`0115_advent_withdrawn.sql`）の後半を1度だけ流して消す。
 - 未確認：本番のAppViewにつないだ画面での表示、共有画像の関数が既定の画像に戻ること。 [SEASON-15](specs/seasonal-events/spec.md#season-15) [SEASON-16](specs/seasonal-events/spec.md#season-16)
+
+## ふりかえり・初凪の使えなくなったアカウント（SEASON-17）
+
+change [hide-unavailable-seasonal-actors](changes/hide-unavailable-seasonal-actors/proposal.md) で追加した。2026-12-13時点の確認境界は次のとおり。
+
+- 確認済み：AppViewの紐・おみくじ1枚・シェアしたふりかえり・プロフィールのボタンでの判定（停止・凍結、ミュートとの重なり、結び目が空かないこと、戻ったら表示）は、AppViewのPostgresのテストで確かめた。クライアントの無地の紙・案内・公開ページ、アバターの頭文字への切り替えは、AppViewをモックしたChromiumのE2Eで確かめた。
+- 未実施：AppView（bsky-affirmative-bot、ブランチ `suibari/advent-withdrawn`）の本番への反映。反映までは、使えないアカウントのおみくじとシェアしたふりかえりは今までどおり表示される。
+- 未確認：本番のAppViewにつないだ画面での表示、共有画像の関数が既定の画像に戻ること。プロフィールのページそのもの（使えないアカウントのプロフィールが開けてしまうか）は対象外で、調べていない。 [SEASON-17](specs/seasonal-events/spec.md#season-17)

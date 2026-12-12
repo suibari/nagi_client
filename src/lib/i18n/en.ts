@@ -2240,6 +2240,8 @@ export const en: Messages = {
 	hatsunagiMineKnotAria: 'Your fortune',
 	hatsunagiMutedKnotAria: 'A fortune from someone you muted',
 	hatsunagiMutedBody: "This fortune is hidden because it's from someone you muted.",
+	hatsunagiUnavailableKnotAria: 'A fortune that can’t be shown',
+	hatsunagiUnavailableBody: 'This fortune can’t be shown.',
 	hatsunagiEmptyKnotAria: (p: { row: number; knot: number }) =>
 		`Row ${p.row}, spot ${p.knot} (empty)`,
 	hatsunagiReservedKnotAria: 'Someone is tying a fortune here',

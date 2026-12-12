@@ -2262,6 +2262,8 @@ export const ja = {
 	hatsunagiMineKnotAria: 'あなたのおみくじ',
 	hatsunagiMutedKnotAria: 'ミュートしている人のおみくじ',
 	hatsunagiMutedBody: 'ミュートしている人のおみくじのため表示していません。',
+	hatsunagiUnavailableKnotAria: '表示できないおみくじ',
+	hatsunagiUnavailableBody: 'このおみくじは表示できません。',
 	hatsunagiEmptyKnotAria: (p: { row: number; knot: number }) =>
 		`${p.row}段目 ${p.knot}番目（空いています）`,
 	hatsunagiReservedKnotAria: 'いま結ばれているところ',
