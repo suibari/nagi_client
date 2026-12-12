@@ -370,7 +370,7 @@ change [unify-scope-badges](changes/archive/2026-12-08-unify-scope-badges/propos
 
 ## アドカレの表示できなくなった人のカード（SEASON-15・16）
 
-change [hide-unavailable-advent-cards](changes/hide-unavailable-advent-cards/proposal.md) で追加した。2026-12-13時点の確認境界は次のとおり。
+change [hide-unavailable-advent-cards](changes/archive/2026-12-13-hide-unavailable-advent-cards/proposal.md) で追加した。2026-12-13時点の確認境界は次のとおり。
 
 - 確認済み：AppViewの `unavailableDays` の返し方（全データ削除で行が無い、停止・凍結、戻ったら表示、ミュートとの重なり）と、全データ削除でのカードの抜け殻・公開前のカードの選び直し・既読と見送りの記録の削除は、AppViewのPostgresのテストで確かめた。手動適用用のSQLは開発用DBでロールバック前提で流して確かめた。クライアントの無地の飾り・案内・アバターの読み込み失敗時の頭文字は、開発用ページのChromiumのE2Eで確かめた。
 - 未実施：AppView（bsky-affirmative-bot、ブランチ `suibari/advent-withdrawn`）の本番への反映と、`nagi.advent_cards` のスキーマの反映。反映までは、退会した人のカードは今までどおり控えで表示される。すでに全データ削除をした人のカードの行は、`nagi.actors` の行が無いことで伏せられるが、行に残った本人の情報は消えていない。反映後に、手動適用用のSQL（`0115_advent_withdrawn.sql`）の後半を1度だけ流して消す。
