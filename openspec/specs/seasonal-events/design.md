@@ -110,9 +110,25 @@
 
 **理由と制約**：隠したい相手は他の人であり本人ではないので、本人だけの表示なら漏れない。シェア向けの応答・共有画像・総評の材料には入れない（D7の総評の扱いは変えない）。こっそり投稿へのリアクションを数えると、こっそりの作者を名前つきで出すことになるため外した。botたんへの返信も数えるので、多くの人で上位にbotたんが来る。既に固定済みの年の集計には無い。
 
+### D14: アカウントが使えなくなった人のカードは、ミュートと同じ無地の飾りにする
+
+**課題**：AppViewは、書いた人が今も使えるアカウントでなければ、選んだ時点の控えでカードを返していた。全データ削除は `nagi.actors` の行を消すがカードの行を消さなかったため、退会した人の名前とbotたんの見出し・一言が、カード・シェアURL・共有画像に残った。アバターはPDSで消えていて読み込めず、ツリーには壊れた画像が出た。プライバシーポリシー第9条の「AIが生成した…カードのコメント」を消すという約束にも反していた。
+
+**採用判断**：`nagi.actors` の行があり `status` が `active` のときだけカードを返す（D13のよく関わった人と同じ判定）。それ以外の日はAppViewが `unavailableDays` で返し、クライアントはD5と同じ無地の飾りにする（2026-12-13、[SEASON-15](spec.md#season-15)）。`mutedDays` には混ぜない。閲覧者によらない情報なので、共有キャッシュに載る未認証の応答にも付ける。ミュートと重なる日はミュートとして扱う。押したときの文は「このカードは表示できません」とし、ミュートの文と分ける。PDSの一時停止などは見るたびに判定し、戻れば表示する。全データ削除では、公開済みのカードの行を残して `withdrawn_at` を入れ、本人の列をnullにする。公開前のカードは消し、その日のジョブを戻して選び直させる（[SEASON-16](spec.md#season-16)）。アドカレの既読も消す。ツリーの飾りのアバターが読み込めないときは頭文字に切り替える。
+
+**理由と制約**：行を消すとその日が「準備中」に見え、選出ワーカーの「選出済み」の判定も崩れる。抜け殻の行にはDIDが無いので、もう一度登録しても戻らない。退会した人を「ミュートしている人」と示すのは事実と違うため、文だけ分けた。共有画像の関数は匿名で `getAdventCalendar` を読み、その日のカードが無ければ既定の画像を返す。AppViewがカードを返さないだけで条件を満たすので、関数は変えていない。`unavailableDays` を知らない古いクライアントは、伏せた日を「準備中」の飾りにする（中身は出ない）。
+
+### D15: ふりかえり・初凪でも、使えなくなったアカウントは見るたびに伏せる
+
+**課題**：全データ削除ではふりかえりとおみくじの行ごと消えるので問題ない。しかしPDSのアカウントが一時停止・凍結されたときは、`getOmikujiBoard`・`getOmikuji`・`getWrapped` がアカウントの状態を見ておらず、名前・アバター・内容を出し続けていた。アバターは読めずに壊れうる。
+
+**採用判断**：D14と同じく、`nagi.actors` の行があり `status` が `active` であることを「使える」とする（2026-12-13、[SEASON-17](spec.md#season-17)）。初凪の紐では、使えない人の結び目を `unavailable` の無地の紙にし、紐から外さない。`getOmikuji` は `{ unavailable: true }` だけを返し、公開ページは「このおみくじは表示できません」を出す。共有画像の関数は既定の画像に落とす。ミュートと重なるときはミュートを優先する。ふりかえりは、本人以外への `getWrapped` と、プロフィールのボタンの `getSharedWrappedYear` を、シェアしていないときと同じ扱いにする。シェアの状態は消さない。あわせて `Avatar.svelte` を、縮小版・原寸・頭文字の順に落とすようにした。
+
+**理由と制約**：紐から外すと結び目が空いて見え、結べると思わせる。行は残るので、実際にその結び目は他の人が取れない。`getOmikuji` をNotFoundにしないのは、紐の上に紙が残っているのと食い違わないため。本人は使えないアカウントではログインできないので、本人向けの応答は変えていない。`unavailable` を知らない古いクライアントは、名前の無い紙として出し、押すと内容の取得を試みる。AppViewは内容を返さない。
+
 ## 実装の入口
 
-アドベントカレンダー・ふりかえり・初凪の暦・画面・状態管理・共有画像の実装である。AppView・botたんの側は別リポジトリ（bsky-affirmative-bot）の `queries/wrapped.ts`・`queries/omikuji.ts`・`NagiWrappedFeature.ts`・`NagiSeasonalWorker.ts`・`shared-configs/seasonalEvents.ts`・`wrappedStats.ts` にある。
+アドベントカレンダー・ふりかえり・初凪の暦・画面・状態管理・共有画像の実装である。AppView・botたんの側は別リポジトリ（bsky-affirmative-bot）の `queries/advent.ts`・`services/deleteAccountData.ts`・`NagiAdventWorker.ts`・`queries/wrapped.ts`・`queries/omikuji.ts`・`NagiWrappedFeature.ts`・`NagiSeasonalWorker.ts`・`shared-configs/seasonalEvents.ts`・`wrappedStats.ts` にある。
 
 | ファイル                                                                                                      | 探す処理・責務                                 |
 | ------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
@@ -121,6 +137,7 @@
 | [src/routes/advent/+page.svelte](../../../src/routes/advent/+page.svelte)                                     | カレンダーの画面                               |
 | [src/lib/components/AdventCalendar.svelte](../../../src/lib/components/AdventCalendar.svelte)                 | カレンダー表示                                 |
 | [src/lib/components/AdventTree.svelte](../../../src/lib/components/AdventTree.svelte)                         | ツリーの飾りとホバーの名刺                     |
+| [src/lib/components/AdventMutedDialog.svelte](../../../src/lib/components/AdventMutedDialog.svelte)           | 伏せた日（ミュート・表示できない）の案内       |
 | [api/advent-card.tsx](../../../api/advent-card.tsx)                                                           | 季節カードの共有画像                           |
 | [src/lib/seasonal/calendar.ts](../../../src/lib/seasonal/calendar.ts)                                         | ふりかえり・初凪の暦                           |
 | [src/lib/seasonal/notice.svelte.ts](../../../src/lib/seasonal/notice.svelte.ts)                               | ふりかえり・初凪の既読とメニューの点           |

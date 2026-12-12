@@ -2262,6 +2262,8 @@ export const ja = {
 	hatsunagiMineKnotAria: 'あなたのおみくじ',
 	hatsunagiMutedKnotAria: 'ミュートしている人のおみくじ',
 	hatsunagiMutedBody: 'ミュートしている人のおみくじのため表示していません。',
+	hatsunagiUnavailableKnotAria: '表示できないおみくじ',
+	hatsunagiUnavailableBody: 'このおみくじは表示できません。',
 	hatsunagiEmptyKnotAria: (p: { row: number; knot: number }) =>
 		`${p.row}段目 ${p.knot}番目（空いています）`,
 	hatsunagiReservedKnotAria: 'いま結ばれているところ',
@@ -2286,6 +2288,8 @@ export const ja = {
 	adventOrnamentLockedAria: (p: { day: number }) => `12月${p.day}日（まだ開いていません）`,
 	adventMutedOrnamentAria: (p: { day: number }) => `12月${p.day}日（ミュートしている人のカード）`,
 	adventMutedBody: 'ミュートしている人のカードのため表示していません。',
+	adventUnavailableOrnamentAria: (p: { day: number }) => `12月${p.day}日（表示できないカード）`,
+	adventUnavailableBody: 'このカードは表示できません。',
 	adventDialogTitle: (p: { day: number }) => `12月${p.day}日のクリスマスカード`,
 	adventDialogTitleMine: (p: { day: number }) => `12月${p.day}日は、あなたのポストから`,
 	adventMineNote: 'あなたの嬉しいが、Nagiのみんなへのプレゼントになったよ。',

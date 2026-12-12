@@ -58,15 +58,17 @@
 							type="button"
 							class="slip"
 							class:mine={knot.actor?.did === myDid}
-							class:muted={knot.muted}
+							class:muted={knot.muted || knot.unavailable}
 							data-slot={slot}
 							aria-label={knot.muted
 								? m.hatsunagiMutedKnotAria()
-								: knot.actor?.did === myDid
-									? m.hatsunagiMineKnotAria()
-									: m.hatsunagiKnotAria({
-											name: knot.actor?.displayName || knot.actor?.handle || '',
-										})}
+								: knot.unavailable
+									? m.hatsunagiUnavailableKnotAria()
+									: knot.actor?.did === myDid
+										? m.hatsunagiMineKnotAria()
+										: m.hatsunagiKnotAria({
+												name: knot.actor?.displayName || knot.actor?.handle || '',
+											})}
 							onclick={() => {
 								hover.closeNow();
 								onopen(knot);

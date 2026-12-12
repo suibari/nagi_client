@@ -49,7 +49,12 @@
 	let actionError = $state('');
 	let needsAuth = $state(false);
 	let selected = $state<number>();
-	let opened = $state<{ paper?: OmikujiPaperView; actor?: ActorView; muted?: boolean }>();
+	let opened = $state<{
+		paper?: OmikujiPaperView;
+		actor?: ActorView;
+		muted?: boolean;
+		unavailable?: boolean;
+	}>();
 	let justTied = $state(false);
 	// 箱を振る演出（SEASON-09）。結果が届いたら番号を渡し、演出が終わったら紙を開く。
 	let shaking = $state(false);
@@ -196,6 +201,10 @@
 	async function open(knot: OmikujiKnotView) {
 		const viewer = get(session);
 		const version = ++openVersion;
+		if (knot.unavailable) {
+			opened = { unavailable: true };
+			return;
+		}
 		if (knot.muted || !knot.actor) {
 			opened = { muted: true };
 			return;
@@ -208,7 +217,12 @@
 		try {
 			const result = await getOmikuji(knot.actor.did, year);
 			if (get(session) !== viewer || version !== openVersion) return;
-			opened = 'muted' in result ? { muted: true } : { paper: result, actor: result.actor };
+			opened =
+				'muted' in result
+					? { muted: true }
+					: 'unavailable' in result
+						? { unavailable: true }
+						: { paper: result, actor: result.actor };
 		} catch {
 			if (get(session) !== viewer || version !== openVersion) return;
 			opened = undefined;
@@ -309,6 +323,7 @@
 			(opened.actor
 				? mutes.hasActor(opened.actor.did) && opened.actor.did !== $session?.did
 				: false)}
+		unavailable={opened.unavailable}
 		onclose={() => {
 			openVersion++;
 			opened = undefined;

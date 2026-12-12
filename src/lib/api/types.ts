@@ -1209,6 +1209,8 @@ export type AdventCalendarView = {
 	cards: AdventCardView[];
 	/** 閲覧者がミュートした相手のカードを伏せた日（SEASON-03）。閲覧者付きの応答にだけ付く。 */
 	mutedDays?: number[];
+	/** 書いた人のアカウントが使えないカードを伏せた日（SEASON-15）。閲覧者によらない。 */
+	unavailableDays?: number[];
 };
 export type AdventReadState = {
 	year: number;
@@ -1268,8 +1270,18 @@ export type OmikujiPaperView = {
 };
 export type OmikujiView = OmikujiPaperView & { actor: ActorView; slot: number; tiedAt: string };
 export type OmikujiMutedView = { muted: true };
-/** 結び目。閲覧者がミュートした相手なら actor を付けず muted を立てる（SEASON-11）。 */
-export type OmikujiKnotView = { slot: number; actor?: ActorView; muted?: boolean };
+/** 結んだ人のアカウントが使えないおみくじ（SEASON-17）。 */
+export type OmikujiUnavailableView = { unavailable: true };
+/**
+ * 結び目。閲覧者がミュートした相手なら muted（SEASON-11）、結んだ人のアカウントが使えなければ
+ * unavailable（SEASON-17）を立て、どちらも actor を付けない。
+ */
+export type OmikujiKnotView = {
+	slot: number;
+	actor?: ActorView;
+	muted?: boolean;
+	unavailable?: boolean;
+};
 export type OmikujiMineView = {
 	paper: OmikujiPaperView;
 	slot?: number;

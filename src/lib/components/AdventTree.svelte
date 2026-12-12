@@ -19,6 +19,7 @@
 	let {
 		cards,
 		mutedDays = [],
+		unavailableDays = [],
 		openedDay,
 		viewerDid,
 		onselect,
@@ -26,6 +27,8 @@
 		cards: AdventCardView[];
 		/** ミュートした相手のカードを伏せた日。日付だけの無地の飾りにする（SEASON-03）。 */
 		mutedDays?: readonly number[];
+		/** 書いた人のアカウントが使えないカードの日。ミュートと同じ無地の飾りにする（SEASON-15）。 */
+		unavailableDays?: readonly number[];
 		openedDay: number;
 		viewerDid?: string;
 		onselect: (day: number) => void;
@@ -41,6 +44,11 @@
 	const slots = adventSlots();
 	const garland = garlandPath(slots);
 	const byDay = $derived(new Map(cards.map((card) => [card.day, card])));
+	/** 読み込めなかったアバター。頭文字に切り替える。 */
+	let failedAvatars = $state<ReadonlySet<string>>(new Set());
+	const avatarFailed = (src: string) => {
+		failedAvatars = new Set([...failedAvatars, src]);
+	};
 
 	/** 枝の層。上から重ねて、裾の広いもみの木にする。 */
 	const LAYERS = [
@@ -60,9 +68,11 @@
 			? m.adventOrnamentAria({ day, name: card.actor.displayName || card.actor.handle })
 			: mutedDays.includes(day)
 				? m.adventMutedOrnamentAria({ day })
-				: day <= openedDay
-					? m.adventOrnamentPreparingAria({ day })
-					: m.adventOrnamentLockedAria({ day });
+				: unavailableDays.includes(day)
+					? m.adventUnavailableOrnamentAria({ day })
+					: day <= openedDay
+						? m.adventOrnamentPreparingAria({ day })
+						: m.adventOrnamentLockedAria({ day });
 </script>
 
 <div class="tree-box">
@@ -76,14 +86,14 @@
 	{#each slots as slot (slot.day)}
 		{@const card = byDay.get(slot.day)}
 		{@const star = slot.day === ADVENT_DAYS}
-		{@const muted = !card && mutedDays.includes(slot.day)}
-		{@const open = Boolean(card) || muted}
+		{@const veiled = !card && (mutedDays.includes(slot.day) || unavailableDays.includes(slot.day))}
+		{@const open = Boolean(card) || veiled}
 		<button
 			type="button"
 			class="ornament"
 			class:star
 			class:open
-			class:muted
+			class:veiled
 			class:mine={card && card.actor.did === viewerDid}
 			class:latest={open && slot.day === openedDay}
 			style:left={`${slot.x}%`}
@@ -107,15 +117,16 @@
 				</svg>
 			{/if}
 			<span class="ball">
-				{#if card?.actor.avatar}
-					<img src={card.actor.avatar} alt="" loading="lazy" />
+				{#if card?.actor.avatar && !failedAvatars.has(card.actor.avatar)}
+					{@const src = card.actor.avatar}
+					<img {src} alt="" loading="lazy" onerror={() => avatarFailed(src)} />
 				{:else if card}
 					<span class="initial">{(card.actor.displayName || card.actor.handle).slice(0, 1)}</span>
 				{:else}
 					<span class="number">{slot.day}</span>
 				{/if}
 			</span>
-			{#if open && !muted}<span class="tag">{slot.day}</span>{/if}
+			{#if open && !veiled}<span class="tag">{slot.day}</span>{/if}
 		</button>
 	{/each}
 </div>
@@ -207,7 +218,7 @@
 			0 0.8cqw 1.6cqw var(--advent-shadow);
 	}
 	/* 伏せた日は開いた日として押せるが、色もアバターも付けない無地の飾り。 */
-	.open.muted .ball {
+	.open.veiled .ball {
 		background: var(--advent-pine-dark);
 	}
 	.open:hover .ball {

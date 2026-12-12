@@ -18,7 +18,7 @@
 		return Number.isInteger(value) && value > 0 ? value : undefined;
 	});
 	let omikuji = $state<OmikujiView>();
-	let status = $state<'loading' | 'ready' | 'missing' | 'muted'>('loading');
+	let status = $state<'loading' | 'ready' | 'missing' | 'muted' | 'unavailable'>('loading');
 
 	$effect(() => {
 		if (!$oauthReady) return;
@@ -29,6 +29,10 @@
 				if (target !== did) return;
 				if ('muted' in result) {
 					status = 'muted';
+					return;
+				}
+				if ('unavailable' in result) {
+					status = 'unavailable';
 					return;
 				}
 				omikuji = result;
@@ -49,6 +53,8 @@
 		<p class="status" role="status">…</p>
 	{:else if hidden}
 		<p class="status">{m.hatsunagiMutedBody()}</p>
+	{:else if status === 'unavailable'}
+		<p class="status">{m.hatsunagiUnavailableBody()}</p>
 	{:else if status === 'missing' || !omikuji}
 		<p class="status">{m.hatsunagiNotFound()}</p>
 	{:else}

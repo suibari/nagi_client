@@ -65,11 +65,12 @@ export default async function handler(request: FunctionRequest, response: ImageF
 
 	try {
 		// 控えを消したおみくじは AppView が返さない（NotFound）。そのときは既定の画像へ。
-		const omikuji = await appViewJson<Omikuji | { muted: true }>(
+		// 結んだ人のアカウントが使えないとき（SEASON-17）も内容を出さない。
+		const omikuji = await appViewJson<Omikuji | { muted: true } | { unavailable: true }>(
 			`/xrpc/com.suibari.nagi.getOmikuji?${new URLSearchParams({ actor: did, year: String(year) })}`,
 			'no-store',
 		);
-		if ('muted' in omikuji) return fallback(response);
+		if ('muted' in omikuji || 'unavailable' in omikuji) return fallback(response);
 		const avatar = await prepareOgpAvatar(absoluteAvatar(omikuji.actor.avatar));
 		const name = flatten(omikuji.actor.displayName || omikuji.actor.handle, 20);
 		const handle = `@${flatten(omikuji.actor.handle, 40)}`;
