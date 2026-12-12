@@ -30,7 +30,7 @@ Nagiは非公開データのpersonalspace `com.suibari.nagi.private` を持ち�
 
 ### 読む人の絞り込みはAppViewが担う
 
-Nagiの画面は、すべての読み取りをAppView経由で行う。閲覧者が開くたびに各自のPDSでdelegation tokenを取る方式は、通知・Push・画像・botたんと相性が悪い。
+Nagiの画面は、すべての読み取りをAppView経由で行う。閲覧者が開くたびに各自のPDSでdelegation tokenを取る方式は、通知・Push・botたんと相性が悪い。画像だけは例外として、閲覧者のクライアントが取る（下の「画像は閲覧者のクライアントが…」）。
 
 AppViewは、投稿者・メンバーが書いた直後に渡すdelegation tokenでspaceを取り込み、写しを持つ。応答では、その時点のホームリストで閲覧者を絞る。このため、ホームリストから外した人はNagiでは直後から読めなくなる。過去の投稿も同じである。プロトコルの上では、外した人のcredentialが切れた時点で読めなくなる（最大60分）。外す前にNagi以外のアプリが写したデータを消す義務は、仕様に無い。
 
@@ -42,9 +42,25 @@ AppViewは、投稿者・メンバーが書いた直後に渡すdelegation token
 
 リスト限定投稿は、読める人には公開投稿と同じくホーム・グローバル・おすすめ・タグ・検索のどこにも出す。Blueskyへのクロスポストが公開投稿と同じ並びに出て、バッジで区別できるのと同じ扱いである。専用のタブを作ると、メンバーが自分の入っているリストを意識させられ、投稿者の側からも見えにくくなる。読めない人には、どのタブにも出さない。ふりかえりは公開投稿（「Nagiに」「Blueskyにも」）だけを数える（SEASON-04）ので、変えない。
 
-### 画像はAppViewが写して配信する
+### 画像は閲覧者のクライアントが自分のcredentialで取る（利用者判断、2026-12-12）
 
-spaceからしか参照されないblobは、公開の `getBlob` では取れない。AppViewは取り込みの時点で、credentialを使って画像を取得して保管し、閲覧者を絞ったうえで配信する。こっそり投稿でspaceを見送った理由（credentialの切れた後の画像配信）は、この写しで解消する。代わりに、画像の写しがNagiのサーバーに残る。
+Spacesはblobに対応している。spaceのレコードからだけ参照されるblobは、公開の `com.atproto.sync.getBlob` では取れず（BlobNotFound）、`com.atproto.space.getBlob` にspace credentialと、credentialの鍵によるHTTP署名（audienceは書き手のDID）を付けたときだけ取れる。PDSはspaceのレコードとblobの結び付きを別に持ち、レコードを消せばblobも消す。
+
+`<img src>` にはヘッダーを付けられず、`space.getBlob` には署名付きURLへのリダイレクトも無い。そのため、AppViewがcredentialを持って中継するか、閲覧者のクライアントが自分でcredentialを取るかの2つになる。AppViewのcredentialは最長60分で、更新にはメンバーのdelegation tokenが要るので、誰も開かない間に切れる。写しを持てば解消するが、画像がNagiのサーバーに残る。
+
+閲覧者のクライアントが取る方式を採った。読めるかどうかをPDSのメンバー判定でも決められ、サーバーに画像も持ち回るcredentialも残らない。代わりに、PDSがSpacesに対応していないメンバーは画像を見られず、Pushに画像は出せない。表示は、取得した画像をblob URLにする部品で行い、ブラウザのHTTPキャッシュの代わりにメモリかCache APIに持つ。
+
+2026-12-12に、ローカルの `@atproto/pds` 0.7.0（dev-env）で次を確かめた。公開の `getBlob` は400（BlobNotFound）を返す。`authorizeSpaceSync` と `space.getBlob` のpreflightは、オリジンを問わず署名ヘッダーを許す（`access-control-allow-origin: *`）。メンバーは投稿者と他のメンバーの画像を取れ、メンバーでない人はcredentialを取れない（SpaceNotFound）。audienceの違う署名と署名なしは401になる。外されたメンバーは新しいcredentialを取れないが、取得済みのcredentialは期限まで使える。`@atproto/space` と `@atproto/crypto` はNodeの組み込みモジュールに依存しない。
+
+公開投稿の画像の配信（AppViewの `/api/blob` の中継とCDN）は変えない。公開投稿の中継は認証ではなく、閲覧者のIPを各PDSに見せない、画像以外の型を返さない、canvasのCORSのためにある。
+
+### 動画は当面付けない、引用は自分・botたん・ニュース・ラジオだけ（利用者判断、2026-12-12）
+
+Nagiの動画は video.bsky.app で変換し、BlueskyのCDN（HLS）から再生している。この経路は公開なので、リスト限定には使えない。`uploadBlob` でmp4をそのまま置けば技術的には可能だが、変換が無く、PDSの既定のblob上限（5MB）に収まる短いものに限られる。こっそりと同じく当面は付けない。
+
+リスト限定投稿から引用できるのは、自分の公開投稿・botたんの投稿・ニュース・ラジオだけにする。他の人の投稿を引用すると、ホームリストにいないその人へ引用の通知が届き、リスト限定投稿の存在が伝わるためである。
+
+リスト限定投稿の画像はAppViewが取得しないので、モデレーション（OpenAI）は本文だけを判定する。画像の判定は、閲覧者がPDSから直接取るため挟む場所が無い。
 
 ### 返信とリアクションもspaceに置く（利用者判断、2026-12-08）
 

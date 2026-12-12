@@ -32,8 +32,8 @@ ATproto Spaces（提案0016）の `memberspace` を使えば、投稿者のPDS�
 
 ### Modified Capabilities
 
-- `post-composer`：投稿範囲の4段階化（POST-01）、リスト限定投稿の保存先（POST-14）、リスト限定スレッドへの返信（POST-15）。
-- `feed-thread`：リスト限定投稿の表示範囲（FEED-21）、リスト限定投稿へのリアクション（FEED-22）、リスト限定の目印（FEED-23）。
+- `post-composer`：投稿範囲の4段階化（POST-01）、リスト限定投稿の保存先（POST-14）、画像・リンクカード・引用（POST-16）、リスト限定スレッドへの返信（POST-15）。
+- `feed-thread`：リスト限定投稿の表示範囲（FEED-21）、リスト限定投稿へのリアクション（FEED-22）、リスト限定の目印（FEED-23）、画像の表示（FEED-24）。
 - `appview-protocol`：リスト限定のspaceの取り込み（API-27）と閲覧者の絞り込み（API-28）。
 - `preferences-profile`：ホームリストとspaceのメンバーの同期（PROFILE-13）。
 - `bluesky-integration`：リスト限定投稿をクロスポストしない（BSKY-04）。
@@ -42,7 +42,7 @@ ATproto Spaces（提案0016）の `memberspace` を使えば、投稿者のPDS�
 ## Impact
 
 - Nagiクライアント：投稿範囲モーダルと送信欄、Composerの書き先、リアクションの書き先、ホームリストの編集時のメンバー同期、初回の案内、i18n。
-- AppView（別リポジトリ、bsky-affirmative-bot）：リスト限定のspaceの取り込み、メンバーの返信・リアクションの取り込み、閲覧者の絞り込み（すべてのタブ・検索・スレッド・プロフィール・通知・Push）、画像の保管と認証付き配信、ふりかえり・公開の投稿カードからの除外。
+- AppView（別リポジトリ、bsky-affirmative-bot）：リスト限定のspaceの取り込み、メンバーの返信・リアクションの取り込み、閲覧者の絞り込み（すべてのタブ・検索・スレッド・プロフィール・通知・Push）、画像の参照だけを返すこと（画像は閲覧者のクライアントが取る）、ふりかえり・公開の投稿カードからの除外。
 - botたん（別リポジトリ）：spaceへの返信の書き込み。PDSの対応待ち。
 - lexicon（別リポジトリ）：space型の宣言（`collections` に投稿とリアクション）。
 - PDS：投稿者・メンバーのPDSがSpaces（`memberspace`）に対応している必要がある。botたんのPDS（`pds.nagi.nexus`、tranquil 0.9.1）は2026-12-08時点で `com.atproto.space.listSpaces` に501を返し、未対応。
