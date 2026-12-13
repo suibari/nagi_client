@@ -551,7 +551,7 @@
 					</ContentWarningMask>
 				</div>
 			{/if}
-			<div class="meta">
+			<div class="meta post-meta">
 				<div class="meta-author-line">
 					{#if localGuest}
 						<span>{m.guestPostAuthor()}</span>
