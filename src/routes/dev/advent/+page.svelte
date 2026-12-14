@@ -5,7 +5,12 @@
 		AdventOrnamentView,
 		AdventPresentView,
 	} from '$lib/api/types';
-	import { ADVENT_ORNAMENT_SOCKETS, adventSlots, treeHalfWidth } from '$lib/advent/advent';
+	import {
+		ADVENT_CARD_DAYS,
+		ADVENT_ORNAMENT_SOCKETS,
+		adventSlots,
+		treeHalfWidth,
+	} from '$lib/advent/advent';
 	import AdventCalendar from '$lib/components/AdventCalendar.svelte';
 	import PageHeader from '$lib/components/PageHeader.svelte';
 
@@ -74,16 +79,16 @@
 		const days = adventSlots();
 		// 日ごとの飾りと右下の番号札に隠れない位置（shared-configs の scatteredOrnamentPosition と同じ考え方）。
 		const clear = (x: number, y: number) =>
-			days.every((slot) =>
-				slot.day === 25
-					? Math.hypot(x - slot.x, (y - slot.y) * 1.25) >= 11.9
-					: Math.hypot(x - slot.x, (y - slot.y) * 1.25) >= 7.4 &&
-						Math.hypot(x - slot.x - 4.3, (y - slot.y - 3.4) * 1.25) >= 4.7,
+			days.every(
+				(slot) =>
+					Math.hypot(x - slot.x, (y - slot.y) * 1.25) >= 4.4 &&
+					Math.hypot(x - slot.x - 2.2, (y - slot.y - 1.9) * 1.25) >= 3.9,
 			);
 		return Array.from({ length: count }, (_, i) => {
 			if (i < sockets.length) return sockets[i];
 			for (let attempt = 0; attempt < 64; attempt += 1) {
-				const y = 16 + rand() * 73;
+				// 星より下（SEASON-22）。
+				const y = 22 + rand() * 67;
 				const half = treeHalfWidth(y) * 0.9 - 1;
 				const x = 50 + (rand() * 2 - 1) * half;
 				if (clear(x, y)) return { x: Math.round(x * 10), y: Math.round(y * 10) };
@@ -94,32 +99,38 @@
 	const DEV_PRESENT_TOKEN = 'devPresentToken0000000';
 
 	const calendar = $derived.by<AdventCalendarView>(() => {
-		const cards: AdventCardView[] = Array.from({ length: opened }, (_, index) => {
-			const day = index + 1;
-			const [titleJa, titleEn, commentJa, commentEn] = SAMPLES[index % SAMPLES.length];
-			const mine = day === mineDay;
-			return {
-				year: 2026,
-				day,
-				actor: {
-					did: mine ? VIEWER : `did:plc:user${day}`,
-					handle: mine ? 'me.bsky.social' : `user${day}.bsky.social`,
-					displayName: mine ? 'わたし' : `ユーザー${day}`,
-					...(day % 4 === 0
-						? {}
-						: {
-								avatar:
-									brokenAvatarDay6 && day === 6 ? '/dev-missing-avatar.png' : '/nagi_icon_512.png',
-							}),
-				},
-				...(day % 5 === 0 ? {} : { postUri: `at://did:plc:user${day}/com.suibari.nagi.post/x` }),
-				titleJa,
-				titleEn,
-				commentJa,
-				commentEn,
-				publishedAt: new Date(Date.UTC(2026, 11, day) - 9 * 3600_000).toISOString(),
-			};
-		});
+		// 25日はカードを選ばない（SEASON-01）。
+		const cards: AdventCardView[] = Array.from(
+			{ length: Math.min(opened, ADVENT_CARD_DAYS) },
+			(_, index) => {
+				const day = index + 1;
+				const [titleJa, titleEn, commentJa, commentEn] = SAMPLES[index % SAMPLES.length];
+				const mine = day === mineDay;
+				return {
+					year: 2026,
+					day,
+					actor: {
+						did: mine ? VIEWER : `did:plc:user${day}`,
+						handle: mine ? 'me.bsky.social' : `user${day}.bsky.social`,
+						displayName: mine ? 'わたし' : `ユーザー${day}`,
+						...(day % 4 === 0
+							? {}
+							: {
+									avatar:
+										brokenAvatarDay6 && day === 6
+											? '/dev-missing-avatar.png'
+											: '/nagi_icon_512.png',
+								}),
+					},
+					...(day % 5 === 0 ? {} : { postUri: `at://did:plc:user${day}/com.suibari.nagi.post/x` }),
+					titleJa,
+					titleEn,
+					commentJa,
+					commentEn,
+					publishedAt: new Date(Date.UTC(2026, 11, day) - 9 * 3600_000).toISOString(),
+				};
+			},
+		);
 		const viewerDid = guest ? undefined : VIEWER;
 		const ornaments: AdventOrnamentView[] = ornamentPositions(people)
 			.map((position, index) => {
@@ -172,7 +183,7 @@
 	}
 
 	function showLetter() {
-		mineDay = opened || undefined;
+		mineDay = Math.min(opened, ADVENT_CARD_DAYS) || undefined;
 		version += 1;
 	}
 </script>

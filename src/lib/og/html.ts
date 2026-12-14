@@ -125,8 +125,8 @@ export function withAdventCardMeta(
 				? `Nagiアドベントカレンダー 12月${day}日のカード`
 				: 'Nagiアドベントカレンダー';
 	const description = en
-		? 'Each day Bot-tan picks one happy thing from everyone’s posts and turns it into a Christmas card.'
-		: 'botたんがみんなのポストから嬉しいものを毎日ひとつ選んで、クリスマスカードにして届けるよ。';
+		? 'From December 1 to 24, Bot-tan picks one happy thing from everyone’s posts each day and turns it into a Christmas card. On the 25th, ornaments light up for everyone who came to Nagi in December.'
+		: '12月1日から24日まで、botたんが皆さんのポストから嬉しいものを毎日ひとつ選んで、クリスマスカードにしてお届けします。25日には、12月にNagiに来てくださった皆さんの飾りが灯ります。';
 	let output = replaceMeta(html, 'property', 'og:title', title);
 	output = replaceMeta(output, 'property', 'og:description', description);
 	output = replaceMeta(output, 'name', 'description', description);
@@ -140,11 +140,11 @@ export function withAdventCardMeta(
 	return withImageMeta(output, `https://nagi.suibari.com/api/advent-card?${query}`, title);
 }
 
-/** `?day=` の読み取り。1〜25 以外は無視する。 */
+/** `?day=` の読み取り。カードのある 1〜24 以外は無視する。 */
 export function parseAdventDay(value: unknown): number | undefined {
 	if (typeof value !== 'string' || !/^\d{1,2}$/.test(value)) return undefined;
 	const day = Number(value);
-	return day >= 1 && day <= 25 ? day : undefined;
+	return day >= 1 && day <= 24 ? day : undefined;
 }
 
 /** カードの年（JST）。1月のうちは前年のカレンダーを指す。 */

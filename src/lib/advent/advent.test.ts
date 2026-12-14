@@ -12,6 +12,7 @@ import {
 	adventOpenedDay,
 	adventShareUrl,
 	adventSlots,
+	ADVENT_STAR,
 	adventYear,
 	garlandPath,
 	hideMutedAdventCards,
@@ -42,8 +43,9 @@ describe('advent calendar dates', () => {
 
 	it('parses only valid day params and notification URIs', () => {
 		expect(parseAdventDayParam('3')).toBe(3);
-		expect(parseAdventDayParam('25')).toBe(25);
-		expect(parseAdventDayParam('26')).toBeUndefined();
+		expect(parseAdventDayParam('24')).toBe(24);
+		// 25日はカードが無い（SEASON-01）。
+		expect(parseAdventDayParam('25')).toBeUndefined();
 		expect(parseAdventDayParam('0')).toBeUndefined();
 		expect(parseAdventDayParam('3a')).toBeUndefined();
 		expect(adventDayFromReasonUri('at://did:plc:a/advent/2026-12-03')).toBe(3);
@@ -65,16 +67,17 @@ describe('share link', () => {
 describe('tree layout', () => {
 	const slots = adventSlots();
 
-	it('places 25 ornaments from the bottom up, with 25 at the top', () => {
-		expect(slots.map((slot) => slot.day)).toEqual(Array.from({ length: 25 }, (_, i) => i + 1));
+	it('places 24 ornaments from the bottom up and leaves the star empty', () => {
+		expect(slots.map((slot) => slot.day)).toEqual(Array.from({ length: 24 }, (_, i) => i + 1));
 		const ys = slots.map((slot) => slot.y);
 		for (let i = 1; i < ys.length; i += 1) expect(ys[i]).toBeLessThanOrEqual(ys[i - 1]);
-		expect(slots[24].y).toBe(Math.min(...ys));
 		expect(slots[0].y).toBe(Math.max(...ys));
+		// SEASON-22: 星の位置には飾りを置かない。
+		for (const slot of slots) expect(slot.y).toBeGreaterThan(ADVENT_STAR.y + 8);
 	});
 
 	it('keeps every ornament on the tree', () => {
-		for (const slot of slots.slice(0, 24))
+		for (const slot of slots)
 			expect(Math.abs(slot.x - 50)).toBeLessThanOrEqual(treeHalfWidth(slot.y));
 	});
 
@@ -141,26 +144,23 @@ describe('everyone ornaments (SEASON-18・19)', () => {
 		...(did ? { actor: { did, handle: `${did.slice(8)}.test` } } : {}),
 	});
 
-	it('keeps the sockets clear of the day ornaments, their badges and each other', () => {
-		expect(ADVENT_ORNAMENT_SOCKETS).toHaveLength(19);
-		// 縦の % は横の 1.25 倍の長さ。アバターの丸は幅の 4%（半径 2）。
+	it('keeps the sockets below the star and clear of the day ornaments, their badges and each other', () => {
+		expect(ADVENT_ORNAMENT_SOCKETS).toHaveLength(37);
+		// 縦の % は横の 1.25 倍の長さ。飾りの丸は日ごと・みんなとも幅の 5%（半径 2.5）。
 		const dist = (a: { x: number; y: number }, b: { x: number; y: number }) =>
 			Math.hypot(a.x - b.x, (a.y - b.y) * 1.25);
 		const sockets = ADVENT_ORNAMENT_SOCKETS.map((p) => ({ x: p.x / 10, y: p.y / 10 }));
-		for (const slot of adventSlots()) {
-			const star = slot.day === 25;
-			for (const p of sockets) {
-				// 日ごとの飾り（幅の 11%）と星から余白 1 を取る。
-				expect(dist(p, slot)).toBeGreaterThanOrEqual((star ? 10 : 5.5) + 2 + 1);
+		for (const p of sockets) {
+			// SEASON-22: 星（高さの 2〜18%）より下で終わらせる。
+			expect(p.y).toBeGreaterThanOrEqual(22);
+			for (const slot of adventSlots()) {
+				expect(dist(p, slot)).toBeGreaterThanOrEqual(2.5 + 2.5 + 1);
 				// 右下の番号札にも重ねない。
-				if (!star)
-					expect(dist(p, { x: slot.x + 4.3, y: slot.y + 3.4 })).toBeGreaterThanOrEqual(
-						2.8 + 2 + 0.6,
-					);
+				expect(dist(p, { x: slot.x + 2.2, y: slot.y + 1.9 })).toBeGreaterThanOrEqual(2 + 2.5 + 0.6);
 			}
 		}
 		for (const a of sockets)
-			for (const b of sockets) if (a !== b) expect(dist(a, b)).toBeGreaterThanOrEqual(5.4);
+			for (const b of sockets) if (a !== b) expect(dist(a, b)).toBeGreaterThanOrEqual(10);
 	});
 
 	it('shows avatars up to the socket count, then lights, and only lights for guests', () => {

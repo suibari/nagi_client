@@ -11,7 +11,10 @@ import { ADVENT_PRESENT_TEXT } from '$lib/og/html';
  * 日付の区切りは AppView と同じ JST 0:00（カードの 4:00 境界ではない）。
  */
 
+/** カレンダーが開く最後の日。25日はカードではなく、みんなの飾りとプレゼントカード（SEASON-18〜21）。 */
 export const ADVENT_DAYS = 25;
+/** カードのある最後の日（SEASON-01）。 */
+export const ADVENT_CARD_DAYS = 24;
 const JST_OFFSET_MS = 9 * 60 * 60_000;
 
 /** JST の暦。 */
@@ -49,11 +52,11 @@ export function isAdventDay(value: unknown): value is number {
 	return Number.isInteger(value) && (value as number) >= 1 && (value as number) <= ADVENT_DAYS;
 }
 
-/** `?day=3` の読み取り。範囲外や数字以外は無視する。 */
+/** `?day=3` の読み取り。カードのある日（1〜24）以外や数字以外は無視する。 */
 export function parseAdventDayParam(value: string | null): number | undefined {
 	if (!value || !/^\d{1,2}$/.test(value)) return undefined;
 	const day = Number(value);
-	return isAdventDay(day) ? day : undefined;
+	return isAdventDay(day) && day <= ADVENT_CARD_DAYS ? day : undefined;
 }
 
 /** 通知の reasonUri（at://did/advent/2026-12-03）から日付を取り出す。 */
@@ -63,7 +66,7 @@ export function adventDayFromReasonUri(uri: string): number | undefined {
 }
 
 /**
- * ツリーの段。下から 6・5・4・4・3・2 個で 24 日、てっぺんの星が 25 日。
+ * ツリーの段。下から 6・5・4・4・3・2 個で 24 日。てっぺんの星は飾りを置かない装飾。
  * 日付は飾りを電飾でつなぐ順（段ごとに左右を折り返す）に並べる。
  */
 const ROWS = [6, 5, 4, 4, 3, 2] as const;
@@ -73,8 +76,8 @@ const ROW_Y = [83, 70.5, 58.5, 47, 36, 25.5] as const;
 export const TREE_TOP_Y = 9;
 export const TREE_BASE_Y = 91;
 const TREE_HALF_WIDTH = 46;
-/** 星（25日）の位置。 */
-const STAR = { x: 50, y: 10 } as const;
+/** 星の位置。飾りは置かない（SEASON-22）。 */
+export const ADVENT_STAR = { x: 50, y: 10 } as const;
 
 export type AdventSlot = { day: number; x: number; y: number };
 
@@ -83,7 +86,7 @@ export function treeHalfWidth(y: number): number {
 	return ((y - TREE_TOP_Y) / (TREE_BASE_Y - TREE_TOP_Y)) * TREE_HALF_WIDTH;
 }
 
-/** 25 日ぶんの飾りの位置。x, y は木の箱に対する % 。 */
+/** 24 日ぶんの飾りの位置。x, y は木の箱に対する % 。 */
 export function adventSlots(): AdventSlot[] {
 	const slots: AdventSlot[] = [];
 	let day = 1;
@@ -95,7 +98,6 @@ export function adventSlots(): AdventSlot[] {
 		if (row % 2 === 1) xs.reverse();
 		for (const x of xs) slots.push({ day: day++, x: round(x), y });
 	});
-	slots.push({ day: ADVENT_DAYS, ...STAR });
 	return slots;
 }
 
@@ -103,11 +105,10 @@ const round = (value: number) => Math.round(value * 100) / 100;
 
 /** 電飾のパス（SVG の viewBox 0 0 100 100、preserveAspectRatio="none" 前提）。 */
 export function garlandPath(slots: AdventSlot[]): string {
-	const points = slots.filter((slot) => slot.day < ADVENT_DAYS);
-	return points
+	return slots
 		.map((slot, index) => {
 			if (index === 0) return `M ${slot.x} ${slot.y}`;
-			const prev = points[index - 1];
+			const prev = slots[index - 1];
 			// 同じ段は少したわませ、段をまたぐところはそのまま上る。
 			const sag = prev.y === slot.y ? 2.2 : 0;
 			const cx = (prev.x + slot.x) / 2;
@@ -168,29 +169,47 @@ export function hideMutedAdventCards(
 /**
  * みんなの飾りの固定の枠（SEASON-18）。25日より前に、人数によらず空の枠として描く。
  * 1000 分率。AppView（shared-configs の ADVENT_ORNAMENT_SOCKETS）と同じ値で、25日以降の
- * 最初の人たちはこの枠に入る。日ごとの飾り・番号札・星から余白を取り、枠どうしもアバターの丸が
- * 重ならない間隔にしてある。
+ * 最初の人たちはこの枠に入る。日ごとの飾り・番号札から余白を取って星より下に置き、
+ * 枠どうしもアバターの丸が重ならない間隔にしてある。
  */
 export const ADVENT_ORNAMENT_SOCKETS: readonly { x: number; y: number }[] = [
-	[500, 220],
-	[355, 545],
-	[645, 545],
-	[500, 550],
-	[295, 660],
-	[435, 660],
-	[565, 660],
-	[705, 660],
-	[235, 785],
-	[365, 785],
-	[500, 785],
-	[635, 785],
-	[765, 785],
-	[140, 895],
-	[275, 895],
-	[405, 895],
-	[515, 895],
-	[650, 895],
-	[780, 895],
+	[500, 280],
+	[440, 345],
+	[560, 345],
+	[385, 445],
+	[500, 450],
+	[615, 445],
+	[310, 535],
+	[450, 535],
+	[550, 535],
+	[710, 535],
+	[370, 610],
+	[500, 605],
+	[650, 600],
+	[310, 675],
+	[450, 675],
+	[550, 675],
+	[690, 675],
+	[150, 780],
+	[305, 755],
+	[430, 755],
+	[570, 755],
+	[695, 755],
+	[850, 780],
+	[240, 820],
+	[365, 820],
+	[500, 815],
+	[635, 820],
+	[760, 820],
+	[100, 895],
+	[200, 895],
+	[300, 895],
+	[400, 895],
+	[500, 895],
+	[600, 895],
+	[700, 895],
+	[800, 895],
+	[900, 895],
 ].map(([x, y]) => ({ x, y }));
 
 /**
@@ -228,7 +247,7 @@ export function hideAdventOrnamentActors(
 
 /**
  * プレゼントカードの手紙を開けたかは、既読の openedDays の 25 で持つ（SEASON-20）。
- * プレゼントカードの対象者は 25日のカードに選ばれていないので、日ごとのカードと重ならない。
+ * 25日にはカードが無いので、日ごとのカードと重ならない。
  */
 export const ADVENT_PRESENT_OPENED_DAY = ADVENT_DAYS;
 

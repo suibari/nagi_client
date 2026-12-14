@@ -2252,11 +2252,13 @@ export const en: Messages = {
 	hatsunagiOpenBoard: 'See the rope',
 	adventTitle: 'Nagi Advent Calendar',
 	adventDescription:
-		'From December 1 to 25, Bot-tan picks one happy thing from everyone’s posts each day and turns it into a Christmas card for all of Nagi.',
+		'From December 1 to 24, Bot-tan picks one happy thing from everyone’s posts each day and turns it into a Christmas card for all of Nagi. On the 25th, ornaments light up for everyone who came to Nagi in December.',
 	adventUnreadBadgeAria: 'A new advent card is up',
-	adventBeforeStart: 'Starting December 1 at midnight (JST), a new card goes up every day',
+	adventBeforeStart:
+		'Starting December 1 at midnight (JST), a new card goes up every day until the 24th',
 	adventNextOpen: (p: { when: string }) => `The next card goes up ${p.when}`,
-	adventComplete: 'All 25 cards are up. Merry Christmas!',
+	adventNextLighting: (p: { when: string }) => `Ornaments for everyone light up ${p.when}`,
+	adventComplete: 'All 24 cards are up. Merry Christmas!',
 	adventLoadError: 'Couldn’t load the advent calendar',
 	adventCardLabel: 'Nagi Advent Calendar',
 	adventCardAria: (p: { day: number; name: string }) => `Card for December ${p.day} (${p.name})`,

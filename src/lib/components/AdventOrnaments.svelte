@@ -14,6 +14,7 @@
 		mode,
 		viewerDid,
 		findMine = 0,
+		avoid,
 	}: {
 		ornaments: readonly AdventOrnamentView[];
 		/** 25日 0:00 を過ぎたか。過ぎる前は固定の空の枠だけを描く。 */
@@ -22,7 +23,14 @@
 		viewerDid?: string;
 		/** 増えるたびに自分の飾りを強調して名前を出す（「自分の飾りを見る」）。 */
 		findMine?: number;
+		/** その日だけ大きく描く日ごとの飾りの中心（%）。重なる空の枠は描かない。 */
+		avoid?: { x: number; y: number };
 	} = $props();
+
+	/** 大きな飾り（幅の 11%）の半径と縁取り、空の枠（3.4%）の半径に余白を足した距離。縦は 1.25 倍。 */
+	const covered = (socket: { x: number; y: number }) =>
+		avoid !== undefined &&
+		Math.hypot(socket.x / 10 - avoid.x, (socket.y / 10 - avoid.y) * 1.25) < 5.5 + 0.8 + 1.7 + 1;
 
 	let active = $state<number | undefined>();
 	let spotlight = $state(false);
@@ -76,6 +84,7 @@
 	{#each ADVENT_ORNAMENT_SOCKETS as socket, index (index)}
 		<span
 			class="socket"
+			class:covered={covered(socket)}
 			style:left={`${socket.x / 10}%`}
 			style:top={`${socket.y / 10}%`}
 			aria-hidden="true"
@@ -171,6 +180,9 @@
 		border: 0.35cqw dashed var(--advent-gold-soft);
 		opacity: 0.4;
 	}
+	.socket.covered {
+		visibility: hidden;
+	}
 	.layer {
 		position: absolute;
 		inset: 0;
@@ -198,9 +210,10 @@
 		outline-offset: 0.3cqw;
 		border-radius: 50%;
 	}
+	/* 日ごとの飾りと同じ大きさ（SEASON-22）。 */
 	.face {
-		width: 4cqw;
-		height: 4cqw;
+		width: 5cqw;
+		height: 5cqw;
 	}
 	/* 光の点は押しやすいよう、見た目より広い当たり判定を持つ。 */
 	.dot {
@@ -229,7 +242,7 @@
 		object-fit: cover;
 	}
 	.initial {
-		font-size: 2cqw;
+		font-size: 2.4cqw;
 		font-weight: 700;
 		color: var(--advent-gold-soft);
 	}
@@ -247,11 +260,9 @@
 	.ornament:focus-visible .light {
 		transform: scale(1.5);
 	}
-	/* 自分の飾りは人数によらずアバターで、少し大きく光らせる。 */
+	/* 自分の飾りは人数によらずアバターで、大きさは同じまま縁取りで光らせる。 */
 	.mine {
 		z-index: 1;
-		width: 5cqw;
-		height: 5cqw;
 	}
 	.mine .ball {
 		box-shadow:

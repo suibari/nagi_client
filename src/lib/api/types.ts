@@ -1191,7 +1191,7 @@ export type EmojiGenerationView = {
  */
 export type AdventCardView = {
 	year: number;
-	/** 1〜25。 */
+	/** 1〜24（25日はカードを選ばない）。プレゼントカードを同じ形で表すときだけ 25。 */
 	day: number;
 	actor: ActorView;
 	/** 元のポスト。消えていれば付かない。 */

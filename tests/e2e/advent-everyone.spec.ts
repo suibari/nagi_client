@@ -12,9 +12,9 @@ async function open(page: Page, opened: number, people: number) {
 
 test('25日より前は人数によらない空の枠だけを出す（SEASON-18）', async ({ page }) => {
 	await open(page, 24, 5);
-	await expect(page.locator('.socket')).toHaveCount(19);
+	await expect(page.locator('.socket')).toHaveCount(37);
 	await page.getByLabel(/みんなの飾りの人数/).fill('150');
-	await expect(page.locator('.socket')).toHaveCount(19);
+	await expect(page.locator('.socket')).toHaveCount(37);
 	await expect(page.getByRole('group', { name: /皆さんの飾り/ })).toHaveCount(0);
 	await expect(page.getByRole('button', { name: '自分の飾りを見る' })).toHaveCount(0);
 	await expect(page.getByRole('button', { name: 'プレゼントを見る' })).toHaveCount(0);
@@ -28,6 +28,8 @@ test('25日に灯り、少ないうちはアバター、多ければ光の点に
 	await expect(group.getByRole('button')).toHaveCount(10);
 	await expect(group.locator('.face')).toHaveCount(10);
 
+	await page.getByLabel(/みんなの飾りの人数/).fill('37');
+	await expect(group.locator('.face')).toHaveCount(37);
 	await page.getByLabel(/みんなの飾りの人数/).fill('40');
 	await expect(group.locator('.face')).toHaveCount(1);
 	await expect(group.locator('.mine.face')).toHaveCount(1);
@@ -65,5 +67,32 @@ test('選ばれなかった人へ、手紙でプレゼントカードを渡す�
 	await page.getByRole('button', { name: 'プレゼントを見る' }).click();
 	await expect(
 		page.getByRole('dialog', { name: 'あなたへのクリスマスプレゼントです' }),
+	).toBeVisible();
+});
+
+const width = async (page: Page, selector: string) =>
+	(await page.locator(selector).first().boundingBox())!.width;
+
+test('飾りは同じ大きさで、その日の飾りだけ大きい。星には飾りを置かない（SEASON-22）', async ({
+	page,
+}) => {
+	await open(page, 24, 10);
+	const tree = page.locator('.tree-box');
+	await expect(tree.getByRole('button', { name: /12月24日/ })).toHaveCount(1);
+	await expect(tree.getByRole('button', { name: /12月25日/ })).toHaveCount(0);
+	await expect(tree.locator('.ornament.latest')).toHaveCount(1);
+	const latest = await width(page, '.tree-box > .ornament.latest');
+	const small = await width(page, '.tree-box > .ornament:not(.latest)');
+	expect(latest).toBeGreaterThan(small * 2);
+
+	await page.getByLabel(/開いた日数/).fill('25');
+	await page.getByLabel('プレゼントの手紙を開けたことにする').check();
+	await expect(tree.locator('.ornament.latest')).toHaveCount(0);
+	await expect(tree.getByRole('button', { name: /12月25日/ })).toHaveCount(0);
+	const day = await width(page, '.tree-box > .ornament');
+	const face = await width(page, '.layer .face:not(.mine)');
+	expect(Math.abs(day - face)).toBeLessThan(1);
+	await expect(
+		page.getByText('24枚のカードがすべて飾られました。メリークリスマス！'),
 	).toBeVisible();
 });

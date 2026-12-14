@@ -2,6 +2,7 @@
 	import { getAdventPresent } from '$lib/api/appview';
 	import type { ActorView, AdventCalendarView, AdventCardView } from '$lib/api/types';
 	import {
+		ADVENT_CARD_DAYS,
 		ADVENT_DAYS,
 		ADVENT_PRESENT_OPENED_DAY,
 		adventOrnamentMode,
@@ -198,6 +199,8 @@
 	<p class="status">
 		{#if calendar.openedDay === 0}
 			{m.adventBeforeStart()}
+		{:else if calendar.openedDay === ADVENT_CARD_DAYS && nextOpen}
+			{m.adventNextLighting({ when: nextOpen })}
 		{:else if calendar.openedDay < ADVENT_DAYS && nextOpen}
 			{m.adventNextOpen({ when: nextOpen })}
 		{:else}
