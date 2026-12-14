@@ -53,6 +53,7 @@ import type {
 	ChroniclePage,
 	IndexableBlog,
 	AdventCalendarView,
+	AdventPresentView,
 	OmikujiBoardView,
 	OmikujiMineView,
 	OmikujiMutedView,
@@ -870,6 +871,19 @@ export const getAdventCalendar = (year?: number) => {
 	return get(session)
 		? withPublicFallback<AdventCalendarView>(lxm, path)
 		: call<AdventCalendarView>(lxm, path, {}, 'none');
+};
+/**
+ * アドカレのプレゼントカード（SEASON-21）。公開URLの値で引く。ミュートは呼び出し側が
+ * 手元の一覧で伏せる（API-15）ので、閲覧者を伴わずに取る。
+ */
+export const getAdventPresent = (token: string) => {
+	const lxm = 'com.suibari.nagi.getAdventPresent';
+	return call<AdventPresentView>(
+		lxm,
+		`/xrpc/${lxm}?token=${encodeURIComponent(token)}`,
+		{},
+		'none',
+	);
 };
 /**
  * ふりかえり（SEASON-04〜07）。本人には回数込みで返り、ほかの人にはシェア中だけ回数抜きで返る。

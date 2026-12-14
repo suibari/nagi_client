@@ -1,7 +1,13 @@
 <script lang="ts">
-	import type { AdventCalendarView } from '$lib/api/types';
+	import { getAdventPresent } from '$lib/api/appview';
+	import type { ActorView, AdventCalendarView, AdventCardView } from '$lib/api/types';
 	import {
+		ADVENT_CARD_DAYS,
 		ADVENT_DAYS,
+		ADVENT_PRESENT_OPENED_DAY,
+		adventOrnamentMode,
+		adventPresentCard,
+		hideAdventOrnamentActors,
 		hideMutedAdventCards,
 		unopenedOwnDays,
 		type AdventLocale,
@@ -12,6 +18,7 @@
 	import AdventLetter from './AdventLetter.svelte';
 	import AdventMutedDialog from './AdventMutedDialog.svelte';
 	import AdventTree from './AdventTree.svelte';
+	import Icon from './shell/Icon.svelte';
 
 	/**
 	 * アドカレの本体。データの取り方（本番の AppView / 開発用のモック）から切り離してある。
@@ -25,6 +32,8 @@
 		initialDay,
 		onopened,
 		ondaychange,
+		sharedPresent,
+		loadPresent = getAdventPresent,
 	}: {
 		calendar: AdventCalendarView;
 		viewerDid?: string;
@@ -35,6 +44,10 @@
 		onopened?: (days: number[]) => void;
 		/** 拡大表示の日が変わった（URL の ?day= を合わせる）。 */
 		ondaychange?: (day: number | undefined) => void;
+		/** `?present=` で開いたプレゼントカードの値（SEASON-21）。 */
+		sharedPresent?: string;
+		/** プレゼントカードの取得。開発用ページではモックを渡す。 */
+		loadPresent?: typeof getAdventPresent;
 	} = $props();
 
 	const locale = $derived<AdventLocale>(i18n.locale === 'ja' ? 'ja' : 'en');
@@ -43,6 +56,65 @@
 		hideMutedAdventCards(calendar, (did) => Boolean(viewerDid) && mutes.hasActor(did)),
 	);
 	const byDay = $derived(new Map(visible.cards.map((card) => [card.day, card])));
+
+	// SEASON-18・19: みんなの飾り。ゲストとミュートした相手には人の情報を出さない。
+	const ornaments = $derived(
+		hideAdventOrnamentActors(calendar.ornaments ?? [], viewerDid, (did) => mutes.hasActor(did)),
+	);
+	const ornamentMode = $derived(adventOrnamentMode(ornaments, viewerDid));
+	const lit = $derived(calendar.openedDay >= ADVENT_DAYS);
+	const mineOrnament = $derived(
+		viewerDid ? ornaments.find((o) => o.actor?.did === viewerDid) : undefined,
+	);
+	let findMine = $state(0);
+	let treeWrap = $state<HTMLElement>();
+	function showMine() {
+		const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+		treeWrap?.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'center' });
+		findMine += 1;
+	}
+
+	// SEASON-20: 自分あてのプレゼントカード。受け取った人は自分の飾りの人の情報から作り、
+	// 取れなければ（古い応答など）公開の取得で補う。
+	const presentToken = $derived(viewerDid ? calendar.present?.token : undefined);
+	let fetchedPresentActor = $state<ActorView | undefined>();
+	$effect(() => {
+		const token = presentToken;
+		if (!token || mineOrnament?.actor) return;
+		void loadPresent(token)
+			.then((present) => {
+				if (token === presentToken) fetchedPresentActor = present.actor;
+			})
+			.catch(() => {});
+	});
+	const presentCard = $derived.by<AdventCardView | undefined>(() => {
+		const actor = mineOrnament?.actor ?? fetchedPresentActor;
+		return presentToken && actor ? adventPresentCard(actor, calendar.year) : undefined;
+	});
+	let presentOpen = $state(false);
+	let presentLetter = $state(false);
+
+	// SEASON-21: シェアされたプレゼントカード。ミュートした相手のものは伏せる。
+	let shared = $state<
+		{ kind: 'card'; card: AdventCardView } | { kind: 'muted' } | { kind: 'missing' } | undefined
+	>();
+	$effect(() => {
+		const token = sharedPresent;
+		if (!token) return;
+		void loadPresent(token)
+			.then((present) => {
+				shared =
+					viewerDid && mutes.hasActor(present.actor.did)
+						? { kind: 'muted' }
+						: { kind: 'card', card: adventPresentCard(present.actor, present.year) };
+			})
+			.catch(() => {
+				shared = { kind: 'missing' };
+			});
+	});
+	const sharedIsMine = $derived(
+		shared?.kind === 'card' && Boolean(viewerDid) && shared.card.actor.did === viewerDid,
+	);
 
 	// svelte-ignore state_referenced_locally
 	let selectedDay = $state<number | undefined>(initialDay);
@@ -54,7 +126,14 @@
 		if (letterDecided || openedDays === null) return;
 		letterDecided = true;
 		const pending = unopenedOwnDays(visible.cards, viewerDid, openedDays);
-		if (!pending.length) return;
+		if (!pending.length) {
+			// 自分のカードの手紙が無ければ、プレゼントカードの手紙を1回だけ開ける（SEASON-20）。
+			if (presentCard && !sharedPresent && !openedDays.includes(ADVENT_PRESENT_OPENED_DAY)) {
+				presentLetter = true;
+				selectedDay = undefined;
+			}
+			return;
+		}
 		// 何枚も溜まっていたら、いちばん新しい1枚だけ手紙で開ける（毎回開け続けさせない）。
 		letterDay = pending[pending.length - 1];
 		selectedDay = undefined;
@@ -78,7 +157,20 @@
 	}
 	function closeCard() {
 		selectedDay = undefined;
+		presentOpen = false;
+		shared = undefined;
 		ondaychange?.(undefined);
+	}
+	function openPresent() {
+		arrivedFromLetter = false;
+		selectedDay = undefined;
+		presentOpen = true;
+	}
+	function presentLetterFinished() {
+		presentLetter = false;
+		onopened?.([ADVENT_PRESENT_OPENED_DAY]);
+		arrivedFromLetter = true;
+		presentOpen = true;
 	}
 	function letterFinished() {
 		const day = letterDay;
@@ -107,13 +199,15 @@
 	<p class="status">
 		{#if calendar.openedDay === 0}
 			{m.adventBeforeStart()}
+		{:else if calendar.openedDay === ADVENT_CARD_DAYS && nextOpen}
+			{m.adventNextLighting({ when: nextOpen })}
 		{:else if calendar.openedDay < ADVENT_DAYS && nextOpen}
 			{m.adventNextOpen({ when: nextOpen })}
 		{:else}
 			{m.adventComplete()}
 		{/if}
 	</p>
-	<div class="tree-wrap">
+	<div class="tree-wrap" bind:this={treeWrap}>
 		<AdventTree
 			cards={visible.cards}
 			mutedDays={visible.mutedDays}
@@ -121,14 +215,67 @@
 			openedDay={calendar.openedDay}
 			{viewerDid}
 			onselect={select}
+			{ornaments}
+			{ornamentMode}
+			{findMine}
 		/>
+	</div>
+	<div class="everyone">
+		<p class="everyone-note">
+			{#if !lit}
+				{m.adventOrnamentsBefore()}
+			{:else if presentCard}
+				{m.adventPresentArrived()}
+			{:else if ornaments.length}
+				{m.adventOrnamentsLit()}
+			{/if}
+		</p>
+		{#if (lit && mineOrnament) || presentCard}
+			<div class="everyone-actions">
+				{#if presentCard}
+					<button type="button" class="advent-action primary" onclick={openPresent}>
+						<Icon name="gift" size={18} />
+						{m.adventOpenPresent()}
+					</button>
+				{/if}
+				{#if lit && mineOrnament}
+					<button type="button" class="advent-action" onclick={showMine}>
+						<Icon name="search" size={18} />
+						{m.adventFindMine()}
+					</button>
+				{/if}
+			</div>
+		{/if}
 	</div>
 </section>
 
 {#if letterCard}
 	<AdventLetter card={letterCard} {locale} onfinish={letterFinished} />
+{:else if presentLetter && presentCard}
+	<AdventLetter card={presentCard} {locale} onfinish={presentLetterFinished} />
+{:else if presentOpen && presentCard && presentToken}
+	<AdventCardDialog
+		{viewerDid}
+		card={presentCard}
+		present={presentToken}
+		arrived={arrivedFromLetter}
+		onclose={closeCard}
+	/>
+{:else if shared?.kind === 'card' && sharedPresent}
+	<AdventCardDialog
+		{viewerDid}
+		card={shared.card}
+		present={sharedIsMine && presentToken ? presentToken : sharedPresent}
+		onclose={closeCard}
+	/>
+{:else if shared}
+	<AdventMutedDialog
+		day={ADVENT_DAYS}
+		reason={shared.kind === 'muted' ? 'muted' : 'missing'}
+		onclose={closeCard}
+	/>
 {:else if selected}
-	<AdventCardDialog card={selected} arrived={arrivedFromLetter} onclose={closeCard} />
+	<AdventCardDialog {viewerDid} card={selected} arrived={arrivedFromLetter} onclose={closeCard} />
 {:else if selectedMuted !== undefined}
 	<AdventMutedDialog day={selectedMuted} onclose={closeCard} />
 {:else if selectedUnavailable !== undefined}
@@ -168,5 +315,58 @@
 	}
 	.tree-wrap {
 		inline-size: min(100%, 560px);
+		scroll-margin-block: 80px;
+	}
+	.everyone {
+		display: grid;
+		justify-items: center;
+		gap: 10px;
+		inline-size: min(100%, 560px);
+	}
+	.everyone-note {
+		margin: 0;
+		font-size: 0.9rem;
+		line-height: 1.6;
+		color: var(--advent-cream-muted);
+		text-align: center;
+	}
+	.everyone-note:empty {
+		display: none;
+	}
+	.everyone-actions {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: 8px;
+	}
+	.advent-action {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		min-block-size: 40px;
+		padding: 8px 16px;
+		border: 1px solid var(--advent-pine-light);
+		border-radius: 999px;
+		background: transparent;
+		color: var(--advent-cream);
+		font: inherit;
+		font-size: 0.92rem;
+		font-weight: 700;
+		cursor: pointer;
+	}
+	.advent-action:hover {
+		background: var(--advent-pine-dark);
+	}
+	.advent-action.primary {
+		border-color: var(--advent-gold);
+		background: var(--advent-gold);
+		color: var(--advent-night-deep);
+	}
+	.advent-action.primary:hover {
+		background: var(--advent-gold-soft);
+	}
+	.advent-action:focus-visible {
+		outline: 2px solid var(--advent-light);
+		outline-offset: 2px;
 	}
 </style>

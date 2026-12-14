@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { isSafeDid, isSafeRkey, withPostCardMeta, withProfileCardMeta } from './html';
+import * as compiled from './html.js';
+import {
+	isSafeDid,
+	isSafeRkey,
+	withAdventCardMeta,
+	withPostCardMeta,
+	withProfileCardMeta,
+} from './html';
 
 describe('dynamic OGP HTML', () => {
 	it('accepts AT Protocol DIDs and rejects values that can escape routing or markup', () => {
@@ -61,5 +68,22 @@ describe('dynamic OGP HTML', () => {
 		expect(withPostCardMeta(html, did, '3mwz6vcf7jz2q', 'post')).not.toContain(
 			'site.standard.document',
 		);
+	});
+
+	it('points a present card link at its own image without naming the person (SEASON-21)', () => {
+		const html = `<!doctype html><head>
+			<meta property="og:title" content="Nagi" />
+			<meta property="og:image" content="https://nagi.suibari.com/nagi_ogp.jpg" />
+			<meta name="twitter:image" content="https://nagi.suibari.com/nagi_ogp.jpg" />
+		</head>`;
+		const token = 'AbC-123_xyzAbC-123_xy';
+		for (const build of [withAdventCardMeta, compiled.withAdventCardMeta]) {
+			const output = build(html, undefined, 2026, 'ja', token);
+			expect(output).toContain('botたんからのクリスマスプレゼント');
+			expect(output).toContain(`advent-card?v=2&amp;year=2026&amp;present=${token}`);
+			expect(output).not.toContain('day=');
+			const day = build(html, 3, 2026, 'en');
+			expect(day).toContain('advent-card?v=2&amp;year=2026&amp;day=3&amp;lang=en');
+		}
 	});
 });

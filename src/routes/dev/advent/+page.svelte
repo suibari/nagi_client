@@ -1,5 +1,16 @@
 <script lang="ts">
-	import type { AdventCalendarView, AdventCardView } from '$lib/api/types';
+	import type {
+		AdventCalendarView,
+		AdventCardView,
+		AdventOrnamentView,
+		AdventPresentView,
+	} from '$lib/api/types';
+	import {
+		ADVENT_CARD_DAYS,
+		ADVENT_ORNAMENT_SOCKETS,
+		adventSlots,
+		treeHalfWidth,
+	} from '$lib/advent/advent';
 	import AdventCalendar from '$lib/components/AdventCalendar.svelte';
 	import PageHeader from '$lib/components/PageHeader.svelte';
 
@@ -51,34 +62,95 @@
 	let unavailableDay5 = $state(false);
 	/** 6日目のアバターを読み込めない URL にする。 */
 	let brokenAvatarDay6 = $state(false);
+	/** みんなの飾りの人数（SEASON-18・19）。25日を開いたときだけ灯る。 */
+	let people = $state(20);
+	/** ゲストとして見る（飾りは光の点だけ・プレゼントなし）。 */
+	let guest = $state(false);
+	/** 自分がプレゼントカードの対象者か（SEASON-20）。 */
+	let recipient = $state(true);
+	/** プレゼントの手紙を開けたことにする。 */
+	let presentOpened = $state(false);
+
+	/** AppView と同じく、最初は枠へ、それ以降は木の中のばらけた位置へ置く。 */
+	function ornamentPositions(count: number): { x: number; y: number }[] {
+		let seed = 7;
+		const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+		const sockets = [...ADVENT_ORNAMENT_SOCKETS].sort(() => rand() - 0.5);
+		const days = adventSlots();
+		// 日ごとの飾りと右下の番号札に隠れない位置（shared-configs の scatteredOrnamentPosition と同じ考え方）。
+		const clear = (x: number, y: number) =>
+			days.every(
+				(slot) =>
+					Math.hypot(x - slot.x, (y - slot.y) * 1.25) >= 4.4 &&
+					Math.hypot(x - slot.x - 2.2, (y - slot.y - 1.9) * 1.25) >= 3.9,
+			);
+		return Array.from({ length: count }, (_, i) => {
+			if (i < sockets.length) return sockets[i];
+			for (let attempt = 0; attempt < 64; attempt += 1) {
+				// 星より下（SEASON-22）。
+				const y = 22 + rand() * 67;
+				const half = treeHalfWidth(y) * 0.9 - 1;
+				const x = 50 + (rand() * 2 - 1) * half;
+				if (clear(x, y)) return { x: Math.round(x * 10), y: Math.round(y * 10) };
+			}
+			return sockets[i % sockets.length];
+		});
+	}
+	const DEV_PRESENT_TOKEN = 'devPresentToken0000000';
 
 	const calendar = $derived.by<AdventCalendarView>(() => {
-		const cards: AdventCardView[] = Array.from({ length: opened }, (_, index) => {
-			const day = index + 1;
-			const [titleJa, titleEn, commentJa, commentEn] = SAMPLES[index % SAMPLES.length];
-			const mine = day === mineDay;
-			return {
-				year: 2026,
-				day,
-				actor: {
-					did: mine ? VIEWER : `did:plc:user${day}`,
-					handle: mine ? 'me.bsky.social' : `user${day}.bsky.social`,
-					displayName: mine ? 'わたし' : `ユーザー${day}`,
-					...(day % 4 === 0
-						? {}
-						: {
-								avatar:
-									brokenAvatarDay6 && day === 6 ? '/dev-missing-avatar.png' : '/nagi_icon_512.png',
-							}),
-				},
-				...(day % 5 === 0 ? {} : { postUri: `at://did:plc:user${day}/com.suibari.nagi.post/x` }),
-				titleJa,
-				titleEn,
-				commentJa,
-				commentEn,
-				publishedAt: new Date(Date.UTC(2026, 11, day) - 9 * 3600_000).toISOString(),
-			};
-		});
+		// 25日はカードを選ばない（SEASON-01）。
+		const cards: AdventCardView[] = Array.from(
+			{ length: Math.min(opened, ADVENT_CARD_DAYS) },
+			(_, index) => {
+				const day = index + 1;
+				const [titleJa, titleEn, commentJa, commentEn] = SAMPLES[index % SAMPLES.length];
+				const mine = day === mineDay;
+				return {
+					year: 2026,
+					day,
+					actor: {
+						did: mine ? VIEWER : `did:plc:user${day}`,
+						handle: mine ? 'me.bsky.social' : `user${day}.bsky.social`,
+						displayName: mine ? 'わたし' : `ユーザー${day}`,
+						...(day % 4 === 0
+							? {}
+							: {
+									avatar:
+										brokenAvatarDay6 && day === 6
+											? '/dev-missing-avatar.png'
+											: '/nagi_icon_512.png',
+								}),
+					},
+					...(day % 5 === 0 ? {} : { postUri: `at://did:plc:user${day}/com.suibari.nagi.post/x` }),
+					titleJa,
+					titleEn,
+					commentJa,
+					commentEn,
+					publishedAt: new Date(Date.UTC(2026, 11, day) - 9 * 3600_000).toISOString(),
+				};
+			},
+		);
+		const viewerDid = guest ? undefined : VIEWER;
+		const ornaments: AdventOrnamentView[] = ornamentPositions(people)
+			.map((position, index) => {
+				const mine = index === Math.min(5, people - 1);
+				const did = mine ? VIEWER : `did:plc:person${index}`;
+				return {
+					...position,
+					...(viewerDid
+						? {
+								actor: {
+									did,
+									handle: mine ? 'me.bsky.social' : `person${index}.bsky.social`,
+									displayName: mine ? 'わたし' : `ひと${index}`,
+									...(index % 3 === 2 ? {} : { avatar: '/nagi_icon_512.png' }),
+								},
+							}
+						: {}),
+				};
+			})
+			.sort((a, b) => a.y - b.y || a.x - b.x);
 		const hidden = muteDay3 && opened >= 3;
 		const unavailable = unavailableDay5 && opened >= 5;
 		return {
@@ -92,11 +164,26 @@
 			cards: cards.filter(
 				(card) => !(hidden && card.day === 3) && !(unavailable && card.day === 5),
 			),
+			...(opened >= 25 ? { ornaments } : {}),
+			...(opened >= 25 && viewerDid && recipient ? { present: { token: DEV_PRESENT_TOKEN } } : {}),
 		};
 	});
 
+	async function loadPresent(token: string): Promise<AdventPresentView> {
+		if (token !== DEV_PRESENT_TOKEN) throw new Error('not found');
+		return {
+			year: 2026,
+			actor: {
+				did: VIEWER,
+				handle: 'me.bsky.social',
+				displayName: 'わたし',
+				avatar: '/nagi_icon_512.png',
+			},
+		};
+	}
+
 	function showLetter() {
-		mineDay = opened || undefined;
+		mineDay = Math.min(opened, ADVENT_CARD_DAYS) || undefined;
 		version += 1;
 	}
 </script>
@@ -119,12 +206,33 @@
 		<input type="checkbox" bind:checked={brokenAvatarDay6} />
 		6日目のアバターを読み込めなくする
 	</label>
+	<label>
+		みんなの飾りの人数 {people}
+		<input type="range" min="1" max="200" bind:value={people} />
+	</label>
+	<label>
+		<input type="checkbox" bind:checked={guest} />
+		ゲストとして見る
+	</label>
+	<label>
+		<input type="checkbox" bind:checked={recipient} />
+		自分をプレゼントカードの対象者にする
+	</label>
+	<label>
+		<input type="checkbox" bind:checked={presentOpened} onchange={() => (version += 1)} />
+		プレゼントの手紙を開けたことにする
+	</label>
 	<button type="button" onclick={showLetter} disabled={!opened}>
-		{opened}日目を自分のカードにして手紙を開ける
+		{Math.min(opened, ADVENT_CARD_DAYS)}日目を自分のカードにして手紙を開ける
 	</button>
 </div>
 {#key version}
-	<AdventCalendar {calendar} viewerDid={VIEWER} openedDays={[]} />
+	<AdventCalendar
+		{calendar}
+		viewerDid={guest ? undefined : VIEWER}
+		openedDays={presentOpened ? [25] : []}
+		{loadPresent}
+	/>
 {/key}
 
 <style>
