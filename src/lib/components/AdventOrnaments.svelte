@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { AdventOrnamentView } from '$lib/api/types';
-	import type { AdventOrnamentMode } from '$lib/advent/advent';
+	import { adventPreludeLights, type AdventOrnamentMode } from '$lib/advent/advent';
 	import { m } from '$lib/i18n/i18n.svelte';
 
 	/**
@@ -14,15 +14,20 @@
 		mode,
 		viewerDid,
 		findMine = 0,
+		openedDay = 0,
 	}: {
 		ornaments: readonly AdventOrnamentView[];
-		/** 25日 0:00 を過ぎたか。過ぎる前は何も描かない。 */
+		/** 25日 0:00 を過ぎたか。過ぎる前は、25日にアバターに変わる位置の光の点だけを描く。 */
 		lit: boolean;
 		mode: AdventOrnamentMode;
 		viewerDid?: string;
 		/** 増えるたびに自分の飾りを強調して名前を出す（「自分の飾りを見る」）。 */
 		findMine?: number;
+		/** 公開済みの最新の日。25日より前の光の点の数を決める（SEASON-18）。 */
+		openedDay?: number;
 	} = $props();
+
+	const prelude = $derived(lit ? [] : adventPreludeLights(openedDay));
 
 	let active = $state<number | undefined>();
 	let spotlight = $state(false);
@@ -72,6 +77,15 @@
 	}
 </script>
 
+{#each prelude as point (`${point.x}:${point.y}`)}
+	<span
+		class="prelude"
+		style:left={`${point.x / 10}%`}
+		style:top={`${point.y / 10}%`}
+		style:--delay={`${(point.x * 7 + point.y * 3) % 2400}ms`}
+		aria-hidden="true"
+	></span>
+{/each}
 {#if lit}
 	<div class="layer" role="group" aria-label={m.adventOrnamentsGroupAria()}>
 		{#each ornaments as ornament, index (`${ornament.x}:${ornament.y}:${index}`)}
@@ -149,9 +163,28 @@
 {/if}
 
 <style>
-	.ornament {
+	.ornament,
+	.prelude {
 		position: absolute;
 		transform: translate(-50%, -50%);
+	}
+	/* 25日より前の光の点。25日にこの位置の飾りがアバターに変わる。 */
+	.prelude {
+		width: 1.6cqw;
+		height: 1.6cqw;
+		border-radius: 50%;
+		background: var(--advent-light);
+		box-shadow:
+			0 0 0.8cqw var(--advent-light),
+			0 0 2cqw var(--advent-glow);
+		pointer-events: none;
+		animation: twinkle 3.2s ease-in-out infinite;
+		animation-delay: var(--delay);
+	}
+	@keyframes twinkle {
+		50% {
+			opacity: 0.55;
+		}
 	}
 	.layer {
 		position: absolute;
@@ -311,7 +344,8 @@
 		}
 	}
 	@media (prefers-reduced-motion: reduce) {
-		.ornament {
+		.ornament,
+		.prelude {
 			animation: none;
 		}
 		.spotlight .ball {

@@ -10,24 +10,24 @@ async function open(page: Page, opened: number, people: number) {
 	await page.getByLabel(/開いた日数/).fill(String(opened));
 }
 
-test('25日より前はみんなの飾りを出さず、電飾が開いた日まで灯る（SEASON-18・22）', async ({
-	page,
-}) => {
+test('25日より前は、アバターになる位置の光の点が日ごとに増える（SEASON-18）', async ({ page }) => {
 	await open(page, 3, 5);
-	await expect(page.locator('.socket')).toHaveCount(0);
 	await expect(page.getByRole('group', { name: /皆さんの飾り/ })).toHaveCount(0);
 	await expect(page.getByRole('button', { name: '自分の飾りを見る' })).toHaveCount(0);
 	await expect(page.getByRole('button', { name: 'プレゼントを見る' })).toHaveCount(0);
-	const lit = page.locator('.garland-lit');
-	const segments = async () =>
-		((await lit.getAttribute('d')) ?? '').split(/[MQ]/).filter((part) => part.trim()).length;
-	await expect.poll(segments).toBe(3);
-	const star = async () =>
-		Number(await page.locator('svg.star').evaluate((el) => getComputedStyle(el).opacity));
-	const early = await star();
-	await page.getByLabel(/開いた日数/).fill('20');
-	await expect.poll(segments).toBe(20);
-	await expect.poll(star).toBeGreaterThan(early);
+	const lights = page.locator('.prelude');
+	await expect(lights).toHaveCount(5);
+	await page.getByLabel(/開いた日数/).fill('12');
+	await expect(lights).toHaveCount(19);
+	// 数は人数によらない。
+	await page.getByLabel(/みんなの飾りの人数/).fill('150');
+	await expect(lights).toHaveCount(19);
+	await page.getByLabel(/開いた日数/).fill('24');
+	await expect(lights).toHaveCount(37);
+	await expect(page.locator('.garland-lit')).toHaveCount(0);
+	await page.getByLabel(/開いた日数/).fill('25');
+	await expect(lights).toHaveCount(0);
+	await expect(page.getByRole('group', { name: /皆さんの飾り/ })).toHaveCount(1);
 });
 
 test('25日に灯り、少ないうちはアバター、多ければ光の点にする（SEASON-19）', async ({ page }) => {

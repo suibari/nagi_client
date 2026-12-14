@@ -118,20 +118,6 @@ export function garlandPath(slots: AdventSlot[]): string {
 		.join(' ');
 }
 
-/**
- * 日が進むにつれて増えるライトアップ（SEASON-22）。開いた日までの電飾だけを灯し、星は 25日に
- * 近づくほど明るくする。0（まだ開いていない）〜 1（25日）。
- */
-export function adventLightProgress(openedDay: number): number {
-	return Math.min(Math.max(openedDay, 0), ADVENT_DAYS) / ADVENT_DAYS;
-}
-
-/** 灯った電飾のパス。開いた日の飾りまで（25日以降は全部）。2日目から線になる。 */
-export function litGarlandPath(slots: AdventSlot[], openedDay: number): string {
-	const lit = slots.filter((slot) => slot.day <= openedDay);
-	return lit.length >= 2 ? garlandPath(lit) : '';
-}
-
 export type AdventLocale = 'ja' | 'en';
 
 export const adventTitle = (card: AdventCardView, locale: AdventLocale) =>
@@ -183,8 +169,7 @@ export function hideMutedAdventCards(
 /**
  * みんなの飾りの枠（SEASON-18・19）。AppView（shared-configs の ADVENT_ORNAMENT_SOCKETS）と同じ値で、
  * 25日に最初の人たちはこの位置に灯る。1000 分率。日ごとの飾り・番号札から余白を取って星より下に置き、
- * 枠どうしもアバターの丸が重ならない間隔にしてある。クライアントでは閾値と開発用ページにだけ使う
- * （25日より前に空の枠としては描かない）。
+ * 枠どうしもアバターの丸が重ならない間隔にしてある。25日より前は、ここに光の点を日ごとに増やしていく。
  */
 export const ADVENT_ORNAMENT_SOCKETS: readonly { x: number; y: number }[] = [
 	[500, 280],
@@ -231,6 +216,21 @@ export const ADVENT_ORNAMENT_SOCKETS: readonly { x: number; y: number }[] = [
  * 枠の数と同じ。それを超えると枠の外のハッシュで決めた位置になり、丸どうしが重なりうるため。
  */
 export const ADVENT_ORNAMENT_AVATAR_LIMIT = ADVENT_ORNAMENT_SOCKETS.length;
+
+/** 枠に光の点を灯す順。木の上下左右に散らばるよう、固定の並びにしてある（人や人数によらない）。 */
+const PRELUDE_ORDER: readonly number[] = ADVENT_ORNAMENT_SOCKETS.map((_, index) => index).sort(
+	(a, b) => ((a * 23) % 37) - ((b * 23) % 37),
+);
+
+/**
+ * 25日より前に灯す光の点（SEASON-18）。25日にアバターに変わる枠の位置に、開いた日数に応じて
+ * 増やし、24日にすべての枠が灯る。数は開いた日数だけで決め、対象者の人数を表さない。
+ */
+export function adventPreludeLights(openedDay: number): { x: number; y: number }[] {
+	if (openedDay <= 0 || openedDay >= ADVENT_DAYS) return [];
+	const count = Math.round((ADVENT_ORNAMENT_SOCKETS.length * openedDay) / ADVENT_CARD_DAYS);
+	return PRELUDE_ORDER.slice(0, count).map((index) => ADVENT_ORNAMENT_SOCKETS[index]);
+}
 
 export type AdventOrnamentMode = 'avatar' | 'dot';
 

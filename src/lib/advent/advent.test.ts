@@ -12,8 +12,7 @@ import {
 	adventOpenedDay,
 	adventShareUrl,
 	adventSlots,
-	adventLightProgress,
-	litGarlandPath,
+	adventPreludeLights,
 	ADVENT_STAR,
 	adventYear,
 	garlandPath,
@@ -81,20 +80,6 @@ describe('tree layout', () => {
 	it('keeps every ornament on the tree', () => {
 		for (const slot of slots)
 			expect(Math.abs(slot.x - 50)).toBeLessThanOrEqual(treeHalfWidth(slot.y));
-	});
-
-	it('lights the garland up to the opened day and brightens the star toward the 25th', () => {
-		// SEASON-22: 日が進むほどライトアップが増える。
-		expect(litGarlandPath(slots, 0)).toBe('');
-		expect(litGarlandPath(slots, 1)).toBe('');
-		const count = (path: string) => path.split(/[MQ]/).filter((part) => part.trim()).length;
-		expect(count(litGarlandPath(slots, 2))).toBe(2);
-		expect(count(litGarlandPath(slots, 12))).toBe(12);
-		expect(litGarlandPath(slots, 25)).toBe(garlandPath(slots));
-		expect(adventLightProgress(0)).toBe(0);
-		expect(adventLightProgress(12)).toBeGreaterThan(adventLightProgress(11));
-		expect(adventLightProgress(25)).toBe(1);
-		expect(adventLightProgress(30)).toBe(1);
 	});
 
 	it('draws the garland through days 1–24 in order', () => {
@@ -177,6 +162,24 @@ describe('everyone ornaments (SEASON-18・19)', () => {
 		}
 		for (const a of sockets)
 			for (const b of sockets) if (a !== b) expect(dist(a, b)).toBeGreaterThanOrEqual(10);
+	});
+
+	it('lights more sockets each day before the 25th, all of them on the 24th', () => {
+		// SEASON-18: 25日にアバターに変わる位置に、日ごとに増える光の点。
+		expect(adventPreludeLights(0)).toEqual([]);
+		const keys = (day: number) => adventPreludeLights(day).map((p) => `${p.x}:${p.y}`);
+		for (let day = 1; day < 24; day += 1) {
+			expect(keys(day).length).toBeLessThanOrEqual(keys(day + 1).length);
+			// 前の日の点は消えず、そのまま残る。
+			expect(keys(day + 1).slice(0, keys(day).length)).toEqual(keys(day));
+		}
+		expect(keys(1).length).toBeGreaterThan(0);
+		expect(new Set(keys(24))).toEqual(new Set(ADVENT_ORNAMENT_SOCKETS.map((p) => `${p.x}:${p.y}`)));
+		// 25日以降は光の点ではなく、みんなの飾りを描く。
+		expect(adventPreludeLights(25)).toEqual([]);
+		// 序盤の点は木の上下に散らばる。
+		const ys = adventPreludeLights(5).map((p) => p.y);
+		expect(Math.max(...ys) - Math.min(...ys)).toBeGreaterThan(300);
 	});
 
 	it('shows avatars up to the socket count, then lights, and only lights for guests', () => {
