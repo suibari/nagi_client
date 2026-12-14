@@ -288,3 +288,76 @@ test('動きを減らす設定では雨粒を止めて表示する', async ({ pa
 	const tops = await drops.evaluateAll((els) => els.map((el) => el.getBoundingClientRect().top));
 	expect(new Set(tops.map(Math.round)).size).toBeGreaterThan(5);
 });
+
+/** 画像の見本から、正午の太陽の中心と空の左上の色を読む（UI-18 の画像は hour=12 で作る）。 */
+async function sharedImagePixels(page: Page, weatherValue: 'sunny' | 'rainy' | 'snowy') {
+	await page.addInitScript(() => localStorage.setItem('nagi-locale', 'ja'));
+	await page.route('**/xrpc/**', (route) =>
+		route.fulfill({ json: { items: [], folders: [], uris: [], drafts: [] } }),
+	);
+	await page.route('**/api/bot-sprite', (route) =>
+		route.fulfill({
+			json: {
+				sprite: {
+					id: 1,
+					status: 'FreeTime',
+					weather: weatherValue,
+					image: PIXEL,
+					width: 128,
+					height: 128,
+					updatedAt: '2026-12-10T03:00:00.000Z',
+				},
+			},
+		}),
+	);
+	await page.goto('/dev/e2e/bot-now-share');
+	// 右サイドバーの枠は現在時刻なので、hour=12 に固定した見本の枠から開く。
+	await page
+		.getByTestId('bot-now-share-fixture')
+		.getByRole('button', { name: 'いまのbotたんを画像でシェアする' })
+		.click();
+	const preview = page.getByRole('dialog').getByRole('img');
+	await expect(preview).toBeVisible();
+	return preview.evaluate(async (img: HTMLImageElement) => {
+		await img.decode();
+		const canvas = document.createElement('canvas');
+		canvas.width = img.naturalWidth;
+		canvas.height = img.naturalHeight;
+		const ctx = canvas.getContext('2d')!;
+		ctx.drawImage(img, 0, 0);
+		const at = (x: number, y: number) => Array.from(ctx.getImageData(x, y, 1, 1).data.slice(0, 3));
+		// 雨粒・雪の白い点の数（上半分の空だけを数え、札と絵を含めない）。
+		const sky = ctx.getImageData(0, 0, canvas.width, 300).data;
+		let white = 0;
+		for (let i = 0; i < sky.length; i += 4) {
+			if (sky[i] > 225 && sky[i + 1] > 225 && sky[i + 2] > 225) white++;
+		}
+		return { sun: at(600, 44), sky: at(2, 2), white };
+	});
+}
+
+test('画像でシェアする画像にも天気を描く：晴は太陽、雨・雪は曇り空に粒を描いて太陽を隠す', async ({
+	browser,
+}) => {
+	const shoot = async (value: 'sunny' | 'rainy' | 'snowy') => {
+		const page = await browser.newPage();
+		try {
+			return await sharedImagePixels(page, value);
+		} finally {
+			await page.close();
+		}
+	};
+	const sunny = await shoot('sunny');
+	expect(sunny.sun).toEqual([255, 243, 176]);
+	expect(sunny.white).toBe(0);
+	const blueness = (c: number[]) => c[2] - c[0];
+
+	for (const value of ['rainy', 'snowy'] as const) {
+		const pixels = await shoot(value);
+		expect(pixels.sun).not.toEqual([255, 243, 176]);
+		// 晴れの青空より灰色に寄り、暗い。
+		expect(blueness(pixels.sky)).toBeLessThan(blueness(sunny.sky) / 2);
+		expect(pixels.sky[2]).toBeLessThan(sunny.sky[2]);
+		expect(pixels.white).toBeGreaterThan(0);
+	}
+});
