@@ -95,7 +95,7 @@ export default async function handler(request: FunctionRequest, response: ImageF
 			length: [...flatten(a.term, 12)].length,
 			term: quote(flatten(a.term, 12)),
 			// 選評（説明・使われ方・選んだ理由）は長めなので、右の欄に収まる長さで切る（英語は1文字が細い）。
-			comment: flatten(a.comment, en ? 300 : 130),
+			comment: flatten(a.comment, en ? 320 : 150),
 		}));
 		const grand = awards[0];
 		const nominees = awards.slice(1);
