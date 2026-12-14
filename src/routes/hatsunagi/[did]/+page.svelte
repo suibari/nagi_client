@@ -6,7 +6,7 @@
 	import PageHeader from '$lib/components/PageHeader.svelte';
 	import OmikujiPaper from '$lib/components/seasonal/OmikujiPaper.svelte';
 	import ShareActions from '$lib/components/share/ShareActions.svelte';
-	import { m } from '$lib/i18n/i18n.svelte';
+	import { i18n, m } from '$lib/i18n/i18n.svelte';
 	import { mutes } from '$lib/mute/mutes.svelte';
 	import { oauthReady, session } from '$lib/oauth/session.svelte';
 	import { omikujiShareUrl } from '$lib/seasonal/omikuji';
@@ -61,7 +61,7 @@
 		<OmikujiPaper paper={omikuji} actor={omikuji.actor} />
 		<ShareActions
 			kind="omikuji"
-			url={omikujiShareUrl(location.origin, omikuji.actor.did, omikuji.year)}
+			url={omikujiShareUrl(location.origin, omikuji.actor.did, omikuji.year, i18n.locale)}
 			text={m.hatsunagiShareText({ title: omikuji.title })}
 		/>
 	{/if}

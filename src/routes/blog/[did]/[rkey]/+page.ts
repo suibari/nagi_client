@@ -1,7 +1,7 @@
 import { error } from '@sveltejs/kit';
 import { blogPath, fetchIndexableBlogs } from '$lib/blog/indexable';
 import { extractTitle, stripMarkdown } from '$lib/atproto/markdown';
-import { absolute, type PageSeo } from '$lib/seo/seo';
+import { absolute, localizedSeo, type PageSeo } from '$lib/seo/seo';
 import type { IndexableBlog } from '$lib/api/types';
 import type { ThreadView } from '$lib/api/types';
 import { getThread } from '$lib/api/appview';
@@ -96,10 +96,10 @@ export const load = async ({
 		thread,
 		tags,
 		links,
-		seo: {
-			title: `${title} | Nagi（ナギ）`,
+		seo: localizedSeo({
+			title: { key: 'seoBlogArticleTitle', values: { title } },
 			description: stripMarkdown(text).slice(0, 160),
 			canonical: absolute(path),
-		},
+		}),
 	};
 };

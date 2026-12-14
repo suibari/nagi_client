@@ -1,6 +1,10 @@
 /** ふりかえりの公開URL（SEASON-07）。シェアしている間だけ本人以外にも開ける。 */
-export const wrappedShareUrl = (origin: string, did: string, year: number) =>
-	`${origin}/wrapped/${encodeURIComponent(did)}/${year}`;
+export const wrappedShareUrl = (
+	origin: string,
+	did: string,
+	year: number,
+	locale: 'ja' | 'en' = 'ja',
+) => `${origin}/wrapped/${encodeURIComponent(did)}/${year}${locale === 'en' ? '?lang=en' : ''}`;
 
 /** "2026-07-19" → 表示用の日付。 */
 export function formatWrappedDate(date: string, locale: string): string {

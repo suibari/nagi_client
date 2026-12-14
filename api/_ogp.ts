@@ -48,8 +48,8 @@ export async function appViewJson<T>(path: string, cache?: RequestCache): Promis
 	return (await response.json()) as T;
 }
 
-export async function getProfile(did: string): Promise<OgpProfile> {
-	const query = new URLSearchParams({ actor: did, limit: '1', lang: 'ja' });
+export async function getProfile(did: string, lang: 'ja' | 'en' = 'ja'): Promise<OgpProfile> {
+	const query = new URLSearchParams({ actor: did, limit: '1', lang });
 	const body = await appViewJson<{ profile?: OgpProfile }>(
 		`/xrpc/com.suibari.nagi.getProfile?${query}`,
 	);

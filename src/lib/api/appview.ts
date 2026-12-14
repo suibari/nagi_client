@@ -1115,6 +1115,8 @@ export const registerPushSubscription = (input: {
 	keys: { p256dh: string; auth: string };
 	installationId?: string;
 	capability?: string;
+	/** 通知の文面の言語（NOTIFY-12）。 */
+	locale?: 'ja' | 'en';
 }) =>
 	call<{ registered: boolean }>(
 		'com.suibari.nagi.registerPushSubscription',
@@ -1126,6 +1128,7 @@ export const registerPushSubscription = (input: {
 				capability: input.capability,
 				endpoint: input.endpoint,
 				keys: input.keys,
+				...(input.locale ? { locale: input.locale } : {}),
 			}),
 		},
 		'required',

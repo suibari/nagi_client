@@ -8,6 +8,7 @@ import {
 } from '$lib/api/appview';
 import { get } from 'svelte/store';
 import { session } from '$lib/oauth/session.svelte';
+import { i18n, type Locale } from '$lib/i18n/i18n.svelte';
 import {
 	clearAllPushInstallations,
 	clearPushInstallation,
@@ -134,8 +135,22 @@ async function registerCurrentSubscription(sub: PushSubscription): Promise<void>
 	// 同じ端末のほかのアカウントの登録はそのまま残す（NOTIFY-10）。
 	const installation =
 		(await loadPushInstallation(did).catch(() => null)) ?? createPushInstallation(did);
-	await registerPushSubscription({ ...toInput(sub), ...installation });
+	const locale = i18n.locale;
+	await registerPushSubscription({ ...toInput(sub), ...installation, locale });
 	await savePushInstallation(installation);
+	registeredLocale = locale;
+}
+
+/** 今のアカウントの購読を、最後にどの UI 言語で登録したか。 */
+let registeredLocale: Locale | undefined;
+
+/**
+ * UI 言語が変わったら、購読している端末は今のアカウントを登録し直す（NOTIFY-12）。
+ * 一度も登録していない（購読なし・未ログイン）なら何もしない。
+ */
+export function syncPushLocale(locale: Locale): void {
+	if (!registeredLocale || registeredLocale === locale) return;
+	void refreshPushState({ force: true });
 }
 
 /**

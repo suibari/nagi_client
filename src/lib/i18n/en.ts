@@ -29,6 +29,29 @@ export const en: Messages = {
 
 	appTitle: 'Nagi — a calm place for gentle words',
 	appDescription: 'A social network on the AT Protocol that embraces every voice',
+	seoHomeTitle:
+		'Nagi — Keep your feelings and look back on them. A social network where connecting feels safe',
+	seoHomeDescription:
+		'Nagi is a social network on the AT Protocol with no like counts and no follower counts. Bot-tan, who affirms everything, receives what you write, and it stays with you as a diary and a mood chart.',
+	seoAboutTitle: 'About Nagi — the all-affirming social network',
+	seoAboutDescription:
+		'Why people choose Nagi, the all-affirming social network, and how to get started. Bot-tan always replies, there are no likes or follows, and Markdown blogs let you write without worrying about length. You can look back on your days with your diary, mood chart, and personal timeline. Your posts stay in your own PDS on the AT Protocol.',
+	seoFeedTitle: 'Everyone’s posts — Nagi',
+	seoFeedDescription:
+		'Nagi’s public timeline. Read everyone’s feelings, each one received by the all-affirming Bot-tan.',
+	seoNewsTitle: 'Positive News — only bright news, every day | Nagi',
+	seoNewsDescription:
+		'Only news that lightens your heart, picked by the all-affirming Bot-tan and delivered every day, each with a short note from Bot-tan. Positive News on Nagi.',
+	seoNewsArticleTitle: (p: { title: string }) => `${p.title} — Positive News | Nagi`,
+	seoBlogTitle: 'Blog | Nagi',
+	seoBlogDescription: 'Find and read blogs published on Nagi by series, author, and tag.',
+	seoBlogArticleTitle: (p: { title: string }) => `${p.title} | Nagi`,
+	seoTermsTitle: 'Nagi Terms of Service',
+	seoTermsDescription:
+		'The Terms of Service and Community Guidelines of Nagi, the all-affirming social network: eligibility, prohibited conduct, protected expression, how violations are handled, and how AI features are used.',
+	seoPrivacyTitle: 'Nagi Privacy Policy',
+	seoPrivacyDescription:
+		'The Privacy Policy of Nagi, the all-affirming social network: which information is stored in your PDS and which on Nagi’s servers, what AI features send to Google, and how to delete it.',
 
 	loading: 'Loading…',
 	retry: 'Try again',
@@ -889,6 +912,7 @@ export const en: Messages = {
 	nameCardOpenAria: 'Show the card in a larger view',
 	nameCardJoinedAt: (p: { date: string }) => `Joined Nagi ${p.date}`,
 	nameCardUpdatedAt: (p: { date: string }) => `Card updated ${p.date}`,
+	nameCardDateSeparator: '  ·  ',
 	nameCardSaveImage: 'Save image',
 	nameCardShareText: (p: { name: string }) => `${p.name}'s Nagi card`,
 	nameCardImageAlt: (p: { name: string }) => `${p.name}'s Nagi card`,
@@ -1561,6 +1585,9 @@ export const en: Messages = {
 	appLinksPublicNote:
 		'Your connections are saved as a public record (com.suibari.nagi.appLinks) in your PDS and can be read by other clients too.',
 	appLinksSignInRequired: 'Log in to configure connections.',
+	appLinksReorderAria: (p: { name: string }) =>
+		`Change the order of ${p.name} (use the up and down keys to reorder)`,
+	appLinksReorderTitle: 'Drag or use the up and down keys to reorder',
 	appLinksEmpty: 'No connections yet. Start with “Add connection”.',
 	appLinksAddLink: 'Add connection',
 	appLinksCollectionLabel: 'Collection (NSID)',

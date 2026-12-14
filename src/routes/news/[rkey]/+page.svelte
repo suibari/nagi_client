@@ -1,6 +1,6 @@
 <script lang="ts">
 	import Button from '$lib/components/Button.svelte';
-	import { getNewsQuotes, getSimilarNews } from '$lib/api/appview';
+	import { getNewsItem, getNewsQuotes, getSimilarNews } from '$lib/api/appview';
 	import type { ActorView, FeedItem, NewsView } from '$lib/api/types';
 	import GuestHero from '$lib/components/GuestHero.svelte';
 	import PageShare from '$lib/components/share/PageShare.svelte';
@@ -15,9 +15,42 @@
 	import { newsRkey } from '$lib/news/indexable';
 	import { newsDayLabel, newsDayOf, newsDayPath, shiftNewsDay, todayNewsDay } from '$lib/news/day';
 	import { oauthReady, session } from '$lib/oauth/session.svelte';
+	import { seoOverride } from '$lib/seo/localized.svelte';
+	import { page } from '$app/state';
 	import { untrack } from 'svelte';
 
 	let { data } = $props();
+
+	// 静的HTMLは日本語で焼くので、表示言語が日本語でなければ取り直す（英訳が無ければ日本語が返る）。
+	let localized = $state<{ uri: string; locale: string; news: NewsView; botActor?: ActorView }>();
+	$effect(() => {
+		const uri = data.news.uri;
+		const locale = i18n.locale;
+		if (locale === 'ja' || (localized?.uri === uri && localized.locale === locale)) return;
+		void getNewsItem(newsRkey(uri), locale)
+			.then((item) => {
+				if (data.news.uri === uri && i18n.locale === locale)
+					localized = { uri, locale, news: item.news, botActor: item.botActor };
+			})
+			.catch(() => {
+				// 取り直せなければ日本語の静的な内容のまま出す。
+			});
+	});
+	const current = $derived(
+		localized?.uri === data.news.uri && localized.locale === i18n.locale ? localized : undefined,
+	);
+	const news = $derived(current?.news ?? data.news);
+	const botActor = $derived(current?.botActor ?? data.botActor);
+	$effect(() => {
+		const path = page.url.pathname;
+		if (!current) return;
+		seoOverride.set({
+			path,
+			title: { key: 'seoNewsArticleTitle', values: { title: current.news.title } },
+			description: current.news.botComment || current.news.title,
+		});
+		return () => seoOverride.clear(path);
+	});
 
 	/**
 	 * 外からこのページへ直接来た人のための動線。記事1本で離脱させず、
@@ -110,7 +143,7 @@
 	>{m.newsBackToList()}</a
 >
 <article class="news-permalink">
-	<NewsCard news={data.news} botActor={data.botActor} showImage fullComment clampTitle={false} />
+	<NewsCard {news} {botActor} showImage fullComment clampTitle={false} />
 </article>
 {#if showHero}
 	<GuestHero />
@@ -119,7 +152,7 @@
 <PageShare
 	heading={m.shareNewsHeading()}
 	url={nagiPageUrl(`/news/${newsRkey(data.news.uri)}`)}
-	text={data.news.title}
+	text={news.title}
 	kind="news"
 />
 

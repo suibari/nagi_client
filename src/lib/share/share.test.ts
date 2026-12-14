@@ -1,5 +1,14 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { blueskyShareUrl, nagiPageUrl, shareBody, trackShareClick, xShareUrl } from './share';
+import {
+	blueskyShareUrl,
+	nagiPageUrl,
+	shareBody,
+	trackShareClick,
+	withShareLang,
+	xShareUrl,
+} from './share';
+import { omikujiShareUrl } from '$lib/seasonal/omikuji';
+import { wrappedShareUrl } from '$lib/seasonal/wrapped';
 
 afterEach(() => {
 	vi.unstubAllGlobals();
@@ -117,5 +126,32 @@ describe('trackShareClick', () => {
 		const send = mockTracker(options);
 		trackShareClick('copy_link', 'name_card', '/profile/[did]');
 		expect(send).not.toHaveBeenCalled();
+	});
+});
+
+describe('英語で見ている人のシェアURL（SEO-07）', () => {
+	it('英語なら lang=en を付け、日本語なら変えない', () => {
+		const url = 'https://nagi.suibari.com/thread/did:plc:abc/3k';
+		expect(withShareLang(url, 'ja')).toBe(url);
+		expect(withShareLang(url, 'en')).toBe(`${url}?lang=en`);
+		expect(withShareLang('https://nagi.suibari.com/profile/x?a=1', 'en')).toBe(
+			'https://nagi.suibari.com/profile/x?a=1&lang=en',
+		);
+	});
+
+	it('ふりかえりとおみくじのシェアURLにも付ける', () => {
+		const origin = 'https://nagi.suibari.com';
+		expect(wrappedShareUrl(origin, 'did:plc:abc', 2026, 'en')).toBe(
+			'https://nagi.suibari.com/wrapped/did%3Aplc%3Aabc/2026?lang=en',
+		);
+		expect(wrappedShareUrl(origin, 'did:plc:abc', 2026)).toBe(
+			'https://nagi.suibari.com/wrapped/did%3Aplc%3Aabc/2026',
+		);
+		expect(omikujiShareUrl(origin, 'did:plc:abc', 2027, 'en')).toBe(
+			'https://nagi.suibari.com/hatsunagi/did%3Aplc%3Aabc?year=2027&lang=en',
+		);
+		expect(omikujiShareUrl(origin, 'did:plc:abc', 2027)).toBe(
+			'https://nagi.suibari.com/hatsunagi/did%3Aplc%3Aabc?year=2027',
+		);
 	});
 });

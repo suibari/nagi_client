@@ -406,3 +406,12 @@ change [add-bot-now-weather](changes/add-bot-now-weather/proposal.md)（2026-12-
 - 確認済み：区分の読み替え・粒の配置・曇り空の色を単体テストで、雨・雪・晴・天気なしの表示、雨・雪で太陽・月・星を隠すこと、枠・帯・展開した枠のすべてで降ること、ドット絵より奥に描くこと、動きを減らす設定で止まることをChromiumのE2E（応答はモック）で確認した。
 - 画像でシェア（UI-18）の画像にも天気を描くようにした（change [add-bot-now-share-weather](changes/add-bot-now-share-weather/proposal.md)、2026-12-14）。確認済み：止めた粒の位置を単体テストで、雨・雪で曇り空・粒・太陽を描かないこと、晴で太陽を描き粒を描かないことを、生成した画像の画素を読むChromiumのE2E（応答はモック）で確認した。本番の絵（`sprite.weather` を差し替え）で雨・雪・晴の画像を生成して見た目を確かめた。
 - 未確認：#304 のマージ・デプロイ後の本番の `sprite.weather` での表示、Safari・Firefoxでのアニメーションの見え方。
+
+## 英語表示の残り（NOTIFY-12・I18N-06・SEO-07）
+
+change [localize-push-and-page-titles](changes/localize-push-and-page-titles/proposal.md)（2026-12-15）で、Pushの文面、公開ページのタイトルと説明、ニュースの個別ページ、共有画像とシェアのURL、manifestを英語表示に合わせた。2026-12-15時点の確認境界と、残した項目は次のとおり。
+
+- 確認済み：AppViewの文面の組み立て（日英、言語を送らない旧購読は日本語）を単体テストで、購読の言語の保存・未送信で変えないこと・鍵の更新で保つことをAppViewのPostgresのテストで確かめた。英語表示のタブのタイトル、ニュースの個別ページ、アプリ連携の並べ替えの文言はAppViewをモックしたChromiumのE2Eで、プロフィール・ポスト・ブログ・ふりかえり・おみくじの共有画像は偽データで描画して見た目を確かめた。
+- 未実施：AppView（bot-tan-core、ブランチ `suibari/push-locale`）の本番への反映と、移行 `0118_push_subscription_locale.sql` の適用。反映までは英語表示でもPushは日本語のまま届く。
+- 未確認：本番の端末でのPushの表示、言語を変えた後の再登録が本番で届くこと、インストール済みのPWAの名前が英語のmanifestに追従するか（ブラウザの更新の扱いによる。iOSは対象外）。
+- 残した項目：AppViewからbotたんのアクターが取れないときの代わりの名前（「Botたん」）、ふりかえりの総評などAppViewが日本語だけで返す文、おみくじの題（「大吉」「御神籤」）は意図して日本語のまま。検索エンジン向けの静的HTMLは日本語のまま（I18N-06）。

@@ -20,6 +20,17 @@ export type ShareKind = (typeof SHARE_KINDS)[number];
 export const nagiPageUrl = (path: string, origin = globalThis.location?.origin ?? SITE_ORIGIN) =>
 	new URL(path, origin).toString();
 
+/**
+ * 英語で見ている人のシェアは、リンク先のOGPと共有画像も英語にする（SEO-07）。
+ * 日本語は既定なので付けない。
+ */
+export function withShareLang(url: string, locale: 'ja' | 'en'): string {
+	if (locale !== 'en' || !url) return url;
+	const parsed = new URL(url);
+	parsed.searchParams.set('lang', 'en');
+	return parsed.toString();
+}
+
 /** Nagi・Blueskyの投稿欄に入れる本文。文とリンクを1つの本文にする。 */
 export const shareBody = (text: string, url: string) => `${text}\n${url}`;
 

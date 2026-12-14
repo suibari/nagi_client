@@ -6,6 +6,7 @@ import {
 	withAdventCardMeta,
 	withPostCardMeta,
 	withProfileCardMeta,
+	withWrappedCardMeta,
 } from './html';
 
 describe('dynamic OGP HTML', () => {
@@ -84,6 +85,42 @@ describe('dynamic OGP HTML', () => {
 			expect(output).not.toContain('day=');
 			const day = build(html, 3, 2026, 'en');
 			expect(day).toContain('advent-card?v=2&amp;year=2026&amp;day=3&amp;lang=en');
+		}
+	});
+
+	it('lang=en のリンクには英語のメタ情報と英語の共有画像を返す（SEO-07）', () => {
+		const html = `<!doctype html><head>
+			<meta property="og:title" content="Nagi" />
+			<meta property="og:image" content="https://nagi.suibari.com/nagi_ogp.jpg" />
+			<meta property="og:image:alt" content="Nagi" />
+			<meta name="twitter:image" content="https://nagi.suibari.com/nagi_ogp.jpg" />
+		</head>`;
+		const did = 'did:plc:uixgxpiqf4i63p6rgpu7ytmx';
+		for (const mod of [{ withProfileCardMeta, withPostCardMeta, withWrappedCardMeta }, compiled]) {
+			const profile = mod.withProfileCardMeta(html, did, 'en');
+			expect(profile).toContain(
+				'profile-card?v=2&amp;did=did%3Aplc%3Auixgxpiqf4i63p6rgpu7ytmx&amp;lang=en',
+			);
+			expect(profile).toContain('Profile card on Nagi');
+			expect(profile).not.toContain('プロフィールカード');
+
+			const post = mod.withPostCardMeta(html, did, '3mwz6vcf7jz2q', 'post', 'en');
+			expect(post).toContain('&amp;lang=en');
+			expect(post).toContain('A post on Nagi');
+			expect(mod.withPostCardMeta(html, did, '3mwxsd6ee5k2h', 'blog', 'en')).toContain(
+				'A blog on Nagi',
+			);
+
+			const wrapped = mod.withWrappedCardMeta(html, did, 2026, 'en');
+			expect(wrapped).toContain('2026 on Nagi: a look back');
+			expect(wrapped).toContain(
+				'wrapped-card?v=1&amp;did=did%3Aplc%3Auixgxpiqf4i63p6rgpu7ytmx&amp;year=2026&amp;lang=en',
+			);
+			expect(wrapped).not.toMatch(/[\u3040-\u30ff]/);
+
+			const ja = mod.withWrappedCardMeta(html, did, 2026);
+			expect(ja).toContain('Nagiの2026年のふりかえり');
+			expect(ja).not.toContain('lang=en');
 		}
 	});
 });
