@@ -383,3 +383,10 @@ change [hide-unavailable-seasonal-actors](changes/archive/2026-12-13-hide-unavai
 - 確認済み：AppViewの紐・おみくじ1枚・シェアしたふりかえり・プロフィールのボタンでの判定（停止・凍結、ミュートとの重なり、結び目が空かないこと、戻ったら表示）は、AppViewのPostgresのテストで確かめた。クライアントの無地の紙・案内・公開ページ、アバターの頭文字への切り替えは、AppViewをモックしたChromiumのE2Eで確かめた。
 - 未実施：AppView（bsky-affirmative-bot、ブランチ `suibari/advent-withdrawn`）の本番への反映。反映までは、使えないアカウントのおみくじとシェアしたふりかえりは今までどおり表示される。
 - 未確認：本番のAppViewにつないだ画面での表示、共有画像の関数が既定の画像に戻ること。プロフィールのページそのもの（使えないアカウントのプロフィールが開けてしまうか）は対象外で、調べていない。 [SEASON-17](specs/seasonal-events/spec.md#season-17)
+
+## いまのbotたんの天気（UI-15）
+
+change [add-bot-now-weather](changes/add-bot-now-weather/proposal.md)（2026-12-14）で、いまのbotたんの空に雨・雪を降らせるようにした。天気は AppView の `GET /api/bot-sprite` の `sprite.weather` から取るが、このフィールドは bot-tan-core [#304](https://github.com/suibari/bot-tan-core/pull/304) で加わる予定で、2026-12-14時点で未マージである。届かない間は従来どおり何も降らない。`sprite.weather` は絵を描いたときの天気なので、天気が変わってから描き直しが届くまでは背景も古い天気のままになる。
+
+- 確認済み：区分の読み替えと粒の配置を単体テストで、雨・雪・晴・天気なしの表示、枠・帯・展開した枠のすべてで降ること、ドット絵より奥に描くこと、動きを減らす設定で止まることをChromiumのE2E（応答はモック）で確認した。
+- 未確認：#304 のマージ・デプロイ後の本番の `sprite.weather` での表示、Safari・Firefoxでのアニメーションの見え方。

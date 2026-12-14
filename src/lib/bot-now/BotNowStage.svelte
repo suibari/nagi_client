@@ -14,6 +14,7 @@
 		sunPosition,
 		type SkyBody,
 	} from './sky';
+	import { RAIN, SNOW, weatherEffect } from './weather';
 
 	/**
 	 * いまのbotたんのシーン（UI-15 の空と、下端にそろえたドット絵）。枠（UI-14）と帯（UI-17）で共有する。
@@ -44,6 +45,9 @@
 	const stars = $derived(starOpacity(hour));
 	const sun = $derived(sunPosition(hour));
 	const moon = $derived(moonPosition(hour));
+	const effect = $derived(weatherEffect(sprite?.weather));
+	// 粒が上端の外から下端の外まで落ちる距離。整数にして、steps() で1pxずつ進ませる。
+	const fall = $derived(Math.round(height) + 8);
 	const place = (body: SkyBody) => ({
 		x: `${6 + body.x * 88}%`,
 		y: arcTop + body.y * (arcBottom - arcTop),
@@ -94,6 +98,24 @@
 			</svg>
 		{/if}
 	</svg>
+	{#if effect}
+		<div
+			class="bot-now-weather {effect}"
+			style:--fall="{fall}px"
+			style:--steps={fall}
+			aria-hidden="true"
+		>
+			{#each effect === 'rain' ? RAIN : SNOW as p, i (i)}
+				<span
+					style:left="{(p.x * 100).toFixed(2)}%"
+					style:animation-duration="{p.duration.toFixed(2)}s"
+					style:animation-delay="{p.delay.toFixed(2)}s"
+					style:--at={(-p.delay / p.duration).toFixed(3)}
+					style:--drift={p.drift}
+				></span>
+			{/each}
+		</div>
+	{/if}
 	{#if sprite}
 		<img
 			src={sprite.image}
@@ -121,6 +143,57 @@
 		inset: 0;
 		/* 太陽・月・星は1px の四角で描くので、縁をぼかさない。 */
 		shape-rendering: crispEdges;
+	}
+	.bot-now-weather {
+		position: absolute;
+		inset: 0;
+		pointer-events: none;
+	}
+	.bot-now-weather span {
+		position: absolute;
+		top: -8px;
+		animation-iteration-count: infinite;
+	}
+	.rain span {
+		width: 1px;
+		height: 5px;
+		background: rgb(255 255 255 / 0.9);
+		animation-name: bot-now-rain;
+		/* 1pxずつ進めて、ドット絵の粒が半端な位置でにじまないようにする。 */
+		animation-timing-function: steps(var(--steps));
+	}
+	.snow span {
+		width: 2px;
+		height: 2px;
+		background: #ffffff;
+		animation-name: bot-now-snow;
+		animation-timing-function: linear;
+	}
+	@keyframes bot-now-rain {
+		to {
+			transform: translateY(var(--fall));
+		}
+	}
+	@keyframes bot-now-snow {
+		25% {
+			transform: translate(calc(var(--drift) * 3px), calc(var(--fall) * 0.25));
+		}
+		50% {
+			transform: translate(0, calc(var(--fall) * 0.5));
+		}
+		75% {
+			transform: translate(calc(var(--drift) * -3px), calc(var(--fall) * 0.75));
+		}
+		to {
+			transform: translate(0, var(--fall));
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		/* 動かさず、空に散らばった位置で止めて天気だけを伝える。 */
+		.bot-now-weather span {
+			animation: none;
+			transform: translateY(calc(var(--fall) * var(--at)));
+		}
 	}
 	.bot-now-stage :global(.loading-indicator) {
 		position: relative;
