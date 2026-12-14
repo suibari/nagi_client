@@ -2,8 +2,9 @@
 	import type { WrappedView, WrappedWeekView } from '$lib/api/types';
 	import { i18n, m } from '$lib/i18n/i18n.svelte';
 	import { weekRange } from '$lib/seasonal/cloud';
-	import { CLOUD_EMOJI_PX, CLOUD_WORD_PX, layoutEmojis, layoutWords } from '$lib/og/cloud';
+	import { CLOUD_EMOJI_PX, layoutEmojis } from '$lib/og/cloud';
 	import Icon from '../shell/Icon.svelte';
+	import WrappedBuzzwords from './WrappedBuzzwords.svelte';
 	import WrappedEmoji from './WrappedEmoji.svelte';
 	import WrappedPeople from './WrappedPeople.svelte';
 
@@ -20,11 +21,11 @@
 	const weekdays = $derived(view.weekdays ?? []);
 	const peakDay = $derived(weekdays.length ? weekdays.indexOf(Math.max(...weekdays)) : undefined);
 	const maxDay = $derived(Math.max(1, ...weekdays));
-	const words = $derived(view.words ?? []);
+	const buzzwords = $derived(view.buzzwords ?? []);
 	const emojis = $derived(view.emojis ?? []);
 	const people = $derived(view.people ?? []);
 	// 渦巻き状の配置（共有画像と同じ計算）。大きさは配置の幅に対する比で描き、画面幅に合わせて縮む。
-	// 狭い画面では縦長に並べて、小さい言葉が読めない大きさまで縮まないようにする。
+	// 狭い画面では縦長に並べて、小さいものが読めない大きさまで縮まないようにする。
 	let narrow = $state(false);
 	$effect(() => {
 		const query = window.matchMedia('(max-width: 520px)');
@@ -33,7 +34,6 @@
 		query.addEventListener('change', update);
 		return () => query.removeEventListener('change', update);
 	});
-	const wordLayout = $derived(layoutWords(words, narrow ? 0.8 : 1.6));
 	const emojiLayout = $derived(layoutEmojis(emojis, narrow ? 0.9 : 1.3));
 	const pct = (value: number, total: number) => `${(value / total) * 100}%`;
 	const cq = (px: number, total: number) => `${(px / total) * 100}cqw`;
@@ -281,37 +281,9 @@
 		</section>
 	{/if}
 
-	<section class="block">
-		<header class="block-head"><h3>{m.wrappedWordsTitle()}</h3></header>
-		<div class="cloud-wrap">
-			<ul class="cloud words" style:aspect-ratio="{wordLayout.width} / {wordLayout.height}">
-				{#each words as word, i (word.term)}
-					{@const spot = wordLayout.placed[i]}
-					<li
-						class="w{word.weight}"
-						style:left={pct(spot.x, wordLayout.width)}
-						style:top={pct(spot.y, wordLayout.height)}
-						style:width={pct(spot.width, wordLayout.width)}
-						style:height={pct(spot.height, wordLayout.height)}
-						style:font-size={cq(CLOUD_WORD_PX[word.weight] ?? CLOUD_WORD_PX[1], wordLayout.width)}
-					>
-						{#if word.count !== undefined}
-							<!-- 回数は本人だけ。ホバー・タップ（フォーカス）で出す。 -->
-							<button
-								type="button"
-								class="tip-target"
-								data-tip={m.wrappedCount({ count: word.count })}
-								aria-label={`${word.term} ${m.wrappedCount({ count: word.count })}`}
-								>{word.term}</button
-							>
-						{:else}
-							{word.term}
-						{/if}
-					</li>
-				{/each}
-			</ul>
-		</div>
-	</section>
+	{#if buzzwords.length}
+		<WrappedBuzzwords {buzzwords} botActor={view.botActor} />
+	{/if}
 
 	<section class="block">
 		<header class="block-head"><h3>{m.wrappedEmojisTitle()}</h3></header>
@@ -630,20 +602,6 @@
 		place-items: center;
 		line-height: 1;
 		white-space: nowrap;
-	}
-	.words li {
-		color: var(--text-muted);
-	}
-	.words .w3 {
-		color: var(--text);
-	}
-	.words .w4 {
-		color: var(--text-strong);
-		font-weight: 600;
-	}
-	.words .w5 {
-		color: var(--accent-strong);
-		font-weight: 600;
 	}
 	.emojis li {
 		font-size: var(--size);

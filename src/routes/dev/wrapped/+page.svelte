@@ -9,6 +9,7 @@
 	 * ふりかえりを API も DB も無しで確かめる開発専用ページ。
 	 * 同じフォルダに demo.local.json（getWrapped の本人向け応答）があればそれを、無ければ見本を描く。
 	 * ?view=shared でシェアした画面（回数なし）を出す。
+	 * ?buzz=one で流行語大賞を大賞だけ、?buzz=none で流行語大賞なし（SEASON-25）にする。
 	 */
 	let { data }: { data: PageData } = $props();
 	const sample: WrappedView = {
@@ -28,12 +29,31 @@
 			{ length: 24 },
 			(_, h) => Math.round((0.2 + 0.8 * Math.abs(Math.sin((h - 3) / 7))) * 100) / 100,
 		),
-		words: [
-			{ term: 'カレー', count: 42, weight: 5 },
-			{ term: '散歩', count: 31, weight: 5 },
-			{ term: 'ねこ', count: 28, weight: 5 },
-			{ term: '仕事', count: 20, weight: 5 },
-			{ term: '映画', count: 12, weight: 5 },
+		// 本番の botたん（getBotActor と同じ形。アバターは AppView の blob を Bluesky の CDN で縮小して読む）。
+		botActor: {
+			did: 'did:plc:qcwhrvzx6wmi5hz775uyi6fh',
+			handle: 'bot-tan.com',
+			displayName: '全肯定botたん',
+			avatar:
+				'/api/blob/did%3Aplc%3Aqcwhrvzx6wmi5hz775uyi6fh/bafkreiafvcttyogza65axx4kknnbgkeflgcz4abz6bcxqsbumtiyzygzjq',
+			isBot: true,
+		},
+		buzzwords: [
+			{
+				term: 'ぬか床',
+				comment:
+					'「ぬか床」は、野菜を漬けるために毎日かき混ぜて育てるぬかのことだよ。毎朝お世話しては「今日の子は酸っぱめ」って報告してたね。ぬか床を「子」と呼ぶ愛情たっぷりの言い方がくすっとくるから、大賞に選んだよ！おめでとう！',
+			},
+			{
+				term: 'プリン会議',
+				comment:
+					'「プリン会議」は、おやつにどのプリンを食べるか決める、あなただけの会議のことだね。コンビニのプリンを並べて真剣に悩むようすが楽しかったから選んだよ🍮',
+			},
+			{
+				term: 'それな〜',
+				comment:
+					'「それな〜」は、のんびり全力で同意するときの口ぐせだね。推しの新曲や友だちの名言に、まっさきに乗っかるときに使ってたよ。ゆるい語尾に共感がにじんでいるから選んだよ！',
+			},
 		],
 		emojis: [
 			{ emoji: '🎉', count: 50, weight: 3 },
@@ -43,10 +63,18 @@
 			{ emoji: '🐈', count: 9, weight: 3 },
 		],
 		review:
-			'プレビューさん、2026年も本当におつかれさま！\n\n夏はたくさん歩いて、秋はカレーを作りまくってたね。\n\n来年もいっしょにのんびり過ごそうね。',
+			'プレビューさん、2026年も本当におつかれさま！\n\n夏はたくさん歩いて、秋はぬか床のお世話に夢中だったね。\n\n来年もいっしょにのんびり過ごそうね。',
 		reviewLang: 'ja',
 	};
-	const owner = $derived(data.demo ?? sample);
+	const buzz =
+		typeof location === 'undefined' ? null : new URL(location.href).searchParams.get('buzz');
+	const base = $derived(data.demo ?? sample);
+	const owner = $derived<WrappedView>({
+		...base,
+		buzzwords:
+			buzz === 'none' ? undefined : buzz === 'one' ? base.buzzwords?.slice(0, 1) : base.buzzwords,
+		botActor: buzz === 'none' ? undefined : base.botActor,
+	});
 	// AppView のシェア向けの応答と同じ形（気分と時間帯なし、回数なし）。
 	const shared = $derived<WrappedView>({
 		...owner,
@@ -55,7 +83,6 @@
 		weekdays: undefined,
 		people: undefined,
 		shared: true,
-		words: owner.words?.map(({ term, weight }) => ({ term, weight })),
 		emojis: owner.emojis?.map(({ emoji, emojiUri, weight }) => ({
 			emoji,
 			weight,

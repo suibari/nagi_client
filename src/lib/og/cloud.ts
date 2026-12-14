@@ -71,24 +71,11 @@ export function layoutCloud(
 	};
 }
 
-/** 大きさの段階（1〜5）ごとの文字の大きさ（px、配置の基準）。 */
-export const CLOUD_WORD_PX = [0, 15, 19, 25, 34, 48];
 /** 大きさの段階（1〜5）ごとの絵文字の大きさ（px、配置の基準）。 */
 export const CLOUD_EMOJI_PX = [0, 40, 52, 66, 84, 112];
 
 /** 大きさの段階（1〜5）ごとのアバターの直径（px、配置の基準）。 */
 export const CLOUD_AVATAR_PX = [0, 36, 48, 62, 80, 104];
-
-/** 言葉のワードクラウドの配置。 */
-export function layoutWords(words: Array<{ term: string; weight: number }>, aspect = 1.6) {
-	return layoutCloud(
-		words.map(({ term, weight }) => {
-			const size = CLOUD_WORD_PX[weight] ?? CLOUD_WORD_PX[1];
-			return { width: estimateTextWidth(term, size) + size * 0.2, height: size * 1.2 };
-		}),
-		{ gap: 3, aspect },
-	);
-}
 
 /** 絵文字のクラウドの配置。 */
 export function layoutEmojis(emojis: Array<{ weight: number }>, aspect = 1.3) {

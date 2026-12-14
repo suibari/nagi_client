@@ -4,7 +4,7 @@ import {
 	estimateTextWidth,
 	layoutAvatars,
 	layoutCloud,
-	layoutWords,
+	layoutEmojis,
 } from './cloud';
 
 describe('ワードクラウドの配置', () => {
@@ -29,11 +29,7 @@ describe('ワードクラウドの配置', () => {
 			}
 	});
 	it('いちばん大きいものを中央に置く', () => {
-		const layout = layoutWords([
-			{ term: 'ねこ', weight: 2 },
-			{ term: 'カレー', weight: 5 },
-			{ term: 'さんぽ', weight: 1 },
-		]);
+		const layout = layoutEmojis([{ weight: 2 }, { weight: 5 }, { weight: 1 }]);
 		const big = layout.placed[1];
 		const cx = big.x + big.width / 2;
 		expect(Math.abs(cx - layout.width / 2)).toBeLessThan(layout.width * 0.25);
