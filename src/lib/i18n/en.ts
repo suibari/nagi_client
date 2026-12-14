@@ -2188,7 +2188,7 @@ export const en: Messages = {
 	wrappedBuzzwordsTitle: 'Feel-Good Word of the Year',
 	wrappedBuzzwordGrand: 'Grand prize',
 	wrappedBuzzwordNominee: 'Nominee',
-	wrappedBuzzwordsNote: 'Bot-tan picked these from words you often used in your happy posts',
+	wrappedBuzzwordsNote: 'Bot-tan picked the most characteristic words from the happy posts',
 	wrappedEmojisTitle: 'Emoji you used often',
 	wrappedEmojisNote: 'Counted from the emoji in your posts and the reactions you sent',
 	wrappedCount: (p: { count: number }) => `${p.count}×`,

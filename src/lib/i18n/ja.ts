@@ -2211,7 +2211,7 @@ export const ja = {
 	wrappedBuzzwordsTitle: '全肯定流行語大賞',
 	wrappedBuzzwordGrand: '大賞',
 	wrappedBuzzwordNominee: 'ノミネート',
-	wrappedBuzzwordsNote: 'うれしい気持ちの投稿でよく使っていた言葉から、botたんが選びました',
+	wrappedBuzzwordsNote: 'うれしい気持ちの投稿から、らしさの出る言葉をbotたんが選びました',
 	wrappedEmojisTitle: 'よく使った絵文字',
 	wrappedEmojisNote: '投稿の絵文字と、送ったリアクションをあわせて数えています',
 	wrappedCount: (p: { count: number }) => `${p.count}回`,
