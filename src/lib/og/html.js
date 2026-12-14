@@ -71,8 +71,8 @@ export function withPostCardMeta(html, did, rkey, kind) {
 	return withStandardSiteDocumentLink(withImageMeta(html, image, 'Nagiのブログ'), did, rkey);
 }
 /**
- * アドカレのプレゼントカード（SEASON-20）の定型文。画面のカードと共有画像で同じ文を使う。
- * 投稿・リアクション・こっそり投稿の内容や件数に触れない。LLM では作らない。
+ * アドカレのプレゼントカード（SEASON-20・23）の定型文。botたんの個別の文面が無い人に、
+ * 画面のカードと共有画像で同じ文を使う。投稿・リアクション・こっそり投稿の内容や件数に触れない。
  */
 export const ADVENT_PRESENT_TEXT = {
 	titleJa: '12月のNagiで、いっしょに過ごせたこと',
@@ -82,6 +82,14 @@ export const ADVENT_PRESENT_TEXT = {
 	commentEn:
 		'Having you here on Nagi this December was a lovely present for Bot-tan. Thank you, and Merry Christmas!',
 };
+
+/** プレゼントカードの文（SEASON-23）。AppView が返した個別の文面がそろっていればそれ、無ければ定型文。 */
+export function adventPresentText(message) {
+	const { titleJa, titleEn, commentJa, commentEn } = message ?? {};
+	return titleJa && titleEn && commentJa && commentEn
+		? { titleJa, titleEn, commentJa, commentEn }
+		: ADVENT_PRESENT_TEXT;
+}
 
 /** プレゼントカードの公開URLの値（`?present=`）。英数字と - _ だけ。DID やハンドルは通さない。 */
 export function parseAdventPresentToken(value) {

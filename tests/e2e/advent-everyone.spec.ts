@@ -60,7 +60,11 @@ test('ゲストには名前のない光の点だけを出す（SEASON-19）', as
 });
 
 test('選ばれなかった人へ、手紙でプレゼントカードを渡す（SEASON-20・21）', async ({ page }) => {
-	await open(page, 25, 10);
+	await page.goto('/dev/advent');
+	// 公開投稿の無い人（個別の文面が無い）は定型文。手紙が開く前に切り替える。
+	await page.getByLabel('プレゼントを個別の文面にする（外すと定型文）').uncheck();
+	await page.getByLabel(/みんなの飾りの人数/).fill('10');
+	await page.getByLabel(/開いた日数/).fill('25');
 	// 開発用ページは開いた日数を変えても手紙を決め直さないので、作り直させる。
 	const opened = page.getByLabel('プレゼントの手紙を開けたことにする');
 	await opened.check();
@@ -77,6 +81,19 @@ test('選ばれなかった人へ、手紙でプレゼントカードを渡す�
 	await expect(
 		page.getByRole('dialog', { name: 'あなたへのクリスマスプレゼントです' }),
 	).toBeVisible();
+});
+
+test('公開投稿のある人には、botたんが書いた個別の文面のプレゼントカードを渡す（SEASON-23）', async ({
+	page,
+}) => {
+	await open(page, 25, 10);
+	const opened = page.getByLabel('プレゼントの手紙を開けたことにする');
+	await opened.check();
+	await page.getByRole('button', { name: 'プレゼントを見る' }).click();
+	const dialog = page.getByRole('dialog', { name: 'あなたへのクリスマスプレゼントです' });
+	await expect(dialog.getByRole('heading', { name: '焼きたてのメロンパン' })).toBeVisible();
+	await expect(dialog.getByText(/はじめて焼いたメロンパン/).first()).toBeVisible();
+	await expect(dialog.getByText('12月のNagiで、いっしょに過ごせたこと')).toHaveCount(0);
 });
 
 const width = async (page: Page, selector: string) =>

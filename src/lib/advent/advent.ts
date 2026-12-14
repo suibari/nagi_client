@@ -3,8 +3,9 @@ import type {
 	AdventCalendarView,
 	AdventCardView,
 	AdventOrnamentView,
+	AdventPresentMessage,
 } from '$lib/api/types';
-import { ADVENT_PRESENT_TEXT } from '$lib/og/html';
+import { adventPresentText } from '$lib/og/html';
 
 /**
  * アドベントカレンダー（12/1〜12/25）の表示まわりの純粋な計算。
@@ -265,13 +266,20 @@ export function hideAdventOrnamentActors(
  */
 export const ADVENT_PRESENT_OPENED_DAY = ADVENT_DAYS;
 
-/** プレゼントカードを、日ごとのカードと同じ形にする。日付は 25日、文は定型文。 */
-export function adventPresentCard(actor: ActorView, year: number): AdventCardView {
+/**
+ * プレゼントカードを、日ごとのカードと同じ形にする。日付は 25日、文は botたんが書いた個別の文面、
+ * 無ければ定型文（SEASON-23）。
+ */
+export function adventPresentCard(
+	actor: ActorView,
+	year: number,
+	message?: AdventPresentMessage,
+): AdventCardView {
 	return {
 		year,
 		day: ADVENT_DAYS,
 		actor,
-		...ADVENT_PRESENT_TEXT,
+		...adventPresentText(message),
 		publishedAt: new Date(adventPublishAt(year, ADVENT_DAYS)).toISOString(),
 	};
 }
@@ -285,4 +293,4 @@ export function adventPresentShareUrl(
 	return `${origin}/advent?present=${encodeURIComponent(token)}${locale === 'en' ? '&lang=en' : ''}`;
 }
 
-export { parseAdventPresentToken } from '$lib/og/html';
+export { adventPresentText, parseAdventPresentToken } from '$lib/og/html';
