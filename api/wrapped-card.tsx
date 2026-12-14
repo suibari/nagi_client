@@ -18,7 +18,8 @@ import { prepareOgpAvatar } from './_profile-card-image.js';
 
 /**
  * ふりかえりの共有画像（SEASON-07）。Nagi の名物の絵文字のクラウドを左に大きく置き、
- * よく使った言葉を右に縦に並べる。シェアしていない結果は AppView が返さないので、
+ * 右に全肯定流行語大賞（SEASON-25）の大賞と一言・ノミネートを添える。流行語大賞が無ければ
+ * 絵文字のクラウドを横いっぱいに使う。シェアしていない結果は AppView が返さないので、
  * そのときは既定の画像へ落ちる。回数などの数値は載せない（SEASON-13）。
  */
 
@@ -36,7 +37,7 @@ type Wrapped = {
 	year: number;
 	status: string;
 	actor: { did: string; handle: string; displayName?: string; avatar?: string };
-	words?: Array<{ term: string; weight?: number }>;
+	buzzwords?: Array<{ term: string; comment?: string }>;
 	emojis?: Array<{ emoji: string; emojiUri?: string; weight?: number }>;
 };
 
@@ -63,8 +64,15 @@ async function customEmojiImage(uri: string): Promise<string | undefined> {
 	}
 }
 
-/** ワードクラウドを描く枠（px）。 */
-const CLOUD_BOX = { width: 720, height: 430 };
+/** 絵文字のクラウドを描く枠（px）。流行語大賞があるときは右に欄を空ける。 */
+const CLOUD_BOX = { width: 620, height: 430 };
+const CLOUD_BOX_WIDE = { width: 1060, height: 430 };
+
+/** 日本語の言葉は「」、それ以外は “” で囲む（画面と同じ）。 */
+const quote = (term: string) =>
+	/[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Han}]/u.test(term)
+		? `「${term}」`
+		: `“${term}”`;
 
 export default async function handler(request: FunctionRequest, response: ImageFunctionResponse) {
 	if (request.method !== 'GET' && request.method !== 'HEAD') return response.status(405).end();
@@ -83,7 +91,15 @@ export default async function handler(request: FunctionRequest, response: ImageF
 		const avatar = await prepareOgpAvatar(absoluteAvatar(wrapped.actor.avatar));
 		const name = flatten(wrapped.actor.displayName || wrapped.actor.handle, 20);
 		const title = en ? `${name}'s ${year} on Nagi` : `${name}さんの${year}年のふりかえり`;
-		const words = (wrapped.words ?? []).slice(0, 8).map((w) => flatten(w.term, 10));
+		const awards = (wrapped.buzzwords ?? []).slice(0, 3).map((a) => ({
+			length: [...flatten(a.term, 12)].length,
+			term: quote(flatten(a.term, 12)),
+			// 選評（説明・使われ方・選んだ理由）は長めなので、右の欄に収まる長さで切る（英語は1文字が細い）。
+			comment: flatten(a.comment, en ? 320 : 150),
+		}));
+		const grand = awards[0];
+		const nominees = awards.slice(1);
+		const box = grand ? CLOUD_BOX : CLOUD_BOX_WIDE;
 		// 画面と同じ渦巻き状の配置。画像の枠に収まるよう全体を縮める。
 		const emojiItems = (wrapped.emojis ?? []).slice(0, 15).map((item) => ({
 			...item,
@@ -95,14 +111,38 @@ export default async function handler(request: FunctionRequest, response: ImageF
 				image: item.emojiUri ? await customEmojiImage(item.emojiUri) : undefined,
 			})),
 		);
-		const layout = layoutEmojis(emojiItems, CLOUD_BOX.width / CLOUD_BOX.height);
-		const scale = Math.min(CLOUD_BOX.width / layout.width, CLOUD_BOX.height / layout.height, 1.4);
-		const offsetX = (CLOUD_BOX.width - layout.width * scale) / 2;
-		const offsetY = (CLOUD_BOX.height - layout.height * scale) / 2;
+		const layout = layoutEmojis(emojiItems, box.width / box.height);
+		const scale = Math.min(box.width / layout.width, box.height / layout.height, 1.4);
+		const offsetX = (box.width - layout.width * scale) / 2;
+		const offsetY = (box.height - layout.height * scale) / 2;
 		const labels = en
-			? { words: 'Words', emojis: 'Emoji' }
-			: { words: 'よく使った言葉', emojis: 'よく使った絵文字' };
-		const fonts = await loadFonts([title, ...words, labels.words, labels.emojis, 'Nagi'].join(''));
+			? {
+					buzzwords: 'Feel-Good Word of the Year',
+					grand: 'Grand prize',
+					nominees: 'Nominees',
+					emojis: 'Emoji',
+				}
+			: {
+					buzzwords: '全肯定流行語大賞',
+					grand: '大賞',
+					nominees: 'ノミネート',
+					emojis: 'よく使った絵文字',
+				};
+		// 言葉が長くても1行に収まる大きさ（欄の幅は約360px）。
+		const grandSize = !grand
+			? 0
+			: grand.length <= 4
+				? 60
+				: grand.length <= 7
+					? 44
+					: grand.length <= 10
+						? 30
+						: 24;
+		const fonts = await loadFonts(
+			[title, ...awards.flatMap((a) => [a.term, a.comment]), ...Object.values(labels), 'Nagi'].join(
+				'',
+			),
+		);
 
 		const image = new ImageResponse(
 			<div
@@ -155,8 +195,8 @@ export default async function handler(request: FunctionRequest, response: ImageF
 						style={{
 							display: 'flex',
 							flexDirection: 'column',
-							width: CLOUD_BOX.width,
-							marginRight: 48,
+							width: box.width,
+							marginRight: grand ? 40 : 0,
 						}}
 					>
 						<div style={{ display: 'flex', fontSize: 22, color: COLOR.muted }}>{labels.emojis}</div>
@@ -164,8 +204,8 @@ export default async function handler(request: FunctionRequest, response: ImageF
 							style={{
 								display: 'flex',
 								position: 'relative',
-								width: CLOUD_BOX.width,
-								height: CLOUD_BOX.height,
+								width: box.width,
+								height: box.height,
 								marginTop: 4,
 							}}
 						>
@@ -199,26 +239,87 @@ export default async function handler(request: FunctionRequest, response: ImageF
 							})}
 						</div>
 					</div>
-					<div style={{ display: 'flex', flexDirection: 'column', flex: 1 }}>
-						<div style={{ display: 'flex', fontSize: 22, color: COLOR.muted }}>{labels.words}</div>
-						<div style={{ display: 'flex', flexDirection: 'column', marginTop: 10 }}>
-							{words.map((word, i) => (
+					{grand ? (
+						<div style={{ display: 'flex', flexDirection: 'column', flex: 1, overflow: 'hidden' }}>
+							<div style={{ display: 'flex', fontSize: 22, color: COLOR.muted }}>
+								{labels.buzzwords}
+							</div>
+							<div
+								style={{
+									display: 'flex',
+									flexDirection: 'column',
+									marginTop: 12,
+									padding: '18px 22px',
+									borderRadius: 20,
+									background: 'rgba(255, 255, 255, 0.72)',
+								}}
+							>
+								<div style={{ display: 'flex' }}>
+									<div
+										style={{
+											display: 'flex',
+											padding: '2px 14px',
+											borderRadius: 999,
+											background: COLOR.accent,
+											color: '#ffffff',
+											fontSize: 20,
+											fontWeight: 700,
+										}}
+									>
+										{labels.grand}
+									</div>
+								</div>
 								<div
-									key={word}
 									style={{
 										display: 'flex',
-										fontSize: i === 0 ? 46 : i < 3 ? 36 : 28,
-										fontWeight: i < 3 ? 700 : 400,
-										lineHeight: 1.35,
-										color: i === 0 ? COLOR.accent : i < 3 ? COLOR.text : COLOR.muted,
+										marginTop: 6,
+										fontSize: grandSize,
+										fontWeight: 700,
+										lineHeight: 1.2,
 										whiteSpace: 'nowrap',
+										color: COLOR.accent,
 									}}
 								>
-									{word}
+									{grand.term}
 								</div>
-							))}
+								<div
+									style={{
+										display: 'flex',
+										marginTop: 8,
+										fontSize: [...grand.comment].length > (en ? 160 : 80) ? 16 : 19,
+										lineHeight: 1.5,
+										color: COLOR.text,
+									}}
+								>
+									{grand.comment}
+								</div>
+							</div>
+							{nominees.length ? (
+								<div style={{ display: 'flex', flexDirection: 'column', marginTop: 14 }}>
+									<div style={{ display: 'flex', fontSize: 18, color: COLOR.muted }}>
+										{labels.nominees}
+									</div>
+									<div style={{ display: 'flex', flexWrap: 'wrap', marginTop: 2 }}>
+										{nominees.map((nominee) => (
+											<div
+												key={nominee.term}
+												style={{
+													display: 'flex',
+													marginRight: 16,
+													fontSize: 28,
+													fontWeight: 700,
+													color: COLOR.text,
+													whiteSpace: 'nowrap',
+												}}
+											>
+												{nominee.term}
+											</div>
+										))}
+									</div>
+								</div>
+							) : null}
 						</div>
-					</div>
+					) : null}
 				</div>
 			</div>,
 			{
