@@ -1,8 +1,6 @@
 import { expect, test } from '@playwright/test';
 
 // 英語表示で日本語が残らないことの確認（I18N-06・SEO-07）。
-const SHOTS = process.env.NAGI_SCREENSHOT_DIR;
-const shot = (name: string) => (SHOTS ? { path: `${SHOTS}/${name}`, fullPage: true } : undefined);
 
 test.beforeEach(async ({ page }) => {
 	await page.addInitScript(() => localStorage.setItem('nagi-locale', 'en'));
@@ -65,8 +63,6 @@ test('アプリ連携の並べ替えの読み上げ名とヒントを英語で�
 		/^Change the order of .+ \(use the up and down keys to reorder\)$/,
 	);
 	await expect(page.locator('main')).not.toContainText('並び替え');
-	const options = shot('app-links-en.png');
-	if (options) await page.screenshot(options);
 });
 
 test('ニュースの個別ページは英語で取り直し、タブのタイトルも英語にする', async ({ page }) => {
@@ -103,8 +99,6 @@ test('ニュースの個別ページは英語で取り直し、タブのタイ�
 	await expect(page.locator('.news-permalink')).toContainText(en.botComment);
 	await expect(page).toHaveTitle(`${en.title} — Positive News | Nagi`);
 	await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', en.botComment);
-	const options = shot('news-article-en.png');
-	if (options) await page.screenshot(options);
 });
 
 test('英訳の無いニュースは日本語のまま出す', async ({ page }) => {
@@ -139,8 +133,6 @@ test('ニュース一覧のタブのタイトルと説明を英語にする', as
 		'href',
 		'/manifest.en.webmanifest',
 	);
-	const options = shot('news-list-en.png');
-	if (options) await page.screenshot({ ...options, fullPage: false });
 });
 
 test('英語で見ている人のポストのURLのコピーには lang=en を付ける', async ({ page, context }) => {

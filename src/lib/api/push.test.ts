@@ -32,7 +32,9 @@ describe('refreshPushSubscription', () => {
 
 describe('registerPushSubscription', () => {
 	it('通知の文面の言語を一緒に送る（NOTIFY-12）', async () => {
-		const fetchHandler = vi.fn(async () => Response.json({ registered: true }));
+		const fetchHandler = vi.fn(async (_url: string, _init?: RequestInit) =>
+			Response.json({ registered: true }),
+		);
 		session.set({ did: 'did:plc:push', fetchHandler } as unknown as OAuthSession);
 		const input = {
 			endpoint: 'https://push.example/endpoint',
@@ -44,8 +46,7 @@ describe('registerPushSubscription', () => {
 		await registerPushSubscription({ ...input, locale: 'en' });
 		await registerPushSubscription(input);
 
-		const body = (call: number) =>
-			JSON.parse(String((fetchHandler.mock.calls[call]?.[1] as RequestInit).body));
+		const body = (call: number) => JSON.parse(String(fetchHandler.mock.calls[call]?.[1]?.body));
 		expect(body(0)).toEqual({ ...input, locale: 'en' });
 		expect(body(1)).toEqual(input);
 	});
