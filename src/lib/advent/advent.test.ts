@@ -217,6 +217,24 @@ describe('present card (SEASON-20・21)', () => {
 		);
 	});
 
+	it("uses Bot-tan's message when the AppView wrote one", () => {
+		const message = {
+			titleJa: '焼きたてのメロンパン',
+			titleEn: 'Fresh melon bread',
+			commentJa: 'メロンパン、おいしそうだね！ありがとう、メリークリスマス！',
+			commentEn: 'Your melon bread looks great! Thank you, and Merry Christmas!',
+		};
+		const card = adventPresentCard({ did: 'did:plc:a', handle: 'a.test' }, 2026, message);
+		expect(card).toMatchObject({ day: 25, ...message });
+		// 欠けた文面は使わず、定型文にする。
+		const partial = adventPresentCard({ did: 'did:plc:a', handle: 'a.test' }, 2026, {
+			...message,
+			commentJa: '',
+		});
+		expect(partial.titleJa).toBe('12月のNagiで、いっしょに過ごせたこと');
+		expect(partial.commentEn).toMatch(/^Having you here on Nagi/);
+	});
+
 	it('links with an opaque token only', () => {
 		expect(adventPresentShareUrl('https://nagi.test', 'AbC-123_xyzAbC-123_xy')).toBe(
 			'https://nagi.test/advent?present=AbC-123_xyzAbC-123_xy',

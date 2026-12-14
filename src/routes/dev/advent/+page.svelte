@@ -3,6 +3,7 @@
 		AdventCalendarView,
 		AdventCardView,
 		AdventOrnamentView,
+		AdventPresentMessage,
 		AdventPresentView,
 	} from '$lib/api/types';
 	import {
@@ -70,6 +71,15 @@
 	let recipient = $state(true);
 	/** プレゼントの手紙を開けたことにする。 */
 	let presentOpened = $state(false);
+	/** botたんが書いた個別の文面にする（外すと定型文、SEASON-23）。 */
+	let personalPresent = $state(true);
+	/** 個別の文面の例（ローカルの Gemma で書いた文面の形にそろえた）。 */
+	const DEV_PRESENT_MESSAGE: AdventPresentMessage = {
+		titleJa: '焼きたてのメロンパン',
+		titleEn: 'Fresh melon bread',
+		commentJa: 'はじめて焼いたメロンパン、とってもおいしそうだね！ありがとう、メリークリスマス！',
+		commentEn: 'Your first homemade melon bread looks so good! Thank you, and Merry Christmas!',
+	};
 
 	/** AppView と同じく、最初は枠へ、それ以降は木の中のばらけた位置へ置く。 */
 	function ornamentPositions(count: number): { x: number; y: number }[] {
@@ -165,7 +175,14 @@
 				(card) => !(hidden && card.day === 3) && !(unavailable && card.day === 5),
 			),
 			...(opened >= 25 ? { ornaments } : {}),
-			...(opened >= 25 && viewerDid && recipient ? { present: { token: DEV_PRESENT_TOKEN } } : {}),
+			...(opened >= 25 && viewerDid && recipient
+				? {
+						present: {
+							token: DEV_PRESENT_TOKEN,
+							...(personalPresent ? { message: DEV_PRESENT_MESSAGE } : {}),
+						},
+					}
+				: {}),
 		};
 	});
 
@@ -179,6 +196,7 @@
 				displayName: 'わたし',
 				avatar: '/nagi_icon_512.png',
 			},
+			...(personalPresent ? { message: DEV_PRESENT_MESSAGE } : {}),
 		};
 	}
 
@@ -221,6 +239,10 @@
 	<label>
 		<input type="checkbox" bind:checked={presentOpened} onchange={() => (version += 1)} />
 		プレゼントの手紙を開けたことにする
+	</label>
+	<label>
+		<input type="checkbox" bind:checked={personalPresent} onchange={() => (version += 1)} />
+		プレゼントを個別の文面にする（外すと定型文）
 	</label>
 	<button type="button" onclick={showLetter} disabled={!opened}>
 		{Math.min(opened, ADVENT_CARD_DAYS)}日目を自分のカードにして手紙を開ける

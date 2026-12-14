@@ -2,9 +2,10 @@ import { ImageResponse } from '@vercel/og';
 import React from 'react';
 import { CARD_HEIGHT, CARD_WIDTH } from '../src/lib/card/design.js';
 import {
-	ADVENT_PRESENT_TEXT,
+	adventPresentText,
 	parseAdventDay,
 	parseAdventPresentToken,
+	type AdventPresentText,
 } from '../src/lib/og/html.js';
 import {
 	NAGI_ORIGIN,
@@ -43,6 +44,8 @@ type AdventCard = {
 	titleEn: string;
 	commentJa: string;
 	commentEn: string;
+	/** プレゼントカードで、botたんの個別の文面がまだ無い（定型文で描いた）。 */
+	provisional?: boolean;
 };
 
 const PHOTO_WIDTH = CARD_WIDTH * 0.38;
@@ -225,7 +228,10 @@ export default async function handler(request: FunctionRequest, response: ImageF
 				fonts,
 				headers: {
 					// カードは選んだあと変わらない。名前・アバターの変更だけ、1日で追いつけばよい。
-					'cache-control': 'public, max-age=3600, s-maxage=86400, stale-while-revalidate=86400',
+					// 定型文のプレゼントカードは、あとで個別の文面に変わりうるので短くする（SEASON-24）。
+					'cache-control': card.provisional
+						? 'public, max-age=300, s-maxage=300'
+						: 'public, max-age=3600, s-maxage=86400, stale-while-revalidate=86400',
 					'Content-Disposition': `inline; filename="nagi-advent-${year}-${present ? 'present' : day}${en ? '-en' : ''}.png"`,
 				},
 			},
@@ -249,16 +255,24 @@ async function loadCard(year: number, day: number): Promise<AdventCard | undefin
 }
 
 /**
- * プレゼントカード（SEASON-21）。日ごとのカードと同じ構図で、文は定型文、名前は受け取った人。
+ * プレゼントカード（SEASON-21）。日ごとのカードと同じ構図で、文は画面と同じ（個別の文面か定型文）、
+ * 名前は受け取った人。
  * 値が見つからない（選ばれた人・使えないアカウント・25日より前を含む）ときは既定の画像にする。
  */
 async function loadPresent(token: string, year: number): Promise<AdventCard | undefined> {
 	try {
-		const present = await appViewJson<{ year: number; actor: AdventCard['actor'] }>(
-			`/xrpc/com.suibari.nagi.getAdventPresent?token=${encodeURIComponent(token)}`,
-		);
+		const present = await appViewJson<{
+			year: number;
+			actor: AdventCard['actor'];
+			message?: Partial<AdventPresentText>;
+		}>(`/xrpc/com.suibari.nagi.getAdventPresent?token=${encodeURIComponent(token)}`);
 		if (present.year !== year) return undefined;
-		return { day: 25, actor: present.actor, ...ADVENT_PRESENT_TEXT };
+		return {
+			day: 25,
+			actor: present.actor,
+			...adventPresentText(present.message),
+			provisional: !present.message,
+		};
 	} catch {
 		return undefined;
 	}
