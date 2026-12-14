@@ -169,22 +169,23 @@
 		transform: translate(-50%, -50%);
 	}
 	/*
-	 * 25日より前の飾り。25日にアバターへ変わる丸と同じ大きさ（.face と同じ幅の 5%）・同じ金の縁取りで、
-	 * 中が灯った飾り玉にする。背景の星と見分けられるよう、点ではなく玉として描く。
+	 * 25日より前の飾り。大人数のときの光の点（.light、幅の 1.6%）と同じくらいの小さな玉にし、
+	 * 背景の星と見分けられるよう、金の縁取りと強めの光を付ける。25日にこの位置がアバターに変わる。
 	 */
 	.prelude {
-		width: 5cqw;
-		height: 5cqw;
+		width: 2cqw;
+		height: 2cqw;
 		border-radius: 50%;
 		background: radial-gradient(
 			circle at 38% 32%,
-			var(--advent-cream) 0 12%,
-			var(--advent-light) 34%,
-			var(--advent-gold) 78%
+			var(--advent-cream) 0 22%,
+			var(--advent-light) 55%,
+			var(--advent-gold) 100%
 		);
 		box-shadow:
-			0 0 0 0.3cqw var(--advent-gold),
-			0 0 1.6cqw 0.3cqw var(--advent-glow);
+			0 0 0 0.25cqw var(--advent-gold),
+			0 0 0.9cqw var(--advent-light),
+			0 0 2cqw var(--advent-glow);
 		pointer-events: none;
 		animation: glow 3.2s ease-in-out infinite;
 		animation-delay: var(--delay);
@@ -192,8 +193,9 @@
 	@keyframes glow {
 		50% {
 			box-shadow:
-				0 0 0 0.3cqw var(--advent-gold),
-				0 0 3cqw 0.8cqw var(--advent-glow);
+				0 0 0 0.25cqw var(--advent-gold),
+				0 0 1.4cqw var(--advent-light),
+				0 0 3cqw var(--advent-glow);
 		}
 	}
 	.layer {
