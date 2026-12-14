@@ -9,7 +9,7 @@
 	 * ふりかえりを API も DB も無しで確かめる開発専用ページ。
 	 * 同じフォルダに demo.local.json（getWrapped の本人向け応答）があればそれを、無ければ見本を描く。
 	 * ?view=shared でシェアした画面（回数なし）を出す。
-	 * ?buzz=one で流行語大賞を大賞だけ、?buzz=none で流行語大賞なし（SEASON-23）にする。
+	 * ?buzz=one で流行語大賞を大賞だけ、?buzz=none で流行語大賞なし（SEASON-25）にする。
 	 */
 	let { data }: { data: PageData } = $props();
 	const sample: WrappedView = {

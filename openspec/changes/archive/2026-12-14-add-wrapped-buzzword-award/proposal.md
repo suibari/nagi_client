@@ -20,7 +20,7 @@
 
 ### New Capabilities
 
-- `seasonal-events`：SEASON-23（全肯定流行語大賞）。
+- `seasonal-events`：SEASON-25（全肯定流行語大賞）。
 
 ## Impact
 

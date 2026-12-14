@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-// 全肯定流行語大賞（SEASON-23）。開発用デモページの見本で、表示・数字を出さないこと・出さない場合を確かめる。
+// 全肯定流行語大賞（SEASON-25）。開発用デモページの見本で、表示・数字を出さないこと・出さない場合を確かめる。
 test.use({ locale: 'ja-JP' });
 
 test('大賞とノミネートを一言つきで表示し、回数は出さない', async ({ page }) => {

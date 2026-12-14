@@ -1249,7 +1249,7 @@ export type WrappedWeekView = { start: string; median?: number; q1?: number; q3?
 export type WrappedEmojiView = { emoji: string; emojiUri?: string; weight: number; count?: number };
 /** よく関わった人。本人にだけ返る（SEASON-13）。weight はアバターの大きさの段階（1〜5）。 */
 export type WrappedPersonView = { actor: ActorView; weight: number; count: number };
-/** 全肯定流行語大賞の1語と botたんの一言。回数は誰にも返らない（SEASON-23）。 */
+/** 全肯定流行語大賞の1語と botたんの一言。回数は誰にも返らない（SEASON-25）。 */
 export type WrappedBuzzwordView = { term: string; comment: string };
 export type WrappedView = {
 	year: number;
@@ -1265,7 +1265,7 @@ export type WrappedView = {
 	hours?: number[];
 	/** 月〜日の投稿数。本人にだけ返る（SEASON-13）。 */
 	weekdays?: number[];
-	/** 全肯定流行語大賞。先頭が大賞、続く最大2語がノミネート（SEASON-23）。 */
+	/** 全肯定流行語大賞。先頭が大賞、続く最大2語がノミネート（SEASON-25）。 */
 	buzzwords?: WrappedBuzzwordView[];
 	/** 流行語大賞の一言に添える botたん（名前・アバター）。buzzwords があるときだけ付く。 */
 	botActor?: ActorView;

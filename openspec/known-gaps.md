@@ -400,7 +400,7 @@ change [add-bot-now-weather](changes/add-bot-now-weather/proposal.md)（2026-12-
 - 画像でシェア（UI-18）の画像にも天気を描くようにした（change [add-bot-now-share-weather](changes/add-bot-now-share-weather/proposal.md)、2026-12-14）。確認済み：止めた粒の位置を単体テストで、雨・雪で曇り空・粒・太陽を描かないこと、晴で太陽を描き粒を描かないことを、生成した画像の画素を読むChromiumのE2E（応答はモック）で確認した。本番の絵（`sprite.weather` を差し替え）で雨・雪・晴の画像を生成して見た目を確かめた。
 - 未確認：#304 のマージ・デプロイ後の本番の `sprite.weather` での表示、Safari・Firefoxでのアニメーションの見え方。
 
-## ふりかえりの全肯定流行語大賞（SEASON-23）
+## ふりかえりの全肯定流行語大賞（SEASON-25）
 
 change [add-wrapped-buzzword-award](changes/archive/2026-12-14-add-wrapped-buzzword-award/proposal.md) で、言葉のワードクラウドを全肯定流行語大賞に置き換え、[wrapped-buzzword-judging-comment](changes/archive/2026-12-14-wrapped-buzzword-judging-comment/proposal.md) で一言を委員長の選評にした。言葉の拾い方は、[refine-wrapped-buzzword-selection](changes/archive/2026-12-14-refine-wrapped-buzzword-selection/proposal.md)〜[wrapped-buzzword-quirky-tags](changes/archive/2026-12-15-wrapped-buzzword-quirky-tags/proposal.md) の機械的な候補リスト方式を経て、[wrapped-buzzword-two-stage](changes/archive/2026-12-15-wrapped-buzzword-two-stage/proposal.md) で、LLMが投稿を読んで拾い面白さで選ぶ二段階方式に置き換えた。2026-12-15時点の確認境界は次のとおり。
 
