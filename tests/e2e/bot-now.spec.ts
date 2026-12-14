@@ -4,7 +4,10 @@ import { expect, test, type Page } from '@playwright/test';
 const PIXEL =
 	'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
 
-async function setup(page: Page, options: { sprite?: boolean } = {}) {
+async function setup(
+	page: Page,
+	options: { sprite?: boolean; weather?: 'sunny' | 'rainy' | 'snowy' | null } = {},
+) {
 	let spriteCalls = 0;
 	await page.addInitScript(() => localStorage.setItem('nagi-locale', 'ja'));
 	await page.route('**/xrpc/**', (route) =>
@@ -22,6 +25,7 @@ async function setup(page: Page, options: { sprite?: boolean } = {}) {
 						: {
 								id: 1,
 								status: 'FreeTime',
+								...(options.weather !== undefined && { weather: options.weather }),
 								image: PIXEL,
 								width: 128,
 								height: 128,
@@ -218,4 +222,69 @@ test('最後の投稿範囲がこっそりでも、書きかけが無ければ�
 	await expect(composer.getByRole('button', { name: /投稿範囲：/ })).not.toHaveAccessibleName(
 		/こっそり/,
 	);
+});
+
+const weather = (page: Page, scope: string) => page.locator(`${scope} .bot-now-weather`);
+
+test('雨の日は枠・帯・展開した枠の空に雨粒が落ち、ドット絵より奥に描く', async ({ page }) => {
+	await page.setViewportSize({ width: 1280, height: 900 });
+	await setup(page, { weather: 'rainy' });
+	await page.goto('/global');
+	const sidebar = weather(page, '.sidebar-right .bot-now');
+	await expect(sidebar).toHaveClass(/\brain\b/);
+	await expect(sidebar).toHaveAttribute('aria-hidden', 'true');
+	const drop = sidebar.locator('span').first();
+	await expect(drop).toHaveCSS('animation-name', /bot-now-rain$/);
+	await expect(drop).toHaveCSS('animation-play-state', 'running');
+	// ドット絵（img）は雨の層より後に並び、上に重なる。
+	const imgAfter = await sidebarCard(page)
+		.locator('.bot-now-stage')
+		.evaluate((stage) => {
+			const layer = stage.querySelector('.bot-now-weather')!;
+			const img = stage.querySelector('img')!;
+			return Boolean(layer.compareDocumentPosition(img) & Node.DOCUMENT_POSITION_FOLLOWING);
+		});
+	expect(imgAfter).toBe(true);
+
+	// 曇り空にして、太陽・月・星は隠す。
+	const sky = sidebarCard(page).locator('.bot-now-sky');
+	await expect(sky.locator('svg')).toHaveCount(0);
+	await expect(sky.locator('rect')).toHaveCount(0);
+	await page.setViewportSize({ width: 390, height: 844 });
+	await expect(weather(page, '.bot-now-strip')).toHaveClass(/\brain\b/);
+	await strip(page).click();
+	await expect(weather(page, '.bot-now-compact .bot-now')).toHaveClass(/\brain\b/);
+});
+
+test('雪の日は雪が舞う', async ({ page }) => {
+	await page.setViewportSize({ width: 390, height: 844 });
+	await setup(page, { weather: 'snowy' });
+	await page.goto('/feed');
+	const layer = weather(page, '.bot-now-strip');
+	await expect(layer).toHaveClass(/\bsnow\b/);
+	await expect(layer.locator('span').first()).toHaveCSS('animation-name', /bot-now-snow$/);
+});
+
+for (const value of ['sunny', null, undefined] as const) {
+	test(`天気が ${String(value)} のときは何も降らない`, async ({ page }) => {
+		await page.setViewportSize({ width: 390, height: 844 });
+		await setup(page, { weather: value });
+		await page.goto('/feed');
+		await expect(strip(page).locator('img')).toBeVisible();
+		await expect(page.locator('.bot-now-weather')).toHaveCount(0);
+		// 晴れの空では時刻どおり太陽か月が出る。
+		await expect(strip(page).locator('.bot-now-sky svg').first()).toBeAttached();
+	});
+}
+
+test('動きを減らす設定では雨粒を止めて表示する', async ({ page }) => {
+	await page.emulateMedia({ reducedMotion: 'reduce' });
+	await page.setViewportSize({ width: 390, height: 844 });
+	await setup(page, { weather: 'rainy' });
+	await page.goto('/feed');
+	const drops = weather(page, '.bot-now-strip').locator('span');
+	await expect(drops.first()).toHaveCSS('animation-name', 'none');
+	// 止めても上端の外にそろって隠れず、空に散らばって見える。
+	const tops = await drops.evaluateAll((els) => els.map((el) => el.getBoundingClientRect().top));
+	expect(new Set(tops.map(Math.round)).size).toBeGreaterThan(5);
 });

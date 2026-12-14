@@ -96,6 +96,14 @@ Misskeyと同じく、別のタブや別のアプリを見ている間も鳴ら�
 
 **理由と制約**：最初は `navigator.share` で端末の共有シートへ画像を渡したが、行き先が端末のアプリに限られ Nagi へ届かないため、オーナーの決定で「Nagiに投稿」に置き換えた。投稿欄は `+layout.svelte` に常駐しているので、`composerHost.seedImages` に画像を置き、`PostModal` が `Composer.attachImages` へ渡す（通常の画像選択と同じ `processSelectedImage` を通し、枚数上限も同じ）。こっそりは画像を持てず、切り替えると添付を落とすので、書きかけが無ければフィードへ切り替えて添付し、書きかけがあれば黙って公開へ広げないよう添付せずに案内する。この判定が初期文面を書きかけと数えないよう、画像の添付を本文の差し込み（`seedText`）より先に行う。ログインしていなければ、UI-13 と同じくシェアの案内つきでログイン画面へ移し、画像は持ち越さない（ログインのリダイレクトをまたいで画像を保つ仕組みを増やさないため）。ダイアログは右サイドバーの `overflow` に切られないよう `portal` で `body` 直下へ移す。投稿欄やログイン画面へ移るときは、背後のシェアボタンへフォーカスを戻さない。Canvas の文字は端末のフォントで描くので、端末によって字形が少し変わる。
 
+### D10: いまのbotたんの天気はAppViewの絵の天気から取り、背景の層で降らせる
+
+**課題**：いまのbotたんの空は時刻だけで決まり、外が雨でも雪でも同じだった。botたん側で横浜の天気を晴・雨・雪に分けて絵に描き込む準備が進み（bot-tan-core [#304](https://github.com/suibari/bot-tan-core/pull/304)）、Nagi側でも背景に天気を出すことになった（2026-12-14、change [add-bot-now-weather](../../changes/add-bot-now-weather/proposal.md)、オーナーの決定）。
+
+**採用判断**：天気は AppView の `GET /api/bot-sprite` が返す `sprite.weather`（描いたときの区分）から取り、`rainy` なら雨粒、`snowy` なら雪を `BotNowStage` の背景の層（太陽・月・星と同じ層、ドット絵の `<img>` より奥）に降らせる（UI-15）。`sunny`・`null`・欠落・知らない値では何も降らせない。区分の読み替えと粒の配置は `weather.ts` に置き、配置は星と同じく決まった表から作る。雨粒は 1×5px、雪は 2×2px の四角で、ドット絵になじませる。CSS のキーフレームで動かし、雨は `steps()` で1pxずつ進めて粒をにじませない。動きを減らす設定では `animation: none` にして、表の途中の位置に止めて表示する。粒は飾りとして `aria-hidden` にし、文言は足さない。雨・雪では、晴れ空に降る違和感をなくすため（オーナーの追加調整）、`sky.ts` の `skyColors` / `skyGradient` に曇りの指定を渡し、時刻で決まる3色を輝度の灰色へ寄せてから明るさを落とす。時間帯の色の移り変わりは曇り空の色合いのまま残る。太陽・月・星は雲に隠れる想定で出さない。画像でシェア（UI-18）の画像には天気を描かない。
+
+**理由と制約**：ブラウザから Open-Meteo へ直接問い合わせればクライアントだけで完結するが、閲覧者の IP アドレスを新しい外部サービスへ送ることになり、問い合わせが閲覧者の数だけ増え、botたんが絵に描いた天気と背景がずれうる。AppView の値なら取得はこれまでの1回のままで、絵と背景の天気がそろう。その代わり、天気が変わってから描き直しが届くまで背景も古い天気のままになる。`sprite.weather` は bot-tan-core #304 で加わる予定の未マージのフィールドで、届かない間は従来どおり何も降らない。
+
 ## 実装の入口
 
 現在のコードを調べるための入口。行番号は管理せず、ファイル内の処理名・責務で探す。ファイル移動時はこの一覧を更新する。
@@ -120,6 +128,7 @@ Misskeyと同じく、別のタブや別のアプリを見ている間も鳴ら�
 | [src/lib/bot-now/BotNowCompact.svelte](../../../src/lib/bot-now/BotNowCompact.svelte)                   | フィードの帯を出す幅と、展開・畳む切り替え    |
 | [src/lib/bot-now/BotNowStrip.svelte](../../../src/lib/bot-now/BotNowStrip.svelte)                       | フィードの畳んだ帯の見た目                    |
 | [src/lib/bot-now/BotNowStage.svelte](../../../src/lib/bot-now/BotNowStage.svelte)                       | 空とbotたんのシーン（枠と帯で共有）           |
+| [src/lib/bot-now/weather.ts](../../../src/lib/bot-now/weather.ts)                                       | いまのbotたんの天気の区分と雨・雪の粒の配置   |
 | [src/lib/bot-now/BotNowContent.svelte](../../../src/lib/bot-now/BotNowContent.svelte)                   | いまのbotたんの枠の見た目                     |
 | [src/lib/bot-now/BotNowShareDialog.svelte](../../../src/lib/bot-now/BotNowShareDialog.svelte)           | いまのbotたんの画像の見本・Nagiに投稿・保存   |
 | [src/lib/bot-now/share-image.ts](../../../src/lib/bot-now/share-image.ts)                               | いまのbotたんの画像の描画とファイル名         |

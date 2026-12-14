@@ -95,6 +95,8 @@ export type StrongRef = { uri: string; cid: string };
 export type BotSpriteView = {
 	id: number;
 	status: string;
+	/** 絵を描いたときの横浜の天気の区分。AppView が対応する前は届かない（UI-15）。 */
+	weather?: 'sunny' | 'rainy' | 'snowy' | null;
 	image: string;
 	width: number;
 	height: number;
