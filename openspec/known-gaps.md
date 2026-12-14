@@ -380,7 +380,7 @@ change [hide-unavailable-advent-cards](changes/archive/2026-12-13-hide-unavailab
 
 change [light-advent-ornaments-for-everyone](changes/light-advent-ornaments-for-everyone/proposal.md) で追加した。2026-12-14時点の確認境界は次のとおり。
 
-- 確認済み：対象者の取り込み（期間・こっそり投稿・リアクションだけの人・日付を偽ったレコード・削除・botたん・使えないアカウント・締め切り直後の取り込み・位置が動かないこと）、`getAdventCalendar` の `ornaments`・`present`（25日より前は返さない、位置の順、ゲストには位置だけ、ミュートした相手には人を付けない、選ばれた人にはプレゼントを渡さない）、`getAdventPresent` の見つからない扱い、全データ削除での行の削除は、AppView（suibari/bot-tan-core#306）のPostgresのテストで確かめた。カードの選出を24日までにしたこと（選出する日・選出通知の受け口）はAppViewの単体テストで確かめた。クライアントの25日前に光の点が日ごとに増えて24日にすべての枠が灯ること・点灯・閾値・飾りの大きさ（その日だけ大きい）・星に飾りが無いこと・25日以降の案内・プレゼントカード・シェアのリンクとOGPのメタは単体テストと開発用ページ（`/dev/advent`）のE2Eで確かめた。
+- 確認済み：対象者の取り込み（期間・こっそり投稿・リアクションだけの人・日付を偽ったレコード・削除・botたん・使えないアカウント・締め切り直後の取り込み・位置が動かないこと）、`getAdventCalendar` の `ornaments`・`present`（25日より前は返さない、位置の順、ゲストには位置だけ、ミュートした相手には人を付けない、選ばれた人にはプレゼントを渡さない）、`getAdventPresent` の見つからない扱い、全データ削除での行の削除は、AppView（suibari/bot-tan-core#306）のPostgresのテストで確かめた。カードの選出を24日までにしたこと（選出する日・選出通知の受け口）はAppViewの単体テストで確かめた。クライアントの25日前に飾り玉が日ごとに増えて24日にすべての枠が灯ること・点灯・閾値・飾りの大きさ（その日だけ大きい）・星に飾りが無いこと・25日以降の案内・プレゼントカード・シェアのリンクとOGPのメタは単体テストと開発用ページ（`/dev/advent`）のE2Eで確かめた。
 - 未実施：AppViewの本番への反映（反映までは本番のワーカーが25日のカードも選ぶ）と、`nagi.advent_ornaments` のスキーマの反映（`0116_advent_ornaments.sql`）。反映までは、25日以降もみんなの飾りが灯らず、プレゼントカードも出ない。lexiconの公開（`lex:publish`）。
 - 未確認：本番のAppViewにつないだ画面での点灯とプレゼントカード、共有画像の関数がプレゼントカードの画像を返すこと。25日のうちに新しく灯った飾りから、5分刻みで「その間に何かをした」ことは読み取れる（オーナー決定に伴う既知の制約、[design.md](specs/seasonal-events/design.md) D16）。 [SEASON-18](specs/seasonal-events/spec.md#season-18) [SEASON-21](specs/seasonal-events/spec.md#season-21)
 
