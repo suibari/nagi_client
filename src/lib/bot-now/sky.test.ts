@@ -7,6 +7,7 @@ import {
 	SUN_SIZE,
 	jstHour,
 	moonPosition,
+	overcastColor,
 	skyColors,
 	skyGradient,
 	starOpacity,
@@ -27,6 +28,24 @@ describe('sky', () => {
 		]);
 		// 22時→翌2時の真ん中（0時）
 		expect(skyColors(0)[0]).toEqual([8, 11, 15]);
+	});
+
+	it('雨・雪では空を暗い灰色寄りにし、時間帯の違いは残す', () => {
+		const luma = ([r, g, b]: number[]) => 0.3 * r + 0.59 * g + 0.11 * b;
+		const spread = ([r, g, b]: number[]) => Math.max(r, g, b) - Math.min(r, g, b);
+		for (const hour of [7, 12, 18, 0]) {
+			skyColors(hour, true).forEach((color, i) => {
+				const clear = skyColors(hour)[i];
+				expect(luma(color)).toBeLessThan(luma(clear) + 1);
+				expect(spread(color)).toBeLessThanOrEqual(spread(clear));
+			});
+		}
+		// 昼の曇り空は夜の曇り空より明るく、夕方は赤みが残る。
+		expect(luma(skyColors(12, true)[1])).toBeGreaterThan(luma(skyColors(0, true)[1]) + 40);
+		const [r, , b] = skyColors(18, true)[1];
+		expect(r).toBeGreaterThan(b);
+		expect(overcastColor([0, 0, 0])).toEqual([0, 0, 0]);
+		expect(skyGradient(12, 4, true)).not.toBe(skyGradient(12, 4));
 	});
 
 	it('paints the sky as hard-edged bands', () => {

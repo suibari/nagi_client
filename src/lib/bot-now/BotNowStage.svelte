@@ -41,11 +41,12 @@
 		children?: Snippet;
 	} = $props();
 
-	const sky = $derived(skyGradient(hour));
-	const stars = $derived(starOpacity(hour));
-	const sun = $derived(sunPosition(hour));
-	const moon = $derived(moonPosition(hour));
 	const effect = $derived(weatherEffect(sprite?.weather));
+	// UI-15: 雨・雪では曇り空にして、太陽・月・星は雲に隠す。
+	const sky = $derived(skyGradient(hour, 8, Boolean(effect)));
+	const stars = $derived(effect ? 0 : starOpacity(hour));
+	const sun = $derived(effect ? null : sunPosition(hour));
+	const moon = $derived(effect ? null : moonPosition(hour));
 	// 粒が上端の外から下端の外まで落ちる距離。整数にして、steps() で1pxずつ進ませる。
 	const fall = $derived(Math.round(height) + 8);
 	const place = (body: SkyBody) => ({

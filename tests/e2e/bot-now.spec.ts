@@ -246,6 +246,10 @@ test('雨の日は枠・帯・展開した枠の空に雨粒が落ち、ドッ�
 		});
 	expect(imgAfter).toBe(true);
 
+	// 曇り空にして、太陽・月・星は隠す。
+	const sky = sidebarCard(page).locator('.bot-now-sky');
+	await expect(sky.locator('svg')).toHaveCount(0);
+	await expect(sky.locator('rect')).toHaveCount(0);
 	await page.setViewportSize({ width: 390, height: 844 });
 	await expect(weather(page, '.bot-now-strip')).toHaveClass(/\brain\b/);
 	await strip(page).click();
@@ -268,6 +272,8 @@ for (const value of ['sunny', null, undefined] as const) {
 		await page.goto('/feed');
 		await expect(strip(page).locator('img')).toBeVisible();
 		await expect(page.locator('.bot-now-weather')).toHaveCount(0);
+		// 晴れの空では時刻どおり太陽か月が出る。
+		await expect(strip(page).locator('.bot-now-sky svg').first()).toBeAttached();
 	});
 }
 

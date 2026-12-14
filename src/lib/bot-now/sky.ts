@@ -82,8 +82,14 @@ export function jstHour(now: Date = new Date()): number {
 
 const lerp = (a: number, b: number, t: number) => Math.round(a + (b - a) * t);
 
-/** その時刻の空の3色（上・中・下）。前後の節目を線形に補間する。 */
-export function skyColors(hour: number): [Rgb, Rgb, Rgb] {
+/** 雨・雪の曇り空（UI-15）。輝度の灰色へ寄せて暗くし、色相の手がかりを少しだけ残す。 */
+export function overcastColor([r, g, b]: Rgb): Rgb {
+	const gray = 0.3 * r + 0.59 * g + 0.11 * b;
+	return [r, g, b].map((v) => Math.round((v + (gray - v) * 0.7) * 0.65)) as Rgb;
+}
+
+/** その時刻の空の3色（上・中・下）。前後の節目を線形に補間する。overcast なら曇り空に寄せる。 */
+export function skyColors(hour: number, overcast = false): [Rgb, Rgb, Rgb] {
 	let start = KEYFRAMES[KEYFRAMES.length - 1];
 	let end = KEYFRAMES[0];
 	for (let i = 0; i < KEYFRAMES.length - 1; i++) {
@@ -95,17 +101,18 @@ export function skyColors(hour: number): [Rgb, Rgb, Rgb] {
 	}
 	const span = (end.hour - start.hour + 24) % 24 || 24;
 	const t = ((hour - start.hour + 24) % 24) / span;
-	return start.colors.map((from, i) =>
+	const colors = start.colors.map((from, i) =>
 		from.map((value, c) => lerp(value, end.colors[i][c], t)),
 	) as [Rgb, Rgb, Rgb];
+	return overcast ? (colors.map(overcastColor) as [Rgb, Rgb, Rgb]) : colors;
 }
 
 /**
  * 空を段々の帯にした CSS グラデーション。なめらかに塗るとドット絵の中で浮くので、
  * bands 本の帯に区切ってから境目をくっきりさせる。
  */
-export function skyGradient(hour: number, bands = 8): string {
-	const [top, middle, bottom] = skyColors(hour);
+export function skyGradient(hour: number, bands = 8, overcast = false): string {
+	const [top, middle, bottom] = skyColors(hour, overcast);
 	const stops: string[] = [];
 	for (let i = 0; i < bands; i++) {
 		const t = (i + 0.5) / bands;
