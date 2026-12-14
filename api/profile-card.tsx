@@ -20,7 +20,7 @@ import {
 	TAGLINE_MAX_WIDTH,
 } from '../src/lib/card/design.js';
 import { qrRenderData } from '../src/lib/card/qr.js';
-import { isSafeDid } from '../src/lib/og/html.js';
+import { isSafeDid, parseCardLang, type CardLang } from '../src/lib/og/html.js';
 import {
 	NAGI_ORIGIN,
 	absoluteAvatar,
@@ -34,9 +34,24 @@ import {
 } from './_ogp.js';
 import { prepareOgpAvatar } from './_profile-card-image.js';
 
-const date = (value: string | undefined) =>
+const TEXT = {
+	ja: {
+		tagline: 'Nagiで過ごしているユーザーです。',
+		joined: (date: string) => `Nagi登録 ${date}`,
+		updated: (date: string) => `更新 ${date}`,
+		separator: '　・　',
+	},
+	en: {
+		tagline: 'A member of Nagi.',
+		joined: (date: string) => `Joined Nagi ${date}`,
+		updated: (date: string) => `Card updated ${date}`,
+		separator: '  ·  ',
+	},
+} as const;
+
+const date = (value: string | undefined, lang: CardLang) =>
 	value
-		? new Intl.DateTimeFormat('ja-JP', {
+		? new Intl.DateTimeFormat(lang === 'en' ? 'en-US' : 'ja-JP', {
 				year: 'numeric',
 				month: 'long',
 				day: 'numeric',
@@ -48,21 +63,23 @@ export default async function handler(request: FunctionRequest, response: ImageF
 	if (request.method !== 'GET' && request.method !== 'HEAD') return response.status(405).end();
 	const did = first(request.query.did);
 	if (!isSafeDid(did)) return fallback(response);
+	const lang = parseCardLang(first(request.query.lang));
+	const text = TEXT[lang];
 
 	try {
-		const profile = await getProfile(did);
+		const profile = await getProfile(did, lang);
 		const avatar = await prepareOgpAvatar(absoluteAvatar(profile.avatar));
 		const tags = (profile.tags ?? []).slice(0, 3);
 		const tagline =
 			flatten(profile.tagline) ||
 			flatten(profile.comment) ||
 			flatten(profile.description) ||
-			'Nagiで過ごしているユーザーです。';
-		const joined = date(profile.joinedAt);
-		const updated = date(profile.cardUpdatedAt);
-		const dates = [joined ? `Nagi登録 ${joined}` : '', updated ? `更新 ${updated}` : '']
+			text.tagline;
+		const joined = date(profile.joinedAt, lang);
+		const updated = date(profile.cardUpdatedAt, lang);
+		const dates = [joined ? text.joined(joined) : '', updated ? text.updated(updated) : '']
 			.filter(Boolean)
-			.join('　・　');
+			.join(text.separator);
 		const profileUrl = `${NAGI_ORIGIN}/profile/${did}`;
 		const qr = qrRenderData(profileUrl);
 		const qrBoxSize = QR_SIZE + qr.quiet * 2;

@@ -1,6 +1,6 @@
 import { fetchIndexableNews } from '$lib/news/indexable';
 import type { ActorView, NewsView } from '$lib/api/types';
-import { absolute, type PageSeo } from '$lib/seo/seo';
+import { absolute, localizedSeo, type PageSeo } from '$lib/seo/seo';
 
 export const ssr = true;
 export const prerender = true;
@@ -25,15 +25,14 @@ export const load = async (): Promise<{
 	return {
 		seed: items.slice(0, SEED_LIMIT),
 		seedBotActor: botActor,
-		seo: {
-			title: '全肯定ニュース — 明るいニュースだけを毎日 | Nagi（ナギ）',
-			description:
-				'全肯定botたんが選んだ、読んで心が軽くなるニュースだけを毎日お届けします。1本ずつbotたんのひとこと付き。Nagi（ナギ）の全肯定ニュース。',
+		seo: localizedSeo({
+			title: { key: 'seoNewsTitle' },
+			description: { key: 'seoNewsDescription' },
 			canonical: absolute('/news'),
 			// 取得に失敗したビルド（AppView が未デプロイ・不調）で、中身の無い一覧を
 			// 索引させない。空の殻を索引させるのは noindex より悪い。
 			// 次に中身の取れたビルドが走れば自動で index へ戻る。
 			...(items.length ? {} : { robots: 'noindex,follow' as const }),
-		},
+		}),
 	};
 };

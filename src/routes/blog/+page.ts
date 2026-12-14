@@ -2,7 +2,7 @@ import { browser } from '$app/environment';
 import { buildBlogDirectoryItem, fetchPublicBlogDirectory } from '$lib/blog/directory';
 import { fetchIndexableBlogs } from '$lib/blog/indexable';
 import { listedBlogItems } from '$lib/blog/shelves';
-import { absolute, type PageSeo } from '$lib/seo/seo';
+import { absolute, localizedSeo, type PageSeo } from '$lib/seo/seo';
 import type { BlogDirectoryItem } from '$lib/blog/directory';
 
 export const ssr = true;
@@ -16,13 +16,13 @@ export const load = async (): Promise<{ seed: BlogDirectoryItem[]; seo: PageSeo 
 		: await fetchPublicBlogDirectory();
 	return {
 		seed,
-		seo: {
-			title: 'ブログ | Nagi（ナギ）',
-			description: 'Nagiで公開されたブログを、連載・著者・タグから見つけて読めます。',
+		seo: localizedSeo({
+			title: { key: 'seoBlogTitle' },
+			description: { key: 'seoBlogDescription' },
 			canonical: absolute('/blog'),
 			...((browser ? seed : listedBlogItems(seed)).length
 				? {}
 				: { robots: 'noindex,follow' as const }),
-		},
+		}),
 	};
 };

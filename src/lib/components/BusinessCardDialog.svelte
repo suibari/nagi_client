@@ -8,6 +8,7 @@
 	import BusinessCard from './BusinessCard.svelte';
 	import ChatBubble from './ChatBubble.svelte';
 	import ShareActions from './share/ShareActions.svelte';
+	import { withShareLang } from '$lib/share/share';
 	import Icon from './shell/Icon.svelte';
 
 	/**
@@ -131,7 +132,7 @@
 		{/if}
 
 		<ShareActions
-			url={data.profileUrl}
+			url={withShareLang(data.profileUrl, i18n.locale)}
 			text={m.nameCardShareText({ name: cardName })}
 			kind="name_card"
 			onshared={onclose}

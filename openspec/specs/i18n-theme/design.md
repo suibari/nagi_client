@@ -46,6 +46,14 @@
 
 **理由と制約**：上限を置くのは強すぎることが問題だったためで、下限はWCAG AAに合わせた。画面の配色テーマに共通の規格はなく（Misskeyのテーマ形式も独自）、Design Tokens（DTCG）は記述形式、Material 3 の色の役割は分け方の参考にとどまるため、値の判断にはWCAGのコントラスト比だけを使う。ダークの値は明示指定とOS追従の2か所に同じものを置き、テーマカラー（`theme.ts`・`theme-init.js`・`app.html`）と設定画面の配色見本（`components.css` の `--preview-*`）も背景色に合わせる。シンプルでは状態の区別が色に頼れないため、リアクション済みなどの表示を変えるときは塗りや枠線でも区別できるかを確かめる。
 
+### D6: 公開ページのタイトルは辞書のキーで持ち、表示後に言語を合わせる
+
+**課題**：検索向けの公開ページは、各ルートの `load()` が日本語の固定文でタイトルと説明を返していたため、英語表示でもタブ名が日本語のままだった。
+
+**採用判断**：`load()` は辞書のキー（と差し込む見出し）を `seo.messages` に持たせ、日本語の文は日本語辞書から作って静的HTMLへ出す。レイアウトは表示言語が日本語でないときだけ英語辞書から引き直す（I18N-06）。ニュースの個別ページは表示言語で取り直したニュースの見出しで上書きし、別のページへ移ったら上書きを使わない。
+
+**理由と制約**：`load()` の戻り値はプリレンダでHTMLに直列化されるため、関数ではなくキーで持つ。表示言語はブラウザ初期化まで日本語なので（D1）、hydrationで静的HTMLと食い違わない。ブログ記事の見出しは利用者の書いたものなので訳さない。canonical・robotsは言語で変えない。PWAのmanifestは言語別の項目を持てないため、英語表示では英語の名前のmanifest（`manifest.en.webmanifest`）へ `<link rel="manifest">` を差し替える。インストール済みのアプリ名が変わるかはブラウザの更新の扱いに依存し、iOSはmanifestの名前を使わない。change [localize-push-and-page-titles](../../changes/localize-push-and-page-titles/proposal.md)（2026-12-15）。
+
 ## 実装の入口
 
 現在のコードを調べるための入口。行番号は管理せず、ファイル内の処理名・責務で探す。ファイル移動時はこの一覧を更新する。
@@ -57,6 +65,7 @@
 | [src/routes/styles/tokens.css](../../../src/routes/styles/tokens.css)                             | 配色ごとのトークン |
 | [src/lib/i18n/languagePreferences.svelte.ts](../../../src/lib/i18n/languagePreferences.svelte.ts) | 言語設定の単位     |
 | [src/lib/i18n/postTranslations.svelte.ts](../../../src/lib/i18n/postTranslations.svelte.ts)       | 翻訳の共有状態     |
+| [src/lib/seo/localized.svelte.ts](../../../src/lib/seo/localized.svelte.ts)                       | タイトルの表示言語 |
 
 ## 出典と変更時の扱い
 

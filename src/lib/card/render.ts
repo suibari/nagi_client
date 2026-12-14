@@ -237,7 +237,7 @@ function drawDates(ctx: CanvasRenderingContext2D, data: BusinessCardData) {
 	ctx.font = font(24);
 	ctx.textAlign = 'left';
 	ctx.textBaseline = 'alphabetic';
-	ctx.fillText(parts.join('　・　'), PAD, H - PAD);
+	ctx.fillText(parts.join(m.nameCardDateSeparator()), PAD, H - PAD);
 }
 
 async function drawQr(ctx: CanvasRenderingContext2D, url: string) {

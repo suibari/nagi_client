@@ -25,6 +25,9 @@ function replaceMeta(html, selector, key, content) {
 		? html.replace(pattern, meta)
 		: html.replace('</head>', `\t\t${meta}\n\t</head>`);
 }
+/** 共有リンクの `?lang=` の読み取り。en 以外は日本語。 */
+export const parseCardLang = (value) => (value === 'en' ? 'en' : 'ja');
+const langQuery = (lang) => (lang === 'en' ? { lang: 'en' } : {});
 export const POST_ATTACHMENT_CARD_VERSION = '2';
 function withImageMeta(html, image, alt, variableImage = false) {
 	let output = replaceMeta(html, 'property', 'og:image', image);
@@ -43,10 +46,15 @@ function withImageMeta(html, image, alt, variableImage = false) {
  * adapter-static が作った SPA shell は全URLで同一なので、動的ページだけ画像メタを差し替える。
  * script を足さないため、SvelteKit が生成した CSP hash は変更不要。
  */
-export function withProfileCardMeta(html, did) {
+export function withProfileCardMeta(html, did, lang = 'ja') {
 	// v2 は WebP アバターを直接埋め込んでいた旧画像の長期キャッシュを回避する。
-	const image = `https://nagi.suibari.com/api/profile-card?v=2&did=${encodeURIComponent(did)}`;
-	return withImageMeta(html, image, 'Nagiのプロフィールカード');
+	const query = new URLSearchParams({ v: '2', did, ...langQuery(lang) });
+	const image = `https://nagi.suibari.com/api/profile-card?${query}`;
+	return withImageMeta(
+		html,
+		image,
+		lang === 'en' ? 'Profile card on Nagi' : 'Nagiのプロフィールカード',
+	);
 }
 /**
  * standard.site の記事ページであることを示す。Bluesky は投稿欄に貼られた URL の HTML から
@@ -59,17 +67,24 @@ function withStandardSiteDocumentLink(html, did, rkey) {
 		`\t\t<link rel="site.standard.document" href="${href}" />\n\t</head>`,
 	);
 }
-export function withPostCardMeta(html, did, rkey, kind) {
+export function withPostCardMeta(html, did, rkey, kind, lang = 'ja') {
 	const query = new URLSearchParams({
 		v: kind === 'post' ? POST_ATTACHMENT_CARD_VERSION : '1',
 		kind,
 		did,
 		rkey,
+		...langQuery(lang),
 	});
 	const image = `https://nagi.suibari.com/api/post-card?${query}`;
-	if (kind === 'post') return withImageMeta(html, image, 'Nagiのポスト', true);
-	return withStandardSiteDocumentLink(withImageMeta(html, image, 'Nagiのブログ'), did, rkey);
+	const alt = POST_CARD_ALT[lang][kind];
+	if (kind === 'post') return withImageMeta(html, image, alt, true);
+	return withStandardSiteDocumentLink(withImageMeta(html, image, alt), did, rkey);
 }
+/** 非公開のときの画像の見出しと、画像の代替テキスト。 */
+export const POST_CARD_ALT = {
+	ja: { post: 'Nagiのポスト', blog: 'Nagiのブログ' },
+	en: { post: 'A post on Nagi', blog: 'A blog on Nagi' },
+};
 /**
  * アドカレのプレゼントカード（SEASON-20・23）の定型文。botたんの個別の文面が無い人に、
  * 画面のカードと共有画像で同じ文を使う。投稿・リアクション・こっそり投稿の内容や件数に触れない。
@@ -82,7 +97,6 @@ export const ADVENT_PRESENT_TEXT = {
 	commentEn:
 		'Having you here on Nagi this December was a lovely present for Bot-tan. Thank you, and Merry Christmas!',
 };
-
 /** プレゼントカードの文（SEASON-23）。AppView が返した個別の文面がそろっていればそれ、無ければ定型文。 */
 export function adventPresentText(message) {
 	const { titleJa, titleEn, commentJa, commentEn } = message ?? {};
@@ -90,12 +104,10 @@ export function adventPresentText(message) {
 		? { titleJa, titleEn, commentJa, commentEn }
 		: ADVENT_PRESENT_TEXT;
 }
-
 /** プレゼントカードの公開URLの値（`?present=`）。英数字と - _ だけ。DID やハンドルは通さない。 */
 export function parseAdventPresentToken(value) {
 	return typeof value === 'string' && /^[A-Za-z0-9_-]{16,64}$/.test(value) ? value : undefined;
 }
-
 /**
  * アドカレのカードのリンク（/advent?day=N）。画像はその日のカードそのもの。
  * プレゼントカードのリンク（/advent?present=値）は、画像を受け取った人のプレゼントカードにする。
@@ -129,7 +141,6 @@ export function withAdventCardMeta(html, day, year, lang = 'ja', present) {
 	});
 	return withImageMeta(output, `https://nagi.suibari.com/api/advent-card?${query}`, title);
 }
-
 /** `?day=` の読み取り。カードのある 1〜24 以外は無視する。 */
 export function parseAdventDay(value) {
 	if (typeof value !== 'string' || !/^\d{1,2}$/.test(value)) return undefined;
@@ -145,13 +156,16 @@ export function adventYearAt(now = Date.now()) {
  * シェアしたふりかえりのリンク（/wrapped/:did/:year、SEASON-07）。
  * 本文は AppView を引かずに作れる範囲だけにし、シェアしていなければ画像関数が既定の画像を返す。
  */
-export function withWrappedCardMeta(html, did, year) {
-	const title = `Nagiの${year}年のふりかえり`;
-	const description = 'botたんが、Nagiでの1年をまとめたよ。';
+export function withWrappedCardMeta(html, did, year, lang = 'ja') {
+	const en = lang === 'en';
+	const title = en ? `${year} on Nagi: a look back` : `Nagiの${year}年のふりかえり`;
+	const description = en
+		? 'Bot-tan put together a look back at a year on Nagi.'
+		: 'botたんが、Nagiでの1年をまとめたよ。';
 	let output = replaceMeta(html, 'property', 'og:title', title);
 	output = replaceMeta(output, 'property', 'og:description', description);
 	output = replaceMeta(output, 'name', 'description', description);
-	const query = new URLSearchParams({ v: '1', did, year: String(year) });
+	const query = new URLSearchParams({ v: '1', did, year: String(year), ...langQuery(lang) });
 	return withImageMeta(output, `https://nagi.suibari.com/api/wrapped-card?${query}`, title);
 }
 /** 結ばれたおみくじのリンク（/hatsunagi/:did、SEASON-12）。控えを消したら画像は既定に戻る。 */

@@ -8,6 +8,7 @@
 	import { consumeSignupCallback, initOAuth, session, oauthReady } from '$lib/oauth/session.svelte';
 	import { trackSignupEvent } from '$lib/analytics/umami';
 	import { initLocale, m, i18n } from '$lib/i18n/i18n.svelte';
+	import { localizedSeoView } from '$lib/seo/localized.svelte';
 	import { createNagiProfileFromBluesky, getOwnNagiProfile } from '$lib/atproto/records';
 	import { registerAccount } from '$lib/api/appview';
 	import { myProfile } from '$lib/profile/me.svelte';
@@ -27,7 +28,11 @@
 	import { composerHost } from '$lib/post/composer-host.svelte';
 	import { defaultScopeForPath } from '$lib/post/scope';
 	import { mutes } from '$lib/mute/mutes.svelte';
-	import { refreshPushState, refreshPushWithCapability } from '$lib/notifications/push.svelte';
+	import {
+		refreshPushState,
+		refreshPushWithCapability,
+		syncPushLocale,
+	} from '$lib/notifications/push.svelte';
 	import { languagePreferences } from '$lib/i18n/languagePreferences.svelte';
 	import { postTranslations } from '$lib/i18n/postTranslations.svelte';
 	import { privateList } from '$lib/private-list/private-list.svelte';
@@ -63,6 +68,11 @@
 		if ($oauthReady) document.documentElement.removeAttribute('data-oauth-pending');
 	});
 	const seo = $derived(page.data.seo);
+	const seoView = $derived(
+		seo
+			? localizedSeoView(seo, page.url.pathname)
+			: { title: m.appTitle(), description: m.appDescription() },
+	);
 	// サインインの動線そのものを塞がないページでは投稿ボタンを出さない。
 	// ブログの執筆ページ（/write）はそれ自体が書く画面なので、ポストの入口を重ねない。
 	afterNavigate(({ to }) => {
@@ -163,6 +173,13 @@
 		if (!did || pushSyncedDid === did) return;
 		pushSyncedDid = did;
 		void refreshPushState();
+	});
+	$effect(() => syncPushLocale(i18n.locale));
+	// manifest は言語別に書けないので、英語表示では英語の名前の manifest を指す。
+	$effect(() => {
+		const href = i18n.locale === 'en' ? '/manifest.en.webmanifest' : '/manifest.webmanifest';
+		const link = document.querySelector<HTMLLinkElement>('link[rel="manifest"]');
+		if (link && link.getAttribute('href') !== href) link.setAttribute('href', href);
 	});
 	// 端末をまたぐ設定（既読位置・お気に入り絵文字・コンテンツ表示など）の同期。ミュートや
 	// ホームリストと同じくセッション確立に紐付ける。同期できない端末（permission-set が
@@ -309,17 +326,17 @@
 </script>
 
 <svelte:head>
-	<title>{seo?.title ?? m.appTitle()}</title>
-	<meta name="description" content={seo?.description ?? m.appDescription()} />
+	<title>{seoView.title}</title>
+	<meta name="description" content={seoView.description} />
 	<meta name="robots" content={seo ? (seo.robots ?? 'index,follow') : 'noindex,follow'} />
-	<meta property="og:title" content={seo?.title ?? m.appTitle()} />
-	<meta property="og:description" content={seo?.description ?? m.appDescription()} />
+	<meta property="og:title" content={seoView.title} />
+	<meta property="og:description" content={seoView.description} />
 	<meta
 		property="og:url"
 		content={seo?.canonical ?? `https://nagi.suibari.com${page.url.pathname}`}
 	/>
-	<meta name="twitter:title" content={seo?.title ?? m.appTitle()} />
-	<meta name="twitter:description" content={seo?.description ?? m.appDescription()} />
+	<meta name="twitter:title" content={seoView.title} />
+	<meta name="twitter:description" content={seoView.description} />
 	{#if seo}<link rel="canonical" href={seo.canonical} />{/if}
 </svelte:head>
 

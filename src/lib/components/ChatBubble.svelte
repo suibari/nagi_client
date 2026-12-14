@@ -5,7 +5,7 @@
 	import AvatarLink from './AvatarLink.svelte';
 	import { session } from '$lib/oauth/session.svelte';
 	import { privateList } from '$lib/private-list/private-list.svelte';
-	import { m, dateLocale } from '$lib/i18n/i18n.svelte';
+	import { m, dateLocale, i18n } from '$lib/i18n/i18n.svelte';
 	import TranslateToggle from './TranslateToggle.svelte';
 	import Icon from './shell/Icon.svelte';
 	import PostQuote from './PostQuote.svelte';
@@ -42,7 +42,7 @@
 	import { tick } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { postPageHref } from '$lib/feed/post-follow.svelte';
-	import { nagiPageUrl } from '$lib/share/share';
+	import { nagiPageUrl, withShareLang } from '$lib/share/share';
 	import { copyPostUrl } from '$lib/share/copy-url';
 	import PostImageEditor from './PostImageEditor.svelte';
 	import PostVideoEditor, { type ExistingVideoEdit } from './PostVideoEditor.svelte';
@@ -817,7 +817,10 @@
 									onclick={() =>
 										runSecondaryAction(
 											closeMenu,
-											() => void copyPostUrl(nagiPageUrl(postPageHref(post))),
+											() =>
+												void copyPostUrl(
+													withShareLang(nagiPageUrl(postPageHref(post)), i18n.locale),
+												),
 										)}
 								>
 									<Icon name="link" size={17} />

@@ -2,7 +2,7 @@ import { error } from '@sveltejs/kit';
 import { browser } from '$app/environment';
 import { getNewsItem } from '$lib/api/appview';
 import { fetchIndexableNews, newsRkey } from '$lib/news/indexable';
-import { absolute, type PageSeo } from '$lib/seo/seo';
+import { absolute, localizedSeo, type PageSeo } from '$lib/seo/seo';
 import type { ActorView, NewsView } from '$lib/api/types';
 
 export const ssr = true;
@@ -34,12 +34,12 @@ export const load = async ({
 	return {
 		news: item.news,
 		botActor: item.botActor,
-		seo: {
-			title: `${item.news.title} — 全肯定ニュース | Nagi（ナギ）`,
+		seo: localizedSeo({
+			title: { key: 'seoNewsArticleTitle', values: { title: item.news.title } },
 			// botたんのひとことは120〜240字の書き下ろしで、承認時に固定される。
 			// meta description にそのまま使える唯一のテキスト（記事本文は保持していない）。
 			description: item.news.botComment || item.news.title,
 			canonical: absolute(`/news/${params.rkey}`),
-		},
+		}),
 	};
 };

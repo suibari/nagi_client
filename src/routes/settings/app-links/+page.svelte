@@ -406,8 +406,8 @@
 								type="button"
 								class="drag-handle card-handle"
 								data-card-drag-handle
-								aria-label={`${editor.label || editor.collection}の順序を変更（上下キーで並び替え）`}
-								title="ドラッグまたは上下キーで並び替え"
+								aria-label={m.appLinksReorderAria({ name: editor.label || editor.collection })}
+								title={m.appLinksReorderTitle()}
 								onpointerdown={(e) => e.stopPropagation()}
 								onkeydown={(event) => keydownCard(event, editor.id)}
 							>

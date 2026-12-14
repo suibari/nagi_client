@@ -29,6 +29,29 @@ export const ja = {
 	// brand
 	appTitle: 'Nagi（ナギ）— 気持ちを残し、ゆるくつながるSNS',
 	appDescription: 'すべての声を受け止める、AT Protocol上のSNS',
+	// 検索向けの公開ページのタイトルと説明（I18N-06）。日本語は静的HTMLにそのまま出る。
+	seoHomeTitle: 'Nagi（ナギ）— 気持ちを残し、振り返れる。安心してつながるSNS',
+	seoHomeDescription:
+		'Nagi（ナギ）は、いいねの数もフォロワー数もないAT Protocol上のSNSです。書いた気持ちは全肯定botたんが受け止め、日記と感情グラフになって残ります。',
+	seoAboutTitle: 'Nagiについて — 全肯定SNS Nagi（ナギ）',
+	seoAboutDescription:
+		'全肯定SNS Nagi（ナギ）が選ばれる理由と、はじめかた。全肯定botたんが必ず返信し、いいねもフォローもなく、Markdownのブログなら文字数を気にせず書けます。日記・感情グラフ・自分年表で、自分の日々をふりかえることもできます。投稿はAT Protocolであなた自身のPDSに残ります。',
+	seoFeedTitle: 'みんなの投稿 — Nagi（ナギ）',
+	seoFeedDescription:
+		'Nagi（ナギ）の公開タイムライン。全肯定botたんが受け止めた、みんなの気持ちを読めます。',
+	seoNewsTitle: '全肯定ニュース — 明るいニュースだけを毎日 | Nagi（ナギ）',
+	seoNewsDescription:
+		'全肯定botたんが選んだ、読んで心が軽くなるニュースだけを毎日お届けします。1本ずつbotたんのひとこと付き。Nagi（ナギ）の全肯定ニュース。',
+	seoNewsArticleTitle: (p: { title: string }) => `${p.title} — 全肯定ニュース | Nagi（ナギ）`,
+	seoBlogTitle: 'ブログ | Nagi（ナギ）',
+	seoBlogDescription: 'Nagiで公開されたブログを、連載・著者・タグから見つけて読めます。',
+	seoBlogArticleTitle: (p: { title: string }) => `${p.title} | Nagi（ナギ）`,
+	seoTermsTitle: 'Nagi 利用規約',
+	seoTermsDescription:
+		'全肯定SNS Nagi（ナギ）の利用規約とコミュニティガイドライン。利用資格、禁止事項、保護される表現、違反への対応、AI機能の取り扱いについて記載しています。',
+	seoPrivacyTitle: 'Nagi プライバシーポリシー',
+	seoPrivacyDescription:
+		'全肯定SNS Nagi（ナギ）のプライバシーポリシー。どの情報をあなたのPDSとNagiのサーバのどちらに保存するか、AI機能でGoogleに何を送信するか、削除の方法を記載しています。',
 
 	// common
 	loading: '読み込み中…',
@@ -916,6 +939,7 @@ export const ja = {
 	nameCardOpenAria: '名刺を大きく表示する',
 	nameCardJoinedAt: (p: { date: string }) => `Nagi 登録 ${p.date}`,
 	nameCardUpdatedAt: (p: { date: string }) => `名刺更新 ${p.date}`,
+	nameCardDateSeparator: '　・　',
 	nameCardSaveImage: '画像を保存',
 	nameCardShareText: (p: { name: string }) => `${p.name} さんの Nagi 名刺`,
 	nameCardImageAlt: (p: { name: string }) => `${p.name} さんの Nagi 名刺`,
@@ -1598,6 +1622,8 @@ export const ja = {
 	appLinksPublicNote:
 		'連携設定は公開レコード（com.suibari.nagi.appLinks）として自分のPDSに保存され、他のクライアントからも読み取れます。',
 	appLinksSignInRequired: '連携を設定するにはログインしてください。',
+	appLinksReorderAria: (p: { name: string }) => `${p.name}の順序を変更（上下キーで並び替え）`,
+	appLinksReorderTitle: 'ドラッグまたは上下キーで並び替え',
 	appLinksEmpty: 'まだ連携がありません。「連携を追加」から始めましょう。',
 	appLinksAddLink: '連携を追加',
 	appLinksCollectionLabel: 'コレクション (NSID)',

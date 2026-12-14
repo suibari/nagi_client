@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import type { ActorView, OmikujiPaperView } from '$lib/api/types';
-	import { m } from '$lib/i18n/i18n.svelte';
+	import { i18n, m } from '$lib/i18n/i18n.svelte';
 	import { omikujiShareUrl } from '$lib/seasonal/omikuji';
 	import Icon from '../shell/Icon.svelte';
 	import OmikujiPaper from './OmikujiPaper.svelte';
@@ -27,7 +27,7 @@
 	let closeButton = $state<HTMLElement>();
 	const url = $derived(
 		actor && paper && typeof location !== 'undefined'
-			? omikujiShareUrl(location.origin, actor.did, paper.year)
+			? omikujiShareUrl(location.origin, actor.did, paper.year, i18n.locale)
 			: '',
 	);
 

@@ -6,7 +6,8 @@
 	import ShareActions from '$lib/components/share/ShareActions.svelte';
 	import WrappedHeader from '$lib/components/seasonal/WrappedHeader.svelte';
 	import WrappedReport from '$lib/components/seasonal/WrappedReport.svelte';
-	import { m } from '$lib/i18n/i18n.svelte';
+	import { i18n, m } from '$lib/i18n/i18n.svelte';
+	import { withShareLang } from '$lib/share/share';
 	import { oauthReady, session } from '$lib/oauth/session.svelte';
 
 	/** シェアされたふりかえり（SEASON-07）。シェアしていなければ AppView が NotFound を返す。 */
@@ -38,7 +39,9 @@
 	});
 
 	const owner = $derived(Boolean(view && $session?.did === view.actor.did));
-	const shareUrl = $derived(typeof location === 'undefined' ? '' : location.href.split('?')[0]);
+	const shareUrl = $derived(
+		typeof location === 'undefined' ? '' : withShareLang(location.href.split('?')[0], i18n.locale),
+	);
 </script>
 
 <PageHeader title={m.diaryTabWrapped()} />

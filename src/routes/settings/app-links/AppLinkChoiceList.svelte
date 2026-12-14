@@ -3,6 +3,7 @@
 	import ToggleSwitch from '$lib/components/ToggleSwitch.svelte';
 	import Icon from '$lib/components/shell/Icon.svelte';
 	import type { AppLinkFieldRole } from '$lib/atproto/appLinks';
+	import { m } from '$lib/i18n/i18n.svelte';
 
 	export type FieldChoice = {
 		id: string;
@@ -46,8 +47,8 @@
 				type="button"
 				class="drag-handle field-handle"
 				data-choice-drag-handle
-				aria-label={`${fieldName(choice.path)}の順序を変更（上下キーで並び替え）`}
-				title="ドラッグまたは上下キーで並び替え"
+				aria-label={m.appLinksReorderAria({ name: fieldName(choice.path) })}
+				title={m.appLinksReorderTitle()}
 				onpointerdown={(e) => e.stopPropagation()}
 				onkeydown={(event) => keydown(event, choice.id)}
 			>

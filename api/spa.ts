@@ -1,6 +1,7 @@
 import {
 	adventYearAt,
 	parseAdventPresentToken,
+	parseCardLang,
 	isSafeDid,
 	omikujiYearAt,
 	parseSeasonalYear,
@@ -67,9 +68,9 @@ export default async function handler(request: FunctionRequest, response: Functi
 			signal: AbortSignal.timeout(5_000),
 		});
 		if (!shell.ok) throw new Error(`SPA shell returned ${shell.status}`);
-		const lang = first(request.query.lang) === 'en' ? 'en' : 'ja';
+		const lang = parseCardLang(first(request.query.lang));
 		const html = wrappedYear
-			? withWrappedCardMeta(await shell.text(), did!, wrappedYear)
+			? withWrappedCardMeta(await shell.text(), did!, wrappedYear, lang)
 			: omikujiYear
 				? withOmikujiCardMeta(await shell.text(), did!, omikujiYear, lang)
 				: advent
@@ -77,12 +78,12 @@ export default async function handler(request: FunctionRequest, response: Functi
 							await shell.text(),
 							parseAdventDay(first(request.query.day)),
 							adventYearAt(),
-							first(request.query.lang) === 'en' ? 'en' : 'ja',
+							lang,
 							parseAdventPresentToken(first(request.query.present)),
 						)
 					: postKind && isSafeRkey(rkey)
-						? withPostCardMeta(await shell.text(), did!, rkey, postKind)
-						: withProfileCardMeta(await shell.text(), did!);
+						? withPostCardMeta(await shell.text(), did!, rkey, postKind, lang)
+						: withProfileCardMeta(await shell.text(), did!, lang);
 		response.setHeader('Content-Type', 'text/html; charset=utf-8');
 		response.setHeader(
 			'Cache-Control',

@@ -13,7 +13,7 @@
 	import LinkCard from '$lib/components/LinkCard.svelte';
 	import GuestHero from '$lib/components/GuestHero.svelte';
 	import PageShare from '$lib/components/share/PageShare.svelte';
-	import { nagiPageUrl } from '$lib/share/share';
+	import { nagiPageUrl, withShareLang } from '$lib/share/share';
 	import Icon from '$lib/components/shell/Icon.svelte';
 	import { splitArticleText } from '$lib/blog/articleText';
 	import { articleMedia } from '$lib/blog/articleMedia';
@@ -342,7 +342,7 @@
 		<!-- BLOG-09: 翻訳表示中でも原文のタイトルを使う（リンク先のOGPが原文のため）。 -->
 		<PageShare
 			heading={m.shareBlogHeading()}
-			url={nagiPageUrl(blogPath(data.post.uri))}
+			url={withShareLang(nagiPageUrl(blogPath(data.post.uri)), i18n.locale)}
 			text={original.title}
 			kind="blog"
 		/>

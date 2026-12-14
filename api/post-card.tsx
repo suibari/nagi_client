@@ -2,7 +2,13 @@ import { ImageResponse } from '@vercel/og';
 import React from 'react';
 import type { PostView } from '../src/lib/api/types.js';
 import { CARD_COLOR, CARD_HEIGHT, CARD_WIDTH } from '../src/lib/card/design.js';
-import { POST_ATTACHMENT_CARD_VERSION, isSafeDid, isSafeRkey } from '../src/lib/og/html.js';
+import {
+	POST_ATTACHMENT_CARD_VERSION,
+	POST_CARD_ALT,
+	isSafeDid,
+	isSafeRkey,
+	parseCardLang,
+} from '../src/lib/og/html.js';
 import {
 	NAGI_ORIGIN,
 	absoluteAvatar,
@@ -117,6 +123,8 @@ export default async function handler(request: FunctionRequest, response: ImageF
 	const did = first(request.query.did);
 	const rkey = first(request.query.rkey);
 	const kind = first(request.query.kind) === 'blog' ? 'blog' : 'post';
+	const lang = parseCardLang(first(request.query.lang));
+	const blogBadge = lang === 'en' ? 'Blog' : 'ブログ';
 	const useAttachments = kind === 'post' && first(request.query.v) === POST_ATTACHMENT_CARD_VERSION;
 	if (useAttachments) response.setHeader('Cache-Control', 'no-store');
 	if (!isSafeDid(did) || !isSafeRkey(rkey)) return fallback(response);
@@ -137,13 +145,11 @@ export default async function handler(request: FunctionRequest, response: ImageF
 				return response.end(request.method === 'HEAD' ? undefined : media.bytes);
 			}
 		}
-		const profile = await getProfile(post.author.did).catch(() => post.author as OgpProfile);
+		const profile = await getProfile(post.author.did, lang).catch(() => post.author as OgpProfile);
 		const avatar = await prepareOgpAvatar(absoluteAvatar(profile.avatar));
 		const tags = (profile.tags ?? []).slice(0, 3);
 		const headline = hidden
-			? isBlog
-				? 'Nagiのブログ'
-				: 'Nagiのポスト'
+			? POST_CARD_ALT[lang][isBlog ? 'blog' : 'post']
 			: isBlog
 				? blogTitle(post.text)
 				: postBody(post.text);
@@ -151,7 +157,7 @@ export default async function handler(request: FunctionRequest, response: ImageF
 		const name = flatten(profile.displayName || profile.handle, 20);
 		const handle = `@${profile.handle}`;
 		const fonts = await loadFonts(
-			['Nagi', 'ブログ', '…', headline, name, handle, ...tags.map((tag) => `#${tag}`)].join(''),
+			['Nagi', blogBadge, '…', headline, name, handle, ...tags.map((tag) => `#${tag}`)].join(''),
 		);
 		const headlineSize = isBlog ? (headline.length > 40 ? 60 : 72) : headline.length > 70 ? 46 : 54;
 
@@ -207,7 +213,7 @@ export default async function handler(request: FunctionRequest, response: ImageF
 								fontWeight: 700,
 							}}
 						>
-							ブログ
+							{blogBadge}
 						</div>
 					)}
 				</div>

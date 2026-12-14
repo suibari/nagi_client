@@ -2,7 +2,7 @@
 	import { untrack } from 'svelte';
 	import { getWrapped, isAuthorizationError, putWrappedShare } from '$lib/api/appview';
 	import type { WrappedView } from '$lib/api/types';
-	import { m } from '$lib/i18n/i18n.svelte';
+	import { i18n, m } from '$lib/i18n/i18n.svelte';
 	import { wrappedYear } from '$lib/seasonal/calendar';
 	import { markSeasonalSeen } from '$lib/seasonal/notice.svelte';
 	import { wrappedShareUrl } from '$lib/seasonal/wrapped';
@@ -29,7 +29,7 @@
 
 	const year = $derived(preview?.year ?? wrappedYear());
 	const shareUrl = $derived(
-		wrappedShareUrl(typeof location === 'undefined' ? '' : location.origin, did, year),
+		wrappedShareUrl(typeof location === 'undefined' ? '' : location.origin, did, year, i18n.locale),
 	);
 
 	$effect(() => {
