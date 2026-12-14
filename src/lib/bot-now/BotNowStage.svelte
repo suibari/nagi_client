@@ -14,7 +14,7 @@
 		sunPosition,
 		type SkyBody,
 	} from './sky';
-	import { RAIN, SNOW, weatherEffect } from './weather';
+	import { PARTICLE_SIZE, RAIN, SNOW, particleProgress, weatherEffect } from './weather';
 
 	/**
 	 * いまのbotたんのシーン（UI-15 の空と、下端にそろえたドット絵）。枠（UI-14）と帯（UI-17）で共有する。
@@ -104,6 +104,8 @@
 			class="bot-now-weather {effect}"
 			style:--fall="{fall}px"
 			style:--steps={fall}
+			style:--width="{PARTICLE_SIZE[effect].width}px"
+			style:--height="{PARTICLE_SIZE[effect].height}px"
 			aria-hidden="true"
 		>
 			{#each effect === 'rain' ? RAIN : SNOW as p, i (i)}
@@ -111,7 +113,7 @@
 					style:left="{(p.x * 100).toFixed(2)}%"
 					style:animation-duration="{p.duration.toFixed(2)}s"
 					style:animation-delay="{p.delay.toFixed(2)}s"
-					style:--at={(-p.delay / p.duration).toFixed(3)}
+					style:--at={particleProgress(p).toFixed(3)}
 					style:--drift={p.drift}
 				></span>
 			{/each}
@@ -153,19 +155,17 @@
 	.bot-now-weather span {
 		position: absolute;
 		top: -8px;
+		width: var(--width);
+		height: var(--height);
 		animation-iteration-count: infinite;
 	}
 	.rain span {
-		width: 1px;
-		height: 5px;
 		background: rgb(255 255 255 / 0.9);
 		animation-name: bot-now-rain;
 		/* 1pxずつ進めて、ドット絵の粒が半端な位置でにじまないようにする。 */
 		animation-timing-function: steps(var(--steps));
 	}
 	.snow span {
-		width: 2px;
-		height: 2px;
 		background: #ffffff;
 		animation-name: bot-now-snow;
 		animation-timing-function: linear;

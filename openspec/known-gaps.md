@@ -397,4 +397,5 @@ change [hide-unavailable-seasonal-actors](changes/archive/2026-12-13-hide-unavai
 change [add-bot-now-weather](changes/add-bot-now-weather/proposal.md)（2026-12-14）で、いまのbotたんの空に雨・雪を降らせるようにした。天気は AppView の `GET /api/bot-sprite` の `sprite.weather` から取るが、このフィールドは bot-tan-core [#304](https://github.com/suibari/bot-tan-core/pull/304) で加わる予定で、2026-12-14時点で未マージである。届かない間は従来どおり何も降らない。`sprite.weather` は絵を描いたときの天気なので、天気が変わってから描き直しが届くまでは背景も古い天気のままになる。
 
 - 確認済み：区分の読み替え・粒の配置・曇り空の色を単体テストで、雨・雪・晴・天気なしの表示、雨・雪で太陽・月・星を隠すこと、枠・帯・展開した枠のすべてで降ること、ドット絵より奥に描くこと、動きを減らす設定で止まることをChromiumのE2E（応答はモック）で確認した。
+- 画像でシェア（UI-18）の画像にも天気を描くようにした（change [add-bot-now-share-weather](changes/add-bot-now-share-weather/proposal.md)、2026-12-14）。確認済み：止めた粒の位置を単体テストで、雨・雪で曇り空・粒・太陽を描かないこと、晴で太陽を描き粒を描かないことを、生成した画像の画素を読むChromiumのE2E（応答はモック）で確認した。本番の絵（`sprite.weather` を差し替え）で雨・雪・晴の画像を生成して見た目を確かめた。
 - 未確認：#304 のマージ・デプロイ後の本番の `sprite.weather` での表示、Safari・Firefoxでのアニメーションの見え方。
