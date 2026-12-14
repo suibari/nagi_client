@@ -1515,16 +1515,15 @@
 .meta time a:hover {
 	color: var(--accent-strong);
 }
-/* FEED-25: 投稿カードの見出しは常に2行。共有の .meta は横並びのまま（Blueskyのカード）。 */
+/* FEED-25: 投稿カードだけの見出し。共有の .meta は横並びのまま（Blueskyのカード）。 */
 .post-meta {
-	flex-direction: column;
-	/* 縦並びで折り返しを許すと列の幅が中身の幅になり、長い名前を省略できない。 */
-	flex-wrap: nowrap;
-	align-items: stretch;
-	gap: 2px;
+	display: grid;
+	/* 日時の列が広がっても名前の列に最低限の幅を残す。 */
+	grid-template-columns: minmax(min(8em, 100%), 1fr) auto;
+	align-items: baseline;
+	gap: 4px 8px;
 }
 .post-meta .meta-author-line {
-	flex: 0 0 auto;
 	gap: 4px 8px;
 }
 .post-meta .meta-badges {
@@ -1534,16 +1533,23 @@
 .post-meta .meta-time {
 	display: flex;
 	flex-wrap: wrap;
+	justify-content: flex-end;
 	gap: 2px 8px;
-	margin-left: 0;
+	margin: 0;
 	min-width: 0;
 }
-.mine .post-meta {
-	flex-direction: column;
+.mine .post-meta .meta-author-line,
+.mine .post-meta .meta-badges {
+	justify-content: flex-start;
 }
-.mine .post-meta .meta-time {
-	justify-content: flex-end;
-	margin-right: 0;
+@media (max-width: 767px) {
+	.post-meta {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 2px;
+	}
+	.post-meta .meta-time {
+		justify-content: flex-start;
+	}
 }
 .post-actions {
 	display: flex;
