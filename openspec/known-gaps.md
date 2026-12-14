@@ -384,6 +384,13 @@ change [light-advent-ornaments-for-everyone](changes/light-advent-ornaments-for-
 - 未実施：AppViewの本番への反映（反映までは本番のワーカーが25日のカードも選ぶ）と、`nagi.advent_ornaments` のスキーマの反映（`0116_advent_ornaments.sql`）。反映までは、25日以降もみんなの飾りが灯らず、プレゼントカードも出ない。lexiconの公開（`lex:publish`）。
 - 未確認：本番のAppViewにつないだ画面での点灯とプレゼントカード、共有画像の関数がプレゼントカードの画像を返すこと。25日のうちに新しく灯った飾りから、5分刻みで「その間に何かをした」ことは読み取れる（オーナー決定に伴う既知の制約、[design.md](specs/seasonal-events/design.md) D16）。 [SEASON-18](specs/seasonal-events/spec.md#season-18) [SEASON-21](specs/seasonal-events/spec.md#season-21)
 
+## アドカレのプレゼントカードの個別の文面（SEASON-23・24）
+
+change [personalize-advent-present](changes/personalize-advent-present/proposal.md) で追加した。2026-12-14時点の確認境界は次のとおり。
+
+- 確認済み：材料の除外（こっそり投稿・こっそり投稿のスレッドへの返信・他の人への返信・ラベル・セルフラベル・判定待ち・CW・ブログ記事・削除・運営の措置・12月より前・書く時点より後）、選ばれた人と使えないアカウントには書かないこと、材料が無い・載せられない人と生成の例外が3回続いた人を定型文にすること、`getAdventCalendar` の `present.message` と `getAdventPresent` の `message` は、AppView（bot-tan-core）のPostgresのテストで確かめた。文面の検査（件数・こっそり・リアクション・選ばれなかったこと・URL）は単体テストで、生成はローカルのGemma（12B）で合成データの9人を各3回書かせて確かめた。クライアントの個別の文面と定型文の出し分けは単体テストと開発用ページ（`/dev/advent`）のE2Eで、共有画像に個別の文面が出ることは `api/advent-card` をAppViewのモックで描いて確かめた。
+- 未実施：AppView・botたんの本番への反映（**12月24日23時（JST）より前に必要**）と、`nagi.advent_ornaments` の列の反映（`0117_advent_present_message.sql`）。反映が遅れると、反映までに取り込まれた人のカードは定型文で出て、反映後のワーカーが順に個別の文面に差し替える。本番の公開投稿での生成は、反映後に読み取り専用のシミュレーション（`pnpm advent:present:simulate`）か、24日23時以降のワーカーのログで確かめる。
+
 ## ふりかえり・初凪の使えなくなったアカウント（SEASON-17）
 
 change [hide-unavailable-seasonal-actors](changes/archive/2026-12-13-hide-unavailable-seasonal-actors/proposal.md) で追加した。2026-12-13時点の確認境界は次のとおり。

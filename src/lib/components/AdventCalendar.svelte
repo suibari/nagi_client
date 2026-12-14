@@ -89,7 +89,9 @@
 	});
 	const presentCard = $derived.by<AdventCardView | undefined>(() => {
 		const actor = mineOrnament?.actor ?? fetchedPresentActor;
-		return presentToken && actor ? adventPresentCard(actor, calendar.year) : undefined;
+		return presentToken && actor
+			? adventPresentCard(actor, calendar.year, calendar.present?.message)
+			: undefined;
 	});
 	let presentOpen = $state(false);
 	let presentLetter = $state(false);
@@ -106,7 +108,10 @@
 				shared =
 					viewerDid && mutes.hasActor(present.actor.did)
 						? { kind: 'muted' }
-						: { kind: 'card', card: adventPresentCard(present.actor, present.year) };
+						: {
+								kind: 'card',
+								card: adventPresentCard(present.actor, present.year, present.message),
+							};
 			})
 			.catch(() => {
 				shared = { kind: 'missing' };
