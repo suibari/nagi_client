@@ -29,6 +29,15 @@
 			{ length: 24 },
 			(_, h) => Math.round((0.2 + 0.8 * Math.abs(Math.sin((h - 3) / 7))) * 100) / 100,
 		),
+		// 本番の botたん（getBotActor と同じ形。アバターは AppView の blob を Bluesky の CDN で縮小して読む）。
+		botActor: {
+			did: 'did:plc:qcwhrvzx6wmi5hz775uyi6fh',
+			handle: 'bot-tan.com',
+			displayName: '全肯定botたん',
+			avatar:
+				'/api/blob/did%3Aplc%3Aqcwhrvzx6wmi5hz775uyi6fh/bafkreiafvcttyogza65axx4kknnbgkeflgcz4abz6bcxqsbumtiyzygzjq',
+			isBot: true,
+		},
 		buzzwords: [
 			{
 				term: 'カレー',
@@ -62,6 +71,7 @@
 		...base,
 		buzzwords:
 			buzz === 'none' ? undefined : buzz === 'one' ? base.buzzwords?.slice(0, 1) : base.buzzwords,
+		botActor: buzz === 'none' ? undefined : base.botActor,
 	});
 	// AppView のシェア向けの応答と同じ形（気分と時間帯なし、回数なし）。
 	const shared = $derived<WrappedView>({

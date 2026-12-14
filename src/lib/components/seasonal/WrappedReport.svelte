@@ -282,7 +282,7 @@
 	{/if}
 
 	{#if buzzwords.length}
-		<WrappedBuzzwords {buzzwords} />
+		<WrappedBuzzwords {buzzwords} botActor={view.botActor} />
 	{/if}
 
 	<section class="block">

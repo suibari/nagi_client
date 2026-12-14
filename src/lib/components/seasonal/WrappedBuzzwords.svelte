@@ -1,10 +1,11 @@
 <script lang="ts">
-	import type { WrappedBuzzwordView } from '$lib/api/types';
+	import type { ActorView, WrappedBuzzwordView } from '$lib/api/types';
 	import { m } from '$lib/i18n/i18n.svelte';
-	import Icon from '../shell/Icon.svelte';
+	import Avatar from '../Avatar.svelte';
 
 	/** 全肯定流行語大賞（SEASON-18）。先頭が大賞。回数・順位の数字は出さない。 */
-	let { buzzwords }: { buzzwords: WrappedBuzzwordView[] } = $props();
+	let { buzzwords, botActor }: { buzzwords: WrappedBuzzwordView[]; botActor?: ActorView } =
+		$props();
 
 	const grand = $derived(buzzwords[0]);
 	const nominees = $derived(buzzwords.slice(1));
@@ -21,7 +22,9 @@
 		<span class="label">{m.wrappedBuzzwordGrand()}</span>
 		<p class="term">{quote(grand.term)}</p>
 		<div class="say">
-			<span class="bot" aria-hidden="true"><Icon name="bot" size={22} /></span>
+			<!-- 話し手は botたんのアバター画像で示す。取れなかったときは汎用アイコンで代えず、出さない。 -->
+			{#if botActor?.avatar}<span class="bot" aria-hidden="true"><Avatar actor={botActor} /></span
+				>{/if}
 			<p>{grand.comment}</p>
 		</div>
 	</div>
@@ -100,14 +103,10 @@
 		text-align: left;
 	}
 	.bot {
-		display: grid;
-		place-items: center;
 		flex-shrink: 0;
-		width: 36px;
-		height: 36px;
+		display: flex;
 		border-radius: 50%;
-		background: var(--surface-1);
-		color: var(--accent-strong);
+		box-shadow: 0 0 0 2px var(--surface-1);
 	}
 	.say p {
 		position: relative;

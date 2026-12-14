@@ -12,6 +12,17 @@ test('大賞とノミネートを一言つきで表示し、回数は出さな�
 	await expect(section.getByText('大賞', { exact: true })).toBeVisible();
 	await expect(section.getByText('「カレー」')).toBeVisible();
 	await expect(section.getByText(/大賞おめでとう/)).toBeVisible();
+	// 一言の話し手は botたんのアバター画像（汎用アイコンではない）。
+	const avatar = section.locator('.say img');
+	await expect(avatar).toHaveAttribute(
+		'src',
+		/did:plc:qcwhrvzx6wmi5hz775uyi6fh|did%3Aplc%3Aqcwhrvzx6wmi5hz775uyi6fh/,
+	);
+	await expect(avatar).toHaveJSProperty('complete', true);
+	await expect
+		.poll(() => avatar.evaluate((img: HTMLImageElement) => img.naturalWidth))
+		.toBeGreaterThan(0);
+	await expect(section.locator('.say .icon-mask, .say svg')).toHaveCount(0);
 	await expect(section.getByText('ノミネート', { exact: true })).toHaveCount(2);
 	await expect(section.getByText('「散歩」')).toBeVisible();
 	await expect(section).not.toContainText(/\d+回|1位|\d/);
