@@ -1,4 +1,10 @@
-import type { AdventCalendarView, AdventCardView } from '$lib/api/types';
+import type {
+	ActorView,
+	AdventCalendarView,
+	AdventCardView,
+	AdventOrnamentView,
+} from '$lib/api/types';
+import { ADVENT_PRESENT_TEXT } from '$lib/og/html';
 
 /**
  * アドベントカレンダー（12/1〜12/25）の表示まわりの純粋な計算。
@@ -158,3 +164,92 @@ export function hideMutedAdventCards(
 		.sort((a, b) => a - b);
 	return { cards, mutedDays, unavailableDays };
 }
+
+/**
+ * みんなの飾りの固定の枠（SEASON-18）。25日より前に、人数によらず空の枠として描く。
+ * 1000 分率。AppView（shared-configs の ADVENT_ORNAMENT_SOCKETS）と同じ値で、25日以降の
+ * 最初の人たちはこの枠に入る。日ごとの飾り・番号札・星から余白を取り、枠どうしもアバターの丸が
+ * 重ならない間隔にしてある。
+ */
+export const ADVENT_ORNAMENT_SOCKETS: readonly { x: number; y: number }[] = [
+	[500, 220],
+	[355, 545],
+	[645, 545],
+	[500, 550],
+	[295, 660],
+	[435, 660],
+	[565, 660],
+	[705, 660],
+	[235, 785],
+	[365, 785],
+	[500, 785],
+	[635, 785],
+	[765, 785],
+	[140, 895],
+	[275, 895],
+	[405, 895],
+	[515, 895],
+	[650, 895],
+	[780, 895],
+].map(([x, y]) => ({ x, y }));
+
+/**
+ * これを超えたら、ほかの人の飾りをアバターの丸から光の点にする（SEASON-19）。
+ * 枠の数と同じ。それを超えると枠の外のハッシュで決めた位置になり、丸どうしが重なりうるため。
+ */
+export const ADVENT_ORNAMENT_AVATAR_LIMIT = ADVENT_ORNAMENT_SOCKETS.length;
+
+export type AdventOrnamentMode = 'avatar' | 'dot';
+
+/**
+ * ほかの人の飾りの描き方。ゲストは常に光の点。閾値は応答の飾りの数（名前を伏せた飾りも含む）で
+ * 決め、閲覧者ごとに見え方が変わらないようにする。自分の飾りはこれによらずアバターにする。
+ */
+export function adventOrnamentMode(
+	ornaments: readonly AdventOrnamentView[],
+	viewerDid: string | undefined,
+): AdventOrnamentMode {
+	return viewerDid && ornaments.length <= ADVENT_ORNAMENT_AVATAR_LIMIT ? 'avatar' : 'dot';
+}
+
+/**
+ * 手元のミュート一覧で、飾りの人の情報を外す（SEASON-19）。ゲストには人の情報を出さないので、
+ * AppView が付けていても外す（古いキャッシュや公開の取得へ落ちたとき向け）。
+ */
+export function hideAdventOrnamentActors(
+	ornaments: readonly AdventOrnamentView[],
+	viewerDid: string | undefined,
+	isMuted: (did: string) => boolean,
+): AdventOrnamentView[] {
+	return ornaments.map(({ x, y, actor }) =>
+		viewerDid && actor && !isMuted(actor.did) ? { x, y, actor } : { x, y },
+	);
+}
+
+/**
+ * プレゼントカードの手紙を開けたかは、既読の openedDays の 25 で持つ（SEASON-20）。
+ * プレゼントカードの対象者は 25日のカードに選ばれていないので、日ごとのカードと重ならない。
+ */
+export const ADVENT_PRESENT_OPENED_DAY = ADVENT_DAYS;
+
+/** プレゼントカードを、日ごとのカードと同じ形にする。日付は 25日、文は定型文。 */
+export function adventPresentCard(actor: ActorView, year: number): AdventCardView {
+	return {
+		year,
+		day: ADVENT_DAYS,
+		actor,
+		...ADVENT_PRESENT_TEXT,
+		publishedAt: new Date(adventPublishAt(year, ADVENT_DAYS)).toISOString(),
+	};
+}
+
+/** プレゼントカードのリンク（SEASON-21）。値は推測できない乱数で、人を指す値を入れない。 */
+export function adventPresentShareUrl(
+	origin: string,
+	token: string,
+	locale: AdventLocale = 'ja',
+): string {
+	return `${origin}/advent?present=${encodeURIComponent(token)}${locale === 'en' ? '&lang=en' : ''}`;
+}
+
+export { parseAdventPresentToken } from '$lib/og/html';

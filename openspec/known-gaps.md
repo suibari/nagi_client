@@ -376,6 +376,14 @@ change [hide-unavailable-advent-cards](changes/archive/2026-12-13-hide-unavailab
 - 未実施：AppView（bsky-affirmative-bot、ブランチ `suibari/advent-withdrawn`）の本番への反映と、`nagi.advent_cards` のスキーマの反映。反映までは、退会した人のカードは今までどおり控えで表示される。すでに全データ削除をした人のカードの行は、`nagi.actors` の行が無いことで伏せられるが、行に残った本人の情報は消えていない。反映後に、手動適用用のSQL（`0115_advent_withdrawn.sql`）の後半を1度だけ流して消す。
 - 未確認：本番のAppViewにつないだ画面での表示、共有画像の関数が既定の画像に戻ること。 [SEASON-15](specs/seasonal-events/spec.md#season-15) [SEASON-16](specs/seasonal-events/spec.md#season-16)
 
+## アドカレのみんなの飾りとプレゼントカード（SEASON-18〜21）
+
+change [light-advent-ornaments-for-everyone](changes/light-advent-ornaments-for-everyone/proposal.md) で追加した。2026-12-14時点の確認境界は次のとおり。
+
+- 確認済み：対象者の取り込み（期間・こっそり投稿・リアクションだけの人・日付を偽ったレコード・削除・botたん・使えないアカウント・締め切り直後の取り込み・位置が動かないこと）、`getAdventCalendar` の `ornaments`・`present`（25日より前は返さない、位置の順、ゲストには位置だけ、ミュートした相手には人を付けない、選ばれた人にはプレゼントを渡さない）、`getAdventPresent` の見つからない扱い、全データ削除での行の削除は、AppView（suibari/bot-tan-core#306）のPostgresのテストで確かめた。クライアントの枠・点灯・閾値・プレゼントカード・シェアのリンクとOGPのメタは単体テストと開発用ページ（`/dev/advent`）で確かめた。
+- 未実施：AppViewの本番への反映と、`nagi.advent_ornaments` のスキーマの反映（`0116_advent_ornaments.sql`）。反映までは、25日以降も空の枠が消えるだけで飾りが灯らず、プレゼントカードも出ない。lexiconの公開（`lex:publish`）。
+- 未確認：本番のAppViewにつないだ画面での点灯とプレゼントカード、共有画像の関数がプレゼントカードの画像を返すこと。25日のうちに新しく灯った飾りから、5分刻みで「その間に何かをした」ことは読み取れる（オーナー決定に伴う既知の制約、[design.md](specs/seasonal-events/design.md) D16）。 [SEASON-18](specs/seasonal-events/spec.md#season-18) [SEASON-21](specs/seasonal-events/spec.md#season-21)
+
 ## ふりかえり・初凪の使えなくなったアカウント（SEASON-17）
 
 change [hide-unavailable-seasonal-actors](changes/archive/2026-12-13-hide-unavailable-seasonal-actors/proposal.md) で追加した。2026-12-13時点の確認境界は次のとおり。

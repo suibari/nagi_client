@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import type { AdventCardView } from '$lib/api/types';
 import {
+	ADVENT_ORNAMENT_AVATAR_LIMIT,
+	ADVENT_ORNAMENT_SOCKETS,
+	adventOrnamentMode,
+	adventPresentCard,
+	adventPresentShareUrl,
+	hideAdventOrnamentActors,
+	parseAdventPresentToken,
 	adventDayFromReasonUri,
 	adventOpenedDay,
 	adventShareUrl,
@@ -124,5 +131,83 @@ describe('hideMutedAdventCards', () => {
 		);
 		expect(result.mutedDays).toEqual([2]);
 		expect(result.unavailableDays).toEqual([3, 4]);
+	});
+});
+
+describe('everyone ornaments (SEASON-18・19)', () => {
+	const ornament = (i: number, did?: string) => ({
+		x: 500,
+		y: 100 + i,
+		...(did ? { actor: { did, handle: `${did.slice(8)}.test` } } : {}),
+	});
+
+	it('keeps the sockets clear of the day ornaments, their badges and each other', () => {
+		expect(ADVENT_ORNAMENT_SOCKETS).toHaveLength(19);
+		// 縦の % は横の 1.25 倍の長さ。アバターの丸は幅の 4%（半径 2）。
+		const dist = (a: { x: number; y: number }, b: { x: number; y: number }) =>
+			Math.hypot(a.x - b.x, (a.y - b.y) * 1.25);
+		const sockets = ADVENT_ORNAMENT_SOCKETS.map((p) => ({ x: p.x / 10, y: p.y / 10 }));
+		for (const slot of adventSlots()) {
+			const star = slot.day === 25;
+			for (const p of sockets) {
+				// 日ごとの飾り（幅の 11%）と星から余白 1 を取る。
+				expect(dist(p, slot)).toBeGreaterThanOrEqual((star ? 10 : 5.5) + 2 + 1);
+				// 右下の番号札にも重ねない。
+				if (!star)
+					expect(dist(p, { x: slot.x + 4.3, y: slot.y + 3.4 })).toBeGreaterThanOrEqual(
+						2.8 + 2 + 0.6,
+					);
+			}
+		}
+		for (const a of sockets)
+			for (const b of sockets) if (a !== b) expect(dist(a, b)).toBeGreaterThanOrEqual(5.4);
+	});
+
+	it('shows avatars up to the socket count, then lights, and only lights for guests', () => {
+		const few = Array.from({ length: ADVENT_ORNAMENT_AVATAR_LIMIT }, (_, i) =>
+			ornament(i, `did:plc:u${i}`),
+		);
+		const many = [...few, ornament(99, 'did:plc:extra')];
+		expect(adventOrnamentMode(few, 'did:plc:viewer')).toBe('avatar');
+		expect(adventOrnamentMode(many, 'did:plc:viewer')).toBe('dot');
+		expect(adventOrnamentMode(few, undefined)).toBe('dot');
+	});
+
+	it('drops people from muted ornaments and for guests', () => {
+		const list = [ornament(1, 'did:plc:a'), ornament(2, 'did:plc:muted'), ornament(3)];
+		const muted = (did: string) => did === 'did:plc:muted';
+		expect(hideAdventOrnamentActors(list, 'did:plc:v', muted).map((o) => o.actor?.did)).toEqual([
+			'did:plc:a',
+			undefined,
+			undefined,
+		]);
+		expect(hideAdventOrnamentActors(list, undefined, muted).every((o) => !o.actor)).toBe(true);
+	});
+});
+
+describe('present card (SEASON-20・21)', () => {
+	it('looks like the December 25 card with the fixed text', () => {
+		const card = adventPresentCard({ did: 'did:plc:a', handle: 'a.test' }, 2026);
+		expect(card.day).toBe(25);
+		expect(card.postUri).toBeUndefined();
+		expect(card.titleJa).toBe('12月のNagiで、いっしょに過ごせたこと');
+		expect(card.publishedAt).toBe('2026-12-24T15:00:00.000Z');
+		// 投稿・リアクションの内容や件数に触れない定型文。
+		expect(`${card.titleJa}${card.commentJa}`).not.toMatch(
+			/ポスト|投稿|リアクション|こっそり|\d+(件|回|個)/,
+		);
+	});
+
+	it('links with an opaque token only', () => {
+		expect(adventPresentShareUrl('https://nagi.test', 'AbC-123_xyzAbC-123_xy')).toBe(
+			'https://nagi.test/advent?present=AbC-123_xyzAbC-123_xy',
+		);
+		expect(adventPresentShareUrl('https://nagi.test', 'AbC-123_xyzAbC-123_xy', 'en')).toBe(
+			'https://nagi.test/advent?present=AbC-123_xyzAbC-123_xy&lang=en',
+		);
+		expect(parseAdventPresentToken('AbC-123_xyzAbC-123_xy')).toBe('AbC-123_xyzAbC-123_xy');
+		expect(parseAdventPresentToken('did:plc:abc')).toBeUndefined();
+		expect(parseAdventPresentToken('short')).toBeUndefined();
+		expect(parseAdventPresentToken(null)).toBeUndefined();
 	});
 });

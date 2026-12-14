@@ -83,7 +83,26 @@ export function withPostCardMeta(html: string, did: string, rkey: string, kind: 
 }
 
 /**
+ * アドカレのプレゼントカード（SEASON-20）の定型文。画面のカードと共有画像で同じ文を使う。
+ * 投稿・リアクション・こっそり投稿の内容や件数に触れない。LLM では作らない。
+ */
+export const ADVENT_PRESENT_TEXT = {
+	titleJa: '12月のNagiで、いっしょに過ごせたこと',
+	titleEn: 'Spending December together on Nagi',
+	commentJa:
+		'あなたがNagiにいてくれた12月が、botたんにはうれしいプレゼントだったよ。ありがとう、メリークリスマス！',
+	commentEn:
+		'Having you here on Nagi this December was a lovely present for Bot-tan. Thank you, and Merry Christmas!',
+} as const;
+
+/** プレゼントカードの公開URLの値（`?present=`）。英数字と - _ だけ。DID やハンドルは通さない。 */
+export function parseAdventPresentToken(value: unknown): string | undefined {
+	return typeof value === 'string' && /^[A-Za-z0-9_-]{16,64}$/.test(value) ? value : undefined;
+}
+
+/**
  * アドカレのカードのリンク（/advent?day=N）。画像はその日のカードそのもの。
+ * プレゼントカードのリンク（/advent?present=値）は、画像を受け取った人のプレゼントカードにする。
  * 本文は AppView を引かずに作れる範囲（日付）だけにする。
  */
 export function withAdventCardMeta(
@@ -91,26 +110,31 @@ export function withAdventCardMeta(
 	day: number | undefined,
 	year: number,
 	lang: 'ja' | 'en' = 'ja',
+	present?: string,
 ) {
 	const en = lang === 'en';
-	const title = en
-		? day
-			? `Nagi Advent Calendar: the card for December ${day}`
-			: 'Nagi Advent Calendar'
-		: day
-			? `Nagiアドベントカレンダー 12月${day}日のカード`
-			: 'Nagiアドベントカレンダー';
+	const title = present
+		? en
+			? 'A Christmas present from Bot-tan'
+			: 'botたんからのクリスマスプレゼント'
+		: en
+			? day
+				? `Nagi Advent Calendar: the card for December ${day}`
+				: 'Nagi Advent Calendar'
+			: day
+				? `Nagiアドベントカレンダー 12月${day}日のカード`
+				: 'Nagiアドベントカレンダー';
 	const description = en
 		? 'Each day Bot-tan picks one happy thing from everyone’s posts and turns it into a Christmas card.'
 		: 'botたんがみんなのポストから嬉しいものを毎日ひとつ選んで、クリスマスカードにして届けるよ。';
 	let output = replaceMeta(html, 'property', 'og:title', title);
 	output = replaceMeta(output, 'property', 'og:description', description);
 	output = replaceMeta(output, 'name', 'description', description);
-	if (!day) return output;
+	if (!day && !present) return output;
 	const query = new URLSearchParams({
 		v: '2',
 		year: String(year),
-		day: String(day),
+		...(present ? { present } : { day: String(day) }),
 		...(en ? { lang: 'en' } : {}),
 	});
 	return withImageMeta(output, `https://nagi.suibari.com/api/advent-card?${query}`, title);

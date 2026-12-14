@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { AdventCardView } from '$lib/api/types';
+	import type { AdventCardView, AdventOrnamentView } from '$lib/api/types';
 	import {
 		ADVENT_DAYS,
 		TREE_BASE_Y,
@@ -7,10 +7,12 @@
 		adventSlots,
 		garlandPath,
 		treeHalfWidth,
+		type AdventOrnamentMode,
 	} from '$lib/advent/advent';
 	import { HoverCard } from '$lib/card/hover.svelte';
 	import { m } from '$lib/i18n/i18n.svelte';
 	import ActorHoverCard from './ActorHoverCard.svelte';
+	import AdventOrnaments from './AdventOrnaments.svelte';
 
 	/**
 	 * 大きなクリスマスツリー。下から 1 日、てっぺんの星が 25 日。
@@ -23,6 +25,9 @@
 		openedDay,
 		viewerDid,
 		onselect,
+		ornaments = [],
+		ornamentMode = 'dot',
+		findMine = 0,
 	}: {
 		cards: AdventCardView[];
 		/** ミュートした相手のカードを伏せた日。日付だけの無地の飾りにする（SEASON-03）。 */
@@ -32,6 +37,11 @@
 		openedDay: number;
 		viewerDid?: string;
 		onselect: (day: number) => void;
+		/** みんなの飾り（SEASON-18・19）。25日より前は使わず、固定の空の枠を描く。 */
+		ornaments?: readonly AdventOrnamentView[];
+		ornamentMode?: AdventOrnamentMode;
+		/** 増えるたびに自分の飾りを強調する。 */
+		findMine?: number;
 	} = $props();
 
 	const hover = new HoverCard();
@@ -83,6 +93,13 @@
 		{/each}
 		<path class="garland" d={garland} vector-effect="non-scaling-stroke" />
 	</svg>
+	<AdventOrnaments
+		{ornaments}
+		lit={openedDay >= ADVENT_DAYS}
+		mode={ornamentMode}
+		{viewerDid}
+		{findMine}
+	/>
 	{#each slots as slot (slot.day)}
 		{@const card = byDay.get(slot.day)}
 		{@const star = slot.day === ADVENT_DAYS}

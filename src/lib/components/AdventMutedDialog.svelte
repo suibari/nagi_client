@@ -5,13 +5,18 @@
 
 	/**
 	 * 伏せた日を押したとき。中身・名刺・元の投稿への導線は出さない。
-	 * muted はミュートした相手（SEASON-03）、unavailable は書いた人のアカウントが使えない（SEASON-15）。
+	 * muted はミュートした相手（SEASON-03）、unavailable は書いた人のアカウントが使えない（SEASON-15）、
+	 * missing はプレゼントカードの公開URLが見つからない（SEASON-21）。
 	 */
 	let {
 		day,
 		reason = 'muted',
 		onclose,
-	}: { day: number; reason?: 'muted' | 'unavailable'; onclose: () => void } = $props();
+	}: {
+		day: number;
+		reason?: 'muted' | 'unavailable' | 'missing';
+		onclose: () => void;
+	} = $props();
 	let closeButton = $state<HTMLElement>();
 
 	onMount(() => {
@@ -42,7 +47,11 @@
 			</button>
 		</div>
 		<p class="body">
-			{reason === 'unavailable' ? m.adventUnavailableBody() : m.adventMutedBody()}
+			{reason === 'unavailable'
+				? m.adventUnavailableBody()
+				: reason === 'missing'
+					? m.adventPresentNotFound()
+					: m.adventMutedBody()}
 		</p>
 	</div>
 </div>

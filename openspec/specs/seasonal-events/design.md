@@ -126,9 +126,30 @@
 
 **理由と制約**：紐から外すと結び目が空いて見え、結べると思わせる。行は残るので、実際にその結び目は他の人が取れない。`getOmikuji` をNotFoundにしないのは、紐の上に紙が残っているのと食い違わないため。本人は使えないアカウントではログインできないので、本人向けの応答は変えていない。`unavailable` を知らない古いクライアントは、名前の無い紙として出し、押すと内容の取得を試みる。AppViewは内容を返さない。
 
+### D16: 12月に来た人みんなの飾りを25日に灯し、選ばれなかった人へ定型文のプレゼントカードを渡す
+
+**課題**：アドカレの枠は25しかなく、選ばれなかった人はツリーに一切現れない。Nagiの「比べない」考え方に照らすと、選ばれなかった人にとって悲しいイベントになっていた（issue #384）。毎日のカード公開の形・選出基準・枠数は変えずに和らげたい。
+
+**採用判断**（2026-12-14、change [light-advent-ornaments-for-everyone](../../changes/light-advent-ornaments-for-everyone/design.md)、[SEASON-18](spec.md#season-18)〜[SEASON-21](spec.md#season-21)）：
+
+- 対象者は、その年の12月1日0時〜25日24時（JST）に作られて取り込まれた、消されていない投稿（こっそりを含む）とリアクション（公開repo・spaceの両方）の持ち主のうち、アカウントが使える人とし、botたんを除く。botたんのワーカーが24日23時から26日0時10分まで5分ごとに `nagi.advent_ornaments` へ足す（スナップショット）。足した行は投稿を消しても残し、全データ削除でだけ消す。
+- 位置は足したときに決めて保存し、以後動かさない。日ごとの飾り・番号札・星から余白を取った19か所の枠に `hash(年:DID)` の順で入れ、埋まったら木の中のハッシュで決めた位置にする。AppViewは25日0時以降だけ「座標（1000分率）と人のリスト」を位置の順で返し、人の情報は閲覧者付きの応答でミュートしていない相手にだけ付ける。クライアントは受け取った座標をそのまま描くので、将来Canvasへ移せる。
+- 25日より前は、19か所の枠をクライアントの定数で空の枠として描き、人数を漏らさない。25日以降は空いた枠を消す。
+- ログイン中は19人以下ならアバターの丸、20人以上なら自分以外を光の点にし、ホバー・タップで名前とアバターの吹き出しを出す。自分の飾りは常にアバターで光らせ、「自分の飾りを見る」でツリーへ移して強調する。ゲストには光の点だけを出す。
+- プレゼントカードは日ごとのカードの部品（`AdventCard`・`AdventCardDialog`・`AdventLetter`・シェアの4操作・`api/advent-card`）をそのまま使い、日付は12.25、文は `ADVENT_PRESENT_TEXT` の定型文、名前は受け取った人にする。手紙を開けたかは既読の `openedDays` の25で持つ。公開URLは `/advent?present=<128ビットの乱数>` とし、値は本人の閲覧者付きの応答にだけ載せ、`getAdventPresent` で引く。
+
+**理由と制約**：
+
+- 表示のたびに数えると、26日以降に投稿を消した人の飾りが消えたり、重い集計を毎回走らせたりするため、行として残した。取り込みの時刻と作成時刻の両方で絞り、日付を偽ったレコードやspaceの取り込み直しでは増えない。
+- 取り込んだ順に並べると、対象になった時刻の手がかりになる。応答を位置の順にし、最初の取り込みはその時点の全員をハッシュ順に入れた。それでも25日のうちは、新しく灯った飾りから「この5分の間に何かをした」ことが分かる。締め切りを25日24時にするオーナー決定に伴うもので、内容・種類・件数は分からないため受け入れた。
+- 閾値を19人にしたのは、枠の数と同じだから。20人目からはハッシュの位置になり、アバターの丸が重なって顔が隠れる。丸（木の幅の4%）をこれより小さくするとスマホ幅で顔として見分けられない。最初は左右対称の36か所の枠にしたが、点灯後に番号札や飾りのふちへ食い込んで窮屈に見えたため、余白を取り直して19か所にした。
+- プレゼントカードの公開URLにDIDやハンドルを入れると、ゲストがだれのURLでも作って「その人が12月にNagiで何かしたか」を確かめられる。乱数にすれば、本人がシェアしたURLだけが開ける。`getAdventPresent` は閲覧者を伴わずに返す（OGPの関数も読むため）ので、ミュートは閲覧者のクライアントが手元の一覧で伏せる。
+- 通知・Pushで個別に配らないのは、定型文なので中身が同じで、選ばれなかったことを通知で突きつけないため。25日はメニューに新しい日の未読の点が付く。
+- `ornaments`・`present` を知らない古いクライアントは、これまでどおり日ごとの飾りだけを描く。AppViewの反映前の新しいクライアントは、25日以降に空の枠が消えるだけで何も灯らない。
+
 ## 実装の入口
 
-アドベントカレンダー・ふりかえり・初凪の暦・画面・状態管理・共有画像の実装である。AppView・botたんの側は別リポジトリ（bsky-affirmative-bot）の `queries/advent.ts`・`services/deleteAccountData.ts`・`NagiAdventWorker.ts`・`queries/wrapped.ts`・`queries/omikuji.ts`・`NagiWrappedFeature.ts`・`NagiSeasonalWorker.ts`・`shared-configs/seasonalEvents.ts`・`wrappedStats.ts` にある。
+アドベントカレンダー・ふりかえり・初凪の暦・画面・状態管理・共有画像の実装である。AppView・botたんの側は別リポジトリ（bsky-affirmative-bot）の `queries/advent.ts`・`services/deleteAccountData.ts`・`NagiAdventWorker.ts`・`nagiAdventOrnaments.ts`・`shared-configs/adventOrnaments.ts`・`queries/wrapped.ts`・`queries/omikuji.ts`・`NagiWrappedFeature.ts`・`NagiSeasonalWorker.ts`・`shared-configs/seasonalEvents.ts`・`wrappedStats.ts` にある。
 
 | ファイル                                                                                                      | 探す処理・責務                                 |
 | ------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
@@ -137,6 +158,7 @@
 | [src/routes/advent/+page.svelte](../../../src/routes/advent/+page.svelte)                                     | カレンダーの画面                               |
 | [src/lib/components/AdventCalendar.svelte](../../../src/lib/components/AdventCalendar.svelte)                 | カレンダー表示                                 |
 | [src/lib/components/AdventTree.svelte](../../../src/lib/components/AdventTree.svelte)                         | ツリーの飾りとホバーの名刺                     |
+| [src/lib/components/AdventOrnaments.svelte](../../../src/lib/components/AdventOrnaments.svelte)               | みんなの飾り・固定の枠・名前の吹き出し         |
 | [src/lib/components/AdventMutedDialog.svelte](../../../src/lib/components/AdventMutedDialog.svelte)           | 伏せた日（ミュート・表示できない）の案内       |
 | [api/advent-card.tsx](../../../api/advent-card.tsx)                                                           | 季節カードの共有画像                           |
 | [src/lib/seasonal/calendar.ts](../../../src/lib/seasonal/calendar.ts)                                         | ふりかえり・初凪の暦                           |

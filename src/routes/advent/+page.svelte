@@ -5,7 +5,7 @@
 	import Button from '$lib/components/Button.svelte';
 	import PageHeader from '$lib/components/PageHeader.svelte';
 	import Spinner from '$lib/components/Spinner.svelte';
-	import { parseAdventDayParam } from '$lib/advent/advent';
+	import { parseAdventDayParam, parseAdventPresentToken } from '$lib/advent/advent';
 	import {
 		adventCalendar,
 		fetchAdventReadState,
@@ -17,6 +17,7 @@
 	import { oauthReady, session } from '$lib/oauth/session.svelte';
 
 	const initialDay = parseAdventDayParam(page.url.searchParams.get('day'));
+	const sharedPresent = parseAdventPresentToken(page.url.searchParams.get('present'));
 	let error = $state(false);
 	let openedDays = $state<number[] | null>(null);
 	let readFor = $state<string | null | undefined>(undefined);
@@ -81,6 +82,8 @@
 		const url = new URL(page.url);
 		if (day) url.searchParams.set('day', String(day));
 		else url.searchParams.delete('day');
+		// 開いたプレゼントカードを閉じたら、`?present=` も外す。
+		url.searchParams.delete('present');
 		void goto(url, { replaceState: true, noScroll: true, keepFocus: true });
 	}
 </script>
@@ -92,6 +95,7 @@
 		viewerDid={$session?.did}
 		{openedDays}
 		{initialDay}
+		{sharedPresent}
 		onopened={opened}
 		ondaychange={syncDay}
 	/>

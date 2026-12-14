@@ -1213,6 +1213,24 @@ export type AdventCalendarView = {
 	mutedDays?: number[];
 	/** 書いた人のアカウントが使えないカードを伏せた日（SEASON-15）。閲覧者によらない。 */
 	unavailableDays?: number[];
+	/** みんなの飾り（SEASON-18・19）。12/25 0:00 以降だけ付く。位置の順。 */
+	ornaments?: AdventOrnamentView[];
+	/** 閲覧者がプレゼントカードの対象者のときだけ付く（SEASON-20）。 */
+	present?: { token: string };
+};
+/**
+ * みんなの飾り1つ（nagi-lexicon の getAdventCalendar#ornament と対）。座標はツリーの箱に対する
+ * 1000 分率。actor は閲覧者付きの応答で、ミュートしていない相手にだけ付く。
+ */
+export type AdventOrnamentView = {
+	x: number;
+	y: number;
+	actor?: ActorView;
+};
+/** プレゼントカードの受け取った人（getAdventPresent）。文面は定型文なのでクライアントが持つ。 */
+export type AdventPresentView = {
+	year: number;
+	actor: ActorView;
 };
 export type AdventReadState = {
 	year: number;
