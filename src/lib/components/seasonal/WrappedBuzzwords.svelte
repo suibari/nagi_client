@@ -3,7 +3,7 @@
 	import { m } from '$lib/i18n/i18n.svelte';
 	import Avatar from '../Avatar.svelte';
 
-	/** 全肯定流行語大賞（SEASON-18）。先頭が大賞。回数・順位の数字は出さない。 */
+	/** 全肯定流行語大賞（SEASON-23）。先頭が大賞。回数・順位の数字は出さない。 */
 	let { buzzwords, botActor }: { buzzwords: WrappedBuzzwordView[]; botActor?: ActorView } =
 		$props();
 

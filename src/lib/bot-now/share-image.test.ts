@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
+import { RAIN, SNOW } from './weather';
 import {
 	IMAGE_HEIGHT,
 	IMAGE_WIDTH,
 	PIXEL_SCALE,
 	botNowImageFileName,
 	placeBody,
+	placeParticles,
 	spriteRect,
 } from './share-image';
 
@@ -35,5 +37,24 @@ describe('いまのbotたんの画像（UI-18）', () => {
 		expect(noon.x).toBe(IMAGE_WIDTH / 2);
 		expect(noon.y).toBeLessThan(rise.y);
 		expect(rise.y).toBeLessThan(spriteRect({ width: 128, height: 128 }).y + 128 * PIXEL_SCALE);
+	});
+
+	it.each([
+		['rain', RAIN],
+		['snow', SNOW],
+	] as const)('%s の粒は画面と同じ表から、ドットの格子に合わせて空に散らばる', (effect, list) => {
+		const placed = placeParticles(effect);
+		expect(placed).toHaveLength(list.length);
+		for (const at of placed) {
+			expect(Math.abs(at.x % PIXEL_SCALE)).toBe(0);
+			expect(Math.abs(at.y % PIXEL_SCALE)).toBe(0);
+			expect(at.x).toBeGreaterThanOrEqual(0);
+			expect(at.x).toBeLessThan(IMAGE_WIDTH);
+			expect(at.y).toBeGreaterThanOrEqual(-8 * PIXEL_SCALE);
+			expect(at.y).toBeLessThanOrEqual(IMAGE_HEIGHT);
+		}
+		// 止めた位置が上下に散らばり、一列に並ばない。
+		const ys = placed.map((at) => at.y);
+		expect(Math.max(...ys) - Math.min(...ys)).toBeGreaterThan(IMAGE_HEIGHT / 2);
 	});
 });

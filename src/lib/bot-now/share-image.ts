@@ -12,10 +12,18 @@ import {
 	type Pixel,
 	type SkyBody,
 } from './sky';
+import {
+	PARTICLE_SIZE,
+	RAIN,
+	SNOW,
+	particleProgress,
+	weatherEffect,
+	type WeatherEffect,
+} from './weather';
 
 /**
  * UI-18: いまのbotたんの画像。画面のシーン（BotNowStage）と同じ空・天体・ドット絵を
- * Canvas に整数倍で描き、見出しと時刻を白い札に載せる。
+ * Canvas に整数倍で描き、見出しと時刻を白い札に載せる。雨・雪は止めた粒で描く（UI-15）。
  * 色はテーマに追従させない（共有された画像は相手の環境で見られる）。
  */
 
@@ -40,7 +48,7 @@ const FONT_STACK =
 const font = (size: number, weight: 400 | 700 = 400) => `${weight} ${size}px ${FONT_STACK}`;
 
 export type BotNowImageInput = {
-	sprite: Pick<BotSpriteView, 'image' | 'width' | 'height'>;
+	sprite: Pick<BotSpriteView, 'image' | 'width' | 'height' | 'weather'>;
 	/** 押した瞬間の日本時間（小数の時）。 */
 	hour: number;
 	heading: string;
@@ -84,12 +92,17 @@ export async function renderBotNowImage(input: BotNowImageInput): Promise<Blob> 
 	// Web フォントの読み込み前に描くと measureText がフォールバック幅を返し、札の幅がズレる。
 	await document.fonts.ready;
 
-	drawSky(ctx, input.hour);
-	drawStars(ctx, input.hour);
-	const moon = moonPosition(input.hour);
-	if (moon) drawPixels(ctx, MOON_PIXELS, MOON_SIZE, placeBody(moon));
-	const sun = sunPosition(input.hour);
-	if (sun) drawPixels(ctx, SUN_PIXELS, SUN_SIZE, placeBody(sun));
+	const effect = weatherEffect(input.sprite.weather);
+	drawSky(ctx, input.hour, Boolean(effect));
+	if (effect) {
+		drawWeather(ctx, effect);
+	} else {
+		drawStars(ctx, input.hour);
+		const moon = moonPosition(input.hour);
+		if (moon) drawPixels(ctx, MOON_PIXELS, MOON_SIZE, placeBody(moon));
+		const sun = sunPosition(input.hour);
+		if (sun) drawPixels(ctx, SUN_PIXELS, SUN_SIZE, placeBody(sun));
+	}
 	const sprite = await loadImage(input.sprite.image);
 	if (!sprite) throw new Error('failed to load the sprite');
 	const rect = spriteRect(input.sprite);
@@ -101,8 +114,8 @@ export async function renderBotNowImage(input: BotNowImageInput): Promise<Blob> 
 }
 
 /** skyGradient と同じく、帯に区切ってから境目をくっきりさせる。 */
-function drawSky(ctx: CanvasRenderingContext2D, hour: number) {
-	const [top, middle, bottom] = skyColors(hour);
+function drawSky(ctx: CanvasRenderingContext2D, hour: number, overcast: boolean) {
+	const [top, middle, bottom] = skyColors(hour, overcast);
 	const mix = (a: number, b: number, t: number) => Math.round(a + (b - a) * t);
 	for (let i = 0; i < SKY_BANDS; i++) {
 		const t = (i + 0.5) / SKY_BANDS;
@@ -125,6 +138,25 @@ function drawStars(ctx: CanvasRenderingContext2D, hour: number) {
 		ctx.fillRect(Math.round(star.x * IMAGE_WIDTH), Math.round(star.y * ARC_BOTTOM), size, size);
 	}
 	ctx.restore();
+}
+
+/** 雨粒・雪の止めた位置（左上）。ドットの格子に合わせ、上端の外から下端の外までの途中に置く。 */
+export function placeParticles(effect: WeatherEffect): { x: number; y: number }[] {
+	const snap = (v: number) => Math.round(v / PIXEL_SCALE) * PIXEL_SCALE;
+	const start = -8 * PIXEL_SCALE;
+	const fall = IMAGE_HEIGHT - start;
+	return (effect === 'rain' ? RAIN : SNOW).map((p) => ({
+		x: snap(p.x * IMAGE_WIDTH),
+		y: snap(start + fall * particleProgress(p)),
+	}));
+}
+
+function drawWeather(ctx: CanvasRenderingContext2D, effect: WeatherEffect) {
+	const { width, height } = PARTICLE_SIZE[effect];
+	ctx.fillStyle = effect === 'rain' ? 'rgba(255, 255, 255, 0.9)' : '#ffffff';
+	for (const at of placeParticles(effect)) {
+		ctx.fillRect(at.x, at.y, width * PIXEL_SCALE, height * PIXEL_SCALE);
+	}
 }
 
 function drawPixels(

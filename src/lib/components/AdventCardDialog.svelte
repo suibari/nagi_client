@@ -3,6 +3,7 @@
 	import type { AdventCardView } from '$lib/api/types';
 	import {
 		adventComment,
+		adventPresentShareUrl,
 		adventShareUrl,
 		adventTitle,
 		type AdventLocale,
@@ -14,25 +15,48 @@
 	import ShareActions from './share/ShareActions.svelte';
 	import Icon from './shell/Icon.svelte';
 
-	/** カードの拡大表示。リンク（OGP はこのカードの画像）をシェアできる（SEASON-14）。 */
+	/**
+	 * カードの拡大表示。リンク（OGP はこのカードの画像）をシェアできる（SEASON-14）。
+	 * present を渡すとプレゼントカード（SEASON-20・21）として、見出しとリンクだけを替える。
+	 */
 	let {
 		card,
 		onclose,
 		arrived = false,
+		present,
+		viewerDid,
 	}: {
 		card: AdventCardView;
 		onclose: () => void;
 		/** 手紙の開封演出から来たとき。カードが下から浮かび上がる動きを省く。 */
 		arrived?: boolean;
+		/** プレゼントカードの公開URLの値。 */
+		present?: string;
+		/** 閲覧者。渡さなければログイン中のアカウント。 */
+		viewerDid?: string;
 	} = $props();
 
 	const locale = $derived<AdventLocale>(i18n.locale === 'ja' ? 'ja' : 'en');
-	const mine = $derived(card.actor.did === $session?.did);
+	const mine = $derived(card.actor.did === (viewerDid ?? $session?.did));
+	const origin = typeof location === 'undefined' ? '' : location.origin;
 	const shareUrl = $derived(
-		adventShareUrl(typeof location === 'undefined' ? '' : location.origin, card.day, locale),
+		present
+			? adventPresentShareUrl(origin, present, locale)
+			: adventShareUrl(origin, card.day, locale),
 	);
 	const shareText = $derived(
-		m.adventShareText({ day: card.day, title: adventTitle(card, locale) }),
+		present
+			? m.adventPresentShareText()
+			: m.adventShareText({ day: card.day, title: adventTitle(card, locale) }),
+	);
+	const heading = $derived(
+		present
+			? mine
+				? m.adventPresentDialogTitleMine()
+				: m.adventPresentDialogTitle({ name: card.actor.displayName || card.actor.handle })
+			: mine
+				? m.adventDialogTitleMine({ day: card.day })
+				: m.adventDialogTitle({ day: card.day }),
 	);
 	let closeButton = $state<HTMLElement>();
 
@@ -58,9 +82,7 @@
 		aria-labelledby="advent-dialog-title"
 	>
 		<div class="dialog-head">
-			<h2 id="advent-dialog-title">
-				{mine ? m.adventDialogTitleMine({ day: card.day }) : m.adventDialogTitle({ day: card.day })}
-			</h2>
+			<h2 id="advent-dialog-title">{heading}</h2>
 			<button
 				bind:this={closeButton}
 				type="button"
@@ -77,7 +99,9 @@
 			<p class="readable-title">{adventTitle(card, locale)}</p>
 			<p class="readable-comment">{adventComment(card, locale)}</p>
 		</div>
-		{#if mine}<p class="mine-note">{m.adventMineNote()}</p>{/if}
+		{#if mine}<p class="mine-note">
+				{present ? m.adventPresentMineNote() : m.adventMineNote()}
+			</p>{/if}
 		<div class="actions">
 			<ShareActions url={shareUrl} text={shareText} kind="advent" onshared={onclose} />
 		</div>

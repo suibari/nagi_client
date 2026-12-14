@@ -1191,7 +1191,7 @@ export type EmojiGenerationView = {
  */
 export type AdventCardView = {
 	year: number;
-	/** 1〜25。 */
+	/** 1〜24（25日はカードを選ばない）。プレゼントカードを同じ形で表すときだけ 25。 */
 	day: number;
 	actor: ActorView;
 	/** 元のポスト。消えていれば付かない。 */
@@ -1213,6 +1213,24 @@ export type AdventCalendarView = {
 	mutedDays?: number[];
 	/** 書いた人のアカウントが使えないカードを伏せた日（SEASON-15）。閲覧者によらない。 */
 	unavailableDays?: number[];
+	/** みんなの飾り（SEASON-18・19）。12/25 0:00 以降だけ付く。位置の順。 */
+	ornaments?: AdventOrnamentView[];
+	/** 閲覧者がプレゼントカードの対象者のときだけ付く（SEASON-20）。 */
+	present?: { token: string };
+};
+/**
+ * みんなの飾り1つ（nagi-lexicon の getAdventCalendar#ornament と対）。座標はツリーの箱に対する
+ * 1000 分率。actor は閲覧者付きの応答で、ミュートしていない相手にだけ付く。
+ */
+export type AdventOrnamentView = {
+	x: number;
+	y: number;
+	actor?: ActorView;
+};
+/** プレゼントカードの受け取った人（getAdventPresent）。文面は定型文なのでクライアントが持つ。 */
+export type AdventPresentView = {
+	year: number;
+	actor: ActorView;
 };
 export type AdventReadState = {
 	year: number;
@@ -1231,7 +1249,7 @@ export type WrappedWeekView = { start: string; median?: number; q1?: number; q3?
 export type WrappedEmojiView = { emoji: string; emojiUri?: string; weight: number; count?: number };
 /** よく関わった人。本人にだけ返る（SEASON-13）。weight はアバターの大きさの段階（1〜5）。 */
 export type WrappedPersonView = { actor: ActorView; weight: number; count: number };
-/** 全肯定流行語大賞の1語と botたんの一言。回数は誰にも返らない（SEASON-18）。 */
+/** 全肯定流行語大賞の1語と botたんの一言。回数は誰にも返らない（SEASON-23）。 */
 export type WrappedBuzzwordView = { term: string; comment: string };
 export type WrappedView = {
 	year: number;
@@ -1247,7 +1265,7 @@ export type WrappedView = {
 	hours?: number[];
 	/** 月〜日の投稿数。本人にだけ返る（SEASON-13）。 */
 	weekdays?: number[];
-	/** 全肯定流行語大賞。先頭が大賞、続く最大2語がノミネート（SEASON-18）。 */
+	/** 全肯定流行語大賞。先頭が大賞、続く最大2語がノミネート（SEASON-23）。 */
 	buzzwords?: WrappedBuzzwordView[];
 	/** 流行語大賞の一言に添える botたん（名前・アバター）。buzzwords があるときだけ付く。 */
 	botActor?: ActorView;

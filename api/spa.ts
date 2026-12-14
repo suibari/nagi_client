@@ -1,5 +1,6 @@
 import {
 	adventYearAt,
+	parseAdventPresentToken,
 	isSafeDid,
 	omikujiYearAt,
 	parseSeasonalYear,
@@ -77,6 +78,7 @@ export default async function handler(request: FunctionRequest, response: Functi
 							parseAdventDay(first(request.query.day)),
 							adventYearAt(),
 							first(request.query.lang) === 'en' ? 'en' : 'ja',
+							parseAdventPresentToken(first(request.query.present)),
 						)
 					: postKind && isSafeRkey(rkey)
 						? withPostCardMeta(await shell.text(), did!, rkey, postKind)
