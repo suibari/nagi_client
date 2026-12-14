@@ -2279,7 +2279,7 @@ export const ja = {
 	adventBeforeStart: '12月1日 0:00 から24日まで、毎日ひとつずつカードが飾られます',
 	adventNextOpen: (p: { when: string }) => `次のカードは ${p.when} に飾られます`,
 	adventNextLighting: (p: { when: string }) => `${p.when} に、皆さんの飾りが灯ります`,
-	adventComplete: '24枚のカードがすべて飾られました。メリークリスマス！',
+	adventComplete: 'Nagiのみんなの飾りが飾られました。メリークリスマス！',
 	adventLoadError: 'アドベントカレンダーを読み込めませんでした',
 	adventCardLabel: 'Nagi Advent Calendar',
 	adventCardAria: (p: { day: number; name: string }) => `12月${p.day}日のカード（${p.name}さん）`,

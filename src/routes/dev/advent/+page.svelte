@@ -223,7 +223,7 @@
 		プレゼントの手紙を開けたことにする
 	</label>
 	<button type="button" onclick={showLetter} disabled={!opened}>
-		{opened}日目を自分のカードにして手紙を開ける
+		{Math.min(opened, ADVENT_CARD_DAYS)}日目を自分のカードにして手紙を開ける
 	</button>
 </div>
 {#key version}

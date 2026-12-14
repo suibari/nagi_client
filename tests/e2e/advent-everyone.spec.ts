@@ -10,21 +10,30 @@ async function open(page: Page, opened: number, people: number) {
 	await page.getByLabel(/開いた日数/).fill(String(opened));
 }
 
-test('25日より前は人数によらない空の枠だけを出す（SEASON-18）', async ({ page }) => {
-	await open(page, 24, 5);
-	await expect(page.locator('.socket')).toHaveCount(37);
-	await page.getByLabel(/みんなの飾りの人数/).fill('150');
-	await expect(page.locator('.socket')).toHaveCount(37);
+test('25日より前はみんなの飾りを出さず、電飾が開いた日まで灯る（SEASON-18・22）', async ({
+	page,
+}) => {
+	await open(page, 3, 5);
+	await expect(page.locator('.socket')).toHaveCount(0);
 	await expect(page.getByRole('group', { name: /皆さんの飾り/ })).toHaveCount(0);
 	await expect(page.getByRole('button', { name: '自分の飾りを見る' })).toHaveCount(0);
 	await expect(page.getByRole('button', { name: 'プレゼントを見る' })).toHaveCount(0);
+	const lit = page.locator('.garland-lit');
+	const segments = async () =>
+		((await lit.getAttribute('d')) ?? '').split(/[MQ]/).filter((part) => part.trim()).length;
+	await expect.poll(segments).toBe(3);
+	const star = async () =>
+		Number(await page.locator('svg.star').evaluate((el) => getComputedStyle(el).opacity));
+	const early = await star();
+	await page.getByLabel(/開いた日数/).fill('20');
+	await expect.poll(segments).toBe(20);
+	await expect.poll(star).toBeGreaterThan(early);
 });
 
 test('25日に灯り、少ないうちはアバター、多ければ光の点にする（SEASON-19）', async ({ page }) => {
 	await open(page, 25, 10);
 	await page.getByLabel('プレゼントの手紙を開けたことにする').check();
 	const group = page.getByRole('group', { name: /皆さんの飾り/ });
-	await expect(page.locator('.socket')).toHaveCount(0);
 	await expect(group.getByRole('button')).toHaveCount(10);
 	await expect(group.locator('.face')).toHaveCount(10);
 
@@ -93,6 +102,6 @@ test('飾りは同じ大きさで、その日の飾りだけ大きい。星に�
 	const face = await width(page, '.layer .face:not(.mine)');
 	expect(Math.abs(day - face)).toBeLessThan(1);
 	await expect(
-		page.getByText('24枚のカードがすべて飾られました。メリークリスマス！'),
+		page.getByText('Nagiのみんなの飾りが飾られました。メリークリスマス！'),
 	).toBeVisible();
 });

@@ -6,7 +6,9 @@
 		TREE_BASE_Y,
 		TREE_TOP_Y,
 		adventSlots,
+		adventLightProgress,
 		garlandPath,
+		litGarlandPath,
 		treeHalfWidth,
 		type AdventOrnamentMode,
 	} from '$lib/advent/advent';
@@ -54,6 +56,9 @@
 
 	const slots = adventSlots();
 	const garland = garlandPath(slots);
+	/** 日が進むにつれて増えるライトアップ（SEASON-22）。 */
+	const litGarland = $derived(litGarlandPath(slots, openedDay));
+	const progress = $derived(adventLightProgress(openedDay));
 	const byDay = $derived(new Map(cards.map((card) => [card.day, card])));
 	const isOpen = (day: number) =>
 		byDay.has(day) || mutedDays.includes(day) || unavailableDays.includes(day);
@@ -97,10 +102,14 @@
 			<path class={`layer layer-${index}`} d={layerPath(layer.top, layer.bottom)} />
 		{/each}
 		<path class="garland" d={garland} vector-effect="non-scaling-stroke" />
+		{#if litGarland}
+			<path class="garland-lit" d={litGarland} vector-effect="non-scaling-stroke" />
+		{/if}
 	</svg>
 	<svg
 		class="star"
 		class:lit={openedDay >= ADVENT_DAYS}
+		style:--progress={progress}
 		style:left={`${ADVENT_STAR.x}%`}
 		style:top={`${ADVENT_STAR.y}%`}
 		viewBox="0 0 100 100"
@@ -116,7 +125,6 @@
 		mode={ornamentMode}
 		{viewerDid}
 		{findMine}
-		avoid={today}
 	/>
 	{#each slots as slot (slot.day)}
 		{@const card = byDay.get(slot.day)}
@@ -194,13 +202,28 @@
 	.layer-3 {
 		fill: var(--advent-pine);
 	}
+	/* まだ灯っていない電飾。開いた日までの区間だけ、上に重ねた .garland-lit が光る。 */
 	.garland {
 		fill: none;
-		stroke: var(--advent-light);
+		stroke: var(--advent-gold-soft);
 		stroke-width: 1.5;
 		stroke-dasharray: 1 5;
 		stroke-linecap: round;
-		opacity: 0.85;
+		opacity: 0.3;
+	}
+	.garland-lit {
+		fill: none;
+		stroke: var(--advent-light);
+		stroke-width: 2.2;
+		stroke-dasharray: 1 5;
+		stroke-linecap: round;
+		filter: drop-shadow(0 0 1.5px var(--advent-light)) drop-shadow(0 0 4px var(--advent-glow));
+		animation: twinkle 3.2s ease-in-out infinite;
+	}
+	@keyframes twinkle {
+		50% {
+			opacity: 0.7;
+		}
 	}
 
 	/* 日ごとの飾りは、みんなの飾りと同じ大きさ（幅の 5%）。その日の飾りだけ大きくする（SEASON-22）。 */
@@ -319,8 +342,9 @@
 		height: 18cqw;
 		transform: translate(-50%, -50%);
 		fill: var(--advent-gold);
-		opacity: 0.6;
-		filter: drop-shadow(0 0 2cqw var(--advent-glow));
+		/* 25日に近づくほど明るくする（--progress は 0〜1）。 */
+		opacity: calc(0.35 + 0.65 * var(--progress, 0));
+		filter: drop-shadow(0 0 calc(0.4cqw + 2.6cqw * var(--progress, 0)) var(--advent-glow));
 		pointer-events: none;
 	}
 	.star.lit {
@@ -331,6 +355,9 @@
 	@media (prefers-reduced-motion: reduce) {
 		.ball {
 			transition: none;
+		}
+		.garland-lit {
+			animation: none;
 		}
 	}
 </style>

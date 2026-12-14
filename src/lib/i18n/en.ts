@@ -2258,7 +2258,7 @@ export const en: Messages = {
 		'Starting December 1 at midnight (JST), a new card goes up every day until the 24th',
 	adventNextOpen: (p: { when: string }) => `The next card goes up ${p.when}`,
 	adventNextLighting: (p: { when: string }) => `Ornaments for everyone light up ${p.when}`,
-	adventComplete: 'All 24 cards are up. Merry Christmas!',
+	adventComplete: 'Ornaments for everyone on Nagi are up. Merry Christmas!',
 	adventLoadError: 'Couldn’t load the advent calendar',
 	adventCardLabel: 'Nagi Advent Calendar',
 	adventCardAria: (p: { day: number; name: string }) => `Card for December ${p.day} (${p.name})`,

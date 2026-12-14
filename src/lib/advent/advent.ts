@@ -118,6 +118,20 @@ export function garlandPath(slots: AdventSlot[]): string {
 		.join(' ');
 }
 
+/**
+ * 日が進むにつれて増えるライトアップ（SEASON-22）。開いた日までの電飾だけを灯し、星は 25日に
+ * 近づくほど明るくする。0（まだ開いていない）〜 1（25日）。
+ */
+export function adventLightProgress(openedDay: number): number {
+	return Math.min(Math.max(openedDay, 0), ADVENT_DAYS) / ADVENT_DAYS;
+}
+
+/** 灯った電飾のパス。開いた日の飾りまで（25日以降は全部）。2日目から線になる。 */
+export function litGarlandPath(slots: AdventSlot[], openedDay: number): string {
+	const lit = slots.filter((slot) => slot.day <= openedDay);
+	return lit.length >= 2 ? garlandPath(lit) : '';
+}
+
 export type AdventLocale = 'ja' | 'en';
 
 export const adventTitle = (card: AdventCardView, locale: AdventLocale) =>
@@ -167,10 +181,10 @@ export function hideMutedAdventCards(
 }
 
 /**
- * みんなの飾りの固定の枠（SEASON-18）。25日より前に、人数によらず空の枠として描く。
- * 1000 分率。AppView（shared-configs の ADVENT_ORNAMENT_SOCKETS）と同じ値で、25日以降の
- * 最初の人たちはこの枠に入る。日ごとの飾り・番号札から余白を取って星より下に置き、
- * 枠どうしもアバターの丸が重ならない間隔にしてある。
+ * みんなの飾りの枠（SEASON-18・19）。AppView（shared-configs の ADVENT_ORNAMENT_SOCKETS）と同じ値で、
+ * 25日に最初の人たちはこの位置に灯る。1000 分率。日ごとの飾り・番号札から余白を取って星より下に置き、
+ * 枠どうしもアバターの丸が重ならない間隔にしてある。クライアントでは閾値と開発用ページにだけ使う
+ * （25日より前に空の枠としては描かない）。
  */
 export const ADVENT_ORNAMENT_SOCKETS: readonly { x: number; y: number }[] = [
 	[500, 280],

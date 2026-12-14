@@ -12,6 +12,8 @@ import {
 	adventOpenedDay,
 	adventShareUrl,
 	adventSlots,
+	adventLightProgress,
+	litGarlandPath,
 	ADVENT_STAR,
 	adventYear,
 	garlandPath,
@@ -79,6 +81,20 @@ describe('tree layout', () => {
 	it('keeps every ornament on the tree', () => {
 		for (const slot of slots)
 			expect(Math.abs(slot.x - 50)).toBeLessThanOrEqual(treeHalfWidth(slot.y));
+	});
+
+	it('lights the garland up to the opened day and brightens the star toward the 25th', () => {
+		// SEASON-22: 日が進むほどライトアップが増える。
+		expect(litGarlandPath(slots, 0)).toBe('');
+		expect(litGarlandPath(slots, 1)).toBe('');
+		const count = (path: string) => path.split(/[MQ]/).filter((part) => part.trim()).length;
+		expect(count(litGarlandPath(slots, 2))).toBe(2);
+		expect(count(litGarlandPath(slots, 12))).toBe(12);
+		expect(litGarlandPath(slots, 25)).toBe(garlandPath(slots));
+		expect(adventLightProgress(0)).toBe(0);
+		expect(adventLightProgress(12)).toBeGreaterThan(adventLightProgress(11));
+		expect(adventLightProgress(25)).toBe(1);
+		expect(adventLightProgress(30)).toBe(1);
 	});
 
 	it('draws the garland through days 1–24 in order', () => {
