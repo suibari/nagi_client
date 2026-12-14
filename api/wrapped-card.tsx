@@ -94,8 +94,8 @@ export default async function handler(request: FunctionRequest, response: ImageF
 		const awards = (wrapped.buzzwords ?? []).slice(0, 3).map((a) => ({
 			length: [...flatten(a.term, 12)].length,
 			term: quote(flatten(a.term, 12)),
-			// 右の欄に4行まで収まる長さ（英語は1文字が細い）。
-			comment: flatten(a.comment, en ? 150 : 76),
+			// 選評（説明・使われ方・選んだ理由）は長めなので、右の欄に収まる長さで切る（英語は1文字が細い）。
+			comment: flatten(a.comment, en ? 300 : 130),
 		}));
 		const grand = awards[0];
 		const nominees = awards.slice(1);
@@ -286,8 +286,8 @@ export default async function handler(request: FunctionRequest, response: ImageF
 									style={{
 										display: 'flex',
 										marginTop: 8,
-										fontSize: 19,
-										lineHeight: 1.55,
+										fontSize: [...grand.comment].length > (en ? 160 : 80) ? 16 : 19,
+										lineHeight: 1.5,
 										color: COLOR.text,
 									}}
 								>

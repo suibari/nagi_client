@@ -393,9 +393,10 @@ change [add-bot-now-weather](changes/add-bot-now-weather/proposal.md)（2026-12-
 
 ## ふりかえりの全肯定流行語大賞（SEASON-18）
 
-change [add-wrapped-buzzword-award](changes/archive/2026-12-14-add-wrapped-buzzword-award/proposal.md) で、言葉のワードクラウドを全肯定流行語大賞に置き換え、[refine-wrapped-buzzword-selection](changes/archive/2026-12-14-refine-wrapped-buzzword-selection/proposal.md) で選考をその人らしい言葉に寄せた。2026-12-14時点の確認境界は次のとおり。
+change [add-wrapped-buzzword-award](changes/archive/2026-12-14-add-wrapped-buzzword-award/proposal.md) で、言葉のワードクラウドを全肯定流行語大賞に置き換え、[refine-wrapped-buzzword-selection](changes/archive/2026-12-14-refine-wrapped-buzzword-selection/proposal.md) で選考をその人らしい言葉に寄せ、[wrapped-buzzword-judging-comment](changes/archive/2026-12-14-wrapped-buzzword-judging-comment/proposal.md) で一言を委員長の選評にした。2026-12-14時点の確認境界は次のとおり。
 
-- 確認済み：候補の拾い方（ポジティブな投稿・ネガティブとつらい週の除外・カタカナの連結・言い回し・汎用語の除外・珍しさの並び・少なすぎるときに出さない）と、評価からの選び方・表示する形・一言の検査はユニットテストで、`getWrapped` の出し分け（本人・シェア向けとも言葉と一言だけ、`words` を返さない、空・未生成は欄なし）は使い捨てのPostgresで確かめた。選考と一言は、本番DBを読み取り専用で使い、投稿量の違う6人で実際のGemmaを各2〜3回呼んで確かめ、見直し後はオーナー本人で3回、投稿の多いほかの2人で1回ずつ確かめた。画面は開発用デモページ（`/dev/wrapped`、`?buzz=one`・`?buzz=none`・`?view=shared`）とE2Eで、共有画像はAppViewの応答を差し替えた画像生成で確かめた。
+- 確認済み：候補の拾い方（ポジティブな投稿・ネガティブとつらい週の除外・カタカナの連結・言い回し・汎用語の除外・珍しさの並び・少なすぎるときに出さない）と、評価からの選び方・表示する形・一言の検査はユニットテストで、`getWrapped` の出し分け（本人・シェア向けとも言葉と一言だけ、`words` を返さない、空・未生成は欄なし）は使い捨てのPostgresで確かめた。選考と一言は、本番DBを読み取り専用で使い、投稿量の違う6人で実際のGemmaを各2〜3回呼んで確かめ、見直し後はオーナー本人で3回、投稿の多いほかの2人で1回ずつ確かめ、選評の形にしてからオーナー本人でさらに3回確かめた。画面は開発用デモページ（`/dev/wrapped`、`?buzz=one`・`?buzz=none`・`?view=shared`）とE2Eで、共有画像はAppViewの応答を差し替えた画像生成で確かめた。
 - 未実施：AppView（bot-tan-core、ブランチ `suibari/feat-wrapped-buzzword`）の本番への反映と、`wrapped_results.buzzwords` 列の追加。12月25日24時の固定より前に反映しないと、その年の結果には候補が入らず流行語大賞が出ない（言葉のワードクラウドも出なくなる）。
 - 珍しさは固定時点の全員の公開投稿で数えるため、利用者が増えると同じ言葉の珍しさの段階は年ごとに変わる。どの言葉を汎用語とみなすかは、固定の除外語とLLMの判定に頼っている（LLMが汎用語を「口ぐせ」と判定すれば選ばれうる）。
+- 選評の「言葉の説明」はLLMが抜粋から推し量るため、略称の元の言葉を縮めたり、作品の種類を取り違えたりすることがある（オーナー本人の試しで「超かぐや姫」を「かぐや姫」と書いた）。検査では見つけられない。
 - 気分の読めない投稿（`expressive` でなく本人も直していない投稿）は対象外なので、気分の推定が少ない人は出ないことがある。

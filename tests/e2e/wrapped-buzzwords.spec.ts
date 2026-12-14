@@ -10,8 +10,8 @@ test('大賞とノミネートを一言つきで表示し、回数は出さな�
 	});
 	await expect(section).toBeVisible();
 	await expect(section.getByText('大賞', { exact: true })).toBeVisible();
-	await expect(section.getByText('「ぬか床」')).toBeVisible();
-	await expect(section.getByText(/大賞おめでとう/)).toBeVisible();
+	await expect(section.getByText('「ぬか床」', { exact: true })).toBeVisible();
+	await expect(section.getByText(/大賞に選んだよ/)).toBeVisible();
 	// 一言の話し手は botたんのアバター画像（汎用アイコンではない）。
 	const avatar = section.locator('.say img');
 	await expect(avatar).toHaveAttribute(
@@ -24,7 +24,7 @@ test('大賞とノミネートを一言つきで表示し、回数は出さな�
 		.toBeGreaterThan(0);
 	await expect(section.locator('.say .icon-mask, .say svg')).toHaveCount(0);
 	await expect(section.getByText('ノミネート', { exact: true })).toHaveCount(2);
-	await expect(section.getByText('「プリン会議」')).toBeVisible();
+	await expect(section.getByText('「プリン会議」', { exact: true })).toBeVisible();
 	await expect(section).not.toContainText(/\d+回|1位|\d/);
 	// 頻度だけのワードクラウドは置き換えた。
 	await expect(page.getByRole('heading', { name: 'よく使った言葉' })).toHaveCount(0);
@@ -35,7 +35,7 @@ test('大賞だけのときはノミネートを出さない', async ({ page }) 
 	const section = page.locator('section', {
 		has: page.getByRole('heading', { name: '全肯定流行語大賞' }),
 	});
-	await expect(section.getByText('「ぬか床」')).toBeVisible();
+	await expect(section.getByText('「ぬか床」', { exact: true })).toBeVisible();
 	await expect(section.getByText('ノミネート', { exact: true })).toHaveCount(0);
 });
 
@@ -50,7 +50,7 @@ test('シェアした画面にも同じ大賞と一言を出す', async ({ page 
 	const section = page.locator('section', {
 		has: page.getByRole('heading', { name: '全肯定流行語大賞' }),
 	});
-	await expect(section.getByText('「ぬか床」')).toBeVisible();
-	await expect(section.getByText(/大賞おめでとう/)).toBeVisible();
+	await expect(section.getByText('「ぬか床」', { exact: true })).toBeVisible();
+	await expect(section.getByText(/大賞に選んだよ/)).toBeVisible();
 	await expect(page.getByRole('heading', { name: '週ごとの気分' })).toHaveCount(0);
 });
