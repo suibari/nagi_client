@@ -9,6 +9,7 @@
 	 * ふりかえりを API も DB も無しで確かめる開発専用ページ。
 	 * 同じフォルダに demo.local.json（getWrapped の本人向け応答）があればそれを、無ければ見本を描く。
 	 * ?view=shared でシェアした画面（回数なし）を出す。
+	 * ?buzz=one で流行語大賞を大賞だけ、?buzz=none で流行語大賞なし（SEASON-18）にする。
 	 */
 	let { data }: { data: PageData } = $props();
 	const sample: WrappedView = {
@@ -28,12 +29,20 @@
 			{ length: 24 },
 			(_, h) => Math.round((0.2 + 0.8 * Math.abs(Math.sin((h - 3) / 7))) * 100) / 100,
 		),
-		words: [
-			{ term: 'カレー', count: 42, weight: 5 },
-			{ term: '散歩', count: 31, weight: 5 },
-			{ term: 'ねこ', count: 28, weight: 5 },
-			{ term: '仕事', count: 20, weight: 5 },
-			{ term: '映画', count: 12, weight: 5 },
+		buzzwords: [
+			{
+				term: 'カレー',
+				comment:
+					'お休みの日にスパイスから作ったり、おいしいお店を見つけたりして、うれしそうに報告するときにいつも使ってたね。大賞おめでとう！✨',
+			},
+			{
+				term: '散歩',
+				comment: '朝の空気が気持ちいい日や、きれいな夕焼けを見つけた日によく使ってたね！',
+			},
+			{
+				term: 'ねこ',
+				comment: '近所のねこに会えた日や、ねこの写真を見つけた日にうれしそうに使ってたよ🐈',
+			},
 		],
 		emojis: [
 			{ emoji: '🎉', count: 50, weight: 3 },
@@ -46,7 +55,14 @@
 			'プレビューさん、2026年も本当におつかれさま！\n\n夏はたくさん歩いて、秋はカレーを作りまくってたね。\n\n来年もいっしょにのんびり過ごそうね。',
 		reviewLang: 'ja',
 	};
-	const owner = $derived(data.demo ?? sample);
+	const buzz =
+		typeof location === 'undefined' ? null : new URL(location.href).searchParams.get('buzz');
+	const base = $derived(data.demo ?? sample);
+	const owner = $derived<WrappedView>({
+		...base,
+		buzzwords:
+			buzz === 'none' ? undefined : buzz === 'one' ? base.buzzwords?.slice(0, 1) : base.buzzwords,
+	});
 	// AppView のシェア向けの応答と同じ形（気分と時間帯なし、回数なし）。
 	const shared = $derived<WrappedView>({
 		...owner,
@@ -55,7 +71,6 @@
 		weekdays: undefined,
 		people: undefined,
 		shared: true,
-		words: owner.words?.map(({ term, weight }) => ({ term, weight })),
 		emojis: owner.emojis?.map(({ emoji, emojiUri, weight }) => ({
 			emoji,
 			weight,

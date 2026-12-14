@@ -1,0 +1,45 @@
+import { expect, test } from '@playwright/test';
+
+// 全肯定流行語大賞（SEASON-18）。開発用デモページの見本で、表示・数字を出さないこと・出さない場合を確かめる。
+test.use({ locale: 'ja-JP' });
+
+test('大賞とノミネートを一言つきで表示し、回数は出さない', async ({ page }) => {
+	await page.goto('/dev/wrapped');
+	const section = page.locator('section', {
+		has: page.getByRole('heading', { name: '全肯定流行語大賞' }),
+	});
+	await expect(section).toBeVisible();
+	await expect(section.getByText('大賞', { exact: true })).toBeVisible();
+	await expect(section.getByText('「カレー」')).toBeVisible();
+	await expect(section.getByText(/大賞おめでとう/)).toBeVisible();
+	await expect(section.getByText('ノミネート', { exact: true })).toHaveCount(2);
+	await expect(section.getByText('「散歩」')).toBeVisible();
+	await expect(section).not.toContainText(/\d+回|1位|\d/);
+	// 頻度だけのワードクラウドは置き換えた。
+	await expect(page.getByRole('heading', { name: 'よく使った言葉' })).toHaveCount(0);
+});
+
+test('大賞だけのときはノミネートを出さない', async ({ page }) => {
+	await page.goto('/dev/wrapped?buzz=one');
+	const section = page.locator('section', {
+		has: page.getByRole('heading', { name: '全肯定流行語大賞' }),
+	});
+	await expect(section.getByText('「カレー」')).toBeVisible();
+	await expect(section.getByText('ノミネート', { exact: true })).toHaveCount(0);
+});
+
+test('流行語大賞が無ければ欄ごと出さず、ほかの項目は出す', async ({ page }) => {
+	await page.goto('/dev/wrapped?buzz=none');
+	await expect(page.getByRole('heading', { name: 'よく使った絵文字' })).toBeVisible();
+	await expect(page.getByRole('heading', { name: '全肯定流行語大賞' })).toHaveCount(0);
+});
+
+test('シェアした画面にも同じ大賞と一言を出す', async ({ page }) => {
+	await page.goto('/dev/wrapped?view=shared');
+	const section = page.locator('section', {
+		has: page.getByRole('heading', { name: '全肯定流行語大賞' }),
+	});
+	await expect(section.getByText('「カレー」')).toBeVisible();
+	await expect(section.getByText(/大賞おめでとう/)).toBeVisible();
+	await expect(page.getByRole('heading', { name: '週ごとの気分' })).toHaveCount(0);
+});

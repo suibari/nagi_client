@@ -390,3 +390,11 @@ change [add-bot-now-weather](changes/add-bot-now-weather/proposal.md)（2026-12-
 
 - 確認済み：区分の読み替え・粒の配置・曇り空の色を単体テストで、雨・雪・晴・天気なしの表示、雨・雪で太陽・月・星を隠すこと、枠・帯・展開した枠のすべてで降ること、ドット絵より奥に描くこと、動きを減らす設定で止まることをChromiumのE2E（応答はモック）で確認した。
 - 未確認：#304 のマージ・デプロイ後の本番の `sprite.weather` での表示、Safari・Firefoxでのアニメーションの見え方。
+
+## ふりかえりの全肯定流行語大賞（SEASON-18）
+
+change [add-wrapped-buzzword-award](changes/archive/2026-12-14-add-wrapped-buzzword-award/proposal.md) で、言葉のワードクラウドを全肯定流行語大賞に置き換えた。2026-12-14時点の確認境界は次のとおり。
+
+- 確認済み：候補の拾い方（ポジティブな投稿・ネガティブとつらい週の除外・カタカナの連結・少なすぎるときに出さない）と一言の検査はユニットテストで、`getWrapped` の出し分け（本人・シェア向けとも言葉と一言だけ、`words` を返さない、空・未生成は欄なし）は使い捨てのPostgresで確かめた。選考と一言は、本番DBを読み取り専用で使い、投稿量の違う6人で実際のGemmaを各2〜3回呼んで確かめた。画面は開発用デモページ（`/dev/wrapped`、`?buzz=one`・`?buzz=none`・`?view=shared`）とE2Eで、共有画像はAppViewの応答を差し替えた画像生成で確かめた。
+- 未実施：AppView（bot-tan-core、ブランチ `suibari/feat-wrapped-buzzword`）の本番への反映と、`wrapped_results.buzzwords` 列の追加。12月25日24時の固定より前に反映しないと、その年の結果には候補が入らず流行語大賞が出ない（言葉のワードクラウドも出なくなる）。
+- 気分の読めない投稿（`expressive` でなく本人も直していない投稿）は対象外なので、気分の推定が少ない人は出ないことがある。
