@@ -117,6 +117,14 @@
 
 **理由と制約**：共有受信の確認と端末保存は、画像と受信の重複を扱うための仕組みで、文字だけのリンクには手数が増えるだけである。文面は入力欄に見え、投稿するまで公開されないので確認画面は挟まない。公開範囲は前回の選択のままにし、こっそりを広げない。ホームへ移るのは、再読み込みや戻る操作で文面が二重に入らず、アドレスにも残らないようにするため。クエリの文面は配信側のアクセスログに残りうるので、公開前提のシェア文だけを渡す入口とする。ログインを途中でやめた場合は、既存の復帰先と同じく、次のログインまで文面が端末に残る。
 
+### D14: メンションと絵文字の参照を、本文と同じ取り消し履歴に載せる
+
+**課題**：メンションの相手（DID）とカスタム絵文字は、本文の文字とは別に位置と参照で持つ（[src/lib/atproto/facets.ts](../../../src/lib/atproto/facets.ts)）。この参照が入力欄の履歴の外にあり、本文の差分から付け替えるだけだったため、消してから「元に戻す」と文字だけが戻り、ただの文字として投稿された（2026-12-15）。
+
+**採用判断**：CodeMirrorの状態に参照を持たせ、参照が外れる変更や差し替わる変更では、変更前の参照も履歴に積む。位置は実際の変更範囲から直す。Android用のtextareaはブラウザの履歴に参照を載せられないので、本文ごとの参照を直近200件まで覚え、取り消し・やり直しで同じ本文に戻ったときに使う。
+
+**理由と制約**：投稿・下書きへ渡すのは従来と同じ `mentions` と `emojis` で、保存形式とfacetの組み立ては変えない。文字列から相手を推測して付け直す方法は、手で打っただけの `@handle` までリンクにするので採らない。参照だけをそろえる変更は、押しても何も起きない取り消しができないよう履歴に積まない。Androidで、キーボードが取り消しを通常の入力として送る場合は見分けられず、参照は戻らない。
+
 ## 実装の入口
 
 現在のコードを調べるための入口。行番号は管理せず、ファイル内の処理名・責務で探す。ファイル移動時はこの一覧を更新する。
@@ -133,6 +141,7 @@
 | [src/lib/post/reply-gate.ts](../../../src/lib/post/reply-gate.ts)                                     | 返信できる人の選択肢とブラウザ保存                           |
 | [src/lib/components/PostScopeDialog.svelte](../../../src/lib/components/PostScopeDialog.svelte)       | 公開範囲・返信できる人・サイレントリプライのモーダル         |
 | [src/lib/drafts/drafts.svelte.ts](../../../src/lib/drafts/drafts.svelte.ts)                           | 下書きの共有状態                                             |
+| [src/lib/components/composer-references.ts](../../../src/lib/components/composer-references.ts)       | メンション・絵文字の参照の位置と取り消し                     |
 | [src/lib/components/ComposerAssistant.svelte](../../../src/lib/components/ComposerAssistant.svelte)   | 入力中のおたすけ（placement で配置を選ぶ）                   |
 
 外部共有は `src/lib/share-target/store.ts` の受信保存・Web Locks、`receive.ts` のSW受信、`src/routes/share-target/+page.svelte` の受信画面、`ShareImportPanel.svelte` の取り込み確認、`Composer.svelte` の `importShared` が担当する。`src/lib/image-selection.ts` が画像選択と共有の処理をつなぐ。
