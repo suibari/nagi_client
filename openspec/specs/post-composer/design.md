@@ -102,6 +102,21 @@
 
 **理由と制約**：こっそり投稿もspaceに置く案は、一度実装したうえで見送った（利用者判断、2026-12-01）。画像を付けられず、AppViewが写しを持ちbotたんの返信もNagiに残るので本人の持ち物になる利点が薄いのに、対応表・削除の振り分け・移行済みの人の再認可が要るためである。経緯はchange `private-space-draft-images` に残す。
 
+### D12: 投稿インテントは共有受信と分け、既存の投稿画面へ合流させる
+
+**課題**：外部のアプリが「Nagiにシェア」を主ボタンにするには、文面をURLで渡して投稿画面を開く入口が要る（2026-12-15、[#390](https://github.com/suibari/nagi_client/issues/390)、change [add-compose-intent](../../changes/add-compose-intent/proposal.md)）。
+
+**採用判断**：`GET /compose?text=...&url=...`（`url` は任意）を設け、`/share-target` とは統合しない（POST-14）。どちらも最後は常駐する同じ投稿画面に入る。
+
+| 入口            | 使う場面                            | 受け取るもの                     | 取り込み方                               |
+| --------------- | ----------------------------------- | -------------------------------- | ---------------------------------------- |
+| `/compose`      | Webやアプリのシェアボタンのリンク   | クエリの文面とURL                | そのまま投稿画面を開く                   |
+| `/share-target` | インストールしたPWAのOS共有メニュー | Service Workerが受けるPOSTと画像 | 端末に保存し、内容を確認してから取り込む |
+
+ログイン済みならホームへ履歴を置き換えて移り、`composerHost.showWithText` で開く。未ログインなら、文面を付けた `/compose` をOAuthの復帰先に保存してログイン画面へ移る。
+
+**理由と制約**：共有受信の確認と端末保存は、画像と受信の重複を扱うための仕組みで、文字だけのリンクには手数が増えるだけである。文面は入力欄に見え、投稿するまで公開されないので確認画面は挟まない。公開範囲は前回の選択のままにし、こっそりを広げない。ホームへ移るのは、再読み込みや戻る操作で文面が二重に入らず、アドレスにも残らないようにするため。クエリの文面は配信側のアクセスログに残りうるので、公開前提のシェア文だけを渡す入口とする。ログインを途中でやめた場合は、既存の復帰先と同じく、次のログインまで文面が端末に残る。
+
 ## 実装の入口
 
 現在のコードを調べるための入口。行番号は管理せず、ファイル内の処理名・責務で探す。ファイル移動時はこの一覧を更新する。
@@ -121,6 +136,8 @@
 | [src/lib/components/ComposerAssistant.svelte](../../../src/lib/components/ComposerAssistant.svelte)   | 入力中のおたすけ（placement で配置を選ぶ）                   |
 
 外部共有は `src/lib/share-target/store.ts` の受信保存・Web Locks、`receive.ts` のSW受信、`src/routes/share-target/+page.svelte` の受信画面、`ShareImportPanel.svelte` の取り込み確認、`Composer.svelte` の `importShared` が担当する。`src/lib/image-selection.ts` が画像選択と共有の処理をつなぐ。
+
+投稿インテントは `src/lib/compose-intent/intent.ts` の本文の組み立てと、`src/routes/compose/+page.svelte` の振り分けが担当する。
 
 下書きの保存内容の比較は `src/lib/drafts/content.ts` の `draftContentKey` が担当する（画像のALT・CWも含む）。下書きの画像のアップロードと読み込みは `src/lib/private-space/blobs.ts` が担当する。下書き一覧では本文が空の場合にタイトル・タグを表示する。
 

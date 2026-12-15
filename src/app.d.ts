@@ -5,7 +5,7 @@ declare global {
 	namespace App {
 		interface PageState {
 			signupCtaPageType?: import('$lib/analytics/signup-page-type').SignupCtaPageType;
-			loginReason?: 'reaction' | 'reply' | 'quote' | 'share';
+			loginReason?: 'reaction' | 'reply' | 'quote' | 'share' | 'compose';
 		}
 
 		interface PageData {
