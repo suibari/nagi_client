@@ -20,7 +20,7 @@
 	import { Annotation, Compartment, EditorState, type Transaction } from '@codemirror/state';
 	import { EditorView, keymap, placeholder as placeholderExtension } from '@codemirror/view';
 	import { defaultKeymap, history, historyKeymap } from '@codemirror/commands';
-	import { composerDecorations, refreshDecorations } from './composer-decorations';
+	import { composerDecorations, continueList, refreshDecorations } from './composer-decorations';
 	import {
 		composerEmbeds,
 		setComposerEmbeds,
@@ -735,25 +735,6 @@
 		if (token.kind === 'tag') chooseTag(tagSuggest.items[activeIndex]);
 		else if (token.kind === 'emoji') chooseEmoji(emojiSuggest.items[activeIndex]);
 		else choose(suggest.items[activeIndex]);
-		return true;
-	}
-
-	const LIST_ITEM = /^(?:([-*])|(\d{1,9})([.)]))[ \t]+/;
-
-	/** 箇条書きの行末で Enter を押すと次の項目を始め、空の項目で押すと箇条書きを終える。 */
-	function continueList(target: EditorView) {
-		const { state } = target;
-		const range = state.selection.main;
-		const line = state.doc.lineAt(range.head);
-		if (!range.empty || range.head !== line.to) return false;
-		const item = LIST_ITEM.exec(line.text);
-		if (!item) return false;
-		if (item[0].length === line.text.length) {
-			target.dispatch({ changes: { from: line.from, to: line.to }, userEvent: 'delete' });
-			return true;
-		}
-		const marker = item[1] ? `${item[1]} ` : `${Number(item[2]) + 1}${item[3]} `;
-		target.dispatch(state.replaceSelection(`\n${marker}`), { userEvent: 'input' });
 		return true;
 	}
 

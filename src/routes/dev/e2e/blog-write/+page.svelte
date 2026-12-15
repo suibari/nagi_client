@@ -7,7 +7,9 @@
 	import { session, type OAuthSession } from '$lib/oauth/session.svelte';
 
 	const did = 'did:plc:playwright-blog-writer';
-	const parsed = parsePostText('# 変更前のタイトル\n\n変更前のブログ本文 #本文タグ');
+	const parsed = parsePostText(
+		page.url.searchParams.get('text') ?? '# 変更前のタイトル\n\n変更前のブログ本文 #本文タグ',
+	);
 	const editTarget = page.url.searchParams.has('edit')
 		? blogEditTargetFromPost(
 				{
