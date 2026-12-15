@@ -7,7 +7,15 @@ import {
 	type EditorState,
 	type Range,
 } from '@codemirror/state';
-import { Decoration, EditorView, keymap, WidgetType, type DecorationSet } from '@codemirror/view';
+import {
+	Decoration,
+	EditorView,
+	keymap,
+	ViewPlugin,
+	WidgetType,
+	type DecorationSet,
+	type PluginValue,
+} from '@codemirror/view';
 import { APPVIEW_URL } from '$lib/api/appview';
 import { httpUrl, IMAGE_LINE } from '$lib/atproto/facets';
 import { articleEmbedLines } from '$lib/atproto/markdown';
@@ -47,16 +55,38 @@ export const setComposerEmbeds = StateEffect.define<ComposerEmbeds | undefined>(
 const resolve = (url: string) => (url.startsWith('/') ? APPVIEW_URL + url : url);
 const appViewOrigins = () => [new URL(APPVIEW_URL, 'http://localhost').origin];
 
-class CardWidget extends WidgetType {
+/** 埋め込みの高さが変わったので、行の高さを測り直させる（embedResize 参照）。 */
+const remeasureEmbeds = StateEffect.define<null>();
+
+abstract class EmbedWidget extends WidgetType {
+	constructor(readonly revision: number) {
+		super();
+	}
+
+	/** 見た目と操作が同じか。 */
+	abstract same(other: this): boolean;
+
+	eq(other: this) {
+		return this.revision === other.revision && this.same(other);
+	}
+
+	/** 測り直しのためだけの更新では DOM を使い回し、画像の再読み込みや alt の入力の中断を防ぐ。 */
+	updateDOM(_dom: HTMLElement, _view: EditorView, from: this) {
+		return this.same(from);
+	}
+}
+
+class CardWidget extends EmbedWidget {
 	constructor(
+		revision: number,
 		readonly card: ComposerEmbedCard,
 		readonly disabled: boolean,
 		readonly onremove?: (uri: string) => void,
 	) {
-		super();
+		super(revision);
 	}
 
-	eq(other: CardWidget) {
+	same(other: CardWidget) {
 		const a = this.card;
 		const b = other.card;
 		return (
@@ -120,16 +150,17 @@ class CardWidget extends WidgetType {
 	}
 }
 
-class ImageWidget extends WidgetType {
+class ImageWidget extends EmbedWidget {
 	constructor(
+		revision: number,
 		readonly url: string,
 		readonly alt: string,
 		readonly disabled: boolean,
 	) {
-		super();
+		super(revision);
 	}
 
-	eq(other: ImageWidget) {
+	same(other: ImageWidget) {
 		return this.url === other.url && this.alt === other.alt && this.disabled === other.disabled;
 	}
 
@@ -230,6 +261,7 @@ class ImageWidget extends WidgetType {
 
 type EmbedState = {
 	embeds?: ComposerEmbeds;
+	revision: number;
 	decorations: DecorationSet;
 	/** カード・画像に置き換えた行。キャレットはこの中に入らず、1 つの塊として動く。 */
 	blocks: RangeSet<RangeValue>;
@@ -237,7 +269,11 @@ type EmbedState = {
 
 const blockRange = new (class extends RangeValue {})();
 
-function build(doc: string, embeds: ComposerEmbeds | undefined): Omit<EmbedState, 'embeds'> {
+function build(
+	doc: string,
+	embeds: ComposerEmbeds | undefined,
+	revision: number,
+): Pick<EmbedState, 'decorations' | 'blocks'> {
 	if (!embeds) return { decorations: Decoration.none, blocks: RangeSet.empty };
 	const cards = new Map(embeds.cards.map((card) => [httpUrl(card.uri) ?? card.uri, card]));
 	const origins = appViewOrigins();
@@ -249,7 +285,7 @@ function build(doc: string, embeds: ComposerEmbeds | undefined): Omit<EmbedState
 			// カードの無い行（取得前・× で消した URL）は URL の文字のまま見せる。
 			const card = cards.get(line.url);
 			if (!card) continue;
-			const widget = new CardWidget(card, Boolean(embeds.disabled), embeds.onremovecard);
+			const widget = new CardWidget(revision, card, Boolean(embeds.disabled), embeds.onremovecard);
 			decorations.push(Decoration.replace({ widget, block: true }).range(line.start, line.end));
 			placed.push(blockRange.range(line.start, line.end));
 		} else {
@@ -259,7 +295,7 @@ function build(doc: string, embeds: ComposerEmbeds | undefined): Omit<EmbedState
 			const preview = key ? embeds.images[key] : undefined;
 			if (!preview) continue;
 			const alt = IMAGE_LINE.exec(doc.slice(line.start, line.end))?.[1] ?? '';
-			const widget = new ImageWidget(preview, alt, Boolean(embeds.disabled));
+			const widget = new ImageWidget(revision, preview, alt, Boolean(embeds.disabled));
 			decorations.push(Decoration.replace({ widget, block: true }).range(line.start, line.end));
 			placed.push(blockRange.range(line.start, line.end));
 		}
@@ -274,23 +310,66 @@ function build(doc: string, embeds: ComposerEmbeds | undefined): Omit<EmbedState
  * ブロックの装飾は ViewPlugin から出せないので StateField で持つ。
  */
 const embedField = StateField.define<EmbedState>({
-	create: () => ({ decorations: Decoration.none, blocks: RangeSet.empty }),
+	create: () => ({ revision: 0, decorations: Decoration.none, blocks: RangeSet.empty }),
 	update(value, transaction) {
-		let embeds = value.embeds;
+		let { embeds, revision } = value;
 		let changed = transaction.docChanged;
 		for (const effect of transaction.effects)
 			if (effect.is(setComposerEmbeds)) {
 				embeds = effect.value;
 				changed = true;
+			} else if (effect.is(remeasureEmbeds)) {
+				revision++;
+				changed = true;
 			}
 		if (!changed) return value;
-		return { embeds, ...build(transaction.newDoc.toString(), embeds) };
+		return { embeds, revision, ...build(transaction.newDoc.toString(), embeds, revision) };
 	},
 	provide: (field) => [
 		EditorView.decorations.from(field, (value) => value.decorations),
 		EditorView.atomicRanges.of((view) => view.state.field(field).blocks),
 	],
 });
+
+/**
+ * 画像の読み込みや alt 欄の開閉で、描画後に埋め込みの高さが変わったら測り直す。
+ * CodeMirror が自分で気づくのは入力欄の中身全体の高さが変わったときだけで、本文が欄より短いと
+ * min-height に隠れて変わらない。requestMeasure() も同じ判定なので、装飾の更新として伝える。
+ */
+const embedResize = ViewPlugin.fromClass(
+	class implements PluginValue {
+		private observed = new Set<Element>();
+		private observer: ResizeObserver | undefined;
+
+		constructor(view: EditorView) {
+			if (typeof ResizeObserver === 'undefined') return;
+			this.observer = new ResizeObserver((entries) => {
+				const stale = entries.some(({ target }) => {
+					if (!view.contentDOM.contains(target)) return false;
+					const height = target.getBoundingClientRect().height;
+					const known = view.lineBlockAt(view.posAtDOM(target)).height;
+					return height > 0 && Math.abs(height - known) > 0.5;
+				});
+				if (stale) view.dispatch({ effects: remeasureEmbeds.of(null) });
+			});
+			this.docViewUpdate(view);
+		}
+
+		docViewUpdate(view: EditorView) {
+			const current = new Set(view.contentDOM.querySelectorAll('.composer-embed'));
+			for (const element of this.observed)
+				if (!current.has(element)) this.observer?.unobserve(element);
+			// 監視中の要素を observe し直すと必ず通知が来るので、新しい要素だけを足す。
+			for (const element of current)
+				if (!this.observed.has(element)) this.observer?.observe(element);
+			this.observed = current;
+		}
+
+		destroy() {
+			this.observer?.disconnect();
+		}
+	},
+);
 
 /** pos を含むカード・画像の行の範囲。 */
 function blockAt(state: EditorState, pos: number): { from: number; to: number } | undefined {
@@ -332,6 +411,7 @@ function deleteBlockLine(forward: boolean) {
 
 export const composerEmbeds = [
 	embedField,
+	embedResize,
 	Prec.high(
 		keymap.of([
 			{ key: 'Backspace', run: deleteBlockLine(false) },
