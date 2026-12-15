@@ -310,3 +310,134 @@ test('付けたタグの外すボタンは、小さな見た目の外側を押�
 	await page.mouse.click(remove.x + remove.width + 8, remove.y + remove.height / 2);
 	await expect(chip).toHaveCount(0);
 });
+
+/** 行の上下の端寄りと中央を押し、カーソルが押した行に入ることを確かめる。 */
+async function expectClicksOnLines(page: Page, lines: string[]) {
+	for (const text of lines)
+		for (const ratio of [0.15, 0.5, 0.85]) {
+			const box = (await page
+				.locator('.blog-write .cm-line')
+				.filter({ hasText: text })
+				.boundingBox())!;
+			await page.mouse.click(box.x + 20, box.y + box.height * ratio);
+			await expect
+				.poll(
+					() =>
+						page.evaluate(() => {
+							const node = getSelection()?.anchorNode;
+							const element = node instanceof Element ? node : node?.parentElement;
+							return element?.closest('.cm-line')?.textContent;
+						}),
+					{ message: `${text} の高さ ${ratio} を押した位置` },
+				)
+				.toBe(text);
+		}
+}
+
+async function mockLinkCards(page: Page, image?: string) {
+	await page.route('**/xrpc/com.suibari.nagi.getLinkMetadata?**', (route) =>
+		route.fulfill({
+			json: {
+				uri: new URL(route.request().url()).searchParams.get('uri'),
+				title: 'リンク先の記事',
+				description: 'リンク先の説明',
+				image,
+			},
+		}),
+	);
+	await page.addInitScript(() => localStorage.setItem('nagi-locale', 'ja'));
+}
+
+const tallImage =
+	'<svg xmlns="http://www.w3.org/2000/svg" width="400" height="800"><rect width="400" height="800" fill="teal"/></svg>';
+
+for (const viewport of [
+	{ width: 1280, height: 1400 },
+	{ width: 390, height: 1400 },
+])
+	test(`リンクカードが並ぶ本文でも、押した行にカーソルが入る（幅${viewport.width}px）`, async ({
+		page,
+	}) => {
+		await mockXrpc(page);
+		await mockLinkCards(page);
+		await page.setViewportSize(viewport);
+		await page.goto('/dev/e2e/blog-write');
+		await page
+			.locator('.blog-write .cm-content')
+			.fill(
+				[1, 2, 3, 4].map((n) => `段落${n}\nhttps://example.com/${n}`).join('\n') +
+					'\n後の行1\n後の行2\n後の行3\n後の行4',
+			);
+		const cards = page.locator('.composer-embed-card');
+		await expect(cards).toHaveCount(4);
+		await expect(cards.filter({ hasText: 'リンク先の説明' })).toHaveCount(4);
+		await expectClicksOnLines(page, ['段落1', '段落4', '後の行1', '後の行3']);
+	});
+
+test('カードの画像が後から読み込まれて高さが伸びても、押した行にカーソルが入る', async ({
+	page,
+}) => {
+	await mockXrpc(page);
+	await mockLinkCards(page, 'https://example.com/image.png');
+	await page.route('**/xrpc/com.suibari.nagi.getLinkThumbnail?**', (route) =>
+		route.fulfill({ contentType: 'image/png', body: 'thumbnail' }),
+	);
+	let release = () => {};
+	const gate = new Promise<void>((resolve) => (release = resolve));
+	await page.route('**/slow-preview.svg', async (route) => {
+		await gate;
+		await route.fulfill({ contentType: 'image/svg+xml', body: tallImage });
+	});
+	await page.addInitScript(() => {
+		URL.createObjectURL = () => `${location.origin}/slow-preview.svg`;
+	});
+	// 本文が欄より短いと、カードが伸びても中身全体の高さは変わらない。
+	await page.setViewportSize({ width: 1280, height: 1400 });
+	await page.goto('/dev/e2e/blog-write');
+	await page
+		.locator('.blog-write .cm-content')
+		.fill('段落1\nhttps://example.com/1\n後の行1\n後の行2\n後の行3');
+	const card = page.locator('.composer-embed-card');
+	await expect(card.locator('img')).toHaveCount(1);
+	await expectClicksOnLines(page, ['後の行2']);
+	const before = (await card.boundingBox())!.height;
+	release();
+	await expect.poll(async () => (await card.boundingBox())!.height).toBeGreaterThan(before + 50);
+	await expectClicksOnLines(page, ['段落1', '後の行1', '後の行3']);
+});
+
+test('本文の画像でALT欄を開閉しても、入力は途切れず、押した行にカーソルが入る', async ({
+	page,
+}) => {
+	await mockXrpc(page);
+	await page.addInitScript(() => localStorage.setItem('nagi-locale', 'ja'));
+	await page.setViewportSize({ width: 1280, height: 1400 });
+	await page.goto('/dev/e2e/blog-write');
+	const content = page.locator('.blog-write .cm-content');
+	await content.fill('段落1');
+	await page
+		.locator('.blog-write input[type="file"][accept*="image"]')
+		.first()
+		.setInputFiles('static/nagi_icon.png');
+	const image = page.locator('.composer-embed-image');
+	await expect(image).toBeVisible();
+	await content.press('Control+End');
+	await page.keyboard.type('\n後の行1\n後の行2\n後の行3');
+	await expectClicksOnLines(page, ['後の行1', '後の行3']);
+
+	await image.getByRole('button', { name: /ALT|代替|説明/ }).click();
+	const alt = image.locator('.composer-embed-alt-editor input');
+	await expect(alt).toBeFocused();
+	await page.keyboard.type('黒い', { delay: 60 });
+	await page.waitForTimeout(200);
+	await page.keyboard.type('四角', { delay: 60 });
+	await expect(alt).toBeFocused();
+	await expect(alt).toHaveValue('黒い四角');
+	await expectClicksOnLines(page, ['後の行1', '後の行3']);
+	await expect(alt).toHaveValue('黒い四角');
+
+	await image.getByRole('button', { name: '保存' }).click();
+	await expect(alt).toBeHidden();
+	await expect(image.locator('img')).toHaveAttribute('alt', '黒い四角');
+	await expectClicksOnLines(page, ['後の行1', '後の行3']);
+});
