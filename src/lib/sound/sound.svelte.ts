@@ -21,8 +21,10 @@ import { playEffect } from './synth';
 // 複数のタブで共有する、鳴らし済みの状態。タブごとに同じ音が重ならないようにする（UI-12）。
 const ANNOUNCED_KEY = 'nagi-sound-announced';
 const UNREAD_KEY = 'nagi-sound-unread';
-/** 同じイベントを1回にまとめる間隔。 */
+/** 同じイベントを1回にまとめる間隔。リアクションには使わない。 */
 const THROTTLE_MS = 3_000;
+/** 前のリアクションの音を消す時間。0にすると波形が途切れてノイズになる。 */
+const CUT_SECONDS = 0.015;
 
 const state = $state<{ settings: SoundSettings }>({ settings: defaultSoundSettings() });
 let loaded = false;
@@ -70,6 +72,8 @@ export function feedSoundWanted(): boolean {
 let ctx: AudioContext | undefined;
 const voices = new Map<SoundEvent, Promise<AudioBuffer | undefined>>();
 const lastPlayed = new Map<SoundEvent, number>();
+let reactionRequest = 0;
+let reactionOut: GainNode | undefined;
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -118,18 +122,31 @@ function voice(audio: AudioContext, event: SoundEvent): Promise<AudioBuffer | un
 	return buffer;
 }
 
+function fadeOut(audio: AudioContext, out: GainNode) {
+	const now = audio.currentTime;
+	out.gain.setValueAtTime(out.gain.value, now);
+	out.gain.linearRampToValueAtTime(0, now + CUT_SECONDS);
+}
+
 async function render(event: SoundEvent, choice: Exclude<SoundChoice, 'off'>, volume: number) {
+	const request = event === 'react' ? ++reactionRequest : undefined;
 	const audio = await runningContext();
 	if (!audio) return;
+	const buffer = choice === 'voice' ? await voice(audio, event) : undefined;
+	if (choice === 'voice' && !buffer) return;
+	// 再生の許可や音声の読み込みを待つ間に押された分が、待ち終わりに一斉に鳴るのを防ぐ。
+	if (request !== undefined && request !== reactionRequest) return;
 	const out = audio.createGain();
 	out.gain.value = volume;
 	out.connect(audio.destination);
-	if (choice === 'effect') {
+	if (event === 'react') {
+		if (reactionOut) fadeOut(audio, reactionOut);
+		reactionOut = out;
+	}
+	if (!buffer) {
 		playEffect(audio, out, event);
 		return;
 	}
-	const buffer = await voice(audio, event);
-	if (!buffer) return;
 	const source = audio.createBufferSource();
 	source.buffer = buffer;
 	source.connect(out);
@@ -173,7 +190,9 @@ export function playSound(event: SoundEvent) {
 		const push = event === 'notify' && hidden ? await pushSubscribed() : false;
 		const choice = soundToPlay(settings, event, { hidden, pushSubscribed: push });
 		if (!choice) return;
-		await once(event, () => render(event, choice, settings.volume));
+		// リアクションは押したタブでしか起きないので、タブをまたぐまとめも要らない。
+		if (event === 'react') await render(event, choice, settings.volume);
+		else await once(event, () => render(event, choice, settings.volume));
 	})().catch(() => undefined);
 }
 

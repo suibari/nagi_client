@@ -74,7 +74,7 @@
 	<h2>実際の条件で鳴らす</h2>
 	<p class="note">
 		この端末の<a href="/settings/sound">サウンドの設定</a
-		>に従って鳴らします。押してから5秒後に鳴るので、その間に別のタブへ移ると、見ていない間の動きを確かめられます。同じイベントは3秒に1回までにまとめます。
+		>に従って鳴らします。押してから5秒後に鳴るので、その間に別のタブへ移ると、見ていない間の動きを確かめられます。リアクション以外の同じイベントは3秒に1回までにまとめます。
 	</p>
 	{#if settings}
 		<p class="note">
@@ -99,6 +99,9 @@
 			{/each}
 		</tbody>
 	</table>
+	<p class="rapid">
+		<Button size="sm" onclick={() => playSound('react')}>リアクションをすぐ鳴らす（連打用）</Button>
+	</p>
 </section>
 
 <style>
@@ -113,6 +116,9 @@
 		margin-block: 0 8px;
 		color: var(--text-muted);
 		font-size: 0.85rem;
+	}
+	.rapid {
+		margin-block: 12px 0;
 	}
 	.volume {
 		display: flex;
