@@ -125,6 +125,14 @@
 
 **理由と制約**：範囲選択の端も寄せると、全選択して削除しても記号が残り、次の行の頭まで選んで消すと次の行の記号まで消える。本文を構造化した文書として持つ編集方式（ProseMirrorなど）への置き換えは、既存の下書きと記事のMarkdownを読み書きするたびに表記が変わるおそれがあり、採らない。本文の文字列は、開いただけでは変えない。カード・画像の高さの扱いは[ブログの設計D11](../blog-publication/design.md)に記す。
 
+### D14: メンションと絵文字の参照を、本文と同じ取り消し履歴に載せる
+
+**課題**：メンションの相手（DID）とカスタム絵文字は、本文の文字とは別に位置と参照で持つ（[src/lib/atproto/facets.ts](../../../src/lib/atproto/facets.ts)）。この参照が入力欄の履歴の外にあり、本文の差分から付け替えるだけだったため、消してから「元に戻す」と文字だけが戻り、ただの文字として投稿された（2026-12-15）。
+
+**採用判断**：CodeMirrorの状態に参照を持たせ、参照が外れる変更や差し替わる変更では、変更前の参照も履歴に積む。位置は実際の変更範囲から直す。Android用のtextareaはブラウザの履歴に参照を載せられないので、本文ごとの参照を直近200件まで覚え、取り消し・やり直しで同じ本文に戻ったときに使う。
+
+**理由と制約**：投稿・下書きへ渡すのは従来と同じ `mentions` と `emojis` で、保存形式とfacetの組み立ては変えない。文字列から相手を推測して付け直す方法は、手で打っただけの `@handle` までリンクにするので採らない。参照だけをそろえる変更は、押しても何も起きない取り消しができないよう履歴に積まない。Androidで、キーボードが取り消しを通常の入力として送る場合は見分けられず、参照は戻らない。
+
 ## 実装の入口
 
 現在のコードを調べるための入口。行番号は管理せず、ファイル内の処理名・責務で探す。ファイル移動時はこの一覧を更新する。
@@ -143,6 +151,7 @@
 | [src/lib/post/reply-gate.ts](../../../src/lib/post/reply-gate.ts)                                     | 返信できる人の選択肢とブラウザ保存                           |
 | [src/lib/components/PostScopeDialog.svelte](../../../src/lib/components/PostScopeDialog.svelte)       | 公開範囲・返信できる人・サイレントリプライのモーダル         |
 | [src/lib/drafts/drafts.svelte.ts](../../../src/lib/drafts/drafts.svelte.ts)                           | 下書きの共有状態                                             |
+| [src/lib/components/composer-references.ts](../../../src/lib/components/composer-references.ts)       | メンション・絵文字の参照の位置と取り消し                     |
 | [src/lib/components/ComposerAssistant.svelte](../../../src/lib/components/ComposerAssistant.svelte)   | 入力中のおたすけ（placement で配置を選ぶ）                   |
 
 外部共有は `src/lib/share-target/store.ts` の受信保存・Web Locks、`receive.ts` のSW受信、`src/routes/share-target/+page.svelte` の受信画面、`ShareImportPanel.svelte` の取り込み確認、`Composer.svelte` の `importShared` が担当する。`src/lib/image-selection.ts` が画像選択と共有の処理をつなぐ。

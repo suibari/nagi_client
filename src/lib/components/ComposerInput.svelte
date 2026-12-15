@@ -17,7 +17,7 @@
 	} from '$lib/post/composer-suggestion';
 	import { normalizeTag } from '$lib/tags';
 	import { onMount } from 'svelte';
-	import { Annotation, Compartment, EditorState, type Transaction } from '@codemirror/state';
+	import { Annotation, Compartment, EditorState, Transaction } from '@codemirror/state';
 	import { EditorView, keymap, placeholder as placeholderExtension } from '@codemirror/view';
 	import { defaultKeymap, history, historyKeymap } from '@codemirror/commands';
 	import { composerDecorations, continueList, refreshDecorations } from './composer-decorations';
@@ -28,6 +28,13 @@
 		type ComposerEmbeds,
 	} from './composer-embeds';
 	import { textareaCaretRect } from './textarea-caret';
+	import {
+		composerReferences,
+		createReferenceMemory,
+		referencesOf,
+		setReferences,
+		syncReferences,
+	} from './composer-references';
 	import {
 		applyContentWarning as wrapContentWarning,
 		remapContentWarningSelection,
@@ -79,6 +86,7 @@
 	let host = $state<HTMLDivElement>();
 	let textarea = $state<HTMLTextAreaElement>();
 	let view: EditorView | undefined;
+	const textareaReferences = createReferenceMemory();
 	/** 選択範囲をこのコンポーネントが自分で付け替える変更。差分からの付け替えを二重にしない。 */
 	const managed = Annotation.define<boolean>();
 	const editable = new Compartment();
@@ -144,6 +152,7 @@
 	/**
 	 * 本文を next に置き換え、選択範囲を [anchor, head] にする。変わった区間だけを差し替えるので、
 	 * 取り消し（Undo）の単位とキャレット位置が自然に保たれる。
+	 * mentions と emojis は、呼ぶ前に next の位置へ直しておく。
 	 */
 	function setText(next: string, anchor?: number, head = anchor) {
 		if (textarea) {
@@ -179,11 +188,12 @@
 							to: previous.length - suffix,
 							insert: next.slice(prefix, next.length - suffix),
 						},
+			effects: setReferences.of({ mentions, emojis }),
 			selection:
 				anchor === undefined
 					? undefined
 					: { anchor: Math.min(anchor, next.length), head: Math.min(head!, next.length) },
-			annotations: managed.of(true),
+			annotations: [managed.of(true), Transaction.addToHistory.of(previous !== next)],
 		});
 	}
 
@@ -211,6 +221,7 @@
 				doc: value,
 				extensions: [
 					history(),
+					composerReferences({ mentions, emojis }),
 					// CodeMirror は更新のたびに外枠の class を組み直すので、属性として渡す
 					EditorView.editorAttributes.of({ class: 'composer-input' }),
 					EditorView.lineWrapping,
@@ -253,11 +264,9 @@
 					}),
 					EditorView.updateListener.of((update) => {
 						if (update.docChanged) {
-							const previous = update.startState.doc.toString();
-							const next = update.state.doc.toString();
 							if (!update.transactions.some((transaction) => transaction.annotation(managed)))
-								updateSelectionRanges(previous, next);
-							value = next;
+								({ mentions, emojis } = referencesOf(update.state));
+							value = update.state.doc.toString();
 							const event = inputEventFor(update.transactions, update.view.composing);
 							if (event) ontextinput?.(event);
 						}
@@ -298,10 +307,10 @@
 		view?.dispatch({ effects: setComposerEmbeds.of(next) });
 	});
 
-	// メンション等の選択範囲が変わったら、リンク色の装飾を付け直す。
+	// メンション等の選択範囲が変わったら、エディタの参照をそろえてリンク色の装飾を付け直す。
 	$effect(() => {
-		void [mentions, emojis];
-		view?.dispatch({ effects: refreshDecorations.of(null) });
+		const references = { mentions, emojis };
+		view?.dispatch(syncReferences(references), { effects: refreshDecorations.of(null) });
 	});
 
 	$effect(() => {
@@ -450,7 +459,14 @@
 
 	function handleInput(event: Event) {
 		const next = (event.currentTarget as HTMLTextAreaElement).value;
-		updateSelectionRanges(value, next);
+		const { inputType } = event as InputEvent;
+		textareaReferences.remember(value, { mentions, emojis });
+		const restored =
+			inputType === 'historyUndo' || inputType === 'historyRedo'
+				? textareaReferences.recall(next)
+				: undefined;
+		if (restored) ({ mentions, emojis } = restored);
+		else updateSelectionRanges(value, next);
 		value = next;
 		ontextinput?.(event as InputEvent);
 		detectToken();
