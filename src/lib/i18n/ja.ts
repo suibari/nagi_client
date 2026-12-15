@@ -1148,6 +1148,7 @@ export const ja = {
 	loginToReply: 'ログインすると返信できます',
 	loginToQuote: 'ログインすると引用できます',
 	loginToShare: 'ログインするとNagiでシェアできます',
+	loginToCompose: 'ログインすると、シェアの文面が入った投稿画面が開きます',
 	loginExistingTitle: 'Blueskyアカウントでログイン',
 	loginExistingNote: '新しい登録は不要です。他のAT Protocolアカウントも使えます。',
 	loginHandleLabel: 'ハンドル',

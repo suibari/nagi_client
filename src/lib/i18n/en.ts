@@ -1117,6 +1117,7 @@ export const en: Messages = {
 	loginToReply: 'Log in to reply to this post.',
 	loginToQuote: 'Log in to quote this post.',
 	loginToShare: 'Log in to share on Nagi.',
+	loginToCompose: 'Log in and your text will be ready to post.',
 	loginExistingTitle: 'Log in with a Bluesky account',
 	loginExistingNote: 'No new account needed. Other AT Protocol accounts work too.',
 	loginHandleLabel: 'Handle',

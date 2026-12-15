@@ -23,6 +23,8 @@
 				return m.loginToQuote();
 			case 'share':
 				return m.loginToShare();
+			case 'compose':
+				return m.loginToCompose();
 		}
 	});
 
