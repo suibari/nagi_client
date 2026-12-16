@@ -24,7 +24,7 @@ Nagiにはフォローが無く、見る相手は「ホームで見る人」で�
 ### Modified Capabilities
 
 - `feed-thread` — FEED-01の既定のタブを改め、ホームの案内（FEED-26）を加える。
-- `preferences-profile` — PROFILE-01・PROFILE-03・PROFILE-12を改める。
+- `preferences-profile` — PROFILE-01・PROFILE-03・PROFILE-12を改め、取り込みの混雑と権限不足の扱い（PROFILE-20）を加える。
 
 ## Impact
 
