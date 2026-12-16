@@ -31,10 +31,11 @@
 	</a>
 	<button
 		type="button"
+		class="icon-action"
 		aria-label={m.announcementSeen()}
 		title={m.announcementSeen()}
 		onclick={() => announcementCenter.close(announcement.id)}
-		><span class="close"><Icon name="close" size={18} /></span></button
+		><Icon name="close" size={18} /></button
 	>
 </aside>
 
@@ -91,33 +92,10 @@
 		text-decoration: underline;
 	}
 	button {
-		display: grid;
 		flex: 0 0 auto;
-		place-items: center;
 		inline-size: 44px;
 		block-size: 44px;
-		padding: 0;
-		border: 0;
-		border-radius: var(--r-md);
-		background: transparent;
 		color: var(--text);
-		cursor: pointer;
-	}
-	.close {
-		display: grid;
-		place-items: center;
-		inline-size: 32px;
-		block-size: 32px;
-		border: 1px solid var(--text-muted);
-		border-radius: var(--r-full);
-		background: var(--surface-1);
-	}
-	/* 既定の線は細く、地の色に紛れて見落とされる。 */
-	.close :global(svg) {
-		stroke-width: 2.25;
-	}
-	button:hover .close {
-		background: var(--bg-hover);
 	}
 	a:focus-visible,
 	button:focus-visible {

@@ -213,6 +213,18 @@ for (const [label, width, height] of [
 			await shot(page, 'home-important');
 
 			const seen = place.getByRole('button', { name: '見ました' });
+			if (width < 1180) {
+				// ほかの画面と共通の×で、枠を付けない（UI-19）。
+				await expect(seen).toHaveClass(/icon-action/);
+				await expect(seen).toHaveCSS('border-top-width', '0px');
+				expect(
+					await seen
+						.locator('*')
+						.evaluateAll((all) => all.every((el) => getComputedStyle(el).borderTopWidth === '0px')),
+				).toBe(true);
+				const target = (await seen.boundingBox())!;
+				expect([target.width, target.height]).toEqual([44, 44]);
+			}
 			await seen.click();
 			await expectOpen(1);
 			await expect(place.getByText('重要', { exact: true })).toHaveCount(0);
