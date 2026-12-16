@@ -4,6 +4,7 @@
 	import { getAnnouncementReactions } from '$lib/api/appview';
 	import type { ReactionView } from '$lib/api/types';
 	import { announcementCenter } from '$lib/announcements/center.svelte';
+	import Button from '$lib/components/Button.svelte';
 	import AnnouncementReactions from '$lib/components/AnnouncementReactions.svelte';
 	import AnnouncementText from '$lib/components/AnnouncementText.svelte';
 	import SettingsPage from '$lib/components/SettingsPage.svelte';
@@ -36,6 +37,12 @@
 		void tick().then(() => document.getElementById(id)?.scrollIntoView({ block: 'start' }));
 	});
 
+	/** ボタンが消えてもキーボードの位置を失わないよう、閉じたお知らせへ移す。 */
+	function markSeen(id: string) {
+		announcementCenter.close(id);
+		document.getElementById(id)?.focus({ preventScroll: true });
+	}
+
 	const date = (value: string) =>
 		new Intl.DateTimeFormat(i18n.locale, {
 			year: 'numeric',
@@ -51,7 +58,7 @@
 	{/if}
 	<div class="announcements">
 		{#each items as item (item.id)}
-			<article id={item.id}>
+			<article id={item.id} tabindex="-1">
 				<AnnouncementText announcement={item} level={2}>
 					{#snippet meta()}<time datetime={item.publishedAt}>{date(item.publishedAt)}</time
 						>{/snippet}
@@ -61,6 +68,9 @@
 						subject={item.subject}
 						reactions={reactions.get(item.subject.uri) ?? []}
 					/>
+				{/if}
+				{#if announcementCenter.isUnread(item.id)}
+					<Button size="sm" onclick={() => markSeen(item.id)}>{m.announcementSeen()}</Button>
 				{/if}
 			</article>
 		{/each}
@@ -74,6 +84,7 @@
 	}
 	article {
 		display: grid;
+		justify-items: start;
 		gap: 10px;
 		min-inline-size: 0;
 		padding: 16px;

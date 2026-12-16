@@ -43,6 +43,7 @@ describe('閉じた記録（UI-20）', () => {
 		const center = await load();
 		const opening = center.open(viewer('did:a'));
 		expect(center.current).toBeUndefined();
+		expect(center.isUnread('n')).toBe(false);
 		resolve({ announcementsClosed: ['i'] });
 		await opening;
 		expect(center.current?.id).toBe('n');
@@ -51,7 +52,9 @@ describe('閉じた記録（UI-20）', () => {
 	it('閉じると保存し、開き直しても出さない', async () => {
 		let center = await load();
 		await center.open(viewer('did:a'));
+		expect(center.isUnread('n')).toBe(true);
 		center.close('i');
+		expect(center.isUnread('i')).toBe(false);
 		expect(center.current?.id).toBe('n');
 		expect(appviewPutPreferences).toHaveBeenCalledWith(
 			{ announcementsClosed: ['i'] },

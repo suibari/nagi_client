@@ -2,7 +2,7 @@ import { MediaQuery } from 'svelte/reactivity';
 import { appviewPutPreferences } from '$lib/api/appview';
 import type { OAuthSession } from '$lib/oauth/session.svelte';
 import { getSharedPreferences } from '$lib/preferences/shared-read';
-import { announcements, listAnnouncements, pickAnnouncement } from './announcements';
+import { announcements, listAnnouncements, unreadAnnouncements } from './announcements';
 import { readClosedAnnouncements, writeClosedAnnouncements } from './closed-storage';
 
 /** 右サイドバーが出る幅（shell.css）。それ未満では上部のバーに出す。 */
@@ -20,16 +20,22 @@ class AnnouncementCenter {
 	#now = $state(Date.now());
 	#viewer: OAuthSession | null | undefined;
 
-	current = $derived(
+	#unread = $derived(
 		this.#ready
-			? pickAnnouncement(announcements, {
+			? unreadAnnouncements(announcements, {
 					now: this.#now,
 					guest: this.#guest,
 					closed: this.#closed,
 				})
-			: undefined,
+			: [],
 	);
+	/** 画面に出す1件。 */
+	current = $derived(this.#unread.at(0));
 	past = $derived(listAnnouncements(announcements, { now: this.#now, guest: this.#guest }));
+
+	isUnread(id: string): boolean {
+		return this.#unread.some((item) => item.id === id);
+	}
 
 	/** 開いたままの画面でも、公開日時と期限を過ぎたら出し分ける。 */
 	startClock(): () => void {

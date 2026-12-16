@@ -34,7 +34,7 @@
 		aria-label={m.announcementSeen()}
 		title={m.announcementSeen()}
 		onclick={() => announcementCenter.close(announcement.id)}
-		><Icon name="close" size={18} /></button
+		><span class="close"><Icon name="close" size={18} /></span></button
 	>
 </aside>
 
@@ -100,12 +100,24 @@
 		border: 0;
 		border-radius: var(--r-md);
 		background: transparent;
-		color: var(--text-muted);
+		color: var(--text);
 		cursor: pointer;
 	}
-	button:hover {
+	.close {
+		display: grid;
+		place-items: center;
+		inline-size: 32px;
+		block-size: 32px;
+		border: 1px solid var(--text-muted);
+		border-radius: var(--r-full);
+		background: var(--surface-1);
+	}
+	/* 既定の線は細く、地の色に紛れて見落とされる。 */
+	.close :global(svg) {
+		stroke-width: 2.25;
+	}
+	button:hover .close {
 		background: var(--bg-hover);
-		color: var(--text);
 	}
 	a:focus-visible,
 	button:focus-visible {
