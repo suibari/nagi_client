@@ -100,7 +100,7 @@ Bluesky AppViewは、記録したseenAtより厳密に前の通知だけを既�
 
 ### D10: お知らせのPushは、デプロイと切り離して手動で1回送る
 
-**課題**：操作や確認が要る重要なお知らせは、アプリを開かない人にも届けたい（change [add-announcements](../../changes/add-announcements/proposal.md)）。
+**課題**：メンテナンスなどの重要なお知らせは、アプリを開かない人にも届けたい（change [add-announcements](../../changes/add-announcements/proposal.md)）。
 
 **採用判断**：運営がAppViewのスクリプトで、公開中の `/announcements.json` を読んで1回だけ送る（NOTIFY-13）。送信済みの印は送り始める前に付ける。通知設定の項目は既定をオンにする。
 

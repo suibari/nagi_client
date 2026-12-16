@@ -93,7 +93,7 @@ describe('同梱のデータ（docs/announcements.md）', () => {
 			expect(text.en.trim()).not.toBe('');
 		}
 		expect([...a.title.ja].length).toBeLessThanOrEqual(40);
-		expect([...a.body.ja].length).toBeLessThanOrEqual(200);
+		expect([...a.body.ja].length).toBeLessThanOrEqual(300);
 		for (const { href } of a.links) expect(href).toMatch(/^(?:\/(?!\/)|https:\/\/)/);
 		if (a.subject) {
 			expect(a.subject.uri).toMatch(

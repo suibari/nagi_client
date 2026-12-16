@@ -40,6 +40,22 @@ const normal = {
 	links: [],
 	subject: subject('normal'),
 };
+const older = {
+	...normal,
+	id: 'older',
+	publishedAt: iso(-3),
+	title: { ja: 'ニュースを日付ごとに見られるようにしました', en: 'Browse news by date' },
+	subject: undefined,
+};
+const oldest = {
+	...older,
+	id: 'oldest',
+	publishedAt: iso(-4),
+	title: {
+		ja: 'いまのbotたんを画像で保存できるようにしました',
+		en: 'Save Bot-tan now as an image',
+	},
+};
 const expired = {
 	...normal,
 	id: 'expired',
@@ -80,7 +96,7 @@ async function mock(page: Page, options: Options = {}) {
 	await page.route(/\/src\/lib\/announcements\/announcements\.json/, (route) =>
 		route.fulfill({
 			contentType: 'text/javascript',
-			body: `export default ${JSON.stringify({ announcements: [normal, important, expired, withdrawn] })}`,
+			body: `export default ${JSON.stringify({ announcements: [oldest, normal, important, older, expired, withdrawn] })}`,
 		}),
 	);
 	await page.route('https://plc.directory/**', (route) =>
@@ -169,7 +185,7 @@ for (const [label, width, height] of [
 		const shot = (page: Page, name: string) =>
 			page.screenshot({ path: `test-results/announcements/${name}-${label}.png` });
 
-		test('右サイドバーが無い幅ではいちばん上、ある幅では検索の下に1件だけ出す', async ({
+		test('右サイドバーが無い幅ではいちばん上、ある幅では検索の下に1件だけ出し、閉じると次が出る', async ({
 			page,
 		}) => {
 			await mock(page);
@@ -181,7 +197,12 @@ for (const [label, width, height] of [
 			await expect(other).toHaveCount(0);
 			await expect(place).toContainText('重要');
 			await expect(place).toContainText(important.title.ja);
-			await expect(page.getByText(normal.title.ja)).toHaveCount(0);
+			const titles = [important, normal, older, oldest].map(({ title }) => title.ja);
+			const expectOpen = async (shown: number) => {
+				for (const [index, title] of titles.entries())
+					await expect(place.getByText(title)).toHaveCount(index === shown ? 1 : 0);
+			};
+			await expectOpen(0);
 			const box = (await place.boundingBox())!;
 			if (width >= 1180) {
 				const search = (await page.locator('.sidebar-search').boundingBox())!;
@@ -193,11 +214,16 @@ for (const [label, width, height] of [
 			await noOverflow(page);
 			await shot(page, 'home-important');
 
-			await place.getByRole('button', { name: '見ました' }).click();
-			await expect(place).toContainText(normal.title.ja);
-			await expect(place).not.toContainText('重要');
+			const seen = place.getByRole('button', { name: '見ました' });
+			await seen.click();
+			await expectOpen(1);
+			await expect(place.getByText('重要', { exact: true })).toHaveCount(0);
 			await shot(page, 'home-normal');
-			await place.getByRole('button', { name: '見ました' }).click();
+			for (const next of [2, 3]) {
+				await seen.click();
+				await expectOpen(next);
+			}
+			await seen.click();
 			await expect(place).toHaveCount(0);
 			await shot(page, 'home-closed');
 		});
@@ -211,10 +237,10 @@ for (const [label, width, height] of [
 			await entry.click();
 			await expect(page).toHaveURL(/\/settings\/announcements$/);
 			const items = page.locator('main article');
-			await expect(items).toHaveCount(3);
+			await expect(items).toHaveCount(5);
 			await expect(items.nth(0)).toContainText(normal.title.ja);
 			await expect(items.nth(1)).toContainText(important.title.ja);
-			await expect(items.nth(2)).toContainText(expired.title.ja);
+			await expect(items.nth(4)).toContainText(expired.title.ja);
 			await expect(page.getByText(withdrawn.title.ja)).toHaveCount(0);
 			await expect(items.nth(0).getByRole('button', { name: /リアクション/ })).not.toHaveCount(0);
 			await noOverflow(page);
