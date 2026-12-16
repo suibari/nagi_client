@@ -56,7 +56,10 @@
 
 {#snippet row(item: ProfileAppItem)}
 	{#if item.label}<span class="label">{localText(item.label)}</span>{/if}
-	<span class="item-text">{localText(item.text)}</span>
+	<span class="item-main">
+		<span class="item-text">{localText(item.text)}</span>
+		{#if item.detail}<span class="clamp two note">{localText(item.detail)}</span>{/if}
+	</span>
 	{#if item.note}<span class="note">{localText(item.note)}</span>{/if}
 	{#if item.image}<img
 			class="item-image"
@@ -120,19 +123,27 @@
 				{#each visible as view (view.id)}
 					{@const name = localText(view.name)}
 					{@const content = view.content}
+					{@const site = appLink(view.url)}
 					<li class="app" data-app={view.id}>
 						<div class="app-head">
-							<a
-								class="app-name"
-								href={appLink(view.url)}
-								target="_blank"
-								rel="noopener"
-								aria-label={m.profileAppOpenAria({ app: name })}
-							>
-								<img src={appImage(view.icon)} alt="" width="20" height="20" />
-								<span>{name}</span>
-								<Icon name="external" size={14} />
-							</a>
+							{#if site}
+								<a
+									class="app-name"
+									href={site}
+									target="_blank"
+									rel="noopener"
+									aria-label={m.profileAppOpenAria({ app: name })}
+								>
+									<img src={appImage(view.icon)} alt="" width="20" height="20" />
+									<span>{name}</span>
+									<Icon name="external" size={14} />
+								</a>
+							{:else}
+								<span class="app-name">
+									<img src={appImage(view.icon)} alt="" width="20" height="20" />
+									<span>{name}</span>
+								</span>
+							{/if}
 							{#if view.usedAt}<time datetime={view.usedAt}>{relativeTime(view.usedAt)}</time>{/if}
 						</div>
 						{#if content}
@@ -226,13 +237,15 @@
 		font-weight: 600;
 		text-decoration: none;
 	}
-	.app-name:hover span,
+	a.app-name:hover span,
 	.manage:hover,
 	.box-link:hover {
 		text-decoration: underline;
 	}
 	.app-name img {
 		flex: none;
+		/* 透明地に黒のロゴが、ダークテーマで沈まないようにする。 */
+		background: #fff;
 		border-radius: 5px;
 	}
 	.app-name :global(svg) {
@@ -294,10 +307,12 @@
 		margin-inline: -6px;
 		padding-inline: 6px;
 	}
-	.item-text {
-		display: -webkit-box;
+	.item-main {
 		flex: 1;
 		min-inline-size: 0;
+	}
+	.item-text {
+		display: -webkit-box;
 		overflow: hidden;
 		-webkit-box-orient: vertical;
 		-webkit-line-clamp: 2;
@@ -305,7 +320,7 @@
 		overflow-wrap: anywhere;
 	}
 	.label,
-	.item .note {
+	.item > .note {
 		flex: none;
 		color: var(--text-muted);
 		font-variant-numeric: tabular-nums;

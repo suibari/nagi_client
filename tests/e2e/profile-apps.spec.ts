@@ -106,7 +106,66 @@ const APPS = [
 	{ ...summary('atsumeat', ja('あつめあっと', 'AtsumeAt')), usedAt: now },
 ];
 
-type Options = { apps?: unknown[]; used?: unknown[]; contentStatus?: number; saveStatus?: number };
+/** ほかの開発元のアプリ（PROFILE-17・18）。公式サイトの無いものは url を持たない。 */
+const BLOG = {
+	id: 'standard-blog',
+	name: ja('外部のブログ', 'External blog'),
+	icon: '/api/app-icon/standard-blog',
+	usedAt: now,
+	content: {
+		items: [
+			{
+				text: '海辺の町で過ごした一週間',
+				detail: 'blog.example',
+				href: 'https://blog.example/notes/seaside',
+				image: { url: '/api/blob/owner/cover', alt: '' },
+			},
+		],
+	},
+};
+const TANGLED = {
+	...summary('tangled', 'Tangled'),
+	url: 'https://tangled.org',
+	usedAt: now,
+	content: {
+		items: [
+			{
+				text: 'tide-clock',
+				detail: '潮の満ち引きを表示する時計です。',
+				href: `https://tangled.org/${OWNER}/tide-clock`,
+			},
+			{ text: 'dotfiles', href: `https://tangled.org/${OWNER}/dotfiles` },
+		],
+	},
+};
+const candidate = (
+	{ usedAt: _usedAt, content: _content, ...app }: { usedAt: string; content: unknown; id: string },
+	description: unknown,
+) => ({ ...app, description, selected: false });
+const CANDIDATES = [
+	candidate(
+		BLOG,
+		ja(
+			'Nagi以外で公開した最新の記事の題・日付・表紙',
+			'Title, date and cover of your latest article published outside Nagi',
+		),
+	),
+	candidate(
+		TANGLED,
+		ja(
+			'最近作った公開リポジトリの名前と説明',
+			'Names and descriptions of public repositories you created recently',
+		),
+	),
+];
+
+type Options = {
+	optional?: typeof CANDIDATES;
+	apps?: unknown[];
+	used?: unknown[];
+	contentStatus?: number;
+	saveStatus?: number;
+};
 
 async function mock(page: Page, options: Options = {}) {
 	const { apps = APPS.slice(0, 3) } = options;
@@ -115,7 +174,12 @@ async function mock(page: Page, options: Options = {}) {
 		const { id, name, url, icon } = view as (typeof APPS)[number];
 		return { id, name, url, icon };
 	});
-	const state = { shown: true as boolean | undefined, saves: [] as unknown[], contentCalls: 0 };
+	const state = {
+		shown: true as boolean | undefined,
+		saves: [] as unknown[],
+		contentCalls: 0,
+		optional: structuredClone(options.optional),
+	};
 	await page.route('**/api/app-icon/**', (route) =>
 		route.fulfill({ path: 'static/trilinesat-favicon.png' }),
 	);
@@ -123,6 +187,13 @@ async function mock(page: Page, options: Options = {}) {
 		const method = new URL(route.request().url()).pathname.split('/').pop();
 		const json = (body: unknown, status = 200) => route.fulfill({ status, json: body });
 		const visible = state.shown !== false;
+		// 本人が選ぶまで、候補はプロフィールに出ない。
+		const chosen = <T>(views: T[]) =>
+			views.filter((view) => {
+				const found = state.optional?.find(({ id }) => id === (view as { id: string }).id);
+				return !found || found.selected;
+			});
+		const usedNow = chosen(used);
 		if (method === 'com.suibari.nagi.getProfile')
 			return json({
 				profile: {
@@ -130,7 +201,7 @@ async function mock(page: Page, options: Options = {}) {
 					handle: 'owner.example',
 					displayName: 'そら',
 					tagline: '静かな夜が好きな人。',
-					...(visible && used.length ? { apps: used } : {}),
+					...(visible && usedNow.length ? { apps: usedNow } : {}),
 				},
 				feed: {
 					items: [
@@ -153,7 +224,7 @@ async function mock(page: Page, options: Options = {}) {
 			state.contentCalls++;
 			return options.contentStatus
 				? json({ error: 'internal' }, options.contentStatus)
-				: json({ apps: visible ? apps : [] });
+				: json({ apps: visible ? chosen(apps) : [] });
 		}
 		if (method === 'com.suibari.nagi.getPreferences')
 			return json({
@@ -161,12 +232,18 @@ async function mock(page: Page, options: Options = {}) {
 				emojiFavorites: [],
 				feedTabs: [],
 				...(state.shown === undefined ? {} : { showProfileApps: state.shown }),
+				...(state.optional ? { optionalProfileApps: state.optional } : {}),
 			});
 		if (method === 'com.suibari.nagi.putPreferences') {
 			const input = route.request().postDataJSON();
-			if (input.showProfileApps === undefined) return json({});
+			if (input.showProfileApps === undefined && !input.profileAppSelection) return json({});
 			state.saves.push(input);
 			if (options.saveStatus) return json({ error: 'internal' }, options.saveStatus);
+			if (input.profileAppSelection) {
+				const { id, selected } = input.profileAppSelection;
+				state.optional!.find((app) => app.id === id)!.selected = selected;
+				return json({});
+			}
 			state.shown = input.showProfileApps;
 			return json({ showProfileApps: state.shown });
 		}
@@ -392,4 +469,95 @@ test('AppViewが設定を持たないときはスイッチを押せない（PROF
 	await signIn(page, OWNER);
 	await expect(page.getByRole('alert')).toHaveText('この設定は準備中です。');
 	await expect(page.getByRole('switch', { name: 'プロフィールに表示する' })).toBeDisabled();
+});
+
+test('ほかの開発元のアプリは、設定で選んだものだけを出す（PROFILE-17）', async ({ page }) => {
+	const state = await mock(page, { apps: [APPS[1], BLOG, TANGLED], optional: CANDIDATES });
+	await page.goto(`/profile/${OWNER}`);
+	await expect(app(page, 'meyasuat')).toBeVisible();
+	await expect(page.locator('[data-app]')).toHaveCount(1);
+	await signIn(page, OWNER);
+	await page.getByRole('link', { name: '表示の設定' }).click();
+
+	await expect(page.getByRole('heading', { name: 'ほかの開発元のアプリ' })).toBeVisible();
+	const blog = page.getByRole('switch', { name: '外部のブログ' });
+	const tangled = page.getByRole('switch', { name: 'Tangled' });
+	await expect(blog).toHaveAttribute('aria-checked', 'false');
+	await expect(tangled).toHaveAccessibleDescription('最近作った公開リポジトリの名前と説明');
+	await tangled.click();
+	await expect(tangled).toHaveAttribute('aria-checked', 'true');
+	await expect(blog).toHaveAttribute('aria-checked', 'false');
+	await expect
+		.poll(() => state.saves)
+		.toEqual([{ profileAppSelection: { id: 'tangled', selected: true } }]);
+
+	await page.goBack();
+	await expect(app(page, 'tangled')).toBeVisible();
+	await expect(app(page, 'tangled')).toContainText('潮の満ち引きを表示する時計です。');
+	await expect(app(page, 'tangled').getByRole('link', { name: /tide-clock/ })).toHaveAttribute(
+		'href',
+		`https://tangled.org/${OWNER}/tide-clock`,
+	);
+	await expect(page.locator('[data-app]')).toHaveCount(2);
+});
+
+test('全体を止めている間は候補を出さず、戻すと前の選択で出す（PROFILE-17）', async ({ page }) => {
+	const optional = structuredClone(CANDIDATES);
+	optional[0].selected = true;
+	await mock(page, { optional });
+	await page.goto('/settings/profile');
+	await signIn(page, OWNER);
+	const all = page.getByRole('switch', { name: 'プロフィールに表示する' });
+	const blog = page.getByRole('switch', { name: '外部のブログ' });
+	await expect(blog).toHaveAttribute('aria-checked', 'true');
+	await all.click();
+	await expect(blog).toHaveCount(0);
+	await all.click();
+	await expect(blog).toHaveAttribute('aria-checked', 'true');
+});
+
+test('選択の保存に失敗したら、そのスイッチだけを戻す（PROFILE-17）', async ({ page }) => {
+	await mock(page, { optional: CANDIDATES, saveStatus: 500 });
+	await page.goto('/settings/profile');
+	await signIn(page, OWNER);
+	const tangled = page.getByRole('switch', { name: 'Tangled' });
+	await tangled.click();
+	await expect(page.getByRole('alert')).toHaveText(
+		'保存できませんでした。もう一度お試しください。',
+	);
+	await expect(tangled).toHaveAttribute('aria-checked', 'false');
+	await expect(page.getByRole('switch', { name: 'プロフィールに表示する' })).toHaveAttribute(
+		'aria-checked',
+		'true',
+	);
+});
+
+test('候補が無いとき・AppViewが未対応のときは、候補の欄を出さない（PROFILE-17・API-28）', async ({
+	page,
+}) => {
+	for (const optional of [[], undefined]) {
+		await page.unrouteAll({ behavior: 'ignoreErrors' });
+		await mock(page, { optional });
+		await page.goto('/settings/profile');
+		await signIn(page, OWNER);
+		await expect(page.getByRole('switch', { name: 'プロフィールに表示する' })).toBeEnabled();
+		await expect(page.getByText('ほかの開発元のアプリ')).toHaveCount(0);
+	}
+});
+
+test('外部のブログは、確認できた記事だけをリンクにする（PROFILE-18）', async ({ page }) => {
+	const unverified = {
+		...BLOG,
+		id: 'standard-blog-unverified',
+		content: { items: [{ text: '確認できない記事' }] },
+	};
+	await mock(page, { apps: [BLOG, unverified] });
+	await page.goto(`/profile/${OWNER}`);
+	const article = app(page, 'standard-blog').getByRole('link');
+	// 見出しは公式サイトが無いのでリンクにならず、記事だけがリンクになる。
+	await expect(article).toHaveCount(1);
+	await expect(article).toHaveAttribute('href', 'https://blog.example/notes/seaside');
+	await expect(article).toContainText('blog.example');
+	await expect(app(page, 'standard-blog-unverified')).toContainText('確認できない記事');
+	await expect(app(page, 'standard-blog-unverified').getByRole('link')).toHaveCount(0);
 });
