@@ -705,6 +705,8 @@ export type PreferencesView = {
 	adventRead?: AdventReadState;
 	/** ふりかえり・初凪の既読（見た年）。旧 AppView は返さない。 */
 	seasonalSeen?: SeasonalSeen[];
+	/** 閉じたお知らせの id（UI-20）。旧 AppView は返さない。 */
+	announcementsClosed?: string[];
 	/** 本人のふりかえりの結果ができている年。未読の点はこれがあるときだけ出す（SEASON-06）。 */
 	wrappedReadyYear?: number;
 	readPositions: RemoteReadPosition[];
@@ -790,6 +792,8 @@ export type NotificationPreferenceCategory =
 	| 'gift'
 	/** 季節の特別なお知らせ（アドベントカレンダーなど期間限定の催し）。複数の通知種別を束ねる。 */
 	| 'seasonal'
+	/** Nagiからのお知らせ（NOTIFY-13）。Push だけで、list は使わない。 */
+	| 'announcement'
 	/** Bluesky の通知の Push（NOTIFY-08）。未設定は無効で、list は使わない。 */
 	| 'blueskyReply'
 	| 'blueskyMention'
@@ -814,6 +818,8 @@ export type PutPreferencesInput = {
 	adventRead?: { year: number; lastSeenDay?: number; openedDay?: number };
 	/** 見た季節イベント。既読に足すだけで、未読へは戻せない。 */
 	seasonalSeen?: SeasonalSeen[];
+	/** 閉じたお知らせの id。足すだけで、開いた状態へは戻せない。 */
+	announcementsClosed?: string[];
 	readPositions?: RemoteReadPosition[];
 	emojiFavorites?: EmojiFavorite[];
 	/** emojiFavorites を送るときは必須。保存済みより古ければサーバは書き込まない。 */

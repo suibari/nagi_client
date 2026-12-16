@@ -78,6 +78,7 @@ AppViewの `deleteAccountData` が本人の行を消す。2026-12-09時点で確
 - こっそり投稿と日記の本文、botたんの返信・分析・日記・カードのコメント・ラジオの曲とDJコメント、生成の待ち行列
 - 通知、通知の台帳、Pushの購読、既読（フィード以外の同期分・年表・季節の催し・ラジオ）
 - ミュート、ホームリスト（他人が本人を加えた行を含む）、ブックマークとフォルダ、下書き、言語・日記の区切り・モデレーション・通知・ブックマークの設定、お気に入りの絵文字とタグ、フィードのタブ、botたんの呼び名
+- 閉じたお知らせの記録（UI-20、2026-12-16にAppViewの変更で追加。マージ・デプロイ前）
 - 非公開データの保存先の記録（spaceのURIを含む）と、spaceから取り込んだコピー
 - カード・ゼンカツ・おみくじ・ふりかえり・ニュースの申請と承認・絵文字の生成
 - アドカレのカード（公開済みは書いた人の情報とbotたんの見出し・一言を消して日付だけを残し、公開前は消して選び直す）とアドカレの既読、選出で見送った本人の投稿の記録（[SEASON-16](../seasonal-events/spec.md#season-16)、2026-12-13にAppViewの変更で追加）
@@ -92,30 +93,31 @@ AppViewは本人のPDSのspaceを消さない（本人の持ち物として扱�
 
 削除画面がAppViewの削除の後に呼ぶ片付け。
 
-| 片付け                                  | 対象                                                                       |
-| --------------------------------------- | -------------------------------------------------------------------------- |
-| `rememberPrivateSpace`                  | 次のログインでspaceの権限を求めるための控え                                |
-| `drafts.clear`                          | 画像付きの旧端末下書き（IndexedDB）                                        |
-| `clearThemePreference`                  | テーマ                                                                     |
-| `clearModerationPreferences`            | 通報して非表示にした絵文字の控えなど、モデレーションの端末分               |
-| `clearLanguagePreferences`              | 言語の設定の端末キャッシュ                                                 |
-| `clearLocalePreference`                 | 表示言語                                                                   |
-| `clearLocalPreferenceCache`             | 既読・お気に入りなど同期データの端末キャッシュと、ホームの案内を閉じた記録 |
-| `clearBookmarkPreferenceCache`          | ブックマークの設定の端末キャッシュ                                         |
-| `nagi:community-affirmation-reacted:v1` | 廃止した「みんなで全肯定」の反応済みURI（localStorage）                    |
-| `signOut`                               | OAuthのセッション（IndexedDB）                                             |
+| 片付け                                  | 対象                                                                                 |
+| --------------------------------------- | ------------------------------------------------------------------------------------ |
+| `rememberPrivateSpace`                  | 次のログインでspaceの権限を求めるための控え                                          |
+| `drafts.clear`                          | 画像付きの旧端末下書き（IndexedDB）                                                  |
+| `clearThemePreference`                  | テーマ                                                                               |
+| `clearModerationPreferences`            | 通報して非表示にした絵文字の控えなど、モデレーションの端末分                         |
+| `clearLanguagePreferences`              | 言語の設定の端末キャッシュ                                                           |
+| `clearLocalePreference`                 | 表示言語                                                                             |
+| `clearLocalPreferenceCache`             | 既読・お気に入りなど同期データの端末キャッシュと、ホームの案内・お知らせを閉じた記録 |
+| `clearBookmarkPreferenceCache`          | ブックマークの設定の端末キャッシュ                                                   |
+| `nagi:community-affirmation-reacted:v1` | 廃止した「みんなで全肯定」の反応済みURI（localStorage）                              |
+| `signOut`                               | OAuthのセッション（IndexedDB）                                                       |
 
 ## 5. 削除しないもの・レコードではないもの
 
-| NSID                           | 理由                                                                                       |
-| ------------------------------ | ------------------------------------------------------------------------------------------ |
-| `com.suibari.nagi.private`     | spaceの型。中身は2で消すが、入れ物のspace自体は消さない                                    |
-| `com.suibari.nagi.longPost`    | Bluesky投稿に付ける追加フィールドのキーで、レコードではない                                |
-| `com.suibari.trilinesat.diary` | 3行日記（TriLinesAt）のレコード。別アプリのデータなので消さない                            |
-| `app.bsky.feed.post`           | Bluesky連携のクロスポスト・返信・引用。Blueskyの投稿として残す（オーナー決定、2026-12-09） |
-| `app.bsky.feed.like`           | Bluesky連携のいいね。Blueskyのデータとして残す                                             |
-| `app.bsky.feed.repost`         | Bluesky連携のリポスト。Blueskyのデータとして残す                                           |
-| `app.bsky.feed.threadgate`     | Bluesky連携の返信の許可。Blueskyのデータとして残す                                         |
-| `app.bsky.feed.postgate`       | Bluesky連携の引用の許可。Blueskyのデータとして残す                                         |
+| NSID                            | 理由                                                                                                          |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `com.suibari.nagi.private`      | spaceの型。中身は2で消すが、入れ物のspace自体は消さない                                                       |
+| `com.suibari.nagi.longPost`     | Bluesky投稿に付ける追加フィールドのキーで、レコードではない                                                   |
+| `com.suibari.nagi.announcement` | botたんのPDSに置くお知らせのレコード（UI-21）。利用者のデータではない。利用者が付けたリアクションは1・2で消す |
+| `com.suibari.trilinesat.diary`  | 3行日記（TriLinesAt）のレコード。別アプリのデータなので消さない                                               |
+| `app.bsky.feed.post`            | Bluesky連携のクロスポスト・返信・引用。Blueskyの投稿として残す（オーナー決定、2026-12-09）                    |
+| `app.bsky.feed.like`            | Bluesky連携のいいね。Blueskyのデータとして残す                                                                |
+| `app.bsky.feed.repost`          | Bluesky連携のリポスト。Blueskyのデータとして残す                                                              |
+| `app.bsky.feed.threadgate`      | Bluesky連携の返信の許可。Blueskyのデータとして残す                                                            |
+| `app.bsky.feed.postgate`        | Bluesky連携の引用の許可。Blueskyのデータとして残す                                                            |
 
 botたんのお部屋の来訪記録・贈り物とDiscord連携は、Nagiではなくお部屋とコミュニティの機能なので消さない（プライバシーポリシー第9条）。

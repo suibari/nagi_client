@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { pushClickTarget, pushNotificationBody } from './push-display';
+import { countsTowardBadge, pushClickTarget, pushNotificationBody } from './push-display';
 
 describe('pushNotificationBody', () => {
 	it('adds the recipient only when two or more accounts are registered on the device', () => {
@@ -27,4 +27,11 @@ describe('pushClickTarget', () => {
 		expect(pushClickTarget({ url: '/advent' })).toBe('/advent');
 		expect(pushClickTarget(undefined)).toBe('/notifications');
 	});
+});
+
+it('お知らせとBlueskyの通知は、アプリバッジを増やさない（NOTIFY-07・NOTIFY-13）', () => {
+	expect(countsTowardBadge('announcement')).toBe(false);
+	expect(countsTowardBadge('blueskyReply')).toBe(false);
+	expect(countsTowardBadge('reply')).toBe(true);
+	expect(countsTowardBadge(undefined)).toBe(true);
 });

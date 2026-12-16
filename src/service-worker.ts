@@ -4,7 +4,11 @@
 import { PUBLIC_APPVIEW_URL, PUBLIC_VAPID_KEY } from '$env/static/public';
 import { isShareRequest, receiveShare } from '$lib/share-target/receive';
 import { listPushInstallations } from '$lib/notifications/push-installation';
-import { pushClickTarget, pushNotificationBody } from '$lib/notifications/push-display';
+import {
+	countsTowardBadge,
+	pushClickTarget,
+	pushNotificationBody,
+} from '$lib/notifications/push-display';
 
 const sw = self as unknown as ServiceWorkerGlobalScope;
 sw.addEventListener('fetch', (event) => {
@@ -96,10 +100,11 @@ sw.addEventListener('push', (event) => {
 				data: { url, recipientDid: payload.recipientDid },
 			});
 			// アプリバッジを 1 増やす（未読の正確な件数はアプリ起動時に再同期される）。
-			// バッジは Nagi の通知だけを数えるので、Bluesky の通知では増やさない（NOTIFY-07）。
+			// バッジは Nagi の通知だけを数えるので、Bluesky の通知（NOTIFY-07）と、
+			// 通知一覧に載らないお知らせ（NOTIFY-13）では増やさない。
 			try {
 				// @ts-expect-error setAppBadge is not yet in the SW lib types
-				if (navigator.setAppBadge && !payload.type?.startsWith('bluesky'))
+				if (navigator.setAppBadge && countsTowardBadge(payload.type))
 					// @ts-expect-error setAppBadge is not yet in the SW lib types
 					await navigator.setAppBadge();
 			} catch {

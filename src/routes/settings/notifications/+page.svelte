@@ -62,6 +62,11 @@
 		mood: () => m.notifPrefMood(),
 		gift: () => m.notifPrefGift(),
 		seasonal: () => m.notifPrefSeasonal(),
+		announcement: () => m.notifPrefAnnouncement(),
+	};
+	const categoryNote: Partial<Record<NotificationPreferenceCategory, () => string>> = {
+		botInteraction: () => m.notifPrefBotInteractionNote(),
+		announcement: () => m.notifPrefAnnouncementNote(),
 	};
 	const blueskyLabel: Record<BlueskyPushCategory, () => string> = {
 		blueskyReply: () => m.notifPrefReply(),
@@ -240,9 +245,7 @@
 						{#each group.categories as category (category)}
 							<SettingRow
 								label={categoryLabel[category]()}
-								description={category === 'botInteraction'
-									? m.notifPrefBotInteractionNote()
-									: undefined}
+								description={categoryNote[category]?.()}
 							>
 								{#snippet control({ labelId, descriptionId })}
 									<ToggleSwitch
