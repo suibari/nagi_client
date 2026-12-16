@@ -543,7 +543,7 @@ AppViewは `getProfile` で、その人が使っている姉妹アプリの一�
 
 判定が1分より古ければ、応答を待たせずに裏でやり直す。
 
-アイコンはAppViewが配り、閲覧者の端末から各アプリのサイトへ取りに行かない。本人の設定は `getPreferences`・`putPreferences` の真偽値（`showProfileApps`）で読み書きし、本人にだけ返す。
+アイコンと曲のジャケットはAppViewが配り、閲覧者の端末から各アプリのサイトや画像の配信元へ取りに行かない。本人の設定は `getPreferences`・`putPreferences` の真偽値（`showProfileApps`）で読み書きし、本人にだけ返す。
 
 #### Scenario: 表示を止めている人
 
@@ -559,6 +559,12 @@ AppViewは `getProfile` で、その人が使っている姉妹アプリの一�
 
 - **WHEN** 相手のPDSを読めない
 - **THEN** `getProfile` は保存済みの判定で応答し、`getProfileApps` は読めなかったアプリを中身なしで返す
+
+#### Scenario: ジャケットの取得
+
+- **WHEN** `getProfileApps` が返したジャケットのURLを開く
+- **THEN** その時点で曲を探し、見つかれば画像を返す。中身の応答は、この検索を待たない
+- **AND** 見つからない曲と、ウィジェットに出していない曲は404とし、失敗はキャッシュさせない。任意の曲名での検索は受け付けない
 
 #### Scenario: あとから加わったアプリ
 

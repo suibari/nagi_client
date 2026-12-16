@@ -395,6 +395,8 @@ export type ProfileAppContent = {
 	title?: LocalizedText;
 	note?: LocalizedText;
 	caption?: LocalizedText;
+	/** 曲のジャケット。見つからない曲では 404 になる（PROFILE-16）。 */
+	jacket?: string;
 	/** label は読み上げ用。 */
 	lead?: { label: LocalizedText; text: LocalizedText };
 	body?: { label: LocalizedText; text: LocalizedText };

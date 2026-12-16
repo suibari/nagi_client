@@ -419,6 +419,34 @@ test('最後に再生した曲から、なうぷれあっとのプロフィー�
 	await expect(song).toHaveAttribute('href', `https://nowplayingat.suibari.com/profile/${OWNER}`);
 });
 
+test('曲のジャケットをレコードに貼り、読めなければ無地のジャケットに戻す（PROFILE-16）', async ({
+	page,
+}) => {
+	const song = {
+		...APPS[3],
+		content: { title: '夜明けの水平線', note: 'なぎさ楽団', jacket: '/api/app-jacket/owner/song' },
+	};
+	await page.route('**/api/app-jacket/**', (route) =>
+		route.fulfill({ path: 'static/trilinesat-favicon.png' }),
+	);
+	await mock(page, { apps: [song] });
+	await page.goto(`/profile/${OWNER}`);
+	const sleeve = app(page, 'nowplayingat').locator('.sleeve');
+	const jacket = sleeve.locator('img');
+	await expect(jacket).toHaveJSProperty('complete', true);
+	await expect(jacket).toHaveAttribute('src', /\/api\/app-jacket\/owner\/song$/);
+	await expect(jacket).toBeVisible();
+	const size = (await sleeve.boundingBox())!;
+
+	await page.route('**/api/app-jacket/**', (route) => route.fulfill({ status: 404 }));
+	const failed = page.waitForResponse(/app-jacket/);
+	await page.reload();
+	await failed;
+	await expect(jacket).toHaveCount(0);
+	expect(await sleeve.boundingBox()).toMatchObject({ width: size.width, height: size.height });
+	await expect(app(page, 'nowplayingat')).toContainText('夜明けの水平線');
+});
+
 test('判定が見直された後に開き直すと、使い始めたアプリと再生中の曲を出す（PROFILE-13・PROFILE-16）', async ({
 	page,
 }) => {

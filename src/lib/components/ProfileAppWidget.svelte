@@ -17,6 +17,7 @@
 	let name = $derived(localText(view.name));
 	let site = $derived(appLink(view.url));
 	let style = $derived(widgetStyle(view));
+	let failedJacket = $state<string>();
 
 	/** 日記だけは、未ログインの閲覧者を Nagi のスレッドへつなぐ（PROFILE-14・AUTH-06）。 */
 	function contentLink({ href, diaryUri }: NonNullable<ProfileAppView['content']>) {
@@ -44,7 +45,18 @@
 {/snippet}
 
 {#snippet details(content: NonNullable<ProfileAppView['content']>)}
-	{#if style.look === 'record'}<span class="sleeve" aria-hidden="true"></span>{/if}
+	{#if style.look === 'record'}
+		<span class="sleeve" aria-hidden="true">
+			{#if content.jacket && content.jacket !== failedJacket}
+				<img
+					src={appImage(content.jacket)}
+					alt=""
+					loading="lazy"
+					onerror={() => (failedJacket = content.jacket)}
+				/>
+			{/if}
+		</span>
+	{/if}
 	{#if style.look === 'letter'}<span class="box" aria-hidden="true"></span>{/if}
 	{#if content.title}
 		<span class="summary">
@@ -560,6 +572,7 @@
 	/* レコード：ジャケットから半分出た盤 */
 	.sleeve {
 		position: relative;
+		isolation: isolate;
 		display: block;
 		flex: none;
 		inline-size: 72px;
@@ -588,6 +601,19 @@
 			linear-gradient(var(--w-accent), var(--w-accent)) 8px 8px / 16px 2px no-repeat,
 			linear-gradient(var(--w-line), var(--w-line)) 8px 13px / 24px 2px no-repeat,
 			light-dark(#fff, #232826);
+	}
+	/* 読み込めるまでは、下の無地のジャケットが見える。 */
+	.sleeve img {
+		position: absolute;
+		z-index: 1;
+		inset-block: 0;
+		inset-inline-start: 0;
+		box-sizing: border-box;
+		inline-size: 48px;
+		block-size: 48px;
+		border: 1px solid var(--w-line);
+		border-radius: 4px;
+		object-fit: cover;
 	}
 	[data-look='record'] .content {
 		display: grid;

@@ -37,6 +37,7 @@ export default defineConfig(({ command, mode }) => {
 							'/api/blob': { target: appViewTarget, changeOrigin: true },
 							'/api/emoji-asset': { target: appViewTarget, changeOrigin: true },
 							'/api/app-icon': { target: appViewTarget, changeOrigin: true },
+							'/api/app-jacket': { target: appViewTarget, changeOrigin: true },
 							'/api/bot-sprite': { target: appViewTarget, changeOrigin: true },
 						},
 					}
