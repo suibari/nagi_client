@@ -356,9 +356,16 @@ change [add-blob-thumbnails](changes/add-blob-thumbnails/proposal.md) で、ブ�
 change [bridge-from-bluesky](changes/bridge-from-bluesky/proposal.md) で、本人が選んだときだけBlueskyの過去投稿から感情グラフの初期表示を作り、Bluesky のフォローをホームリストへ一度きりで取り込む導線を加えた（[#365](https://github.com/suibari/nagi_client/issues/365)）。2026-12-09時点の確認境界は次のとおり。
 
 - サーバー側の実装：感情グラフの4つのAPI（`startBlueskyMoodImport`・`getBlueskyMoodImport`・`cancelBlueskyMoodImport`・`deleteBlueskyMoodImport`）、採点ジョブ、`getDiaries` の `blueskyMoods`、permission setへの追加は bot-tan-core#291（2026-12-09時点でレビュー中）にあり、クライアントはそのlexiconに合わせた。デプロイされるまで、本番では感情グラフの引き継ぎが「準備中」と表示される。
-- 未実装（別リポジトリ、未着手）：Nagi利用者の照会 `com.suibari.nagi.getProfiles`（API-24）とpermission setへの追加。#291にも既存のAPIにも無い。実装されるまで、案内のフォローの取り込みは選べず、設定では「準備中」と表示される。
+- 解消（2026-12-16に確認）：Nagi利用者の照会 `com.suibari.nagi.getProfiles`（API-24）は、AppViewのmainに2026-12-09に入り、permission setの定義にも加わった。本番の公開エンドポイントが200を返すことを確かめた。
 - 確認済み：候補の選定（除外・順序・残り枠）、取り込みの途中失敗、由来の判定・期間・元投稿のURL・別配列の混ぜ方、状態ごとの開始可否と始め直しの時刻、エラーの分類、案内の端末記録は単体テスト、案内とチュートリアルの順序・既定で選ばれないこと・設定の状態・止める・取消・始め直しの待ち・開始の拒否理由・AppView未対応の表示・照会未対応の表示・フォローの取り込み・グラフの描き分けは、#291の応答形に合わせてAppViewとPDSをモックしたChromiumのE2Eで確かめた。
 - 未確認：本番のAppViewとの往復（#291を含むAppViewとの実接続）、採点にかかる時間、5,000件を超えるフォローを持つ利用者の読み込み時間、古いセッションでの再認可の往復。
+
+## ホームで見る人の案内の確認境界（FEED-01・FEED-26、PROFILE-03・PROFILE-12）
+
+change [improve-home-list-guidance](changes/improve-home-list-guidance/proposal.md)（[#398](https://github.com/suibari/nagi_client/issues/398)）。2026-12-16時点の確認境界は次のとおり。
+
+- 確認済み：新しく始めた人のタブの保存条件、案内の条件、一覧の保持、429の待ちは単体テスト、案内からの取り込みとホームへの反映、権限不足の案内、チュートリアルの開き直しは、AppViewとPDSをモックしたChromiumのE2Eで確かめた。
+- 未確認：issueで報告された「ホームで見る人の一覧を読み込めません」「フォローを読み込めませんでした」は再現しておらず、本番での原因は特定していない。コードから分かる起こりうる原因は、1人1分60回の枠を超えた429と、`getProfiles` の権限を持たない古いセッションの2つで、どちらも今回対処した。後者は、以前は権限不足でも「読み込めませんでした」と表示していた。
 
 ## 範囲のバッジ（FEED-18・BSKY-18・API-26）
 

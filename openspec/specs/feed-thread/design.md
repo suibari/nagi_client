@@ -70,6 +70,22 @@
 - 旧クライアントは未知の `source` を全肯定に寄せて全肯定APIを呼ぶため、全肯定APIは当面残す。未読位置のキーは全肯定と中身が違うので新しくした。
 - 未サインインの最初のタブになるので、グローバルと同じ案内を出す。直後の自分の投稿は候補を満たさないので楽観表示しない。
 
+### D7a: 新しく始めた人のタブはホームを先頭にし、既定とは分けて保存する
+
+**課題**：見る相手を自分で選べることが、最初の画面から伝わらなかった（2026-12-16、[#398](https://github.com/suibari/nagi_client/issues/398)、change [improve-home-list-guidance](../../changes/improve-home-list-guidance/proposal.md)）。
+
+**採用判断**：プロフィールを新しく作った人には「ホーム / おすすめ / グローバル」をその人の設定として保存する（[FEED-01](spec.md#feed-01)）。共通の既定は「おすすめ / ホーム / グローバル」のままにする。
+
+**理由と制約**：タブを編集したことのない既存の利用者は保存を持たず、共通の既定をそのまま見ている。既定を並べ替えるとその人たちの画面が変わるので、新規の人だけに書く。保存済みのタブを上書きしないよう、設定の同期が済んで保存が無いと分かってから書く。保存した人には、将来の既定の変更が及ばない。Blueskyのフォロー中は、連携の許可が無い人に許可の画面を見せるので入れない。未サインインの人はホームを持たないので、おすすめを先頭のままにする。
+
+### D7b: ホームの案内はフィードの中身ではなくホームリストで判定する
+
+**課題**：ホームにはbotたんの投稿が常に並ぶので、誰も選んでいない人にもフィードが空のときの文言が出ず、見る相手の選び方に気づけなかった（#398）。
+
+**採用判断**：ホームリストに自分とbotたん以外がいないとき、ホームの先頭に案内を出す（[FEED-26](spec.md#feed-26)、オーナー決定）。人数のしきい値は設けない。
+
+**理由と制約**：AppViewは自分とbotたんをホームリストへ加えさせないので、ふつうは「リストが空」と同じ判定になる。自分のPDSから取り込んだ一覧に混ざっていても出せるよう、判定でも除く。一覧を読めないときは、選び終えた人に出さないよう何も出さない。リストを変えたらキャッシュしたホームを捨てる。表示中に変えたときは、読んでいる位置を失わないよう作り直さずに新しい分を取り込む。
+
 ### D8: 返信できるかはAppViewの判定に従う
 
 **課題**：返信できる人の制限（POST-10）が付いた投稿で返信ボタンを押せると、書いた返信が表示されず消えたように見える。
@@ -159,20 +175,21 @@ change [resume-feed-reading](../../changes/archive/2026-12-08-resume-feed-readin
 
 現在のコードを調べるための入口。行番号は管理せず、ファイル内の処理名・責務で探す。ファイル移動時はこの一覧を更新する。
 
-| ファイル                                                                                          | 探す処理・責務                              |
-| ------------------------------------------------------------------------------------------------- | ------------------------------------------- |
-| [src/lib/feed/gestures.ts](../../../src/lib/feed/gestures.ts)                                     | タッチ認識・画像タイルのクリック抑止        |
-| [src/lib/components/ImageGallery.svelte](../../../src/lib/components/ImageGallery.svelte)         | 画像タイルと拡大ビュー                      |
-| [src/lib/feed/feed.svelte.ts](../../../src/lib/feed/feed.svelte.ts)                               | 会話のマージと更新                          |
-| [src/lib/feed/post-follow.svelte.ts](../../../src/lib/feed/post-follow.svelte.ts)                 | 投稿後の追従                                |
-| [src/lib/feed/read-point.svelte.ts](../../../src/lib/feed/read-point.svelte.ts)                   | 最新の既読の1点の保存と以前の形式の引き継ぎ |
-| [src/lib/feed/resume-scroll.ts](../../../src/lib/feed/resume-scroll.ts)                           | 前回の続きへ移ったときの線の高さ            |
-| [src/lib/components/FeedShell.svelte](../../../src/lib/components/FeedShell.svelte)               | 表示の検出・区切り線・前回の続きへ          |
-| [src/lib/feed-tabs/resolve.ts](../../../src/lib/feed-tabs/resolve.ts)                             | タブの取得先解決                            |
-| [src/lib/feed-tabs/types.ts](../../../src/lib/feed-tabs/types.ts)                                 | 既定タブ・旧リンクの読み替え（findFeedTab） |
-| [src/lib/components/shell/FeedTabBar.svelte](../../../src/lib/components/shell/FeedTabBar.svelte) | タブバーの描画・はみ出し判定・一覧メニュー  |
-| [src/lib/thread/bot-reply-collapse.ts](../../../src/lib/thread/bot-reply-collapse.ts)             | 折り畳み候補と確認キャッシュ                |
-| [src/lib/components/ChatBubble.svelte](../../../src/lib/components/ChatBubble.svelte)             | 発言の表示と操作                            |
+| ファイル                                                                                          | 探す処理・責務                                |
+| ------------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| [src/lib/feed/gestures.ts](../../../src/lib/feed/gestures.ts)                                     | タッチ認識・画像タイルのクリック抑止          |
+| [src/lib/components/ImageGallery.svelte](../../../src/lib/components/ImageGallery.svelte)         | 画像タイルと拡大ビュー                        |
+| [src/lib/feed/feed.svelte.ts](../../../src/lib/feed/feed.svelte.ts)                               | 会話のマージと更新                            |
+| [src/lib/feed/post-follow.svelte.ts](../../../src/lib/feed/post-follow.svelte.ts)                 | 投稿後の追従                                  |
+| [src/lib/feed/read-point.svelte.ts](../../../src/lib/feed/read-point.svelte.ts)                   | 最新の既読の1点の保存と以前の形式の引き継ぎ   |
+| [src/lib/feed/resume-scroll.ts](../../../src/lib/feed/resume-scroll.ts)                           | 前回の続きへ移ったときの線の高さ              |
+| [src/lib/components/FeedShell.svelte](../../../src/lib/components/FeedShell.svelte)               | 表示の検出・区切り線・前回の続きへ            |
+| [src/lib/feed-tabs/resolve.ts](../../../src/lib/feed-tabs/resolve.ts)                             | タブの取得先解決                              |
+| [src/lib/feed-tabs/types.ts](../../../src/lib/feed-tabs/types.ts)                                 | 既定タブ・旧リンクの読み替え（findFeedTab）   |
+| [src/lib/private-list/guide.svelte.ts](../../../src/lib/private-list/guide.svelte.ts)             | ホームの案内を出す条件と閉じた記録（FEED-26） |
+| [src/lib/components/shell/FeedTabBar.svelte](../../../src/lib/components/shell/FeedTabBar.svelte) | タブバーの描画・はみ出し判定・一覧メニュー    |
+| [src/lib/thread/bot-reply-collapse.ts](../../../src/lib/thread/bot-reply-collapse.ts)             | 折り畳み候補と確認キャッシュ                  |
+| [src/lib/components/ChatBubble.svelte](../../../src/lib/components/ChatBubble.svelte)             | 発言の表示と操作                              |
 
 ## 出典と変更時の扱い
 

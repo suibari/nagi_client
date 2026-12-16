@@ -32,6 +32,8 @@ import {
 	loadStoredFeedTabs,
 	setFeedTabsScope,
 } from '$lib/feed-tabs/feed-tabs.svelte';
+import { NEW_USER_FEED_TABS } from '$lib/feed-tabs/types';
+import { homeListGuideStorageKey } from '$lib/private-list/guide.svelte';
 import { newsStorageKey } from '$lib/news/unread.svelte';
 import {
 	adoptTagFavorites,
@@ -136,6 +138,25 @@ function applyFeedTabs(did: string, view: PreferencesView) {
 	}
 	if (local && localUpdatedAt > (remoteUpdatedAt ?? ''))
 		preferences.pushFeedTabs(local.tabs, localUpdatedAt);
+}
+
+let newUserDid: string | undefined;
+
+/**
+ * 新しく始めた人のタブを保存する（FEED-01）。プロフィールを新規作成した直後に呼ぶ。
+ * サーバーに保存済みのタブを上書きしないよう、同期が済むまで書かない。
+ */
+export function startNewUserFeedTabs(did: string) {
+	newUserDid = did;
+	void syncing.then(() => {
+		if (preferences.synced) applyNewUserFeedTabs(did);
+	});
+}
+
+function applyNewUserFeedTabs(did: string) {
+	if (newUserDid !== did || get(session)?.did !== did) return;
+	newUserDid = undefined;
+	if (!feedTabs.configured) feedTabs.replace(NEW_USER_FEED_TABS);
 }
 
 /**
@@ -278,6 +299,7 @@ export function syncPreferences(did: string | undefined): Promise<void> {
 		reconcileSections(did);
 		applyFavorites(did, view);
 		applyFeedTabs(did, view);
+		applyNewUserFeedTabs(did);
 		applyTagFavorites(did, view);
 		applyLanguagePreferences(did, view);
 		applyModerationPreferences(did, view);
@@ -323,6 +345,7 @@ export function clearLocalPreferenceCache(did: string) {
 		firstSyncKey(did),
 		feedTabsStorageKey(),
 		feedTabsStorageKey(did),
+		homeListGuideStorageKey(did),
 		tagFavoritesStorageKey(),
 		tagFavoritesStorageKey(did),
 		recentTagsStorageKey(),

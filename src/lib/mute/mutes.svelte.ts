@@ -1,4 +1,5 @@
 import { getMutes, setMute } from '$lib/api/appview';
+import { withRateLimitRetry } from '$lib/api/rate-limit';
 import type {
 	ActorView,
 	ContentMuteType,
@@ -76,7 +77,9 @@ class Mutes {
 		if (!owner) return;
 		const request = ++this.#loadRequest;
 		try {
-			const view = await getMutes();
+			const view = await withRateLimitRetry(() => getMutes(), {
+				active: () => request === this.#loadRequest,
+			});
 			if (request !== this.#loadRequest) return;
 			// 一覧の欠けで、仮の除外を使う画面ごと落とさない。
 			this.actors = view.actors ?? [];
