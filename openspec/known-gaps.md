@@ -510,7 +510,7 @@ change [reduce-rate-limited-reads](changes/reduce-rate-limited-reads/proposal.md
 - 残した項目：本文の `retryAfterSeconds` は、AppViewの反映（bot-tan-core#315）より前は返らない。待つ秒数がヘッダーにも本文にも無い間は30秒で読み直すので、枠が戻る前なら2回目も断られ、案内を出して止まる。
 - 残した項目：起動時に個別の設定画面を直接開くと、その画面の取得が別に1回増える。
 
-## お知らせ（UI-19〜22・NOTIFY-13）
+## お知らせ（UI-19〜23・NOTIFY-13）
 
 change [add-announcements](changes/add-announcements/proposal.md)（2026-12-16）で、運営からのお知らせを加えた。2026-12-16時点の確認境界と、残した項目は次のとおり。
 
@@ -522,3 +522,4 @@ change [add-announcements](changes/add-announcements/proposal.md)（2026-12-16�
 - 残した項目：Pushの送信が途中で止まったとき、残りの人へ送り直す手段は無い。
 - 残した項目：承認の記録は、オーナーのOKが本当にあったことまでは示せない。`AGENTS.md` の禁止と、オーナーが専用のPRを読んでマージすることで守る。
 - 残した項目：`main` に保護が無く、PRの確認が失敗していてもマージできる。ビルドで止まるのは、記録と中身が違うときだけである。
+- 未確認：書式を使った重要なお知らせのPushが、実機の通知でどう折り返されるか。記号を外した文面までは単体テストで確かめた。

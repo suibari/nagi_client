@@ -2,6 +2,7 @@
 	import type { Snippet } from 'svelte';
 	import type { Announcement } from '$lib/announcements/announcements';
 	import { i18n, m } from '$lib/i18n/i18n.svelte';
+	import AnnouncementBody from './AnnouncementBody.svelte';
 	import Icon from './shell/Icon.svelte';
 
 	/** お知らせの題・本文・リンク。英語表示では同梱の英訳を出し、自動翻訳だと示す（UI-21）。 */
@@ -23,7 +24,7 @@
 		</div>
 	{/if}
 	<svelte:element this={`h${level}`} class="title">{announcement.title[locale]}</svelte:element>
-	<p class="body">{announcement.body[locale]}</p>
+	<AnnouncementBody source={announcement.body[locale]} />
 	{#if announcement.links.length}
 		<ul>
 			{#each announcement.links as link (link.href)}
@@ -52,7 +53,7 @@
 		{#if originalOpen}
 			<div class="original" lang="ja">
 				<p class="title">{announcement.title.ja}</p>
-				<p class="body">{announcement.body.ja}</p>
+				<AnnouncementBody source={announcement.body.ja} />
 			</div>
 		{/if}
 	{/if}
@@ -87,12 +88,6 @@
 		font-weight: 700;
 		line-height: 1.5;
 	}
-	.body {
-		margin: 0;
-		color: var(--text-sub);
-		line-height: 1.7;
-		white-space: pre-line;
-	}
 	ul {
 		display: flex;
 		flex-wrap: wrap;
@@ -101,7 +96,7 @@
 		padding: 0;
 		list-style: none;
 	}
-	a {
+	li a {
 		display: inline-flex;
 		align-items: center;
 		gap: 4px;
@@ -124,7 +119,7 @@
 		font-size: inherit;
 	}
 	.translation button:hover,
-	a:hover {
+	li a:hover {
 		text-decoration: underline;
 	}
 	.original {
