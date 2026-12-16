@@ -452,13 +452,13 @@ change [auto-profile-apps](changes/auto-profile-apps/proposal.md)（2026-12-16�
 
 ## なうぷれあっとの再生記録と表示しない設定（PROFILE-16）
 
-change [show-unposted-plays](changes/show-unposted-plays/proposal.md)（2026-12-16）で、Blueskyへ投稿していない曲も出すようにし、なうぷれあっとの表示しない設定を表示のたびに確かめるようにした。2026-12-16時点の確認境界は次のとおり。
+change [show-unposted-plays](changes/show-unposted-plays/proposal.md)（2026-12-16）で、Blueskyへ投稿していない曲も出すようにし、なうぷれあっとの表示しない設定を本人のPDSのレコードで確かめるようにした。2026-12-16時点の確認境界と、残した項目は次のとおり。
 
-- 確認済み：曲の選び方をAppViewの単体テストで、設定の人・設定の無い人・設定を読めないときに出さないことをPostgresのテストで確かめた。オーナーの公開PDSで、最後に再生した曲を読めることも確かめた。
-- 確認済み：本番のAppViewの接続先になうぷれあっとの表があり、接続ユーザーが `did` と `hide_from_feed` を読めること（権限と列の定義だけを読み取り専用で確認し、利用者の行は読んでいない）。
-- 未実施：AppViewの本番への反映。設定の切り替えが本番のプロフィールに効くことは、反映後に確かめる。
-- [bsky_NowPlayingAt#48](https://github.com/suibari/bsky_NowPlayingAt/issues/48) は、同じ設定が同アプリの公開タイムラインに効かない不具合で、[PR #49](https://github.com/suibari/bsky_NowPlayingAt/pull/49)（2026-12-16時点でドラフト・未反映）が直す。Nagiは設定の値を直接読むので、この修正を待たずに正しく動く。
-- なうぷれあっとが表や列の名前を変える、またはデータベースを分けると、Nagiではなうぷれあっとが誰にも出なくなる。
+- 確認済み：曲の選び方と、`hideFromFeed` が `true`・無い・不正・読めないときに出さないことを、AppViewの単体テストで確かめた。再生記録の読み取りは、オーナーの公開PDSでも確かめた。
+- 未実施：なうぷれあっと（change `record-hide-setting`）とAppViewの本番への反映。なうぷれあっとを先に反映する。順序が逆の間は、誰にも出ない。
+- 残した項目：設定がレコードへ写るのは、本人がなうぷれあっとを開いたとき。それまでは、使っていても出ない。
+- 残した項目：設定をオンにしても、アイコンは次の判定（約6時間ごと）まで残る。PDS全体を読めない間は、名前とアイコンだけが残る。曲は約1分で消える。
+- [bsky_NowPlayingAt#48](https://github.com/suibari/bsky_NowPlayingAt/issues/48) は、同じ設定が同アプリの公開タイムラインに効かない不具合で、Nagiの表示には影響しない。
 
 ## ほかの開発元のアプリの選択（PROFILE-17・PROFILE-18・API-28）
 
