@@ -1,3 +1,4 @@
+import { subjectOf } from '../../../scripts/announcement-record.mjs';
 import { describe, expect, it } from 'vitest';
 import {
 	announcements,
@@ -98,11 +99,7 @@ describe('同梱のデータ（docs/announcements.md）', () => {
 		expect([...a.title.ja].length).toBeLessThanOrEqual(40);
 		expect([...a.body.ja].length).toBeLessThanOrEqual(300);
 		for (const { href } of a.links) expect(href).toMatch(/^(?:\/(?!\/)|https:\/\/)/);
-		if (a.subject) {
-			expect(a.subject.uri).toMatch(
-				new RegExp(`^at://did:(?:plc|web):[^/]+/com\\.suibari\\.nagi\\.announcement/${id}$`),
-			);
-			expect(a.subject.cid).toMatch(/^bafyrei[a-z2-7]+$/);
-		}
+		// 違っていたら node scripts/announcement-record.mjs を走らせる。
+		expect(a.subject).toEqual(subjectOf(a));
 	});
 });

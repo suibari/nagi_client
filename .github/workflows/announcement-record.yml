@@ -1,0 +1,33 @@
+name: お知らせのレコード
+
+# リアクション対象のレコードを運営者のPDSに置く（UI-21）。お知らせのPRのマージが、書き込みの承認を兼ねる。
+on:
+  push:
+    branches: [main]
+    paths: [src/lib/announcements/announcements.json]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: announcement-record
+
+jobs:
+  record:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    # パスワードは、main からしか使えない環境に置く（docs/announcements.md）。
+    environment: announcement-record
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: 承認の記録と一致するか確かめる
+        run: node scripts/announcement-approval.mjs
+      - name: まだ無いレコードを置く
+        env:
+          NAGI_OPERATOR_APP_PASSWORD: ${{ secrets.NAGI_OPERATOR_APP_PASSWORD }}
+        run: node scripts/announcement-record.mjs --write
