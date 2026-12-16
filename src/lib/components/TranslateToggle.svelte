@@ -30,6 +30,7 @@
 		plain = false,
 		images,
 		linkCards,
+		collapsedMaxImages,
 	}: {
 		uri: string;
 		cid: string;
@@ -48,8 +49,11 @@
 		/** 記事本文の行に置いた画像・リンクカードをその位置に出す（RichText にそのまま渡す）。 */
 		images?: PostImage[];
 		linkCards?: LinkCardView[];
+		/** 記事だけが渡す。折りたたみ中に出す本文画像の上限（FEED-07）。 */
+		collapsedMaxImages?: number;
 	} = $props();
 	let body = $state<HTMLElement>();
+	let bodyMaxImages = $derived(collapsed ? collapsedMaxImages : undefined);
 	let originalExpanded = $derived(
 		postTranslations.originalExpanded(uri, cid, languagePreferences.translationLanguage),
 	);
@@ -121,7 +125,18 @@
 		void text;
 		void translated;
 		void englishFallback?.text;
+		void images;
+		const article = collapsedMaxImages !== undefined;
+		// 記事は折りたたんだ状態でしか隠れた量を測れない。開いている間は直前の結果を保つ。
+		if (article && !collapsed) return;
 		const measure = () => {
+			if (article) {
+				onoverflowchange?.(
+					target.scrollHeight > target.clientHeight + 1 ||
+						target.querySelector('[data-hidden-image]') !== null,
+				);
+				return;
+			}
 			const style = getComputedStyle(target);
 			const lines = clampLines ?? (Number.parseFloat(style.getPropertyValue('--clamp-lines')) || 6);
 			const lineHeight =
@@ -136,12 +151,13 @@
 	});
 </script>
 
-{#snippet body_(value: string, valueFacets?: Facet[])}
+{#snippet body_(value: string, valueFacets?: Facet[], maxImages?: number)}
 	{#if plain}<span class="plain">{value}</span>{:else}<RichText
 			text={value}
 			facets={valueFacets}
 			{images}
 			{linkCards}
+			{maxImages}
 		/>{/if}
 {/snippet}
 
@@ -156,7 +172,11 @@
 					style={clampLines ? `--clamp-lines: ${clampLines};` : undefined}
 					bind:this={body}
 				>
-					{@render body_(englishFallback.text, englishFallback.original ? facets : undefined)}
+					{@render body_(
+						englishFallback.text,
+						englishFallback.original ? facets : undefined,
+						bodyMaxImages,
+					)}
 				</div>
 			</div>
 		{:else}
@@ -171,7 +191,7 @@
 				style={clampLines ? `--clamp-lines: ${clampLines};` : undefined}
 				bind:this={body}
 			>
-				{@render body_(translated)}
+				{@render body_(translated, undefined, bodyMaxImages)}
 			</div>
 		</div>
 		{#if collapseToggle}{@render collapseToggle()}{/if}
@@ -214,7 +234,7 @@
 				style={clampLines ? `--clamp-lines: ${clampLines};` : undefined}
 				bind:this={body}
 			>
-				{@render body_(text, facets)}
+				{@render body_(text, facets, bodyMaxImages)}
 			</div>
 		</div>
 	{/if}

@@ -22,11 +22,14 @@
 		facets = [],
 		images = [],
 		linkCards,
+		maxImages,
 	}: {
 		text: string;
 		facets?: Facet[];
 		images?: PostImage[];
 		linkCards?: LinkCardView[];
+		/** 本文の画像をこの枚数まで描画する（FEED-07）。超えた分は目印だけを残す。 */
+		maxImages?: number;
 	} = $props();
 	let display = $derived(contentWarningDisplay(text, facets as Facet[]));
 	let blocks = $derived(
@@ -50,6 +53,17 @@
 		const image = key ? imagesByKey.get(key) : undefined;
 		return image && { ...image, alt: alt || image.alt };
 	};
+	let hiddenImageBlocks = $derived.by(() => {
+		const hidden = new Set<number>();
+		if (maxImages === undefined) return hidden;
+		let shown = 0;
+		blocks.forEach((block, index) => {
+			if (block.type !== 'image' || !inlineImage(block.url, block.alt)) return;
+			if (shown >= maxImages) hidden.add(index);
+			else shown += 1;
+		});
+		return hidden;
+	});
 	let warningState = $state({ revealed: false });
 	let warningText: string | undefined;
 	$effect(() => {
@@ -65,9 +79,16 @@
 	「### 見出し」由来かを CSS から区別できない。記事タイトルの装飾で使う。
 	.post-gap は入力にあったブロック間の空行ぶんの余白（.post-text がその行数だけ空ける）。
 -->
-{#each blocks as block}
-	{#if block.gap}<div class="post-gap" style:--gap={block.gap} aria-hidden="true"></div>{/if}
-	{#if block.type === 'h1'}
+{#each blocks as block, index}
+	{@const imageHidden = hiddenImageBlocks.has(index)}
+	{#if block.gap && !imageHidden}<div
+			class="post-gap"
+			style:--gap={block.gap}
+			aria-hidden="true"
+		></div>{/if}
+	{#if imageHidden}
+		<span data-hidden-image hidden></span>
+	{:else if block.type === 'h1'}
 		<h3 data-block="h1"><InlineRuns runs={block.runs} {warningState} /></h3>
 	{:else if block.type === 'h2'}
 		<h4 data-block="h2"><InlineRuns runs={block.runs} {warningState} /></h4>
