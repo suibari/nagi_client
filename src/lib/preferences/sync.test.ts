@@ -37,7 +37,7 @@ vi.mock('$lib/moderation/preferences.svelte', () => ({
 }));
 vi.mock('$lib/feed-tabs/feed-tabs.svelte', () => ({
 	adoptFeedTabs: vi.fn(),
-	feedTabs: { adopt: vi.fn() },
+	feedTabs: { adopt: vi.fn(), replace: vi.fn(), configured: false },
 	feedTabsStorageKey: vi.fn(),
 	loadStoredFeedTabs: vi.fn(),
 	setFeedTabsScope: vi.fn(),
@@ -68,7 +68,8 @@ import { ApiRequestError, getPreferences, putPreferences } from '$lib/api/appvie
 import { tagFavorites, tagFavoritesStorageKey } from '$lib/tag-favorites/tag-favorites.svelte';
 import { favoritesStorageKey, loadFavorites } from '$lib/emoji/favorites';
 import { preferences } from './preferences.svelte';
-import { retryPreferences, syncPreferences } from './sync.svelte';
+import { feedTabs } from '$lib/feed-tabs/feed-tabs.svelte';
+import { retryPreferences, startNewUserFeedTabs, syncPreferences } from './sync.svelte';
 
 const did = 'did:plc:alice';
 const choices = [{ kind: 'unicode' as const, emoji: '😂' }];
@@ -227,5 +228,46 @@ describe('tag favorites sync', () => {
 		expect(putPreferences).toHaveBeenCalledWith(
 			expect.objectContaining({ tagFavorites: ['nagi'] }),
 		);
+	});
+});
+
+describe('新しく始めた人のタブ（FEED-01）', () => {
+	const ids = () =>
+		vi.mocked(feedTabs.replace).mock.calls.map(([tabs]) => tabs.map((tab) => tab.id));
+	const setConfigured = (value: boolean) =>
+		((feedTabs as { configured: boolean }).configured = value);
+	afterEach(() => setConfigured(false));
+
+	it('同期が済んでから、ホームを先頭にして一度だけ保存する', async () => {
+		vi.mocked(getPreferences).mockResolvedValue(view());
+		const syncing = syncPreferences(did);
+		startNewUserFeedTabs(did);
+		expect(feedTabs.replace).not.toHaveBeenCalled();
+		await syncing;
+		await vi.advanceTimersByTimeAsync(0);
+		expect(ids()).toEqual([['home', 'recommended', 'global']]);
+	});
+
+	it('同期に失敗しているあいだは書かず、回復したら保存する', async () => {
+		vi.mocked(getPreferences)
+			.mockRejectedValueOnce(new ApiRequestError(429, undefined, 'busy'))
+			.mockResolvedValue(view());
+		const syncing = syncPreferences(did);
+		startNewUserFeedTabs(did);
+		await syncing;
+		await vi.advanceTimersByTimeAsync(0);
+		expect(feedTabs.replace).not.toHaveBeenCalled();
+		await vi.advanceTimersByTimeAsync(5_000);
+		expect(ids()).toEqual([['home', 'recommended', 'global']]);
+	});
+
+	it('保存済みのタブがある人と、既存の利用者の並びは変えない', async () => {
+		vi.mocked(getPreferences).mockResolvedValue(view());
+		await syncPreferences(did);
+		expect(feedTabs.replace).not.toHaveBeenCalled();
+		setConfigured(true);
+		startNewUserFeedTabs(did);
+		await vi.advanceTimersByTimeAsync(0);
+		expect(feedTabs.replace).not.toHaveBeenCalled();
 	});
 });

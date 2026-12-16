@@ -32,6 +32,16 @@ export const DEFAULT_FEED_TABS: FeedTab[] = [
 ];
 
 /**
+ * 新しく始めた人に保存するタブ（FEED-01）。DEFAULT_FEED_TABS を並べ替えると、
+ * タブを編集したことのない既存の利用者の並びまで変わるので分ける。
+ */
+export const NEW_USER_FEED_TABS: FeedTab[] = [
+	{ id: 'home', kind: 'list', source: 'home' },
+	{ id: 'recommended', kind: 'custom', source: 'recommended' },
+	{ id: 'global', kind: 'global' },
+];
+
+/**
  * 「同じ中身のタブか」の判定キー。id はランダムなので重複判定には使えない
  * （同じタグを2回追加したら別 id の同じタブが並んでしまう）。
  */

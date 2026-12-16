@@ -14,8 +14,14 @@ export class FeedCache<T> {
 	peek(key: string): T | undefined {
 		return this.#items.get(key);
 	}
+	keys() {
+		return this.#items.keys();
+	}
 	values() {
 		return this.#items.values();
+	}
+	delete(key: string) {
+		this.#items.delete(key);
 	}
 	clear() {
 		this.#items.clear();

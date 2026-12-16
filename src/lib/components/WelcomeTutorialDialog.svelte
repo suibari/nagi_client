@@ -28,6 +28,8 @@
 	];
 	const done = $derived(welcomeTutorial.done);
 	const total = TUTORIAL_TASKS.length;
+	/** 記録の無い人が設定から開いたときは、進み具合を出さない（PROFILE-03）。 */
+	const tracked = $derived(Boolean(welcomeTutorial.saved));
 
 	onMount(() => {
 		const previousFocus = document.activeElement;
@@ -78,16 +80,20 @@
 			<span class="title-icon" aria-hidden="true"><Icon name="sprout" size={18} /></span>
 			{m.tutorialTitle()}
 		</h2>
-		<span class="count" aria-label={m.tutorialProgressAria({ done: done.length, total })}
-			>{done.length}/{total}</span
-		>
+		{#if tracked}<span
+				class="count"
+				aria-label={m.tutorialProgressAria({ done: done.length, total })}
+				>{done.length}/{total}</span
+			>{/if}
 	</header>
 	<p class="lead">{welcomeTutorial.complete ? m.tutorialLeadDone() : m.tutorialLead()}</p>
-	<div class="progress" aria-hidden="true">
-		{#each TUTORIAL_TASKS as task (task)}
-			<span class:filled={done.includes(task)}></span>
-		{/each}
-	</div>
+	{#if tracked}
+		<div class="progress" aria-hidden="true">
+			{#each TUTORIAL_TASKS as task (task)}
+				<span class:filled={done.includes(task)}></span>
+			{/each}
+		</div>
+	{/if}
 	<ul class="tasks">
 		{#each items as item (item.task)}
 			{@const finished = done.includes(item.task)}
@@ -111,10 +117,18 @@
 		{/each}
 	</ul>
 	<footer>
-		<p class="profile-note">
-			{m.tutorialProfileNote()}
-			<a href="/settings/profile" onclick={close}>{m.tutorialProfileLink()}</a>
-		</p>
+		<div class="notes">
+			<p class="profile-note">
+				{m.tutorialFollowsNote()}
+				<a href="/settings/bluesky-bridge?follows=1" onclick={close}>{m.tutorialFollowsLink()}</a>
+			</p>
+			{#if tracked}
+				<p class="profile-note">
+					{m.tutorialProfileNote()}
+					<a href="/settings/profile" onclick={close}>{m.tutorialProfileLink()}</a>
+				</p>
+			{/if}
+		</div>
 		<button type="button" class="close" onclick={close}>{m.close()}</button>
 	</footer>
 </dialog>
@@ -253,6 +267,10 @@
 		margin-block-start: 12px;
 		padding-block-start: 12px;
 		border-block-start: 1px solid var(--line);
+	}
+	.notes {
+		display: grid;
+		gap: 4px;
 	}
 	.profile-note {
 		margin: 0;

@@ -68,6 +68,12 @@
 			label: m.aboutCategoryConnect,
 			items: [
 				{
+					icon: 'home',
+					title: m.aboutHomeListTitle,
+					body: m.aboutHomeListBody,
+					href: '/settings/home-list',
+				},
+				{
 					icon: 'hash',
 					title: m.aboutHashtagsTitle,
 					body: m.aboutHashtagsBody,

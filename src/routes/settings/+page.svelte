@@ -8,6 +8,7 @@
 	import { registeredAccounts } from '$lib/oauth/accounts.svelte';
 	import { addAccount, chooseAccount, logOutCurrent } from '$lib/oauth/account-actions';
 	import { session } from '$lib/oauth/session.svelte';
+	import { welcomeTutorial } from '$lib/onboarding/tutorial.svelte';
 
 	// AUTH-11。左メニューのアカウント欄が出ないスマホ・狭い画面でも切り替えられるようにする。
 	const currentDid = $derived($session?.did);
@@ -160,6 +161,14 @@
 					title={m.settingsAboutTitle()}
 					description={m.settingsAboutDescription()}
 				/>
+				{#if $session}
+					<SettingsCategoryCard
+						icon="sprout"
+						title={m.tutorialTitle()}
+						description={m.settingsTutorialDescription()}
+						onclick={() => welcomeTutorial.show()}
+					/>
+				{/if}
 			</div>
 		</section>
 
