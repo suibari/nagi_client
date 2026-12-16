@@ -514,7 +514,7 @@ change [reduce-rate-limited-reads](changes/reduce-rate-limited-reads/proposal.md
 
 change [add-announcements](changes/add-announcements/proposal.md)（2026-12-16）で、運営からのお知らせを加えた。2026-12-16時点の確認境界と、残した項目は次のとおり。
 
-- 確認済み：置き場所、重要度の順、閉じた記録、過去分、英語表示、ゲスト、リアクションの表示を、AppViewをモックしたChromiumのE2E（幅320・375・800・1280px）で確かめた。AppViewの保存・取得・Pushの宛先と1回だけの送信は、テスト用のPostgresで確かめた。
+- 確認済み：置き場所、件数の上限と繰り上がり、重要度の順、閉じた記録、過去分、英語表示、ゲスト、リアクションの表示を、AppViewをモックしたChromiumのE2E（幅320・375・800・1280px）で確かめた。AppViewの保存・取得・Pushの宛先と1回だけの送信は、テスト用のPostgresで確かめた。
 - 未確認：SafariとFirefoxでの見た目、実機でのPushの受信、本番を通したリアクションの付け外し。
 - 未反映：AppView（[bot-tan-core#318](https://github.com/suibari/bot-tan-core/pull/318)）とlexiconの公開。permission-setを公開し直すまでは、ログイン中の人のリアクションの取得が公開の取得に落ち、自分の付けた絵文字に印が付かない。
 - 未反映：最初のお知らせには、運営者のPDSのレコードがまだ無い。置くまではリアクションの欄が出ない。
