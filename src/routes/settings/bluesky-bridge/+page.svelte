@@ -13,6 +13,7 @@
 		getBlueskyMoodImport,
 		startBlueskyMoodImport,
 	} from '$lib/api/appview';
+	import { isRateLimited } from '$lib/api/rate-limit';
 	import type { ActorView, BlueskyMoodImportView } from '$lib/api/types';
 	import { classifyBridgeError, reauthorizeBridge } from '$lib/bluesky-bridge/actions';
 	import {
@@ -152,6 +153,9 @@
 	let importTotal = $state(0);
 	let importedCount = $state(0);
 	let importFailed = $state(false);
+	/** 429のため、続きから再開するのを待っている。 */
+	let followWaiting = $state(false);
+	let followRateLimited = $state(false);
 	let followOwner: string | undefined;
 
 	const remaining = $derived(Math.max(0, privateList.limit - privateList.members.length));
@@ -161,6 +165,12 @@
 		if (!did || followState === 'loading') return;
 		followOwner = did;
 		followState = 'loading';
+		followWaiting = false;
+		followRateLimited = false;
+		const resume = {
+			active: () => $session?.did === did,
+			onWaiting: (waiting: boolean) => (followWaiting = waiting),
+		};
 		candidates = [];
 		selected = [];
 		importedCount = 0;
@@ -174,10 +184,12 @@
 				return;
 			}
 			if (!mutes.loaded) throw new Error('mutes unavailable');
-			const follows = await readFollowDids(did);
+			const follows = await readFollowDids(did, resume);
 			const found = await findNagiCandidates(
 				follows,
 				(value) => value === did || privateList.has(value) || mutes.hasActor(value),
+				undefined,
+				resume,
 			);
 			if ($session?.did !== did) return;
 			candidates = found;
@@ -187,6 +199,7 @@
 			if ($session?.did !== did) return;
 			// Nagi利用者の照会（API-24）を AppView がまだ持たないときは準備中と示す。
 			followState = classifyBridgeError(cause) === 'unavailable' ? 'unavailable' : 'error';
+			followRateLimited = isRateLimited(cause);
 		}
 	}
 
@@ -217,6 +230,10 @@
 			targets,
 			(actor) => privateList.toggle(actor, true),
 			(done) => (progress = done),
+			{
+				active: () => $session?.did === owner,
+				onWaiting: (waiting) => (followWaiting = waiting),
+			},
 		);
 		if ($session?.did !== owner) return;
 		importing = false;
@@ -316,7 +333,9 @@
 			{#if followState === 'idle' || followState === 'error'}
 				<div class="setting-row bridge-status">
 					{#if followState === 'error'}
-						<p class="settings-error" role="alert">{m.bridgeFollowsLoadFailed()}</p>
+						<p class="settings-error" role="alert">
+							{followRateLimited ? m.bridgeFollowsRateLimited() : m.bridgeFollowsLoadFailed()}
+						</p>
 					{/if}
 					<div class="actions">
 						<Button variant="primary" size="sm" onclick={loadFollows}
@@ -327,7 +346,10 @@
 			{:else if followState === 'unavailable'}
 				<SettingRow description={m.bridgeFollowsUnavailable()} />
 			{:else if followState === 'loading'}
-				<SettingRow description={m.bridgeFollowsLoading()}><Spinner /></SettingRow>
+				<SettingRow
+					description={followWaiting ? m.bridgeFollowsWaiting() : m.bridgeFollowsLoading()}
+					><Spinner /></SettingRow
+				>
 			{:else if followState === 'homeListUnavailable'}
 				<SettingRow>
 					<p class="settings-error" role="alert">{m.bridgeFollowsHomeListUnavailable()}</p>
@@ -353,9 +375,11 @@
 				{:else}
 					<div class="setting-row bridge-toolbar">
 						<p class="status-text">
-							{importing
-								? m.bridgeFollowsImporting({ done: progress, total: importTotal })
-								: m.bridgeFollowsSelected({ count: selected.length, remaining })}
+							{importing && followWaiting
+								? m.bridgeFollowsImportWaiting({ done: progress, total: importTotal })
+								: importing
+									? m.bridgeFollowsImporting({ done: progress, total: importTotal })
+									: m.bridgeFollowsSelected({ count: selected.length, remaining })}
 						</p>
 						<Button
 							variant="primary"

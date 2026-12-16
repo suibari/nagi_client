@@ -1,7 +1,8 @@
 import { get, writable } from 'svelte/store';
-import { getChronicle } from '$lib/api/appview';
+import { getChronicle, getPreferences } from '$lib/api/appview';
 import type { ChroniclePage } from '$lib/api/types';
 import { session } from '$lib/oauth/session.svelte';
+import { getSharedPreferences } from '$lib/preferences/shared-read';
 import { chronicleYearsKey, createChronicleReadState } from './read-state';
 
 export const chronicleUnread = writable(0);
@@ -14,7 +15,15 @@ let lastRead = 0;
 function readState(did: string) {
 	let state = states.get(did);
 	if (!state) {
-		state = createChronicleReadState(did, () => get(session)?.did === did, update);
+		state = createChronicleReadState(
+			did,
+			() => get(session)?.did === did,
+			update,
+			() => {
+				const current = get(session);
+				return current ? getSharedPreferences(current) : getPreferences();
+			},
+		);
 		states.set(did, state);
 	}
 	return state;
@@ -51,7 +60,7 @@ export function clearChronicleReadState(did: string) {
 
 export function startChronicleNotice(): () => void {
 	let pending = false;
-	async function refresh() {
+	async function refresh(starting = false) {
 		const did = viewer;
 		if (!did || pending) return;
 		pending = true;
@@ -59,7 +68,7 @@ export function startChronicleNotice(): () => void {
 		const readVersion = lastRead;
 		try {
 			const revisions = new Map<number, { revision: string; hasItems: boolean }>();
-			await readState(did).sync();
+			await readState(did).sync({ shared: starting });
 			if (generation !== version || lastRead !== readVersion) return;
 			let cursor: string | undefined;
 			const cursors = new Set<string>();
@@ -93,7 +102,7 @@ export function startChronicleNotice(): () => void {
 		pending = false;
 		latest = new Map();
 		chronicleUnread.set(0);
-		void refresh();
+		void refresh(true);
 	});
 	const onVisible = () => {
 		if (!document.hidden) void refresh();

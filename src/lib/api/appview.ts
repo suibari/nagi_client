@@ -5,6 +5,10 @@ import { env } from '$env/dynamic/public';
 import { session, type OAuthSession } from '$lib/oauth/session.svelte';
 import { privateStorage, type PrivateSpaceStatus } from '$lib/private-space/state.svelte';
 import type { PrivateRecordWrite } from '$lib/private-space/records';
+import { m } from '$lib/i18n/i18n.svelte';
+import { preferencesViewCache } from '$lib/preferences/view-cache';
+import { parseRetryAfter, rateLimitWait, sleep } from './rate-limit';
+import { rateLimitNotice } from './rate-limit-notice.svelte';
 import type {
 	ActorView,
 	CardBoardView,
@@ -94,6 +98,8 @@ export class ApiRequestError extends Error {
 		message: string,
 		/** エラー応答の本文。`error`・`message` 以外の項目を読むときに使う。 */
 		public readonly body: Record<string, unknown> = {},
+		/** 429で、送り直してよくなるまでの時間。ブラウザから読めない経路では undefined。 */
+		public readonly retryAfterMs?: number,
 	) {
 		super(message);
 		this.name = 'ApiRequestError';
@@ -150,28 +156,66 @@ async function request(
 	}
 	return fetch(`${base}${path}`, { ...options, headers });
 }
+type CallHints = {
+	/** 呼び出し側が429の待ちと再開を受け持つときに false。 */
+	retryRateLimit?: boolean;
+	/** 別枠で数える補助の取得（絵文字）。待っていても案内を出さない。 */
+	quiet?: boolean;
+};
+
+/** 全体の枠を超えたときのコード。機能ごとの回数制限は、それぞれの説明をそのまま使う。 */
+const GENERIC_RATE_LIMIT_CODES: readonly unknown[] = [
+	undefined,
+	'rate_limited',
+	'RateLimitExceeded',
+];
+
+async function toRequestError(response: Response): Promise<ApiRequestError> {
+	const parsed: unknown = await response.json().catch(() => ({}));
+	const body = (parsed && typeof parsed === 'object' ? parsed : {}) as Record<string, unknown>;
+	const code = typeof body.error === 'string' ? body.error : undefined;
+	const message =
+		response.status === 429 && GENERIC_RATE_LIMIT_CODES.includes(code)
+			? m.rateLimited()
+			: typeof body.message === 'string'
+				? body.message
+				: `Request failed (${response.status})`;
+	return new ApiRequestError(
+		response.status,
+		code,
+		message,
+		body,
+		response.status === 429 ? parseRetryAfter(response.headers) : undefined,
+	);
+}
+
 async function call<T>(
 	_lxm: string,
 	path: string,
 	options: RequestInit = {},
 	auth: 'none' | 'optional' | 'required' = 'optional',
 	oauthSession?: OAuthSession,
+	{ retryRateLimit = true, quiet = false }: CallHints = {},
 ): Promise<T> {
+	const current = get(session);
 	const response = await request(path, options, auth, oauthSession);
-	if (!response.ok) {
-		const parsed: unknown = await response.json().catch(() => ({}));
-		const body = (parsed && typeof parsed === 'object' ? parsed : {}) as Record<string, unknown> & {
-			error?: string;
-			message?: string;
-		};
-		throw new ApiRequestError(
-			response.status,
-			typeof body.error === 'string' ? body.error : undefined,
-			typeof body.message === 'string' ? body.message : `Request failed (${response.status})`,
-			body,
-		);
+	if (response.ok) return response.json();
+	const error = await toRequestError(response);
+	// 書き込みは、断られたのか処理されたのかを確かめられないので送り直さない（API-29）。
+	const reading = (options.method ?? 'GET') === 'GET';
+	const wait = retryRateLimit && reading ? rateLimitWait(error) : undefined;
+	if (wait === undefined) throw error;
+	const done = quiet ? undefined : rateLimitNotice.begin();
+	try {
+		await sleep(wait, options.signal);
+	} finally {
+		done?.();
 	}
-	return response.json();
+	// 待つ間にアカウントが替わったら、次の人の権限で読み直さない。
+	if (auth !== 'none' && get(session) !== current) throw error;
+	const retried = await request(path, options, auth, oauthSession);
+	if (!retried.ok) throw await toRequestError(retried);
+	return retried.json();
 }
 /**
  * ログイン中は認証付き（PDS プロキシ経由 = viewerDid が AppView へ届く）で取得し、
@@ -643,6 +687,8 @@ export const searchEmojis = (
 		`/xrpc/com.suibari.nagi.searchEmojis?${params}`,
 		{ signal: opts.signal },
 		'none',
+		undefined,
+		{ quiet: true },
 	);
 };
 export const getEmoji = (uri: string) =>
@@ -651,6 +697,8 @@ export const getEmoji = (uri: string) =>
 		`/xrpc/com.suibari.nagi.getEmoji?uri=${encodeURIComponent(uri)}`,
 		{},
 		'none',
+		undefined,
+		{ quiet: true },
 	);
 /** 渡した絵文字のうち運営が全体非表示にしたもの（API-21）。1回に50件まで。 */
 export const getOperatorHiddenEmojis = (uris: string[]) => {
@@ -727,7 +775,7 @@ export const deleteBlueskyMoodImport = moodImportProcedure('deleteBlueskyMoodImp
 /** 1回に照会できる DID の数（API-24。AppView は未実装）。 */
 export const GET_PROFILES_LIMIT = 100;
 /** DID のうち Nagi を使っている相手だけを返す（API-24。AppView は未実装）。 */
-export const getProfiles = (dids: string[]) => {
+export const getProfiles = (dids: string[], hints?: CallHints) => {
 	if (dids.length > GET_PROFILES_LIMIT) throw new Error('Too many actors');
 	const params = new URLSearchParams();
 	for (const did of dids) params.append('actors', did);
@@ -736,6 +784,8 @@ export const getProfiles = (dids: string[]) => {
 		`/xrpc/com.suibari.nagi.getProfiles?${params}`,
 		{},
 		'required',
+		undefined,
+		hints,
 	);
 };
 export const appviewGetBookmarkFolders = (lang: 'ja' | 'en', oauthSession?: OAuthSession) =>
@@ -802,22 +852,44 @@ export const appviewDeleteBookmark = (subjectUri: string) =>
 	);
 // 同期する設定（既読位置・お気に入り絵文字）。既読位置は閲覧履歴そのものなので、
 // ミュートと同じく公開フォールバックは付けず必ず認証必須で叩く。
-export const getPreferences = (oauthSession?: OAuthSession) =>
-	call<PreferencesView>(
+export const getPreferences = async (oauthSession?: OAuthSession) => {
+	const current = oauthSession ?? get(session);
+	const order = preferencesViewCache.begin();
+	const view = await call<PreferencesView>(
 		'com.suibari.nagi.getPreferences',
 		'/xrpc/com.suibari.nagi.getPreferences',
 		{},
 		'required',
 		oauthSession,
 	);
-export const appviewPutPreferences = (input: PutPreferencesInput, oauthSession?: OAuthSession) =>
-	call<PreferencesView>(
-		'com.suibari.nagi.putPreferences',
-		'/xrpc/com.suibari.nagi.putPreferences',
-		{ method: 'POST', body: JSON.stringify(input) },
-		'required',
-		oauthSession,
-	);
+	if (current) preferencesViewCache.remember(current, order, view);
+	return view;
+};
+export const appviewPutPreferences = async (
+	input: PutPreferencesInput,
+	oauthSession?: OAuthSession,
+) => {
+	const current = oauthSession ?? get(session);
+	if (current) preferencesViewCache.invalidate(current);
+	try {
+		const view = await call<PreferencesView>(
+			'com.suibari.nagi.putPreferences',
+			'/xrpc/com.suibari.nagi.putPreferences',
+			{ method: 'POST', body: JSON.stringify(input) },
+			'required',
+			oauthSession,
+		);
+		if (current) {
+			preferencesViewCache.invalidate(current);
+			preferencesViewCache.remember(current, preferencesViewCache.begin(), view);
+		}
+		return view;
+	} catch (error) {
+		// 失敗に見えても保存済みのことがあるので、保存中に取った値も捨てる。
+		if (current) preferencesViewCache.invalidate(current);
+		throw error;
+	}
+};
 /**
  * ポストおたすけ。書きかけの本文から botたんのひとことを生成する。
  * 本文を URL に載せないよう procedure で送り、本人の日記を材料にするので認証必須。

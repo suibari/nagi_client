@@ -20,6 +20,7 @@
 	import { startUnreadPolling } from '$lib/notifications/unread.svelte';
 	import { startSound } from '$lib/sound/sound.svelte';
 	import { interceptSiblingLinkClick } from '$lib/sso/links';
+	import RateLimitNotice from '$lib/components/RateLimitNotice.svelte';
 	import PostFollowNotice from '$lib/components/PostFollowNotice.svelte';
 	import PrivateSpaceReauthNotice from '$lib/components/PrivateSpaceReauthNotice.svelte';
 	import { postFollow } from '$lib/feed/post-follow.svelte';
@@ -355,6 +356,7 @@
 		{#if !wideMain && !blogDirectory && !blogArticle}<SidebarRight />{/if}
 	</div>
 	<MobileNav />
+	<RateLimitNotice />
 {/if}
 <PostFollowNotice />
 <!-- 投稿はページごとではなくアプリ全体の1つの入口に統一する。Composer は

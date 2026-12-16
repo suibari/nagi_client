@@ -8,6 +8,7 @@
 	import { isReplyToViewer } from '$lib/thread/reply-to-viewer';
 	import Icon from './shell/Icon.svelte';
 	import { replyIndent } from '$lib/thread/replyIndent';
+	import { mutes } from '$lib/mute/mutes.svelte';
 	import { postPageHref } from '$lib/feed/post-follow.svelte';
 	import { session, oauthReady, hadRecentSession } from '$lib/oauth/session.svelte';
 	import {
@@ -18,7 +19,7 @@
 	} from '$lib/thread/bot-reply-collapse';
 	import {
 		botReplyChecks,
-		botReplyCheckRevision,
+		botReplyCheckRevisions,
 		invalidateBotReplyChecks,
 	} from '$lib/thread/bot-reply-checks';
 	let {
@@ -51,12 +52,18 @@
 	let candidates = $derived(
 		collapseBotReplies ? collapsibleBotReplies(knownPosts, $session?.did, true) : new Set<string>(),
 	);
+	let threadRootUri = $derived(
+		item.conversation?.root.uri ?? knownPosts[0]?.reply?.root.uri ?? knownPosts[0]?.uri ?? item.uri,
+	);
+	let checkRevision = $derived($botReplyCheckRevisions.get(threadRootUri) ?? 0);
 	let ready = $derived(Boolean($session || $oauthReady || !hadRecentSession()));
 	let collapseUris = $derived(ready ? collapsedBotReplies(candidates, check) : new Set<string>());
 	$effect(() => {
 		const posts = knownPosts;
 		const viewer = $session?.did;
-		const revision = $botReplyCheckRevision;
+		const revision = checkRevision;
+		// ミュートが変わると、取得できる返信も変わる。
+		const muteVersion = mutes.version;
 		const currentItem = item;
 		const eligible = candidates;
 		check = { status: 'pending' };
@@ -73,6 +80,7 @@
 		let active = true;
 		const signature = JSON.stringify([
 			revision,
+			muteVersion,
 			posts.map((post) => [post.uri, post.cid, post.reply, post.deleted]),
 			currentItem.conversation?.totalCount,
 		]);
@@ -99,11 +107,11 @@
 		expandedUris = next;
 	}
 	function postDeleted(uri: string) {
-		invalidateBotReplyChecks();
+		invalidateBotReplyChecks(threadRootUri);
 		ondeleted?.(uri);
 	}
 	async function postPosted() {
-		invalidateBotReplyChecks();
+		invalidateBotReplyChecks(threadRootUri);
 		await onposted?.();
 	}
 

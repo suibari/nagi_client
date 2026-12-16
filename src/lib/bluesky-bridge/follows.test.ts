@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ActorView } from '$lib/api/types';
 import type { RepoRecord } from '$lib/atproto/pds';
 import {
@@ -129,5 +129,84 @@ describe('importMembers', () => {
 	it('全員成功したら failedAt を持たない', async () => {
 		const result = await importMembers([actor('did:plc:a')], async () => {});
 		expect(result).toEqual({ added: ['did:plc:a'] });
+	});
+});
+
+describe('429のとき（PROFILE-20）', () => {
+	const limited = (retryAfterMs?: number) =>
+		Object.assign(new Error('limited'), { status: 429, retryAfterMs });
+	beforeEach(() => void vi.useFakeTimers());
+	afterEach(() => void vi.useRealTimers());
+
+	it('フォローの読み取りは、止まったページから再開する', async () => {
+		const cursors: (string | undefined)[] = [];
+		let refused = false;
+		const list = vi.fn(async (_did: string, _c: string, opts: { cursor?: string } = {}) => {
+			cursors.push(opts.cursor);
+			if (opts.cursor === 'c1' && !refused) {
+				refused = true;
+				throw limited(1_000);
+			}
+			return opts.cursor
+				? { records: [follow('did:plc:b')] }
+				: { records: [follow('did:plc:a')], cursor: 'c1' };
+		});
+		const onWaiting = vi.fn();
+		const result = readFollowDids('did:plc:me', { list, onWaiting });
+		await vi.runAllTimersAsync();
+		expect(await result).toEqual(['did:plc:a', 'did:plc:b']);
+		expect(cursors).toEqual([undefined, 'c1', 'c1']);
+		expect(onWaiting.mock.calls).toEqual([[true], [false]]);
+	});
+
+	it('照会は、済んだ100件を繰り返さない', async () => {
+		const sizes: number[] = [];
+		const lookup = vi.fn(async (dids: string[]) => {
+			sizes.push(dids.length);
+			if (sizes.length === 2) throw limited();
+			return { actors: [] };
+		});
+		const dids = Array.from({ length: 130 }, (_, i) => `did:plc:${i}`);
+		const result = findNagiCandidates(dids, () => false, lookup);
+		await vi.runAllTimersAsync();
+		await result;
+		expect(sizes).toEqual([100, 30, 30]);
+	});
+
+	it('追加は、断られた人から続ける', async () => {
+		const tried: string[] = [];
+		const result = importMembers(
+			[actor('did:plc:a'), actor('did:plc:b'), actor('did:plc:c')],
+			async ({ did }) => {
+				tried.push(did);
+				if (tried.length === 2) throw limited(5_000);
+			},
+		);
+		await vi.runAllTimersAsync();
+		expect(await result).toEqual({ added: ['did:plc:a', 'did:plc:b', 'did:plc:c'] });
+		expect(tried).toEqual(['did:plc:a', 'did:plc:b', 'did:plc:b', 'did:plc:c']);
+	});
+
+	it('待っても断られ続けたら止め、成功した分を返す', async () => {
+		const add = vi.fn(async ({ did }: ActorView) => {
+			if (did === 'did:plc:b') throw limited(1_000);
+		});
+		const result = importMembers([actor('did:plc:a'), actor('did:plc:b')], add);
+		await vi.runAllTimersAsync();
+		expect(await result).toMatchObject({ added: ['did:plc:a'], failedAt: 'did:plc:b' });
+		expect(add).toHaveBeenCalledTimes(1 + 4);
+	});
+
+	it('待つ間にアカウントが替わったら続けない', async () => {
+		let active = true;
+		const add = vi.fn(async () => {
+			throw limited(1_000);
+		});
+		const result = importMembers([actor('did:plc:a')], add, undefined, { active: () => active });
+		await vi.advanceTimersByTimeAsync(0);
+		active = false;
+		await vi.runAllTimersAsync();
+		expect((await result).added).toEqual([]);
+		expect(add).toHaveBeenCalledTimes(1);
 	});
 });
