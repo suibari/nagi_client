@@ -48,3 +48,8 @@ export async function loadCard(did: string): Promise<BusinessCardData | undefine
 	inFlight.set(key, request);
 	return await request;
 }
+
+/** 本人が表示の設定を変えたあと、次のホバーで取り直させる。 */
+export function forgetCard(did: string) {
+	for (const key of [...cache.keys()]) if (key.endsWith(`:${did}`)) cache.delete(key);
+}

@@ -16,55 +16,6 @@ test.beforeEach(async ({ page }) => {
 	);
 });
 
-test('アプリ連携の並べ替えの読み上げ名とヒントを英語で出す', async ({ page }) => {
-	await page.route('**/xrpc/com.atproto.repo.getRecord?*', (route) =>
-		route.fulfill({
-			json: {
-				uri: 'at://did:plc:app-links-viewer/com.suibari.nagi.appLinks/self',
-				value: {
-					links: [
-						{
-							collection: 'xyz.example.play',
-							label: 'Example Music',
-							selection: 'latest',
-							fields: [{ path: 'title' }],
-						},
-					],
-				},
-			},
-		}),
-	);
-	await page.route('**/xrpc/com.atproto.repo.listRecords?*', (route) =>
-		route.fulfill({
-			json: {
-				records: [
-					{
-						uri: 'at://did:plc:app-links-viewer/xyz.example.play/1',
-						cid: 'bafyreidnq5e4j7qaw5l4dpa4g5vjt4y5dpjywqrnit23nkrnnjwf5f24xi',
-						value: { $type: 'xyz.example.play', title: 'Evening Song', artist: 'Sora' },
-					},
-				],
-			},
-		}),
-	);
-	await page.route('**/xrpc/com.atproto.repo.describeRepo?*', (route) =>
-		route.fulfill({ json: { collections: [] } }),
-	);
-	await page.goto('/dev/e2e/app-links');
-	const card = page.getByRole('button', {
-		name: 'Change the order of Example Music (use the up and down keys to reorder)',
-	});
-	await expect(card).toBeVisible({ timeout: 20_000 });
-	await expect(card).toHaveAttribute('title', 'Drag or use the up and down keys to reorder');
-	await page.locator('#link-xyz\\.example\\.play').getByRole('button', { name: 'Edit' }).click();
-	const field = page.locator('[data-choice-drag-handle]').first();
-	await expect(field).toHaveAttribute(
-		'aria-label',
-		/^Change the order of .+ \(use the up and down keys to reorder\)$/,
-	);
-	await expect(page.locator('main')).not.toContainText('並び替え');
-});
-
 test('ニュースの個別ページは英語で取り直し、タブのタイトルも英語にする', async ({ page }) => {
 	const rkey = 'english-news';
 	const base = {

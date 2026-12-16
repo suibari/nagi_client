@@ -354,7 +354,30 @@ export type ProfileDetail = ActorView & {
 	cardUpdatedAt?: string;
 	/** 本人がシェアしている最新のふりかえりの年（SEASON-07）。 */
 	sharedWrappedYear?: number;
+	/** 使っている姉妹アプリ（PROFILE-13）。旧 AppView は返さず、知らない識別子も来うる。 */
+	apps?: string[];
 };
+/** ⚠ nagi-lexicon の ProfileAppView と対。 */
+export type ProfileAppView =
+	| {
+			id: 'trilinesat';
+			uri: string;
+			createdAt: string;
+			lines: { text: string; image?: { url: string; alt: string } }[];
+	  }
+	| {
+			id: 'meyasuat';
+			boxUrl: string;
+			url: string;
+			question: string;
+			answer: string;
+			createdAt: string;
+	  }
+	| {
+			id: 'attrpg';
+			character: { name: string; job: string; avatar?: string; url: string };
+			result?: { outcome: 'clear' | 'gameover'; intro?: string; createdAt: string };
+	  };
 export type ProfileNewsReactionItem = { kind: 'news'; news: NewsView };
 /**
  * こっそり投稿に対するリアクション。作者も本文も辿れないので、リアクションタブでは
@@ -692,6 +715,8 @@ export type PreferencesView = {
 	};
 	/** 日記の1日の区切り。旧 AppView は返さない（そのときは設定画面に項目を出さない）。 */
 	diaryDay?: DiaryDayPreferences;
+	/** 使っているアプリを表示するか（PROFILE-15）。旧 AppView は返さない。 */
+	showProfileApps?: boolean;
 };
 /** 日記の「1日」を決める設定。AppView の本人用の設定にだけあり、公開されない。 */
 export type DiaryDayPreferences = {
@@ -790,6 +815,8 @@ export type PutPreferencesInput = {
 	 * 生年月日の申告（YYYY-MM-DD）。設定できるのは1度だけで、2度目は 409 になる。
 	 */
 	birthDate?: string;
+	/** 送らなければ変更しない（PROFILE-15）。 */
+	showProfileApps?: boolean;
 };
 
 export type DraftLinkCard = { uri: string; title: string; description?: string };

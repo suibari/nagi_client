@@ -1,4 +1,5 @@
 import type { ProfileDetail } from '$lib/api/types';
+import { knownApps, type ProfileAppId } from '$lib/profile/apps';
 
 /**
  * 名刺カード1枚を描くのに必要な、すべてのデータ。
@@ -17,6 +18,8 @@ export type BusinessCardData = {
 	tags: string[];
 	/** ホバーUI専用。Canvas画像や通常の名刺DOMでは描画しない興味テーマ候補。 */
 	interestKeywords?: string[];
+	/** ホバーUI専用（PROFILE-13）。 */
+	apps?: ProfileAppId[];
 	/** botたんの紹介文。名刺の主役なので必ず何か入る（欠損時は comment から詰める）。 */
 	tagline: string;
 	/** Nagi 登録日（ISO）。 */
@@ -61,6 +64,7 @@ export function cardFromProfile(
 		avatar: profile.avatar,
 		tags: (profile.tags ?? []).slice(0, MAX_TAGS),
 		interestKeywords: profile.interestKeywords,
+		apps: knownApps(profile.apps),
 		tagline,
 		joinedAt: profile.joinedAt,
 		updatedAt: profile.cardUpdatedAt,

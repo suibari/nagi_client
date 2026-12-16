@@ -36,6 +36,7 @@ import type {
 	NewsSubmissionPreview,
 	Page,
 	ProfileFeedFilter,
+	ProfileAppView,
 	ProfilePage,
 	ProfileReactionPage,
 	RadioTrackResponse,
@@ -476,6 +477,13 @@ export const getProfileWebsite = (actor: string) =>
 	call<{ card?: LinkCardView }>(
 		'com.suibari.nagi.getProfileWebsite',
 		`/xrpc/com.suibari.nagi.getProfileWebsite?actor=${encodeURIComponent(actor)}`,
+		{},
+		'none',
+	);
+export const getProfileApps = (actor: string) =>
+	call<{ apps: ProfileAppView[] }>(
+		'com.suibari.nagi.getProfileApps',
+		`/xrpc/com.suibari.nagi.getProfileApps?actor=${encodeURIComponent(actor)}`,
 		{},
 		'none',
 	);
@@ -1195,23 +1203,6 @@ export const translatePosts = (
 	);
 export const getCachedTranslations = (uris: string[], targetLang: string, signal?: AbortSignal) =>
 	translatePosts(uris, targetLang, { cacheOnly: true, signal });
-// 任意アプリ連携のフィールド選択補助。publish 済み Lexicon のスキーマを AppView 経由で解決する
-// （DNS TXT 解決はブラウザ不可のためサーバ側で行う）。未解決なら resolved:false。認証不要。
-export const resolveLexicon = (nsid: string) =>
-	call<{ resolved: boolean; nsid: string; schema?: unknown }>(
-		'com.suibari.nagi.resolveLexicon',
-		`/xrpc/com.suibari.nagi.resolveLexicon?nsid=${encodeURIComponent(nsid)}`,
-		{},
-		'none',
-	);
-// アプリの favicon を解決する（連携設定時に1回呼び、結果 URL をレコードへ保存）。認証不要。
-export const getAppIcon = (url: string) =>
-	call<{ iconUrl?: string }>(
-		'com.suibari.nagi.getAppIcon',
-		`/xrpc/com.suibari.nagi.getAppIcon?url=${encodeURIComponent(url)}`,
-		{},
-		'none',
-	);
 /**
  * Nagi の利用登録。ログイン画面で規約に同意してサインインした本人が呼ぶ。
  * 利用者の正本は AppView にあり、登録の無いアカウントの書き込みは取り込まれない。

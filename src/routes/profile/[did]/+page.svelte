@@ -21,7 +21,7 @@
 	import { browser } from '$app/environment';
 	import ActorBadges from '$lib/components/ActorBadges.svelte';
 	import CardCollection from '$lib/components/CardCollection.svelte';
-	import ProfileAppLinks from '$lib/components/ProfileAppLinks.svelte';
+	import ProfileApps from '$lib/components/ProfileApps.svelte';
 	import ProfileDescription from '$lib/components/ProfileDescription.svelte';
 	import ProfileWebsiteCard from '$lib/components/ProfileWebsiteCard.svelte';
 	import InfiniteScroll from '$lib/components/InfiniteScroll.svelte';
@@ -305,7 +305,7 @@
 		{/if}
 		{#if profile?.description}<ProfileDescription text={profile.description} />{/if}
 		<ProfileWebsiteCard did={profile?.did} />
-		<ProfileAppLinks did={profile?.did} />
+		{#if profile}<ProfileApps {profile} />{/if}
 		<!-- SEASON-07: 本人がシェアしているふりかえり。閲覧者がミュートした相手には出さない。 -->
 		{#if profile?.sharedWrappedYear && !mutes.hasActor(did)}
 			<Button

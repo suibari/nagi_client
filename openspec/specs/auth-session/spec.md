@@ -126,7 +126,7 @@ Nagi namespaceは公開permission setを基準とし、別namespace・blob・新
 
 ### Requirement: AUTH-06 姉妹アプリへのヒントとチケット
 
-閲覧者DIDのヒントは許可したcanonical originだけに付け、既存didを尊重しなければならない（MUST）。許可するoriginは、botたんのお部屋（https://room.bot-tan.com）、Nagi Space（https://nagi-space.suibari.com）、えもじあっと（https://emojiat.suibari.com）とする。TriLinesAt（https://trilinesat.suibari.com）へは、DIARY-12のアイコンにだけ付ける。60秒有効のSSOチケットは、チケットだけでサインインが完結する姉妹アプリ（現在はbotたんのお部屋）にだけ使い、受け口のパスはアプリごとに持つ（MUST）。それ以外の姉妹アプリへはチケットを取得せず、DIDヒント付きのリンクで移動する。チケットはクリック時に取得し、失敗時はDIDヒント付きの通常OAuth導線へ戻す。修飾キー操作はブラウザに任せ、新規タブは同期で開いてopenerを切る。
+閲覧者DIDのヒントは許可したcanonical originだけに付け、既存didを尊重しなければならない（MUST）。許可するoriginは、botたんのお部屋（https://room.bot-tan.com）、Nagi Space（https://nagi-space.suibari.com）、えもじあっと（https://emojiat.suibari.com）とする。TriLinesAt（https://trilinesat.suibari.com）へは、DIARY-12のアイコンと、プロフィールの「使っているアプリ」の3行日記（PROFILE-14）にだけ付ける。60秒有効のSSOチケットは、チケットだけでサインインが完結する姉妹アプリ（現在はbotたんのお部屋）にだけ使い、受け口のパスはアプリごとに持つ（MUST）。それ以外の姉妹アプリへはチケットを取得せず、DIDヒント付きのリンクで移動する。チケットはクリック時に取得し、失敗時はDIDヒント付きの通常OAuth導線へ戻す。修飾キー操作はブラウザに任せ、新規タブは同期で開いてopenerを切る。
 
 #### Scenario: 無関係な外部リンク
 

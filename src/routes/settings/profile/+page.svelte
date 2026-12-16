@@ -1,5 +1,4 @@
 <script lang="ts">
-	import Icon from '$lib/components/shell/Icon.svelte';
 	import SettingRow from '$lib/components/SettingRow.svelte';
 	import SettingsPage from '$lib/components/SettingsPage.svelte';
 	import SettingsSection from '$lib/components/SettingsSection.svelte';
@@ -18,7 +17,7 @@
 	import { session, oauthReady } from '$lib/oauth/session.svelte';
 	import { i18n, m } from '$lib/i18n/i18n.svelte';
 	import { myProfile } from '$lib/profile/me.svelte';
-	import ProfileAppLinks from '$lib/components/ProfileAppLinks.svelte';
+	import ProfileAppsSetting from '$lib/components/ProfileAppsSetting.svelte';
 	import SignedOutNotice from '$lib/components/SignedOutNotice.svelte';
 	import { hasStandardSiteScope } from '$lib/standardsite/preferences';
 	import { syncExistingPublicationFromProfile } from '$lib/standardsite/publication';
@@ -218,17 +217,7 @@
 		{#if syncWarning}<p class="settings-error" role="status">{syncWarning}</p>{/if}
 		{#if error}<p class="settings-error">{error}</p>{/if}
 
-		<SettingsSection
-			title={m.profileCardsSettingsTitle()}
-			description={m.profileCardsSettingsHelp()}
-		>
-			<SettingRow><ProfileAppLinks did={$session?.did} /></SettingRow>
-			<a class="settings-category" href="/settings/app-links">
-				<span class="settings-category-icon"><Icon name="link" size={20} /></span>
-				<span class="settings-category-copy"><strong>{m.profileCardsManage()}</strong></span>
-				<Icon name="chevron" size={18} />
-			</a>
-		</SettingsSection>
+		<ProfileAppsSetting did={$session.did} />
 	{/if}
 </SettingsPage>
 

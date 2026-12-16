@@ -118,6 +118,29 @@ PDSの対応は、spaceの権限を持たないトークンでの `com.atproto.s
 
 **理由と制約**：Bluesky AppViewの `getFollows` を使わないのは、BSKY-01の経路（本人PDS）に揃え、Bluesky連携のオプトインを要さないためである。`listRecords` は新しい順に返るので、そのまま新しくフォローした順になる。一括APIを新設せずに1人ずつ書くのは、保存先がPDSのspaceの場合の振り分け（D6）をそのまま使えるためである。ミュートやホームリストを読めないときは、除外や上限を判定できないので取り込ませない。取り込みは一度きりのスナップショットで、その後のフォロー・フォロー解除には追随しない（オーナー決定、#365 2026-12-09）。候補と既定の選択、導線は利用者確認（2026-12-09、change `bridge-from-bluesky`）による。AppViewが引き継ぎのAPIを持たない間は、感情グラフの引き継ぎを「準備中」と示す。フォローの取り込みは `getProfiles` に依り、これはbot-tan-core#291に無いので、照会が未実装（404 `not_found`）の間は案内で選べなくし、設定では読み込もうとしたときに「準備中」と示す。
 
+### D11: 使っているアプリは自動で見分け、中身はAppViewから返す
+
+**課題**：旧機能は、利用者がレコードの種類の識別子とフィールドを選び、公開レコード `com.suibari.nagi.appLinks` に保存するものだった。仕組みを知らないと使えず、実際の対象はほぼ姉妹アプリだった。
+
+**採用判断**：手動の設定画面をやめ、3行日記・めやすあっと・あっとTRPGを中身のレコードから自動で見分けて、専用のウィジェットで出す（PROFILE-13）。3行日記は `shareToNagi: true` のものだけがAppViewの投稿に取り込まれているので、読み出し時に投稿から判定する。ほかの2つは取り込まれていないので、AppViewのワーカーが約6時間ごとに公開PDSを読み、最後に使った日時を保存する。PDSを読めないときは前の結果を残す。90日の判定は読み出し時にも行い、ワーカーが遅れても古いアプリを出さない。
+
+中身は公開の口 `getProfileApps` で、プロフィールを開いたときだけ返す（PROFILE-14・API-27）。判定と中身の取得は同じ読み取りを使う。条件を分けると、アイコンだけ出て開くと空になるためである。
+
+表示しない設定のスイッチは「プロフィール」の設定に1つだけ置き、自分のプロフィールの見出しから直接つなぐ（PROFILE-15）。
+
+**理由と制約**：
+
+- `getProfile` に中身を含めないのは、相手のPDSの応答でプロフィールを待たせないためと、ホバーの名刺では要らないためである。クライアントが相手のPDSを直接読まないのは、出してはいけないもの（未回答の質問・質問した人・非公開キャラ）の条件を2か所に書かないためである。
+- めやすあっとの未回答の質問は、質問した人の公開PDSに残っていることがある。箱の持ち主の回答のレコードだけを起点にし、記名の質問は今のレコードと一致するときだけ使う。
+- あっとTRPGの非公開キャラは公開PDSに出ないが、連れて行った冒険の結果は公開される。本人の公開キャラがいない結果を出すと、非公開キャラで遊んだことが分かるので使わない。
+- なうぷれあっとは対象外とする。「フィードに出さない」設定を公開PDSから読めず、本人が出さないつもりの曲を出しうるためである。
+- スイッチをプロフィール側に置かないのは、隠した後に戻す場所が無くなるためである。両方に置くと同じ状態の操作が2つになる。自動で出るので、気付く場所である見出しからの導線は要る。
+- 設定はAppViewに置く。隠すのはAppViewが返さないことで実現し、公開レコードにすると隠していることが公開されるためである。AppViewが値を使うので、PDSのspaceへ移した人（D6）でもAppViewに置く。
+- 旧機能のレコードは、ほかのクライアントからも読める利用者のデータなので勝手に消さない。読むのをやめ、全データ削除の対象と書き込み権限は残す。
+- 保存しているのは最後に使った日時だけで、ほかのアプリの本文は保存しない。
+
+方針（自動判定、第1弾の3つ、90日、表示しない設定）はオーナー決定（2026-12-16、change `auto-profile-apps`）による。
+
 ## 実装の入口
 
 現在のコードを調べるための入口。行番号は管理せず、ファイル内の処理名・責務で探す。ファイル移動時はこの一覧を更新する。
@@ -129,6 +152,9 @@ PDSの対応は、spaceの権限を持たないトークンでの `com.atproto.s
 | [src/lib/private-list/private-list.svelte.ts](../../../src/lib/private-list/private-list.svelte.ts)                                         | 本人のホームリスト                       |
 | [src/lib/components/UserContextMenu.svelte](../../../src/lib/components/UserContextMenu.svelte)                                             | アバターの文脈メニュー                   |
 | [src/routes/settings/bot-reply/+page.svelte](../../../src/routes/settings/bot-reply/+page.svelte)                                           | 返事の設定（確率と長さ）                 |
+| [src/lib/components/ProfileApps.svelte](../../../src/lib/components/ProfileApps.svelte)                                                     | 使っているアプリのウィジェット           |
+| [src/lib/components/ProfileAppsSetting.svelte](../../../src/lib/components/ProfileAppsSetting.svelte)                                       | 使っているアプリを表示しない設定         |
+| [src/lib/profile/apps.ts](../../../src/lib/profile/apps.ts)                                                                                 | アプリの名前・アイコン・リンク           |
 | [src/lib/onboarding/tutorial.svelte.ts](../../../src/lib/onboarding/tutorial.svelte.ts)                                                     | 新規利用者向け進捗                       |
 | [src/routes/settings/delete-data/+page.svelte](../../../src/routes/settings/delete-data/+page.svelte)                                       | 全データ削除の順序と端末片付け           |
 | [src/lib/private-space/delete-all.ts](../../../src/lib/private-space/delete-all.ts)                                                         | spaceを消せるかの判断とspaceの全削除     |
