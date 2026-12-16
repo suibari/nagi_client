@@ -280,8 +280,10 @@ async function mock(page: Page, options: Options = {}) {
 	return state;
 }
 
-const signIn = (page: Page, did: string) =>
-	page.evaluate(async (did) => {
+const signIn = async (page: Page, did: string) => {
+	// 開発サーバーの定数が入る前にモジュールを読むと、参照エラーになる。
+	await page.waitForFunction(() => '__SVELTEKIT_APP_VERSION__' in globalThis);
+	await page.evaluate(async (did) => {
 		const modulePath = '/src/lib/oauth/session.svelte.ts';
 		const { session } = await import(/* @vite-ignore */ modulePath);
 		session.set({
@@ -290,6 +292,7 @@ const signIn = (page: Page, did: string) =>
 			getTokenInfo: async () => ({ scope: '' }),
 		});
 	}, did);
+};
 
 const app = (page: Page, id: string) => page.locator(`[data-app="${id}"]`);
 
