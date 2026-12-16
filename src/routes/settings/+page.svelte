@@ -156,6 +156,12 @@
 			<h2 id="settings-nagi-heading">{m.settingsGroupNagi()}</h2>
 			<div class="settings-categories">
 				<SettingsCategoryCard
+					href="/settings/announcements"
+					icon="megaphone"
+					title={m.announcementsTitle()}
+					description={m.settingsAnnouncementsDescription()}
+				/>
+				<SettingsCategoryCard
 					href="/about"
 					icon="info"
 					title={m.settingsAboutTitle()}

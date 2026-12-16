@@ -108,6 +108,14 @@ Misskeyと同じく、別のタブや別のアプリを見ている間も鳴ら�
 
 **追記（2026-12-14、change [add-bot-now-share-weather](../../changes/add-bot-now-share-weather/proposal.md)）**：当初は画像でシェア（UI-18）の画像に天気を描かなかったが、雨の日の画像が画面と食い違うため、オーナーの判断で画像にも反映した。`share-image.ts` は同じ `weatherEffect` で判定し、`skyColors` に曇りの指定を渡して太陽・月・星を描かず、画面と同じ粒の表（`RAIN`・`SNOW`）を落ちる途中で止めた位置（`particleProgress`、動きを減らす設定の画面と同じ）に置いて、ドット絵より奥に描く。粒の大きさ（`PARTICLE_SIZE`）は `weather.ts` に置いて画面の CSS と共有し、画像ではドットの倍率（4倍）と格子にそろえる。画像は論理的に約300×169の空なので、画面の枠と同じ粒数で同じ密度に見える。雪の横揺れは止めた画像では付けない。文言と画像の説明には天気を足さない。
 
+### D11: お知らせは本文を同梱し、閉じた記録だけをサーバーに置く
+
+**課題**：Nagiのアップデート情報が運営者個人の投稿でしか伝わらず、見落とされ、運営者の投稿とも混ざっていた（[#404](https://github.com/suibari/nagi_client/issues/404)、change [add-announcements](../../changes/add-announcements/proposal.md)、2026-12-16オーナー承認）。
+
+**採用判断**：本文は `announcements.json` としてアプリに同梱し、閉じた記録だけをAppViewの設定に足す（UI-19〜21）。重要度は「利用者の操作や確認が要るか」の2段階だけにし、重要は淡いアクセントの面・枠・「重要」の文字で示す。赤や警告のアイコンで急かさない。英訳は作成時に作って同梱する。リアクションは、お知らせごとに運営者のPDSへ置いた小さなレコードを対象にし、投稿と同じ経路で保存する。
+
+**理由と制約**：同梱すれば取得の失敗も待ち時間も無く、公開と取り下げの履歴がGitに残る。公開のたびにデプロイが要る。閉じた記録は足すだけの集合なので端末間で競合せず、起動時の設定の取得に相乗りして通信を増やさない。記録を読み終えるまで出さないのは、閉じたものを一瞬見せないためである。読めないときは端末の控えで出し、届かないより、もう一度出るほうを選ぶ。上部のバーは固定しない。固定すると画面を狭め続け、ヘッダーの高さ（`--mobile-header-h`）を前提にしたタブの位置もずれる。出す場所は CSS の出し分けではなく `railWidth` で1つだけ描く。両方を描くと、読み上げやリアクションの取得が二重になる。お知らせのレコードはAppViewで索引しないので、フィードにも運営者への通知にも出ず、送り手はだれにも返らない。
+
 ## 実装の入口
 
 現在のコードを調べるための入口。行番号は管理せず、ファイル内の処理名・責務で探す。ファイル移動時はこの一覧を更新する。
@@ -136,6 +144,9 @@ Misskeyと同じく、別のタブや別のアプリを見ている間も鳴ら�
 | [src/lib/bot-now/BotNowContent.svelte](../../../src/lib/bot-now/BotNowContent.svelte)                   | いまのbotたんの枠の見た目                     |
 | [src/lib/bot-now/BotNowShareDialog.svelte](../../../src/lib/bot-now/BotNowShareDialog.svelte)           | いまのbotたんの画像の見本・Nagiに投稿・保存   |
 | [src/lib/bot-now/share-image.ts](../../../src/lib/bot-now/share-image.ts)                               | いまのbotたんの画像の描画とファイル名         |
+| [src/lib/announcements/announcements.ts](../../../src/lib/announcements/announcements.ts)               | お知らせの型、出す1件と過去分の選び方         |
+| [src/lib/announcements/center.svelte.ts](../../../src/lib/announcements/center.svelte.ts)               | お知らせの閉じた記録と出し分け                |
+| [docs/announcements.md](../../../docs/announcements.md)                                                 | お知らせの書き方と公開の手順                  |
 
 ## 出典と変更時の扱い
 

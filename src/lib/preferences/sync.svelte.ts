@@ -1,4 +1,5 @@
 import { clearChronicleReadState } from '$lib/chronicle/notice';
+import { announcementsClosedKey } from '$lib/announcements/closed-storage';
 import { hiddenEmojiCacheKey } from '$lib/mute/hiddenEmojiCache';
 import { operatorHiddenEmojiCacheKey } from '$lib/emoji/operatorHidden.svelte';
 import {
@@ -346,6 +347,8 @@ export function clearLocalPreferenceCache(did: string) {
 		feedTabsStorageKey(),
 		feedTabsStorageKey(did),
 		homeListGuideStorageKey(did),
+		announcementsClosedKey(),
+		announcementsClosedKey(did),
 		tagFavoritesStorageKey(),
 		tagFavoritesStorageKey(did),
 		recentTagsStorageKey(),

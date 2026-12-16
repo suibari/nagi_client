@@ -1,0 +1,19 @@
+{
+	"announcements": [
+		{
+			"id": "2026-12-announcements",
+			"importance": "normal",
+			"publishedAt": "2026-12-16T00:00:00+09:00",
+			"expiresAt": "2026-12-31T00:00:00+09:00",
+			"title": {
+				"ja": "「お知らせ」をはじめました",
+				"en": "Announcements are now available"
+			},
+			"body": {
+				"ja": "Nagiのアップデート情報を、この欄でお届けします。「見ました」を押すと閉じます。過去のお知らせは、設定の「お知らせ」からいつでもご覧いただけます。",
+				"en": "Updates about Nagi will now appear here. Select \"Got it\" to close an announcement. You can find past announcements at any time under \"Announcements\" in Settings."
+			},
+			"links": []
+		}
+	]
+}

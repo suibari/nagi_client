@@ -20,6 +20,9 @@
 	import { startUnreadPolling } from '$lib/notifications/unread.svelte';
 	import { startSound } from '$lib/sound/sound.svelte';
 	import { interceptSiblingLinkClick } from '$lib/sso/links';
+	import AnnouncementBar from '$lib/components/AnnouncementBar.svelte';
+	import { showsAnnouncements } from '$lib/announcements/announcements';
+	import { announcementCenter, railWidth } from '$lib/announcements/center.svelte';
 	import RateLimitNotice from '$lib/components/RateLimitNotice.svelte';
 	import PostFollowNotice from '$lib/components/PostFollowNotice.svelte';
 	import PrivateSpaceReauthNotice from '$lib/components/PrivateSpaceReauthNotice.svelte';
@@ -103,6 +106,12 @@
 			page.url.pathname === '/write' ||
 			page.url.pathname.startsWith('/write/'),
 	);
+	const hasRail = $derived(!wideMain && !blogDirectory && !blogArticle);
+	const barAnnouncement = $derived(
+		showsAnnouncements(page.url.pathname) && !(hasRail && railWidth.current)
+			? announcementCenter.current
+			: undefined,
+	);
 	let checkedDid: string | undefined;
 	let privateListDid: string | undefined;
 	let privateStorageSession: typeof $session = null;
@@ -138,6 +147,10 @@
 				void cardCollections.refresh(did);
 			})
 			.catch((error) => console.error('Failed to claim guest card:', error));
+	});
+	$effect(() => {
+		const current = $session;
+		if ($oauthReady) untrack(() => void announcementCenter.open(current));
 	});
 	$effect(() => {
 		if ($oauthReady && $session) untrack(() => void mutes.load());
@@ -232,6 +245,7 @@
 	});
 	onMount(() => {
 		const stopUnreadPolling = startUnreadPolling();
+		const stopAnnouncementClock = announcementCenter.startClock();
 		const stopSound = startSound();
 		const stopRadioNotice = startRadioNotice();
 		const stopZenkatsuNotice = startZenkatsuNotice();
@@ -265,6 +279,7 @@
 		document.addEventListener('visibilitychange', onVisibility);
 		return () => {
 			stopUnreadPolling?.();
+			stopAnnouncementClock();
 			stopSound();
 			stopRadioNotice();
 			stopZenkatsuNotice();
@@ -354,11 +369,12 @@
 {#if landing}
 	<main class="landing-main">{@render children()}</main>
 {:else}
+	{#if barAnnouncement}<AnnouncementBar announcement={barAnnouncement} />{/if}
 	<MobileHeader />
 	<div class="shell" class:shell-wide={wideMain} class:shell-blog-directory={blogDirectory}>
 		<SidebarLeft />
 		<main><PrivateSpaceReauthNotice />{@render children()}</main>
-		{#if !wideMain && !blogDirectory && !blogArticle}<SidebarRight />{/if}
+		{#if hasRail}<SidebarRight />{/if}
 	</div>
 	<MobileNav />
 	<RateLimitNotice />

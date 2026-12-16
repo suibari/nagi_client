@@ -16,7 +16,7 @@ export const NOTIFICATION_PREFERENCE_GROUPS = [
 		id: 'bot',
 		categories: ['botInteraction', 'diary', 'analysis', 'chronicle', 'mood', 'seasonal'],
 	},
-	{ id: 'other', categories: ['gift'] },
+	{ id: 'other', categories: ['gift', 'announcement'] },
 ] as const satisfies ReadonlyArray<{
 	id: string;
 	categories: readonly NotificationPreferenceCategory[];

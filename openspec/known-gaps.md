@@ -509,3 +509,14 @@ change [reduce-rate-limited-reads](changes/reduce-rate-limited-reads/proposal.md
 - 未確認：本番のAppView・PDSを通したときの429の件数の変化と、PDSの中継で `Retry-After` をブラウザから読めるか（読めなければ本文の値を使う）。
 - 残した項目：本文の `retryAfterSeconds` は、AppViewの反映（bot-tan-core#315）より前は返らない。待つ秒数がヘッダーにも本文にも無い間は30秒で読み直すので、枠が戻る前なら2回目も断られ、案内を出して止まる。
 - 残した項目：起動時に個別の設定画面を直接開くと、その画面の取得が別に1回増える。
+
+## お知らせ（UI-19〜21・NOTIFY-13）
+
+change [add-announcements](changes/add-announcements/proposal.md)（2026-12-16）で、運営からのお知らせを加えた。2026-12-16時点の確認境界と、残した項目は次のとおり。
+
+- 確認済み：置き場所、重要度の順、閉じた記録、過去分、英語表示、ゲスト、リアクションの表示を、AppViewをモックしたChromiumのE2E（幅320・375・800・1280px）で確かめた。AppViewの保存・取得・Pushの宛先と1回だけの送信は、テスト用のPostgresで確かめた。
+- 未確認：SafariとFirefoxでの見た目、実機でのPushの受信、本番を通したリアクションの付け外し。
+- 未反映：AppView（[bot-tan-core#318](https://github.com/suibari/bot-tan-core/pull/318)）とlexiconの公開。permission-setを公開し直すまでは、ログイン中の人のリアクションの取得が公開の取得に落ち、自分の付けた絵文字に印が付かない。
+- 未反映：最初のお知らせには、運営者のPDSのレコードがまだ無い。置くまではリアクションの欄が出ない。
+- 残した項目：アプリを開いたままの人には、アプリが更新されるまで新しいお知らせが出ない。
+- 残した項目：Pushの送信が途中で止まったとき、残りの人へ送り直す手段は無い。

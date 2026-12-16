@@ -16,3 +16,7 @@ export function pushClickTarget(data: { url?: string; recipientDid?: string } | 
 	if (!data?.recipientDid) return url;
 	return `/switch-account?${new URLSearchParams({ did: data.recipientDid, next: url })}`;
 }
+
+/** 通知一覧に行を持つ通知だけが、アプリバッジの対象になる。 */
+export const countsTowardBadge = (type: string | undefined): boolean =>
+	type !== 'announcement' && !type?.startsWith('bluesky');

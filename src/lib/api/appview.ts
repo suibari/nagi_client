@@ -46,6 +46,7 @@ import type {
 	RadioTrackResponse,
 	RadioHistoryResponse,
 	PreferencesView,
+	ReactionView,
 	PrivateListView,
 	BlueskyMoodImportView,
 	PutPreferencesInput,
@@ -314,6 +315,17 @@ export const getNewsByDay = (date: string, lang: 'ja' | 'en', category?: string)
 		'com.suibari.nagi.getNewsByDay',
 		`/xrpc/com.suibari.nagi.getNewsByDay?${params}`,
 	);
+};
+/** お知らせのリアクション（UI-21）。応答はお知らせの URI ごとの Map にして返す。 */
+export const getAnnouncementReactions = async (uris: string[]) => {
+	const params = new URLSearchParams(uris.map((uri) => ['uris', uri]));
+	const { items } = await withPublicFallback<{
+		items: { uri: string; reactions: ReactionView[] }[];
+	}>(
+		'com.suibari.nagi.getAnnouncementReactions',
+		`/xrpc/com.suibari.nagi.getAnnouncementReactions?${params}`,
+	);
+	return new Map(items.map((item) => [item.uri, item.reactions]));
 };
 /** いまのbotたん（UI-14）。全員が同じ1枚を見る公開の値なので、PDS プロキシを通さない。 */
 export const getBotSprite = () =>
