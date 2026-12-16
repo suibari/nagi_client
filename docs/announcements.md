@@ -1,6 +1,27 @@
 # お知らせの出し方
 
-お知らせは `src/lib/announcements/announcements.json` に書き、アプリに同梱する。管理画面は無い。公開・期限の変更・取り下げは、どれもこのファイルを直してデプロイする。振る舞いの要件は OpenSpec の UI-19〜21・NOTIFY-13。
+お知らせは `src/lib/announcements/announcements.json` に書き、アプリに同梱する。管理画面は無い。公開・期限の変更・取り下げは、どれもこのファイルを直してデプロイする。振る舞いの要件は OpenSpec の UI-19〜22・NOTIFY-13。
+
+## 承認
+
+**オーナーが文面を読んで明示的に承認したものだけを、専用のPRで同梱する。** 機能の追加や規約の修正に合わせて、実装者の判断で足さない。何が承認に当たらないかは `AGENTS.md` にある。
+
+1. 実装者が、お知らせの全文（日英の文面、リンク、重要度、公開日時、期限）をチャットで示す。
+2. オーナーが読んで、そのお知らせにOKと答える。直したときは、直した全文にもう一度OKをもらう。
+3. 実装者が、お知らせだけのブランチを切り、`announcements.json` に文面を、`approvals.json` に記録を足す。
+   ```json
+   {
+   	"id": "2026-12-feedback",
+   	"approvedAt": "2026-12-16",
+   	"basis": "何をもってOKとされたか",
+   	"content": "sha256:…"
+   }
+   ```
+   `content` は中身すべてのハッシュで、`node scripts/announcement-approval.mjs` が示す。記録するのは、OKをもらった文面と同じことを確かめた後にする。
+4. この2ファイルだけのPRを作り、本文に全文を載せる。
+5. オーナーが読んでマージする。マージしたものだけが配信される。
+
+文面・英文・リンク・重要度・日時・取り下げのどれを変えるときも、同じ手順を踏む。記録と中身が一字でも違うとテストとビルドが失敗し、ほかのファイルの変更が混ざるとPRの確認が失敗する。
 
 ## 書き方
 
@@ -33,7 +54,7 @@
 
 ## 手順
 
-1. `announcements.json` の先頭に書き足す。
+1. 上の承認を受け、`announcements.json` の先頭と `approvals.json` に書き足す。
 2. リアクションを付けられるようにするには、運営者がレコードを置く。置くまでリアクションの欄は出ない。
    ```sh
    node scripts/announcement-record.mjs <id>          # 中身の確認だけ
@@ -41,5 +62,5 @@
      node scripts/announcement-record.mjs <id> --write
    ```
    運営者のPDSに `com.suibari.nagi.announcement` が1件でき、`subject` がファイルに書かれる。そのままコミットする。
-3. `npm test` を通し、PRにする。
-4. 重要なお知らせをPushするときは、デプロイを確かめてから、AppViewのリポジトリの `docs/announcements.md` の手順で1回だけ送る。
+3. `npm test` を通し、お知らせだけのPRにする。
+4. 重要なお知らせをPushするときは、オーナーが、デプロイを確かめてから、AppViewのリポジトリの `docs/announcements.md` の手順で1回だけ送る。
