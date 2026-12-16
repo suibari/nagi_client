@@ -468,6 +468,9 @@ change [show-unposted-plays](changes/show-unposted-plays/proposal.md)（2026-12-
 - 残した項目：「再生中」の記録は、途中で飛ばした曲でも期限（なうぷれあっとは10分）まで使う。再生記録が1件も無い人が曲を飛ばすと、期限の後も次の判定までアイコンだけが残る。期限を極端に先にするほかのアプリの記録は、その期限まで使う。改名前の `fm.teal.alpha.actor.status` は読まない。
 - 確認済み：change [reflect-plays-promptly](changes/reflect-plays-promptly/proposal.md)（2026-12-16）の見直しの依頼と処理をPostgresのテストで、「再生中」の期限と壊れた記録の扱いを単体テストで確かめた。手元のAppViewとオーナーの公開PDSで、開き直すと再生中の曲が出ることも確かめた。未ログインの閲覧者では、プロフィールの応答が約15秒キャッシュされる分だけ遅れる。
 - 未実施：`reflect-plays-promptly` のAppViewの本番への反映と、曲を流してから出るまでの本番での確認。
+- 確認済み：change [show-song-jacket](changes/show-song-jacket/proposal.md)（2026-12-16）のジャケットの取得を、オーナーの公開PDSの再生記録25曲で確かめ、すべて見つかった。表示と、読めないときの無地への戻りはAppViewをモックしたChromiumのE2Eで確かめた。
+- 未実施：`show-song-jacket` のAppViewの本番への反映。反映までは無地のジャケットのまま出る。
+- 残した項目：なうぷれあっとが投稿に添えた画像（`com.suibari.nowplayingat.share`）は使わないので、同じ曲でも、なうぷれあっとの画面と違う盤のジャケットになることがある。曲が変わった直後などに、画像だけが404になって無地で出ることがある。
 - [bsky_NowPlayingAt#48](https://github.com/suibari/bsky_NowPlayingAt/issues/48) は、同じ設定が同アプリの公開タイムラインに効かない不具合で、Nagiの表示には影響しない。
 
 ## ほかの開発元のアプリの選択（PROFILE-17・PROFILE-18・API-28）
