@@ -362,13 +362,25 @@ export type LocalizedText = string | { ja: string; en: string };
 export type ProfileAppSummary = {
 	id: string;
 	name: LocalizedText;
-	url: string;
+	/** 公式サイト。特定のサービスに限らないものには無い。 */
+	url?: string;
 	/** AppView の origin からの相対パス。 */
 	icon: string;
+	/** 見た目の名前（PROFILE-19）。このクライアントが知らない値も届く。 */
+	look?: string;
+};
+/** アプリごとの表示の設定。本人にだけ返る（PROFILE-15・PROFILE-17）。 */
+export type ProfileAppChoice = ProfileAppSummary & {
+	description: LocalizedText;
+	shown: boolean;
+	/** ほかの開発元のアプリ。 */
+	optional?: true;
 };
 export type ProfileAppItem = {
 	label?: LocalizedText;
 	text: LocalizedText;
+	/** 下に小さく添える1行。 */
+	detail?: LocalizedText;
 	note?: LocalizedText;
 	image?: { url: string; alt: string };
 	href?: string;
@@ -733,6 +745,8 @@ export type PreferencesView = {
 	diaryDay?: DiaryDayPreferences;
 	/** 使っているアプリを表示するか（PROFILE-15）。旧 AppView は返さない。 */
 	showProfileApps?: boolean;
+	/** アプリごとの表示の設定（API-28）。旧 AppView は返さない。 */
+	profileAppChoices?: ProfileAppChoice[];
 };
 /** 日記の「1日」を決める設定。AppView の本人用の設定にだけあり、公開されない。 */
 export type DiaryDayPreferences = {
@@ -833,6 +847,8 @@ export type PutPreferencesInput = {
 	birthDate?: string;
 	/** 送らなければ変更しない（PROFILE-15）。 */
 	showProfileApps?: boolean;
+	/** 1アプリだけ出す・止める。ほかのアプリの状態は変わらない（API-28）。 */
+	profileAppChoice?: { id: string; shown: boolean };
 };
 
 export type DraftLinkCard = { uri: string; title: string; description?: string };

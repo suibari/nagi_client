@@ -5916,6 +5916,7 @@ a.about-feature:focus-visible {
 }
 .bc-apps img {
 	display: block;
+	background: #fff;
 	border-radius: 5px;
 }
 .bc-dates {

@@ -1587,6 +1587,12 @@ export const en: Messages = {
 	profileAppsSettingLabel: 'Show on profile',
 	profileAppsSettingHelp:
 		'If you have recently used a sister app such as 3 Lines diary or MeyasuAt, its latest public content appears on your profile automatically. The app icons also appear on the card shown when someone hovers over your avatar. Turn this off to hide both.',
+	profileAppsChoiceHeading: 'Apps to show',
+	profileAppsChoiceHelp:
+		'Apps you have used recently. Any app you turn off is hidden from both your profile and the card.',
+	profileAppsOptionalHeading: 'Apps by other developers',
+	profileAppsOptionalHelp:
+		'Apps you have used recently. Only the ones you turn on appear on your profile. Nobody else sees them until you do.',
 	profileAppsSettingLoadFailed:
 		'Could not load the current setting. Please reopen this page later.',
 	profileAppsSettingUnavailable: 'This setting is not available yet.',

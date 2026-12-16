@@ -1624,6 +1624,12 @@ export const ja = {
 	profileAppsSettingLabel: 'プロフィールに表示する',
 	profileAppsSettingHelp:
 		'3行日記やめやすあっとなどの姉妹アプリを最近使っていると、公開されている最新の内容をプロフィールに自動で表示します。アバターにカーソルを合わせたときのカードにもアイコンが出ます。オフにすると、どちらにも表示しません。',
+	profileAppsChoiceHeading: 'アプリごとの表示',
+	profileAppsChoiceHelp:
+		'最近使っているアプリです。オフにしたアプリは、プロフィールにもカードにも表示しません。',
+	profileAppsOptionalHeading: 'ほかの開発元のアプリ',
+	profileAppsOptionalHelp:
+		'最近使っているアプリです。オンにしたものだけをプロフィールに表示します。オンにするまで、ほかの人には表示しません。',
 	profileAppsSettingLoadFailed: '今の設定を読み込めませんでした。時間をおいて開き直してください。',
 	profileAppsSettingUnavailable: 'この設定は準備中です。',
 	profileAppsSettingSaveFailed: '保存できませんでした。もう一度お試しください。',
