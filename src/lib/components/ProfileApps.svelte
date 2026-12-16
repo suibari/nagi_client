@@ -74,7 +74,7 @@
 		align-items: center;
 		justify-content: space-between;
 		gap: 12px;
-		margin-block-end: 8px;
+		margin-block-end: 4px;
 	}
 	h2 {
 		margin: 0;
@@ -92,7 +92,7 @@
 	ul {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 12px;
+		gap: 8px;
 		margin: 0;
 		padding: 0;
 		list-style: none;
@@ -100,8 +100,8 @@
 	.toggle {
 		display: block;
 		inline-size: 100%;
-		min-block-size: 40px;
-		margin-block-start: 12px;
+		min-block-size: 36px;
+		margin-block-start: 8px;
 		border: 1px solid var(--line);
 		border-radius: 12px;
 		background: var(--surface-1);

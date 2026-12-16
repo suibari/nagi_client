@@ -45,6 +45,7 @@
 
 {#snippet details(content: NonNullable<ProfileAppView['content']>)}
 	{#if style.look === 'record'}<span class="sleeve" aria-hidden="true"></span>{/if}
+	{#if style.look === 'letter'}<span class="box" aria-hidden="true"></span>{/if}
 	{#if content.title}
 		<span class="summary">
 			{#if content.avatar}<Avatar
@@ -87,7 +88,7 @@
 {/snippet}
 
 {#snippet identity()}
-	<img src={appImage(view.icon)} alt="" width="28" height="28" />
+	<img src={appImage(view.icon)} alt="" width="24" height="24" />
 	<span class="app-name">{name}</span>
 {/snippet}
 
@@ -149,29 +150,28 @@
 		display: flex;
 		flex: 1 1 148px;
 		flex-direction: column;
-		gap: 12px;
+		gap: 8px;
 		box-sizing: border-box;
 		min-inline-size: 0;
 		padding: 12px;
 		border: 1px solid var(--w-line);
-		border-radius: 16px;
+		border-radius: 12px;
 		background: var(--w-bg);
 		color: var(--w-ink);
-		font-size: 0.9rem;
-		line-height: 1.6;
+		font-size: 0.86rem;
+		line-height: 1.5;
 	}
 	.widget[data-size='medium'] {
 		flex-basis: 240px;
 	}
 	.widget[data-size='wide'] {
 		flex-basis: 100%;
-		padding: 16px;
 	}
 
 	/* 見出し。幅が無いときは、使った時期を名前の下へ回す。 */
 	.app-head {
 		display: grid;
-		gap: 2px 8px;
+		gap: 0 8px;
 	}
 	.identity {
 		display: flex;
@@ -185,7 +185,7 @@
 		flex: none;
 		/* 透明地に黒のロゴが、ダークテーマで沈まないようにする。 */
 		background: #fff;
-		border-radius: 8px;
+		border-radius: 6px;
 	}
 	.app-name {
 		min-inline-size: 0;
@@ -204,7 +204,7 @@
 		color: var(--w-sub);
 	}
 	time {
-		padding-inline-start: 36px;
+		padding-inline-start: 32px;
 		color: var(--w-sub);
 		font-size: 0.75rem;
 		line-height: 1.3;
@@ -262,19 +262,17 @@
 		font-size: 0.78rem;
 	}
 	.title {
-		font-size: 1rem;
+		font-size: 0.94rem;
 		font-weight: 600;
 		line-height: 1.4;
 	}
 	.caption {
-		margin-block-start: 4px;
-		font-size: 0.82rem;
-		line-height: 1.5;
+		font-size: 0.8rem;
 	}
 	.summary {
 		display: flex;
 		align-items: center;
-		gap: 12px;
+		gap: 8px;
 	}
 	.summary-text {
 		min-inline-size: 0;
@@ -285,7 +283,7 @@
 	}
 	.items {
 		display: grid;
-		gap: 8px;
+		gap: 4px;
 		margin: 0;
 		padding: 0;
 		list-style: none;
@@ -317,18 +315,18 @@
 	.count {
 		flex: none;
 		font-variant-numeric: tabular-nums;
-		line-height: 1.85;
+		line-height: 1.65;
 	}
 	.item-image {
 		flex: none;
-		inline-size: 48px;
-		block-size: 48px;
+		inline-size: 40px;
+		block-size: 40px;
 		border-radius: 8px;
 		object-fit: cover;
 	}
 	.items.grid {
 		grid-template-columns: repeat(auto-fill, minmax(min(140px, 100%), 1fr));
-		gap: 4px 16px;
+		gap: 0 16px;
 	}
 	.grid .item-text {
 		-webkit-line-clamp: 1;
@@ -338,7 +336,7 @@
 	.box-link {
 		align-self: flex-start;
 		color: var(--w-accent);
-		font-size: 0.82rem;
+		font-size: 0.8rem;
 	}
 
 	/* light-dark() を読めない環境では、上の標準の色のままにする。 */
@@ -403,7 +401,7 @@
 
 	/* 日記帳：綴じ穴と赤い縦線、罫線 */
 	.widget[data-look='paper'] {
-		padding-inline-start: 48px;
+		padding-inline-start: 40px;
 	}
 	[data-look='paper']::before,
 	[data-look='paper']::after {
@@ -412,22 +410,24 @@
 		content: '';
 	}
 	[data-look='paper']::before {
-		inset-inline-start: 12px;
+		inset-inline-start: 8px;
 		inline-size: 12px;
 		background: radial-gradient(circle, var(--bg) 4px, var(--w-line) 4.5px 5.5px, transparent 6px) 0
-			0 / 12px 32px space;
+			0 / 12px 24px space;
 	}
 	[data-look='paper']::after {
 		inset-block: 0;
-		inset-inline-start: 35px;
+		inset-inline-start: 28px;
 		border-inline-start: 1px solid color-mix(in srgb, var(--w-accent) 40%, transparent);
 	}
 	[data-look='paper'] .items {
 		gap: 0;
 	}
 	[data-look='paper'] .items li {
-		padding-block: 8px;
-		border-block-end: 1px solid var(--w-line);
+		padding-block: 4px;
+	}
+	[data-look='paper'] .items li + li {
+		border-block-start: 1px solid var(--w-line);
 	}
 	[data-look='paper'] .label {
 		color: var(--w-accent);
@@ -440,39 +440,96 @@
 		transform: rotate(2deg);
 	}
 
-	/* 質問箱：差し込み口に入っていく質問の紙と、箱の面に書いた回答 */
-	[data-look='letter'] .lead {
-		--w-ink: light-dark(#15303f, #1c2f3a);
-		--w-sub: #466170;
-		margin-inline: 12px;
-		padding: 12px 16px;
-		border-radius: 8px 8px 0 0;
-		background: light-dark(#fff, #e9f1f5);
-		color: var(--w-ink);
+	/* 質問箱：紙の差さった箱と、箱から出てきた質問の吹き出し。回答は地に書く */
+	[data-look='letter'] .content {
+		display: grid;
+		grid-template-columns: 56px minmax(0, 1fr);
+		gap: 4px 16px;
+		align-items: center;
 	}
-	[data-look='letter'] .body {
-		padding: 0 12px 4px;
+	.box {
+		position: relative;
+		grid-row: 1 / span 2;
+		block-size: 64px;
 	}
-	[data-look='letter'] .body::before {
-		display: block;
-		block-size: 8px;
-		margin: 0 -12px 12px;
-		border-radius: 4px;
-		background: light-dark(#1f4a61, #05090c);
+	.box::before,
+	.box::after {
+		position: absolute;
 		content: '';
 	}
-	[data-look='letter'] .box-link {
-		margin-inline-start: 12px;
+	/* 紙。下の端は箱に隠れる */
+	.box::before {
+		inset-block-start: 0;
+		inset-inline-start: 16px;
+		box-sizing: border-box;
+		inline-size: 24px;
+		block-size: 28px;
+		border: 1px solid light-dark(#b9d3e1, #dfeaf0);
+		border-radius: 2px;
+		background:
+			linear-gradient(#e58a4a, #e58a4a) 4px 5px / 14px 2px no-repeat,
+			linear-gradient(#b9d3e1, #b9d3e1) 4px 10px / 10px 2px no-repeat,
+			#fff;
+		transform: rotate(-5deg);
+	}
+	/* ふたと、？の付いた箱 */
+	.box::after {
+		inset: 16px 0 0;
+		display: grid;
+		place-items: end center;
+		border-radius: 4px;
+		background:
+			linear-gradient(#082f45, #082f45) 50% 0 / 36px 3px no-repeat,
+			linear-gradient(#0f6a96, #0f6a96) 0 0 / 100% 12px no-repeat,
+			linear-gradient(#2a9fd6, #2a9fd6) 50% 100% / 48px calc(100% - 8px) no-repeat;
+		color: #fff;
+		content: '?';
+		font-size: 24px;
+		font-weight: 600;
+		line-height: 36px;
+	}
+	[data-look='letter'] :is(.lead, .body) {
+		display: flex;
+		align-items: baseline;
+		gap: 8px;
+	}
+	[data-look='letter'] :is(.lead, .body) .note {
+		flex: none;
+	}
+	[data-look='letter'] .lead {
+		--w-sub: #466170;
+		position: relative;
+		padding: 4px 12px;
+		border-radius: 8px;
+		background: light-dark(#fff, #e9f1f5);
+		color: #15303f;
+	}
+	[data-look='letter'] .lead::before {
+		position: absolute;
+		inset-block-start: calc(50% - 6px);
+		inset-inline-start: -8px;
+		inline-size: 8px;
+		block-size: 12px;
+		background: inherit;
+		clip-path: polygon(100% 0, 100% 100%, 0 50%);
+		content: '';
+	}
+	[data-look='letter'] .body {
+		padding-inline: 12px;
 	}
 	[data-look='letter'] .body .note {
 		color: var(--w-accent);
+	}
+	[data-look='letter'] .box-link {
+		margin-block-start: -4px;
+		margin-inline-start: 84px;
 	}
 
 	/* 冒険：会話枠と、続きを示す三角 */
 	[data-look='quest'] .content {
 		position: relative;
 		flex: 1;
-		padding: 12px;
+		padding: 8px;
 		border: 2px solid color-mix(in srgb, var(--w-ink) 75%, transparent);
 		background: #121117;
 	}
@@ -505,21 +562,21 @@
 		position: relative;
 		display: block;
 		flex: none;
-		inline-size: 96px;
-		block-size: 64px;
+		inline-size: 72px;
+		block-size: 48px;
 	}
 	.sleeve::before,
 	.sleeve::after {
 		position: absolute;
 		inset-block: 0;
-		inline-size: 64px;
+		inline-size: 48px;
 		content: '';
 	}
 	.sleeve::before {
 		inset-inline-end: 0;
 		border-radius: 50%;
 		background:
-			radial-gradient(circle, var(--w-bg) 2px, #1db954 2.5px 11px, transparent 11.5px),
+			radial-gradient(circle, var(--w-bg) 2px, #1db954 2.5px 8px, transparent 8.5px),
 			repeating-radial-gradient(circle, #141615 0 2px, light-dark(#2c302e, #4a514d) 2.5px 3px);
 	}
 	.sleeve::after {
@@ -528,22 +585,22 @@
 		border: 1px solid var(--w-line);
 		border-radius: 4px;
 		background:
-			linear-gradient(var(--w-accent), var(--w-accent)) 8px 8px / 20px 3px no-repeat,
-			linear-gradient(var(--w-line), var(--w-line)) 8px 15px / 32px 3px no-repeat,
+			linear-gradient(var(--w-accent), var(--w-accent)) 8px 8px / 16px 2px no-repeat,
+			linear-gradient(var(--w-line), var(--w-line)) 8px 13px / 24px 2px no-repeat,
 			light-dark(#fff, #232826);
 	}
 	[data-look='record'] .content {
 		display: grid;
-		gap: 12px;
+		gap: 8px 12px;
 	}
 
 	/* 単語カード：重ねた束 */
 	[data-look='cards'] .items {
-		gap: 12px;
+		gap: 8px;
 		padding: 0 4px 4px 0;
 	}
 	[data-look='cards'] .item {
-		padding: 8px 12px;
+		padding: 4px 8px;
 		border: 1px solid var(--w-line);
 		background: light-dark(#fffefb, #1c2130);
 		box-shadow:
@@ -566,8 +623,8 @@
 	[data-look='scoreboard'] .content {
 		--w-ink: #f3f7ea;
 		--w-sub: #ffd23f;
-		padding: 12px;
-		border: 3px solid #2f5a40;
+		padding: 8px 12px;
+		border: 2px solid #2f5a40;
 		background: #0f2a1c;
 		color: var(--w-ink);
 	}
@@ -575,17 +632,17 @@
 		background: #153a27;
 	}
 	[data-look='scoreboard'] .items {
-		gap: 4px 8px;
-		margin-block-start: 8px;
-		padding-block-start: 8px;
+		gap: 0 8px;
+		margin-block-start: 4px;
+		padding-block-start: 4px;
 		border-block-start: 1px solid #2f5a40;
 	}
 	[data-look='scoreboard'] .item {
-		font-size: 0.82rem;
+		font-size: 0.8rem;
 	}
 	[data-look='scoreboard'] .label {
 		min-inline-size: 2.6em;
-		line-height: 1.7;
+		line-height: 1.55;
 	}
 	@container (min-width: 240px) {
 		[data-look='scoreboard'] .items {
@@ -601,24 +658,24 @@
 		display: flex;
 		flex: 1;
 		align-items: center;
-		gap: 12px;
-		min-block-size: 64px;
+		gap: 8px;
+		min-block-size: 56px;
 		overflow: hidden;
 	}
 	.sheet img {
 		flex: none;
-		inline-size: 48px;
-		block-size: 48px;
+		inline-size: 40px;
+		block-size: 40px;
 		border: 4px solid #fff;
-		border-radius: 16px;
+		border-radius: 12px;
 		box-shadow: 0 1px 3px rgb(0 0 0 / 25%);
 		transform: rotate(-6deg);
 	}
 	.sheet span {
 		flex: none;
 		box-sizing: border-box;
-		inline-size: 44px;
-		block-size: 44px;
+		inline-size: 40px;
+		block-size: 40px;
 		border: 2px dashed color-mix(in srgb, var(--w-sub) 45%, transparent);
 		border-radius: 50%;
 	}
@@ -636,10 +693,10 @@
 	@container (max-width: 160px) {
 		[data-look='quest'] .summary {
 			flex-direction: column;
-			gap: 8px;
+			gap: 4px;
 		}
 		[data-look='quest'] .content {
-			padding: 8px 8px 16px;
+			padding-block-end: 16px;
 		}
 		[data-look='paper'] .label {
 			display: none;
