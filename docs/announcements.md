@@ -64,12 +64,19 @@
 ## 手順
 
 1. 上の承認を受け、`announcements.json` の先頭と `approvals.json` に書き足す。
-2. リアクションを付けられるようにするには、運営者がレコードを置く。置くまでリアクションの欄は出ない。
-   ```sh
-   node scripts/announcement-record.mjs <id>          # 中身の確認だけ
-   NAGI_OPERATOR_HANDLE=... NAGI_OPERATOR_APP_PASSWORD=... \
-     node scripts/announcement-record.mjs <id> --write
-   ```
-   運営者のPDSに `com.suibari.nagi.announcement` が1件でき、`subject` がファイルに書かれる。そのままコミットする。
+2. `node scripts/announcement-record.mjs` を走らせ、リアクション対象の参照（`subject`）を書き足す。通信はしない。`id` と `publishedAt` から決まるので、どちらかを変えたら走らせ直す。レコードを置いた後は、どちらも変えない。
 3. `npm test` を通し、お知らせだけのPRにする。
-4. 重要なお知らせをPushするときは、オーナーが、デプロイを確かめてから、AppViewのリポジトリの `docs/announcements.md` の手順で1回だけ送る。
+4. オーナーがマージすると、GitHub Actionsの「お知らせのレコード」が、運営者（suibari.com）のPDSに `com.suibari.nagi.announcement` を置く。失敗したら、原因を直してからActionsの画面で走らせ直す。あるレコードには触れないので、何度走らせてもよい。
+5. 重要なお知らせをPushするときは、オーナーが、デプロイを確かめてから、AppViewのリポジトリの `docs/announcements.md` の手順で1回だけ送る。
+
+### 最初に1回だけの準備
+
+オーナーが、suibari.comのアプリパスワードを作り、`main` からしか使えない環境に入れる。値はコマンドの後に聞かれるので、コマンドやチャットには書かない。
+
+```sh
+R=repos/suibari/nagi_client/environments/announcement-record
+gh api -X PUT $R -F 'deployment_branch_policy[protected_branches]=false' \
+  -F 'deployment_branch_policy[custom_branch_policies]=true'
+gh api -X POST $R/deployment-branch-policies -f name=main
+gh secret set NAGI_OPERATOR_APP_PASSWORD --env announcement-record --repo suibari/nagi_client
+```
