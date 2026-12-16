@@ -124,6 +124,14 @@ Misskeyと同じく、別のタブや別のアプリを見ている間も鳴ら�
 
 **理由と制約**：専用のPRにすると、マージが「この文面を配信する」という判断そのものになり、大きな差分に紛れない。`approved: true` のような印は、あとから文面を変えても残る。ハッシュなら、英文や期限だけの変更でも記録が無効になる。ビルドで確かめるのは、本番の配信が必ず通る場所だからである。ただし、ハッシュは「記録した後に変わっていない」ことしか示さず、OKが本当にあったかは確かめられない。エージェントはオーナーと同じGitHubアカウントで動くので、CODEOWNERSやレビュー必須でも区別できない。記録を自動で書き換えるオプションは作らず、`AGENTS.md` で承認に当たらないものと無断の更新を禁じ、最後はオーナーが専用のPRを読んでマージすることで守る。issueに書かれた原文との自動照合も検討したが、承認をチャットで行うため採らなかった。
 
+### D13: お知らせの本文は投稿のMarkdownを借り、使える書き方を絞る
+
+**課題**：お知らせの本文は書式の無い文章で、リンクは末尾にしか置けなかった。長めの文では、例や手順が読みにくい（2026-12-16オーナー決定、change [add-announcement-markdown](../../changes/add-announcement-markdown/proposal.md)）。
+
+**採用判断**：投稿と同じ解析（`parsePostText`・`parseRichText`）を使い、太字・リンク・箇条書き・番号付きリスト・段落・罫線だけを許す（UI-23）。それ以外は単体テストと、ビルドで必ず作る `/announcements.json` の両方で止める。Push用の文面は、この `/announcements.json` を作るときに記号を外す。
+
+**理由と制約**：使う書き方は「記号を外しても意味が通じるか」と「右サイドバーの狭い幅で読めるか」で選んだ。見出しや画像は縦に伸び、1件だけ出す形に合わない。リンクカードは、リンク先の題や画像が承認（UI-22）の後に変わりうるので使わない。記号を外す処理をAppViewに置くと、解析が2つのリポジトリに分かれて食い違うため、クライアントで済ませる。本番のビルドは単体テストを走らせないので、`/announcements.json` でも確かめる。
+
 ## 実装の入口
 
 現在のコードを調べるための入口。行番号は管理せず、ファイル内の処理名・責務で探す。ファイル移動時はこの一覧を更新する。
@@ -154,6 +162,7 @@ Misskeyと同じく、別のタブや別のアプリを見ている間も鳴ら�
 | [src/lib/bot-now/share-image.ts](../../../src/lib/bot-now/share-image.ts)                               | いまのbotたんの画像の描画とファイル名          |
 | [src/lib/announcements/announcements.ts](../../../src/lib/announcements/announcements.ts)               | お知らせの型、出す1件と過去分の選び方          |
 | [src/lib/announcements/center.svelte.ts](../../../src/lib/announcements/center.svelte.ts)               | お知らせの閉じた記録と出し分け                 |
+| [src/lib/announcements/body.ts](../../../src/lib/announcements/body.ts)                                 | お知らせの本文の解析・検査と、記号を外した文面 |
 | [scripts/announcement-approval.mjs](../../../scripts/announcement-approval.mjs)                         | お知らせの承認の記録と、専用のPRかどうかの確認 |
 | [docs/announcements.md](../../../docs/announcements.md)                                                 | お知らせの書き方・承認・公開の手順             |
 

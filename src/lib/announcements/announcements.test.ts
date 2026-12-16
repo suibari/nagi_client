@@ -6,6 +6,7 @@ import {
 	unreadAnnouncements,
 	type Announcement,
 } from './announcements';
+import { announcementBodyProblems, plainAnnouncementBody } from './body';
 
 const item = (id: string, over: Partial<Announcement> = {}): Announcement => ({
 	id,
@@ -96,7 +97,9 @@ describe('同梱のデータ（docs/announcements.md）', () => {
 			expect(text.en.trim()).not.toBe('');
 		}
 		expect([...a.title.ja].length).toBeLessThanOrEqual(40);
-		expect([...a.body.ja].length).toBeLessThanOrEqual(300);
+		expect([...plainAnnouncementBody(a.body.ja)].length).toBeLessThanOrEqual(300);
+		expect(announcementBodyProblems(a.body.ja)).toEqual([]);
+		expect(announcementBodyProblems(a.body.en)).toEqual([]);
 		for (const { href } of a.links) expect(href).toMatch(/^(?:\/(?!\/)|https:\/\/)/);
 		if (a.subject) {
 			expect(a.subject.uri).toMatch(
