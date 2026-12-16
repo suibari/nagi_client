@@ -352,6 +352,26 @@ test('バーから開くと、一覧のそのお知らせへ移る', async ({ pa
 	await expect(page.locator('#important')).toBeInViewport();
 });
 
+test('一覧の「見ました」で閉じられ、閉じたものと期限切れには出さない', async ({ page }) => {
+	await page.setViewportSize({ width: 375, height: 812 });
+	const { closed } = await mock(page);
+	await signIn(page);
+	await bar(page).getByRole('link').click();
+	const opened = page.locator('#important');
+	const seen = opened.getByRole('button', { name: '見ました' });
+	await expect(seen).toBeVisible();
+	// 開いただけでは閉じない。
+	expect(closed).toEqual([]);
+	await expect(page.locator('#expired').getByRole('button', { name: '見ました' })).toHaveCount(0);
+	await seen.click();
+	await expect(seen).toHaveCount(0);
+	await expect(opened).toBeFocused();
+	await expect(opened).toContainText(important.title.ja);
+	await expect(bar(page)).toContainText(normal.title.ja);
+	await expect.poll(() => closed).toEqual(['important']);
+	await expect(page.locator('#normal').getByRole('button', { name: '見ました' })).toBeVisible();
+});
+
 test('公開中のデータに、取り下げたお知らせを載せない', async ({ request }) => {
 	const { announcements } = await (await request.get('/announcements.json')).json();
 	expect(Array.isArray(announcements)).toBe(true);

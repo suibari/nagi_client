@@ -38,15 +38,15 @@ export function listAnnouncements(
 	return published(items, now, guest).sort(newestFirst);
 }
 
-/** 画面に出す1件（UI-19）。重要を先に、同じ重要度なら新しいものを選ぶ。 */
-export function pickAnnouncement(
+/** 公開中でまだ閉じていないもの（UI-19）。重要を先に、同じ重要度なら新しいものを先に並べる。 */
+export function unreadAnnouncements(
 	items: readonly Announcement[],
 	{ now, guest, closed }: { now: number; guest: boolean; closed: readonly string[] },
-): Announcement | undefined {
+): Announcement[] {
 	const rank = (item: Announcement) => (item.importance === 'important' ? 0 : 1);
 	return published(items, now, guest)
 		.filter((item) => now < Date.parse(item.expiresAt) && !closed.includes(item.id))
-		.sort((a, b) => rank(a) - rank(b) || newestFirst(a, b))[0];
+		.sort((a, b) => rank(a) - rank(b) || newestFirst(a, b));
 }
 
 /** サインインの手続きの途中では出さない。 */

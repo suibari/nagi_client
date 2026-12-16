@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
 	announcements,
 	listAnnouncements,
-	pickAnnouncement,
 	showsAnnouncements,
+	unreadAnnouncements,
 	type Announcement,
 } from './announcements';
 
@@ -20,6 +20,9 @@ const item = (id: string, over: Partial<Announcement> = {}): Announcement => ({
 const at = (value: string) => Date.parse(value);
 const now = at('2026-12-15T00:00:00+09:00');
 const member = { now, guest: false, closed: [] as string[] };
+
+const pickAnnouncement = (...args: Parameters<typeof unreadAnnouncements>) =>
+	unreadAnnouncements(...args).at(0);
 
 describe('出すお知らせ（UI-19・UI-20）', () => {
 	it('重要を先に、同じ重要度なら新しいものを選ぶ', () => {
