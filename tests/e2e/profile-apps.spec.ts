@@ -58,7 +58,7 @@ const APPS = [
 		...summary('nowplayingat', ja('なうぷれあっと', 'NowPlayingAt'), 'record'),
 		usedAt: now,
 		content: {
-			href: `https://bsky.app/profile/${OWNER}/post/3post`,
+			href: `https://nowplayingat.suibari.com/profile/${OWNER}`,
 			title: '夜明けの水平線',
 			note: 'なぎさ楽団',
 		},
@@ -409,6 +409,14 @@ test('ウィジェットを大きさ違いで並べ、雰囲気は look だけ�
 	expect(wide.width).toBeGreaterThan(left.width + right.width);
 	expect(left.y).toBe(right.y);
 	expect(left.x).toBeLessThan(right.x);
+});
+
+test('最後に再生した曲から、なうぷれあっとのプロフィールを開く（PROFILE-16）', async ({ page }) => {
+	await mock(page, { apps: APPS.filter(({ id }) => id === 'nowplayingat') });
+	await page.goto(`/profile/${OWNER}`);
+	const song = app(page, 'nowplayingat').getByRole('link', { name: /夜明けの水平線/ });
+	await expect(song).toContainText('なぎさ楽団');
+	await expect(song).toHaveAttribute('href', `https://nowplayingat.suibari.com/profile/${OWNER}`);
 });
 
 test('スマホ幅で、どのウィジェットもはみ出さない（PROFILE-16・PROFILE-19）', async ({ page }) => {
