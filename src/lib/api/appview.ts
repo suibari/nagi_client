@@ -316,6 +316,18 @@ export const getNewsByDay = (date: string, lang: 'ja' | 'en', category?: string)
 		`/xrpc/com.suibari.nagi.getNewsByDay?${params}`,
 	);
 };
+/** お知らせ（UI-19）。全員に同じ内容なので、PDS プロキシを通さない。 */
+export const getAnnouncements = async () => {
+	const { announcements } = await call<{ announcements: unknown }>(
+		'com.suibari.nagi.getAnnouncements',
+		'/xrpc/com.suibari.nagi.getAnnouncements',
+		{ signal: AbortSignal.timeout(10_000) },
+		'none',
+		undefined,
+		{ quiet: true },
+	);
+	return announcements;
+};
 /** お知らせのリアクション（UI-21）。応答はお知らせの URI ごとの Map にして返す。 */
 export const getAnnouncementReactions = async (uris: string[]) => {
 	const params = new URLSearchParams(uris.map((uri) => ['uris', uri]));

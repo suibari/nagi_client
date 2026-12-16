@@ -64,13 +64,6 @@ const expired = {
 	title: { ja: 'ブログに本棚を追加しました', en: 'Blogs now have shelves' },
 	subject: undefined,
 };
-const withdrawn = {
-	...important,
-	id: 'withdrawn',
-	withdrawn: true,
-	title: { ja: '取り下げたお知らせ', en: 'Withdrawn' },
-};
-
 const post = {
 	uri: 'at://did:plc:bot/com.suibari.nagi.post/1',
 	cid: 'c-1',
@@ -83,21 +76,23 @@ const post = {
 	isAffirmation: false,
 };
 
-type Options = { locale?: 'ja' | 'en'; preferencesStatus?: number; reactionsStatus?: number };
+type Options = {
+	items?: object[];
+	locale?: 'ja' | 'en';
+	preferencesStatus?: number;
+	reactionsStatus?: number;
+};
 
 async function mock(page: Page, options: Options = {}) {
 	/** AppView に保存された、閉じた記録。 */
 	const closed: string[] = [];
+	const state = {
+		items: options.items ?? [normal, important, older, oldest, expired],
+		offline: false,
+	};
 	await page.addInitScript(
 		(locale) => localStorage.setItem('nagi-locale', locale),
 		options.locale ?? 'ja',
-	);
-	// 同梱のデータは日々変わるので、テスト用に差し替える。
-	await page.route(/\/src\/lib\/announcements\/announcements\.json/, (route) =>
-		route.fulfill({
-			contentType: 'text/javascript',
-			body: `export default ${JSON.stringify({ announcements: [oldest, normal, important, older, expired, withdrawn] })}`,
-		}),
 	);
 	await page.route('https://plc.directory/**', (route) =>
 		route.fulfill({
@@ -126,6 +121,9 @@ async function mock(page: Page, options: Options = {}) {
 						value: { displayName: 'わたし', description: '' },
 					},
 				});
+			case 'com.suibari.nagi.getAnnouncements':
+				if (state.offline) return route.abort();
+				return route.fulfill({ json: { announcements: state.items } });
 			case 'com.suibari.nagi.getPreferences':
 				if (options.preferencesStatus)
 					return route.fulfill({ status: options.preferencesStatus, json: { error: 'Failed' } });
@@ -158,7 +156,7 @@ async function mock(page: Page, options: Options = {}) {
 			json: { items: [], folders: [], uris: [], drafts: [], hasMore: false, actors: [], tags: [] },
 		});
 	});
-	return { closed };
+	return { closed, state };
 }
 
 const bar = (page: Page) => page.getByRole('complementary', { name: 'お知らせ', exact: true });
@@ -228,7 +226,7 @@ for (const [label, width, height] of [
 			await shot(page, 'home-closed');
 		});
 
-		test('過去分の一覧は、期限切れを残して取り下げを出さない', async ({ page }) => {
+		test('過去分の一覧は、期限切れも新しい順に残す', async ({ page }) => {
 			await mock(page);
 			await signIn(page, 'Open settings');
 			const entry = page.getByRole('link', { name: /^お知らせ/ });
@@ -241,7 +239,6 @@ for (const [label, width, height] of [
 			await expect(items.nth(0)).toContainText(normal.title.ja);
 			await expect(items.nth(1)).toContainText(important.title.ja);
 			await expect(items.nth(4)).toContainText(expired.title.ja);
-			await expect(page.getByText(withdrawn.title.ja)).toHaveCount(0);
 			await expect(items.nth(0).getByRole('button', { name: /リアクション/ })).not.toHaveCount(0);
 			await noOverflow(page);
 			await shot(page, 'list');
@@ -320,7 +317,7 @@ test.describe('ゲスト', () => {
 });
 
 test.describe('英語表示', () => {
-	test('同梱の英訳を出し、自動翻訳だと示して原文を開ける', async ({ page }) => {
+	test('用意した英訳を出し、自動翻訳だと示して原文を開ける', async ({ page }) => {
 		await mock(page, { locale: 'en' });
 		await signIn(page);
 		const place = page.getByRole('region', { name: 'Announcements', exact: true });
@@ -372,8 +369,38 @@ test('一覧の「見ました」で閉じられ、閉じたものと期限切�
 	await expect(page.locator('#normal').getByRole('button', { name: '見ました' })).toBeVisible();
 });
 
-test('公開中のデータに、取り下げたお知らせを載せない', async ({ request }) => {
-	const { announcements } = await (await request.get('/announcements.json')).json();
-	expect(Array.isArray(announcements)).toBe(true);
-	expect(announcements.some((item: { withdrawn?: boolean }) => item.withdrawn)).toBe(false);
+test('AppViewを読めないときは、前に受け取ったお知らせを出す', async ({ page }) => {
+	const { state } = await mock(page);
+	await signIn(page);
+	await expect(card(page)).toContainText(important.title.ja);
+	state.offline = true;
+	await signIn(page);
+	await expect(card(page)).toContainText(important.title.ja);
+});
+
+test('一度も受け取っていなければ何も出さず、一覧から読み直せる', async ({ page }) => {
+	const { state } = await mock(page);
+	state.offline = true;
+	await signIn(page);
+	await expect(page.getByText('きょうもおつかれさま').first()).toBeVisible();
+	await expect(card(page)).toHaveCount(0);
+	await page.goto('/settings/announcements');
+	const alert = page.locator('main').getByRole('alert');
+	await expect(alert).toContainText('読み込めませんでした');
+	await expect(page.getByText('お知らせはまだありません。')).toHaveCount(0);
+	state.offline = false;
+	await alert.getByRole('button', { name: 'もう一度' }).click();
+	await expect(page.locator('main article')).not.toHaveCount(0);
+	await expect(alert).toHaveCount(0);
+});
+
+test('開いたままの画面にも、新しいお知らせが出る', async ({ page }) => {
+	await page.clock.install();
+	const { state } = await mock(page, { items: [] });
+	await signIn(page);
+	await expect(page.getByText('きょうもおつかれさま').first()).toBeVisible();
+	await expect(card(page)).toHaveCount(0);
+	state.items = [normal];
+	await page.clock.runFor(10 * 60_000 + 1000);
+	await expect(card(page)).toContainText(normal.title.ja);
 });

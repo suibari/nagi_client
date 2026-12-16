@@ -4,7 +4,7 @@
 	import { i18n, m } from '$lib/i18n/i18n.svelte';
 	import Icon from './shell/Icon.svelte';
 
-	/** お知らせの題・本文・リンク。英語表示では同梱の英訳を出し、自動翻訳だと示す（UI-21）。 */
+	/** お知らせの題・本文・リンク。英語表示では用意した英訳を出し、自動翻訳だと示す（UI-21）。 */
 	let { announcement, level, meta }: { announcement: Announcement; level: 2 | 3; meta?: Snippet } =
 		$props();
 

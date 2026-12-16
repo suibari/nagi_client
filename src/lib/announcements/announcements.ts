@@ -1,5 +1,3 @@
-import data from './announcements.json';
-
 export type AnnouncementText = { ja: string; en: string };
 /** 重要は、ゲストにも出し、Push を送れる（UI-19・NOTIFY-13）。 */
 export type AnnouncementImportance = 'normal' | 'important';
@@ -9,28 +7,21 @@ export type Announcement = {
 	importance: AnnouncementImportance;
 	publishedAt: string;
 	expiresAt: string;
-	/** 取り下げ。過去分からも消える。 */
-	withdrawn?: boolean;
 	title: AnnouncementText;
 	body: AnnouncementText;
 	links: { label: AnnouncementText; href: string }[];
-	/** 運営者の repo に置いたレコード。まだ無ければリアクションを出さない。 */
+	/** リアクションの対象。無ければリアクションの欄を出さない。 */
 	subject?: { uri: string; cid: string };
 };
 
-export const announcements = data.announcements as Announcement[];
-
 const published = (items: readonly Announcement[], now: number, guest: boolean) =>
 	items.filter(
-		(item) =>
-			!item.withdrawn &&
-			Date.parse(item.publishedAt) <= now &&
-			(!guest || item.importance === 'important'),
+		(item) => Date.parse(item.publishedAt) <= now && (!guest || item.importance === 'important'),
 	);
 const newestFirst = (a: Announcement, b: Announcement) =>
 	Date.parse(b.publishedAt) - Date.parse(a.publishedAt);
 
-/** 過去分の一覧（UI-21）。期限切れは残し、取り下げと公開前は出さない。 */
+/** 過去分の一覧（UI-21）。期限切れは残し、公開前は出さない。 */
 export function listAnnouncements(
 	items: readonly Announcement[],
 	{ now, guest }: { now: number; guest: boolean },
