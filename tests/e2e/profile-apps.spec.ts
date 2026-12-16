@@ -419,6 +419,29 @@ test('最後に再生した曲から、なうぷれあっとのプロフィー�
 	await expect(song).toHaveAttribute('href', `https://nowplayingat.suibari.com/profile/${OWNER}`);
 });
 
+test('判定が見直された後に開き直すと、使い始めたアプリと再生中の曲を出す（PROFILE-13・PROFILE-16）', async ({
+	page,
+}) => {
+	const song = (title: string) => ({
+		...summary('nowplayingat', ja('なうぷれあっと', 'NowPlayingAt'), 'record'),
+		usedAt: new Date().toISOString(),
+		content: {
+			href: `https://nowplayingat.suibari.com/profile/${OWNER}`,
+			title,
+			note: 'なぎさ楽団',
+		},
+	});
+	await mock(page, { apps: [] });
+	await page.goto(`/profile/${OWNER}`);
+	await expect(page.getByText('今日の投稿')).toBeVisible();
+	await expect(app(page, 'nowplayingat')).toHaveCount(0);
+	for (const title of ['流し始めた曲', '次の曲']) {
+		await mock(page, { apps: [song(title)] });
+		await page.reload();
+		await expect(app(page, 'nowplayingat')).toContainText(title);
+	}
+});
+
 test('スマホ幅で、どのウィジェットもはみ出さない（PROFILE-16・PROFILE-19）', async ({ page }) => {
 	await page.setViewportSize({ width: 320, height: 700 });
 	const long = (text: string) => text.repeat(8);
