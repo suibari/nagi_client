@@ -1,4 +1,5 @@
 import { GET_PROFILES_LIMIT, getProfiles } from '$lib/api/appview';
+import { resumeAfterRateLimit } from '$lib/api/rate-limit';
 import type { ActorView } from '$lib/api/types';
 import { listRecords } from '$lib/atproto/pds';
 
@@ -8,22 +9,29 @@ export const MAX_FOLLOW_RECORDS = 5_000;
 const PAGE_SIZE = 100;
 
 type ListRecords = typeof listRecords;
+/** 429で待つあいだの表示と、アカウントが替わったときの中止（PROFILE-20）。 */
+export type ResumeOptions = Pick<
+	NonNullable<Parameters<typeof resumeAfterRateLimit>[1]>,
+	'onWaiting' | 'active'
+>;
 type LookupProfiles = (dids: string[]) => Promise<{ actors: ActorView[] }>;
 
 /** 本人PDSのフォローを新しい順に読み、フォロー先の DID を重複なしで返す。 */
 export async function readFollowDids(
 	did: string,
-	{ list = listRecords, max = MAX_FOLLOW_RECORDS }: { list?: ListRecords; max?: number } = {},
+	{
+		list = listRecords,
+		max = MAX_FOLLOW_RECORDS,
+		...resume
+	}: { list?: ListRecords; max?: number } & ResumeOptions = {},
 ): Promise<string[]> {
 	const dids: string[] = [];
 	const seen = new Set<string>();
 	let cursor: string | undefined;
 	let read = 0;
 	while (read < max) {
-		const page = await list(did, FOLLOW_COLLECTION, {
-			limit: Math.min(PAGE_SIZE, max - read),
-			cursor,
-		});
+		const options = { limit: Math.min(PAGE_SIZE, max - read), cursor };
+		const page = await resumeAfterRateLimit(() => list(did, FOLLOW_COLLECTION, options), resume);
 		read += page.records.length;
 		for (const record of page.records) {
 			const subject = (record.value as { subject?: unknown } | undefined)?.subject;
@@ -44,12 +52,14 @@ export async function readFollowDids(
 export async function findNagiCandidates(
 	followDids: string[],
 	exclude: (did: string) => boolean,
-	lookup: LookupProfiles = getProfiles,
+	lookup: LookupProfiles = (dids) => getProfiles(dids, { retryRateLimit: false }),
+	resume: ResumeOptions = {},
 ): Promise<ActorView[]> {
 	const targets = followDids.filter((did) => !exclude(did));
 	const found = new Map<string, ActorView>();
 	for (let index = 0; index < targets.length; index += GET_PROFILES_LIMIT) {
-		const { actors } = await lookup(targets.slice(index, index + GET_PROFILES_LIMIT));
+		const batch = targets.slice(index, index + GET_PROFILES_LIMIT);
+		const { actors } = await resumeAfterRateLimit(() => lookup(batch), resume);
 		for (const actor of Array.isArray(actors) ? actors : []) {
 			if (actor?.did && !actor.isBot && !exclude(actor.did)) found.set(actor.did, actor);
 		}
@@ -78,16 +88,17 @@ export function toggleSelection(
 
 export type ImportResult = { added: string[]; failedAt?: string; error?: unknown };
 
-/** 1人ずつ順に加える。失敗したらそこで止め、成功した分を返す（PROFILE-12）。 */
+/** 1人ずつ順に加える。429なら待って同じ人から続け、ほかの失敗ではそこで止めて成功した分を返す（PROFILE-12・20）。 */
 export async function importMembers(
 	actors: ActorView[],
 	add: (actor: ActorView) => Promise<unknown>,
 	onProgress?: (added: number) => void,
+	resume: ResumeOptions = {},
 ): Promise<ImportResult> {
 	const added: string[] = [];
 	for (const actor of actors) {
 		try {
-			await add(actor);
+			await resumeAfterRateLimit(() => add(actor), resume);
 		} catch (error) {
 			return { added, failedAt: actor.did, error };
 		}

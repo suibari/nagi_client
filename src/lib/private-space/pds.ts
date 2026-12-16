@@ -1,3 +1,4 @@
+import { parseRetryAfter } from '$lib/api/rate-limit';
 import type { OAuthSession } from '$lib/oauth/session.svelte';
 import {
 	PRIVATE,
@@ -22,6 +23,8 @@ export class SpaceCallError extends Error {
 		public readonly status: number,
 		public readonly code: string | undefined,
 		message: string,
+		/** 429で、送り直してよくなるまでの時間。 */
+		public readonly retryAfterMs?: number,
 	) {
 		super(message);
 		this.name = 'SpaceCallError';
@@ -51,6 +54,7 @@ async function call<T>(
 			response.status,
 			typeof body.error === 'string' ? body.error : undefined,
 			typeof body.message === 'string' ? body.message : `${method} failed (${response.status})`,
+			response.status === 429 ? parseRetryAfter(response.headers) : undefined,
 		);
 	}
 	return body as T;

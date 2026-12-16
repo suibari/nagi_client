@@ -1,5 +1,5 @@
 import { get } from 'svelte/store';
-import { ApiRequestError, getPreferences, putPreferences } from '$lib/api/appview';
+import { ApiRequestError, putPreferences } from '$lib/api/appview';
 import type {
 	EmojiFavorite,
 	FeedTab,
@@ -13,6 +13,7 @@ import type {
 import type { ReadPosition } from '$lib/unread/watermark.svelte';
 import { session } from '$lib/oauth/session.svelte';
 import { deviceTimezone, timezoneToReport } from '$lib/diary/timezone';
+import { getSharedPreferences } from './shared-read';
 
 /**
  * 端末をまたいで同期する設定（既読位置・お気に入り絵文字・お気に入りタグなど）の通信層。
@@ -101,7 +102,7 @@ class Preferences {
 		this.unauthorized = false;
 		this.#remotePositions.clear();
 		try {
-			const view = await getPreferences();
+			const view = await getSharedPreferences(current);
 			if (request !== this.#loadRequest || get(session)?.did !== did) return undefined;
 			this.#rememberPositions(view);
 			this.synced = true;

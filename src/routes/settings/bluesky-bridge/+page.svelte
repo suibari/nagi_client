@@ -11,10 +11,9 @@
 		cancelBlueskyMoodImport,
 		deleteBlueskyMoodImport,
 		getBlueskyMoodImport,
-		getProfiles,
 		startBlueskyMoodImport,
 	} from '$lib/api/appview';
-	import { withRateLimitRetry } from '$lib/api/rate-limit';
+	import { isRateLimited } from '$lib/api/rate-limit';
 	import type { ActorView, BlueskyMoodImportView } from '$lib/api/types';
 	import { classifyBridgeError, reauthorizeBridge } from '$lib/bluesky-bridge/actions';
 	import {
@@ -157,6 +156,7 @@
 	let importFailed = $state(false);
 	/** 混雑（429）で、続きを試すのを待っている。 */
 	let waiting = $state(false);
+	let followRateLimited = $state(false);
 	let reauthorizeFailed = $state(false);
 	let followOwner: string | undefined;
 
@@ -167,21 +167,25 @@
 		if (!did || followState === 'loading') return;
 		followOwner = did;
 		followState = 'loading';
+		followRateLimited = false;
 		candidates = [];
 		selected = [];
 		importedCount = 0;
 		importFailed = false;
 		waiting = false;
 		reauthorizeFailed = false;
-		const retry = {
-			onWait: (value: boolean) => {
+		const resume = {
+			onWaiting: (value: boolean) => {
 				if ($session?.did === did) waiting = value;
 			},
 			active: () => $session?.did === did,
 		};
 		try {
 			// 既存メンバーとミュートを確かめてから候補を絞る。読めなければ取り込ませない。
-			await Promise.all([privateList.load(retry.onWait), mutes.loaded ? undefined : mutes.load()]);
+			await Promise.all([
+				privateList.load(resume.onWaiting),
+				mutes.loaded ? undefined : mutes.load(),
+			]);
 			if ($session?.did !== did) return;
 			if (!privateList.loaded) {
 				followState =
@@ -189,11 +193,12 @@
 				return;
 			}
 			if (!mutes.loaded) throw new Error('mutes unavailable');
-			const follows = await readFollowDids(did);
+			const follows = await readFollowDids(did, resume);
 			const found = await findNagiCandidates(
 				follows,
 				(value) => value === did || privateList.has(value) || mutes.hasActor(value),
-				(dids) => withRateLimitRetry(() => getProfiles(dids), retry),
+				undefined,
+				resume,
 			);
 			if ($session?.did !== did) return;
 			candidates = found;
@@ -204,6 +209,7 @@
 			// Nagi利用者の照会（API-24）を AppView がまだ持たないときは準備中と示す。
 			const kind = classifyBridgeError(cause);
 			followState = kind === 'unavailable' || kind === 'auth' ? kind : 'error';
+			followRateLimited = isRateLimited(cause);
 		}
 	}
 
@@ -245,18 +251,16 @@
 		importFailed = false;
 		progress = 0;
 		importTotal = targets.length;
+		const active = () => $session?.did === owner;
 		const result = await importMembers(
 			targets,
 			(actor) => {
-				const active = () => $session?.did === owner;
 				// 書き込み先は呼んだ時点のアカウントで決まるので、切り替わっていたら止める。
 				if (!active()) return Promise.reject(new Error('OAuth session changed'));
-				return withRateLimitRetry(() => privateList.toggle(actor, true), {
-					onWait: (value) => (waiting = value),
-					active,
-				});
+				return privateList.toggle(actor, true);
 			},
 			(done) => (progress = done),
+			{ active, onWaiting: (value) => (waiting = value) },
 		);
 		importing = false;
 		waiting = false;
@@ -357,7 +361,9 @@
 			{#if followState === 'idle' || followState === 'error'}
 				<div class="setting-row bridge-status">
 					{#if followState === 'error'}
-						<p class="settings-error" role="alert">{m.bridgeFollowsLoadFailed()}</p>
+						<p class="settings-error" role="alert">
+							{followRateLimited ? m.bridgeFollowsRateLimited() : m.bridgeFollowsLoadFailed()}
+						</p>
 					{/if}
 					<div class="actions">
 						<Button variant="primary" size="sm" onclick={loadFollows}
@@ -408,7 +414,7 @@
 					<div class="setting-row bridge-toolbar">
 						<p class="status-text">
 							{importing && waiting
-								? m.bridgeFollowsWaiting()
+								? m.bridgeFollowsImportWaiting({ done: progress, total: importTotal })
 								: importing
 									? m.bridgeFollowsImporting({ done: progress, total: importTotal })
 									: m.bridgeFollowsSelected({ count: selected.length, remaining })}

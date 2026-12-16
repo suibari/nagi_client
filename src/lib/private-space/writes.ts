@@ -18,6 +18,7 @@ import type {
 	PutPreferencesInput,
 } from '$lib/api/types';
 import { session, type OAuthSession } from '$lib/oauth/session.svelte';
+import { preferencesViewCache } from '$lib/preferences/view-cache';
 import { normalizeTag } from '$lib/tags';
 import { handOffPrivateSpace } from './controller';
 import { applyWrites, deleteRecord, listAllRecords, putRecord, SpaceCallError } from './pds';
@@ -424,9 +425,12 @@ async function putPreferencesImpl(
 	if (!Object.keys(moved).length) return appviewPutPreferences(input, current);
 	const stored = await getPreferences(current);
 	const writes = preferenceRecords(moved, stored, now());
+	preferencesViewCache.invalidate(current);
 	for (const write of writes) await putRecord(current, write);
 	if (Object.keys(rest).length) await appviewPutPreferences(rest, current);
 	if (writes.length) await afterWrite(current);
+	// 書き込みの途中で始まった取得は、取り込み前の値かもしれない。
+	preferencesViewCache.invalidate(current);
 	// 送った値ではなく取り込み後の確定値を返す（AppView の putPreferences と同じ）。
 	return getPreferences(current);
 }

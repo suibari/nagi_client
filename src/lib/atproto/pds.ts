@@ -8,6 +8,8 @@
  * com.atproto.repo.* に CORS を許可しているが、一部セルフホスト PDS では失敗しうる。
  */
 
+import { parseRetryAfter } from '$lib/api/rate-limit';
+
 export type RepoRecord = { uri: string; cid?: string; value: Record<string, unknown> };
 
 const PLC_DIRECTORY = 'https://plc.directory';
@@ -37,7 +39,13 @@ function didWebDocUrl(did: string): string | null {
 
 async function fetchJson(url: string): Promise<any> {
 	const res = await fetch(url, { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
-	if (!res.ok) throw new Error(`Request failed (${res.status})`);
+	if (!res.ok) {
+		const error = new Error(`Request failed (${res.status})`);
+		// 429だけ、待って再開できるよう見分けられる形にする。
+		throw res.status === 429
+			? Object.assign(error, { status: 429, retryAfterMs: parseRetryAfter(res.headers) })
+			: error;
+	}
 	return res.json();
 }
 

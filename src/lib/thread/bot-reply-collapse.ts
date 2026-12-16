@@ -48,7 +48,12 @@ export function collapsedBotReplies(candidates: Set<string>, check: BotReplyChec
 	return new Set([...candidates].filter((uri) => check.collapsible.has(uri)));
 }
 
-/** Short-lived, shared checks. Invalidation also prevents an old request from repopulating the cache. */
+/** FEED-05: how long a check is reused while the signature (what is on screen) stays the same. */
+export const CHECK_TTL_MS = 5 * 60_000;
+/** A failed check shows every reply, so let the next refresh try again soon. */
+export const FAILED_CHECK_TTL_MS = 10_000;
+
+/** Shared checks. Invalidation also prevents an old request from repopulating the cache. */
 export class BotReplyChecks {
 	private entries = new Map<
 		string,
@@ -57,6 +62,11 @@ export class BotReplyChecks {
 	constructor(private fetchThread: (uri: string) => Promise<{ thread: ThreadView }>) {}
 	clear() {
 		this.entries.clear();
+	}
+	/** Drops one thread for every viewer. */
+	invalidate(rootUri: string) {
+		for (const key of this.entries.keys())
+			if (JSON.parse(key)[1] === rootUri) this.entries.delete(key);
 	}
 	get(
 		viewerDid: string | undefined,
@@ -75,8 +85,9 @@ export class BotReplyChecks {
 		entry.promise = this.fetchThread(rootUri)
 			.then(({ thread }) => thread)
 			.catch(() => undefined)
-			.finally(() => {
-				entry.expires = Date.now() + 3_000;
+			.then((thread) => {
+				entry.expires = Date.now() + (thread ? CHECK_TTL_MS : FAILED_CHECK_TTL_MS);
+				return thread;
 			});
 		if (this.entries.size >= 200) this.entries.delete(this.entries.keys().next().value!);
 		this.entries.set(key, entry);

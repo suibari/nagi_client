@@ -57,6 +57,10 @@ export const en: Messages = {
 	retry: 'Try again',
 	loadMore: 'Load more',
 	loadFailed: 'Could not load',
+	rateLimited:
+		'There were too many requests in a short time, so access is limited for now. Please wait a little and try again.',
+	rateLimitWaiting:
+		'There were too many requests in a short time. Waiting a little, then loading again automatically in about a minute.',
 	bookmark: 'Bookmark',
 	bookmarkSaved: 'Saved to bookmarks',
 	bookmarkRemoved: 'Bookmark removed',
@@ -1060,13 +1064,18 @@ export const en: Messages = {
 	bridgeFollowsLoad: 'Load my Bluesky follows',
 	bridgeFollowsLoading: 'Loading your follows…',
 	bridgeFollowsLoadFailed: "Couldn't load your follows.",
-	bridgeFollowsWaiting: 'Nagi is busy right now. This will continue automatically in a moment.',
+	bridgeFollowsWaiting:
+		'There were too many requests in a short time. Continuing from where it left off in about a minute.',
+	bridgeFollowsRateLimited:
+		"There were too many requests in a short time, so your follows couldn't be loaded. Please wait a little and try again.",
 	bridgeFollowsEmpty: 'No one to add to Home was found.',
 	bridgeFollowsFull: "Your Home list is full, so you can't add anyone.",
 	bridgeFollowsSelected: (p: { count: number; remaining: number }) =>
 		`${p.count} selected (you can add up to ${p.remaining})`,
 	bridgeFollowsImport: 'Add to Home',
 	bridgeFollowsImporting: (p: { done: number; total: number }) => `Adding… ${p.done}/${p.total}`,
+	bridgeFollowsImportWaiting: (p: { done: number; total: number }) =>
+		`Added ${p.done}/${p.total}. There were too many requests in a short time, so the rest will continue in about a minute.`,
 	bridgeFollowsImported: (p: { count: number }) =>
 		`Added ${p.count} ${p.count === 1 ? 'person' : 'people'} to Home.`,
 	bridgeFollowsImportFailed: (p: { count: number }) =>

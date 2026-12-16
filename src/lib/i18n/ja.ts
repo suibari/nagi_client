@@ -58,6 +58,10 @@ export const ja = {
 	retry: 'もう一度',
 	loadMore: 'さらに読む',
 	loadFailed: '読み込めませんでした',
+	rateLimited:
+		'短い時間にアクセスが続いたため、一時的に制限しています。少し待ってからもう一度お試しください。',
+	rateLimitWaiting:
+		'短い時間にアクセスが続いたため、少し待っています。1分ほどで自動的に読み込み直します。',
 	bookmark: 'ブックマーク',
 	bookmarkSaved: 'ブックマークに保存しました',
 	bookmarkRemoved: 'ブックマークを解除しました',
@@ -1090,7 +1094,10 @@ export const ja = {
 	bridgeFollowsLoad: 'Blueskyのフォローを読み込む',
 	bridgeFollowsLoading: 'フォローを読み込んでいます…',
 	bridgeFollowsLoadFailed: 'フォローを読み込めませんでした。',
-	bridgeFollowsWaiting: '混み合っているため、少し待ってから自動で続けます。',
+	bridgeFollowsWaiting:
+		'短い時間にアクセスが続いたため、少し待っています。1分ほどで続きから自動的に再開します。',
+	bridgeFollowsRateLimited:
+		'短い時間にアクセスが続いたため、フォローを読み込めませんでした。少し待ってからもう一度お試しください。',
 	bridgeFollowsEmpty: 'ホームに加えられる人は見つかりませんでした。',
 	bridgeFollowsFull: 'ホームで見る人が上限に達しているため、追加できません。',
 	bridgeFollowsSelected: (p: { count: number; remaining: number }) =>
@@ -1098,6 +1105,8 @@ export const ja = {
 	bridgeFollowsImport: 'ホームに追加',
 	bridgeFollowsImporting: (p: { done: number; total: number }) =>
 		`追加しています… ${p.done}/${p.total}`,
+	bridgeFollowsImportWaiting: (p: { done: number; total: number }) =>
+		`${p.done}/${p.total}人を追加しました。短い時間にアクセスが続いたため、1分ほど待ってから続きを再開します。`,
 	bridgeFollowsImported: (p: { count: number }) => `${p.count}人をホームに追加しました。`,
 	bridgeFollowsImportFailed: (p: { count: number }) =>
 		`${p.count}人を追加したところで止まりました。もう一度押すと続きから試します。`,

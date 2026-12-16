@@ -2,6 +2,8 @@ import { describe, expect, it, vi } from 'vitest';
 import type { PostView, ThreadView } from '$lib/api/types';
 import {
 	BotReplyChecks,
+	CHECK_TTL_MS,
+	FAILED_CHECK_TTL_MS,
 	collapsedBotReplies,
 	collapsibleBotReplies,
 	itemPosts,
@@ -118,7 +120,10 @@ describe('shared thread checks', () => {
 			const fetcher = vi.fn(async () => ({ thread }));
 			const checks = new BotReplyChecks(fetcher);
 			await checks.get('viewer', root.uri, 'same');
-			now.mockReturnValue(3101);
+			now.mockReturnValue(99 + CHECK_TTL_MS);
+			await checks.get('viewer', root.uri, 'same');
+			expect(fetcher).toHaveBeenCalledTimes(1);
+			now.mockReturnValue(100 + CHECK_TTL_MS);
 			await checks.get('viewer', root.uri, 'same');
 			checks.clear();
 			await checks.get('viewer', root.uri, 'same');
@@ -127,6 +132,32 @@ describe('shared thread checks', () => {
 		} finally {
 			now.mockRestore();
 		}
+	});
+	it('retries a failed check soon instead of reusing it for minutes', async () => {
+		const now = vi.spyOn(Date, 'now').mockReturnValue(100);
+		try {
+			const fetcher = vi.fn().mockRejectedValueOnce(new Error('429')).mockResolvedValue({ thread });
+			const checks = new BotReplyChecks(fetcher);
+			expect(await checks.get('viewer', root.uri, 'same')).toBeUndefined();
+			now.mockReturnValue(99 + FAILED_CHECK_TTL_MS);
+			expect(await checks.get('viewer', root.uri, 'same')).toBeUndefined();
+			expect(fetcher).toHaveBeenCalledTimes(1);
+			now.mockReturnValue(100 + FAILED_CHECK_TTL_MS);
+			expect(await checks.get('viewer', root.uri, 'same')).toBe(thread);
+			expect(FAILED_CHECK_TTL_MS).toBeLessThan(CHECK_TTL_MS);
+		} finally {
+			now.mockRestore();
+		}
+	});
+	it('rechecks only the thread that was posted to or deleted from', async () => {
+		const fetcher = vi.fn(async () => ({ thread }));
+		const checks = new BotReplyChecks(fetcher);
+		await checks.get('viewer', root.uri, 'same');
+		await checks.get('viewer', 'another', 'same');
+		checks.invalidate(root.uri);
+		await checks.get('viewer', root.uri, 'same');
+		await checks.get('viewer', 'another', 'same');
+		expect(fetcher).toHaveBeenCalledTimes(3);
 	});
 	it('fails open and does not restore invalidated in-flight entries', async () => {
 		const failed = new BotReplyChecks(vi.fn().mockRejectedValue(new Error('offline')));

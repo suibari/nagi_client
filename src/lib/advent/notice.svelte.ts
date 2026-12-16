@@ -2,6 +2,7 @@ import { get, writable } from 'svelte/store';
 import { getAdventCalendar, getPreferences, putPreferences } from '$lib/api/appview';
 import type { AdventCalendarView, AdventReadState } from '$lib/api/types';
 import { session } from '$lib/oauth/session.svelte';
+import { getSharedPreferences } from '$lib/preferences/shared-read';
 import { adventYear, isAdventMenuSeason } from './advent';
 
 export const adventUnread = writable(0);
@@ -27,8 +28,13 @@ export async function loadAdventCalendar(): Promise<AdventCalendarView> {
 	return calendar;
 }
 
-async function loadReadState(did: string): Promise<AdventReadState | undefined> {
-	const preferences = await getPreferences();
+async function loadReadState(
+	did: string,
+	{ shared = false } = {},
+): Promise<AdventReadState | undefined> {
+	const current = get(session);
+	if (current?.did !== did) return undefined;
+	const preferences = await (shared ? getSharedPreferences(current) : getPreferences(current));
 	if (get(session)?.did !== did) return undefined;
 	adventReadState.set(preferences.adventRead);
 	readStateLoaded = true;
@@ -98,7 +104,7 @@ export function startAdventNotice(): () => void {
 		try {
 			const calendar = await loadAdventCalendar();
 			if (version !== request) return;
-			if (did) await loadReadState(did);
+			if (did) await loadReadState(did, { shared: true });
 			// 次の日が開いたら（0:00）取り直す。日をまたいで開きっぱなしのタブ向け。
 			if (calendar.nextOpenAt) {
 				const wait = Date.parse(calendar.nextOpenAt) - Date.now() + 5_000;

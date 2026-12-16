@@ -102,7 +102,10 @@ async function mock(page: Page, options: Options = {}) {
 			case 'com.suibari.nagi.setPrivateListMember': {
 				if (busy) {
 					busy = false;
-					return route.fulfill({ status: 429, json: { error: 'rate_limited' } });
+					return route.fulfill({
+						status: 429,
+						json: { error: 'RateLimitExceeded', retryAfterSeconds: 1 },
+					});
 				}
 				const { memberDid } = request.postDataJSON();
 				members.push(memberDid === alice.did ? alice : bob);
@@ -278,7 +281,7 @@ test('取り込みの途中で混み合っても、待ってから最後まで�
 	await start(page, 'Open Home');
 	await guide(page).getByRole('link', { name: 'Blueskyのフォローを取り込む' }).click();
 	await page.getByRole('button', { name: 'ホームに追加' }).click();
-	await expect(page.getByText('混み合っているため、少し待ってから自動で続けます')).toBeVisible();
+	await expect(page.getByText('1分ほど待ってから続きを再開します。')).toBeVisible();
 	await expect(page.getByText('2人をホームに追加しました。')).toBeVisible({ timeout: 10_000 });
 	expect(members.map(({ did }) => did)).toEqual([alice.did, bob.did]);
 });

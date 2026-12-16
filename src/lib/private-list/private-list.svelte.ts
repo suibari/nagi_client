@@ -1,6 +1,7 @@
 import { get } from 'svelte/store';
 import { getPrivateList, setPrivateListMember } from '$lib/api/appview';
-import { withRateLimitRetry } from '$lib/api/rate-limit';
+import { resumeAfterRateLimit } from '$lib/api/rate-limit';
+import { showWaiting } from '$lib/api/rate-limit-notice.svelte';
 import type { ActorView } from '$lib/api/types';
 import { session } from '$lib/oauth/session.svelte';
 
@@ -29,7 +30,7 @@ class PrivateList {
 		return this.pending.includes(did);
 	}
 
-	/** onWait は、混雑（429）で待っているあいだの表示用。 */
+	/** onWait は、混雑（429）で待っているあいだの表示用。省くと共通の案内を出す。 */
 	async load(onWait?: (waiting: boolean) => void) {
 		const current = get(session);
 		if (!current) {
@@ -49,8 +50,8 @@ class PrivateList {
 		const changes = this.#changes;
 		const isCurrent = () => request === this.#loadRequest && get(session)?.did === ownerDid;
 		try {
-			const view = await withRateLimitRetry(() => getPrivateList(), {
-				onWait,
+			const view = await resumeAfterRateLimit(() => getPrivateList({ retryRateLimit: false }), {
+				onWaiting: onWait ?? showWaiting(),
 				active: isCurrent,
 			});
 			if (!isCurrent()) return;

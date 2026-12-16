@@ -1,7 +1,8 @@
 import { get, writable } from 'svelte/store';
-import { appviewPutPreferences, getPreferences } from '$lib/api/appview';
+import { appviewPutPreferences } from '$lib/api/appview';
 import type { PreferencesView, SeasonalEvent, SeasonalSeen } from '$lib/api/types';
 import { session, type OAuthSession } from '$lib/oauth/session.svelte';
+import { getSharedPreferences } from '$lib/preferences/shared-read';
 import { isHatsunagiMenuSeason, isWrappedTabSeason, omikujiYear, wrappedYear } from './calendar';
 
 /** ふりかえりの未読（SEASON-06）。結果ができていて、まだ開いていないときだけ 1。 */
@@ -78,7 +79,7 @@ export function startSeasonalNotice(): () => void {
 		if (!current) return update();
 		const version = ++request;
 		try {
-			const preferences = await getPreferences(current);
+			const preferences = await getSharedPreferences(current);
 			if (version !== request || get(session) !== current) return;
 			apply(preferences);
 		} catch {

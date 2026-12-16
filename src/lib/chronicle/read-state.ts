@@ -1,5 +1,10 @@
 import { getPreferences, putPreferences } from '$lib/api/appview';
-import type { ChronicleEventView, ChroniclePage, ChronicleReadYear } from '$lib/api/types';
+import type {
+	ChronicleEventView,
+	ChroniclePage,
+	ChronicleReadYear,
+	PreferencesView,
+} from '$lib/api/types';
 
 export const chronicleStorageKey = (did: string) => `nagi-chronicle-seen:${did}`;
 export const chronicleRevisionsKey = (did: string) => `nagi-chronicle-read-revisions:${did}`;
@@ -22,6 +27,8 @@ export function createChronicleReadState(
 	did: string,
 	isCurrent: () => boolean,
 	onChange: () => void,
+	/** 起動時の読み取り（PREF-09）。画面復帰と既読の保存では、最新の値を取り直す。 */
+	readShared: () => Promise<PreferencesView> = getPreferences,
 ) {
 	const years = new Map<number, string>();
 	const pending = new Map<number, string>();
@@ -75,10 +82,10 @@ export function createChronicleReadState(
 		for (const [year, revision] of pending) years.set(year, revision);
 		persist();
 	};
-	async function syncOnce() {
+	async function syncOnce(shared: boolean) {
 		if (!active()) return;
 		try {
-			const view = await getPreferences();
+			const view = await (shared ? readShared() : getPreferences());
 			if (!active() || !view.chronicleReadYears) return;
 			adopt(view.chronicleReadYears);
 			const sent = [...pending].map(([year, revision]) => ({ year, revision }));
@@ -96,13 +103,14 @@ export function createChronicleReadState(
 			/* 未送信の年は次の閲覧・画面復帰で再送する。 */
 		}
 	}
-	const sync = (): Promise<void> => {
+	const sync = ({ shared = false } = {}): Promise<void> => {
 		resync = true;
 		if (!syncing)
 			syncing = (async () => {
 				while (resync && active()) {
 					resync = false;
-					await syncOnce();
+					await syncOnce(shared);
+					shared = false;
 				}
 			})().finally(() => {
 				syncing = undefined;
