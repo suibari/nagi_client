@@ -3,21 +3,20 @@ import type { OAuthSession } from '$lib/oauth/session.svelte';
 
 const getSharedPreferences = vi.hoisted(() => vi.fn());
 const appviewPutPreferences = vi.hoisted(() => vi.fn());
+const getAnnouncements = vi.hoisted(() => vi.fn());
 vi.mock('svelte/reactivity', () => ({ MediaQuery: class {} }));
 vi.mock('$lib/preferences/shared-read', () => ({ getSharedPreferences }));
-vi.mock('$lib/api/appview', () => ({ appviewPutPreferences }));
-vi.mock('./announcements.json', () => {
-	const entry = (id: string, importance: string) => ({
-		id,
-		importance,
-		publishedAt: '2020-01-01T00:00:00Z',
-		expiresAt: '2999-01-01T00:00:00Z',
-		title: { ja: id, en: id },
-		body: { ja: id, en: id },
-		links: [],
-	});
-	return { default: { announcements: [entry('i', 'important'), entry('n', 'normal')] } };
+vi.mock('$lib/api/appview', () => ({ appviewPutPreferences, getAnnouncements }));
+const entry = (id: string, importance: string) => ({
+	id,
+	importance,
+	publishedAt: '2020-01-01T00:00:00Z',
+	expiresAt: '2999-01-01T00:00:00Z',
+	title: { ja: id, en: id },
+	body: { ja: id, en: id },
+	links: [],
 });
+const all = [entry('i', 'important'), entry('n', 'normal')];
 
 const viewer = (did: string) => ({ did }) as OAuthSession;
 const load = async () => {
@@ -33,7 +32,63 @@ beforeEach(() => {
 		removeItem: (key: string) => items.delete(key),
 	});
 	getSharedPreferences.mockReset().mockResolvedValue({ announcementsClosed: [] });
+	getAnnouncements.mockReset().mockResolvedValue(all);
 	appviewPutPreferences.mockReset().mockResolvedValue({});
+});
+
+describe('一覧の取得（UI-19）', () => {
+	it('読めないときは、最後に受け取った内容で出す', async () => {
+		let center = await load();
+		expect(center.status).toBe('loading');
+		await center.open(null);
+		expect(center.status).toBe('ready');
+		center = await load();
+		getAnnouncements.mockRejectedValue(new Error('offline'));
+		await center.open(null);
+		expect(center.status).toBe('ready');
+		expect(center.current?.id).toBe('i');
+	});
+
+	it('控えも無ければ何も出さず、読み直せる', async () => {
+		getAnnouncements.mockRejectedValueOnce(new Error('offline'));
+		const center = await load();
+		await center.open(null);
+		expect(center.status).toBe('failed');
+		expect(center.current).toBeUndefined();
+		await center.load();
+		expect(center.status).toBe('ready');
+		expect(center.current?.id).toBe('i');
+	});
+
+	it('読み直して、新しいお知らせを出し、無くなったものを消す', async () => {
+		const center = await load();
+		await center.open(viewer('did:a'));
+		expect(center.current?.id).toBe('i');
+		getAnnouncements.mockResolvedValue([entry('x', 'important')]);
+		await center.load();
+		expect(center.current?.id).toBe('x');
+		expect(center.past.map(({ id }) => id)).toEqual(['x']);
+		getAnnouncements.mockRejectedValue(new Error('offline'));
+		await center.load();
+		expect(center.current?.id).toBe('x');
+	});
+
+	it('形の壊れたものだけを除く', async () => {
+		const bad = [
+			null,
+			{ id: 'a' },
+			{ ...all[0], id: 'b', title: 'x' },
+			{ ...all[0], id: 'c', links: [{ label: { ja: 'a', en: 'a' }, href: 'javascript:alert(1)' }] },
+			{ ...all[0], id: 'd', expiresAt: 'x' },
+		];
+		getAnnouncements.mockResolvedValue([...bad, all[0]]);
+		const center = await load();
+		await center.open(null);
+		expect(center.past.map(({ id }) => id)).toEqual(['i']);
+		getAnnouncements.mockResolvedValue(undefined);
+		await center.load();
+		expect(center.past).toEqual([]);
+	});
 });
 
 describe('閉じた記録（UI-20）', () => {

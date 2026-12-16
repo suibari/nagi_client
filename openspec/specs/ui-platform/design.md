@@ -108,65 +108,67 @@ Misskeyと同じく、別のタブや別のアプリを見ている間も鳴ら�
 
 **追記（2026-12-14、change [add-bot-now-share-weather](../../changes/add-bot-now-share-weather/proposal.md)）**：当初は画像でシェア（UI-18）の画像に天気を描かなかったが、雨の日の画像が画面と食い違うため、オーナーの判断で画像にも反映した。`share-image.ts` は同じ `weatherEffect` で判定し、`skyColors` に曇りの指定を渡して太陽・月・星を描かず、画面と同じ粒の表（`RAIN`・`SNOW`）を落ちる途中で止めた位置（`particleProgress`、動きを減らす設定の画面と同じ）に置いて、ドット絵より奥に描く。粒の大きさ（`PARTICLE_SIZE`）は `weather.ts` に置いて画面の CSS と共有し、画像ではドットの倍率（4倍）と格子にそろえる。画像は論理的に約300×169の空なので、画面の枠と同じ粒数で同じ密度に見える。雪の横揺れは止めた画像では付けない。文言と画像の説明には天気を足さない。
 
-### D11: お知らせは本文を同梱し、閉じた記録だけをサーバーに置く
+### D11: お知らせはAppViewから配り、端末に控えを残す
 
 **課題**：Nagiのアップデート情報が運営者個人の投稿でしか伝わらず、見落とされ、運営者の投稿とも混ざっていた（[#404](https://github.com/suibari/nagi_client/issues/404)、change [add-announcements](../../changes/add-announcements/proposal.md)、2026-12-16オーナー承認）。
 
-**採用判断**：本文は `announcements.json` としてアプリに同梱し、閉じた記録だけをAppViewの設定に足す（UI-19〜21）。重要度は2段階だけにし、線引きは「知らないままだと利用者に不利益があるか」で決める（UI-19、2026-12-16オーナー決定）。規約の変更も、権利・義務・料金・データの扱いに関わるものは重要、誤字の修正や表現の整理は通常とする。規約の変更をすべて重要にすると、読む必要の無いPushが増え、本当に重要なものまで読まれなくなる。重要は淡いアクセントの面・枠・「重要」の文字で示す。赤や警告のアイコンで急かさない。英訳は作成時に作って同梱する。リアクションは、お知らせごとに運営者のPDSへ置いた小さなレコードを対象にし、投稿と同じ経路で保存する。
+**採用判断**：本文はAppViewのリポジトリのファイルに置き、`getAnnouncements` で全員に同じものを配る（UI-19〜21）。はじめはアプリに同梱したが、公開する前に改めた（2026-12-16オーナー決定）。閉じた記録・リアクション・Pushが初めからAppViewにあり、本文だけを分けると、公開の作業が2か所に分かれるためである。重要度は2段階だけにし、線引きは「知らないままだと利用者に不利益があるか」で決める（UI-19、オーナー決定）。規約の変更も、権利・義務・料金・データの扱いに関わるものは重要、誤字の修正や表現の整理は通常とする。重要は淡いアクセントの面・枠・「重要」の文字で示し、赤や警告のアイコンで急かさない。英訳は作成時に作って一緒に配る。リアクションは、お知らせごとにbotたんのPDSへ置いた小さなレコードを対象にし、投稿と同じ経路で保存する。
 
-**理由と制約**：同梱すれば取得の失敗も待ち時間も無く、公開と取り下げの履歴がGitに残る。公開のたびにデプロイが要る。閉じた記録は足すだけの集合なので端末間で競合せず、起動時の設定の取得に相乗りして通信を増やさない。記録を読み終えるまで出さないのは、閉じたものを一瞬見せないためである。読めないときは端末の控えで出し、届かないより、もう一度出るほうを選ぶ。上部のバーは本文を出せないので、押した先の一覧にも「見ました」を置く。開いただけで閉じると、読む前に消えることがある。一覧に無いと、読んだ後に先頭まで戻って×を押す手間がかかる。上部のバーは固定しない。固定すると画面を狭め続け、ヘッダーの高さ（`--mobile-header-h`）を前提にしたタブの位置もずれる。アップデートは、利用者から見てふるまいが変わるものだけを対象にする（2026-12-16オーナー決定）。すべてを知らせると、閉じる手間ばかり増えて、読まれなくなる。同時に出すのは、右サイドバーも1件だけにする。3件まで積む案も試したが、下に伸びてほかの枠を押し下げるので採らなかった（2026-12-16オーナー決定）。残りを数で示さないのは、未読の数で急かさないためである。出す場所は CSS の出し分けではなく `railWidth` で1つだけ描く。両方を描くと、読み上げやリアクションの取得が二重になる。お知らせのレコードはAppViewで索引しないので、フィードにも運営者への通知にも出ず、送り手はだれにも返らない。
+**理由と制約**：AppViewから配ると、マージからの公開がひと続きになり、アプリを開いたままの人にも届く。一方で、AppViewが止まると読めない。最後に受け取った内容を端末に残し、停止中もそれで出す。一度も受け取っていない人には出ないので、停止を伴うメンテナンスは先に知らせておく。DBや管理画面には置かない。ファイルなら、専用のPRと承認の記録（D12）で守れ、公開と取り下げの履歴がGitに残る。
 
-レコードは、オーナーがお知らせのPRをマージしたときにGitHub Actionsが置く（2026-12-16オーナー要望）。参照のURIとCIDはレコードの中身から先に計算してPRに入れるので、マージの後にファイルを書き戻さない。置くのに失敗しても、参照は変わらないので走らせ直せば済む。アプリパスワードは `main` からしか使えない環境に置き、書き込みのスクリプトは依存パッケージを使わない。
+閉じた記録は足すだけの集合なので端末間で競合せず、起動時の設定の取得に相乗りする。記録を読み終えるまで出さないのは、閉じたものを一瞬見せないためである。読めないときは端末の控えで出し、届かないより、もう一度出るほうを選ぶ。上部のバーは本文を出せないので、押した先の一覧にも「見ました」を置く。開いただけで閉じると、読む前に消えることがある。バーは固定しない。固定すると画面を狭め続け、ヘッダーの高さ（`--mobile-header-h`）を前提にしたタブの位置もずれる。
+
+対象は、利用者から見てふるまいが変わるアップデートだけにする（オーナー決定）。すべてを知らせると、閉じる手間ばかり増えて、読まれなくなる。同時に出すのは、右サイドバーも1件だけにする。3件まで積む案も試したが、下に伸びてほかの枠を押し下げるので採らなかった（オーナー決定）。残りを数で示さないのは、未読の数で急かさないためである。出す場所は CSS の出し分けではなく `railWidth` で1つだけ描く。両方を描くと、読み上げやリアクションの取得が二重になる。
+
+リアクション対象のレコードは、AppViewのデプロイがbotたんのPDSに置く。参照のURIとCIDは中身から計算できるので、置く前から配れ、置くのに失敗しても次のデプロイで拾える。レコードはAppViewで索引しないので、フィードにも通知にも出ず、送り手はだれにも返らない。
 
 ### D12: お知らせは専用のPRに分け、承認した中身のハッシュを残す
 
-**課題**：お知らせは同梱データなので、機能の追加や規約の修正のPRに実装エージェントが文面を混ぜると、オーナーが気付かないまま全員に届く（2026-12-16オーナー決定、UI-22）。
+**課題**：お知らせはファイルに書けば全員に届く。機能の追加や規約の修正のPRに実装エージェントが文面を混ぜると、オーナーが気付かないまま配信される（2026-12-16オーナー決定、UI-22）。
 
-**採用判断**：お知らせの変更は専用のPRに分け、オーナーがマージしたものだけを配信する。承認は、全文を見たオーナーのチャットでのOKとし、実装側が中身すべてのハッシュを `approvals.json` に残す。テストとビルドが記録と中身を比べ、一字でも違えば失敗する。PRの確認は、お知らせの中身が変わるPRにほかのファイルの変更が混ざっていれば失敗する。全員へのPushは、端末でidを打ち込んだときだけ送る。
+**採用判断**：お知らせの変更は、AppViewのリポジトリで専用のPRに分け、オーナーがマージしたものだけを配信する。承認は、全文を見たオーナーのチャットでのOKとし、実装側が中身すべてのハッシュを `approvals.json` に残す。テストが記録と中身を比べ、一字でも違えば失敗する。AppViewも起動時に同じ確認をし、合わないものは配信しない。PRの確認は、お知らせの中身が変わるPRにほかのファイルの変更が混ざっていれば失敗する。全員へのPushは、端末でidを打ち込んだときだけ送る。
 
-**理由と制約**：専用のPRにすると、マージが「この文面を配信する」という判断そのものになり、大きな差分に紛れない。`approved: true` のような印は、あとから文面を変えても残る。ハッシュなら、英文や期限だけの変更でも記録が無効になる。ビルドで確かめるのは、本番の配信が必ず通る場所だからである。ただし、ハッシュは「記録した後に変わっていない」ことしか示さず、OKが本当にあったかは確かめられない。エージェントはオーナーと同じGitHubアカウントで動くので、CODEOWNERSやレビュー必須でも区別できない。記録を自動で書き換えるオプションは作らず、`AGENTS.md` で承認に当たらないものと無断の更新を禁じ、最後はオーナーが専用のPRを読んでマージすることで守る。issueに書かれた原文との自動照合も検討したが、承認をチャットで行うため採らなかった。
+**理由と制約**：専用のPRにすると、マージが「この文面を配信する」という判断そのものになり、大きな差分に紛れない。`approved: true` のような印は、あとから文面を変えても残る。ハッシュなら、英文や期限だけの変更でも記録が無効になる。配信する側でも確かめるのは、テストの失敗を見落としてマージしても、承認の無い文面を出さないためである。デプロイ全体は止めない。お知らせの不備で、botたんやAppViewのほかの更新まで止まるからである。ただし、ハッシュは「記録した後に変わっていない」ことしか示さず、OKが本当にあったかは確かめられない。エージェントはオーナーと同じGitHubアカウントで動くので、CODEOWNERSやレビュー必須でも区別できない。記録を自動で書き換えるオプションは作らず、`AGENTS.md` で承認に当たらないものと無断の更新を禁じ、最後はオーナーが専用のPRを読んでマージすることで守る。
 
 ### D13: お知らせの本文は投稿のMarkdownを借り、使える書き方を絞る
 
 **課題**：お知らせの本文は書式の無い文章で、リンクは末尾にしか置けなかった。長めの文では、例や手順が読みにくい（2026-12-16オーナー決定、change [add-announcement-markdown](../../changes/add-announcement-markdown/proposal.md)）。
 
-**採用判断**：投稿と同じ解析（`parsePostText`・`parseRichText`）を使い、太字・リンク・箇条書き・番号付きリスト・段落・罫線だけを許す（UI-23）。それ以外は単体テストと、ビルドで必ず作る `/announcements.json` の両方で止める。Push用の文面は、この `/announcements.json` を作るときに記号を外す。
+**採用判断**：画面では投稿と同じ解析（`parsePostText`・`parseRichText`）を使い、太字・リンク・箇条書き・番号付きリスト・段落・罫線だけを許す（UI-23）。使えない書き方の検査と、Push用に記号を外す処理は、本文を持つAppViewに置く。
 
-**理由と制約**：使う書き方は「記号を外しても意味が通じるか」と「右サイドバーの狭い幅で読めるか」で選んだ。見出しや画像は縦に伸び、1件だけ出す形に合わない。リンクカードは、リンク先の題や画像が承認（UI-22）の後に変わりうるので使わない。記号を外す処理をAppViewに置くと、解析が2つのリポジトリに分かれて食い違うため、クライアントで済ませる。本番のビルドは単体テストを走らせないので、`/announcements.json` でも確かめる。
+**理由と制約**：使う書き方は「記号を外しても意味が通じるか」と「右サイドバーの狭い幅で読めるか」で選んだ。見出しや画像は縦に伸び、1件だけ出す形に合わない。リンクカードは、リンク先の題や画像が承認（UI-22）の後に変わりうるので使わない。解析は2つのリポジトリに分かれるが、AppViewの検査は、画面と確実に同じ意味になる書き方だけを通すよう、画面の解析より厳しくする。書ける範囲を広げるときは、両方を合わせて直す。
 
 ## 実装の入口
 
 現在のコードを調べるための入口。行番号は管理せず、ファイル内の処理名・責務で探す。ファイル移動時はこの一覧を更新する。
 
-| ファイル                                                                                                | 探す処理・責務                                 |
-| ------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
-| [src/lib/dnd/sortable.svelte.ts](../../../src/lib/dnd/sortable.svelte.ts)                               | 共通の並べ替え                                 |
-| [src/lib/layout/floating-menu.ts](../../../src/lib/layout/floating-menu.ts)                             | 表示領域へ収める計算                           |
-| [src/lib/polling.ts](../../../src/lib/polling.ts)                                                       | startVisiblePolling                            |
-| [src/lib/components/shell/nav.ts](../../../src/lib/components/shell/nav.ts)                             | ナビ表示                                       |
-| [src/lib/components/shell/SidebarMore.svelte](../../../src/lib/components/shell/SidebarMore.svelte)     | もっと見るのポップアップ                       |
-| [src/lib/space/live-notice.ts](../../../src/lib/space/live-notice.ts)                                   | Spaceの開催状況の取得                          |
-| [src/lib/landing/showcase-posts.ts](../../../src/lib/landing/showcase-posts.ts)                         | 公開見本の選定                                 |
-| [src/lib/sound/sound.svelte.ts](../../../src/lib/sound/sound.svelte.ts)                                 | サウンドの再生と、鳴らすかの判断               |
-| [src/lib/sound/settings.ts](../../../src/lib/sound/settings.ts)                                         | サウンドの設定と既定値                         |
-| [src/lib/sound/synth.ts](../../../src/lib/sound/synth.ts)                                               | 効果音の合成                                   |
-| [src/routes/dev/sound/+page.svelte](../../../src/routes/dev/sound/+page.svelte)                         | 音の聞き比べと、実際の条件での再生（開発用）   |
-| [src/lib/components/share/ShareActions.svelte](../../../src/lib/components/share/ShareActions.svelte)   | シェアの操作の共通部品                         |
-| [src/lib/share/share.ts](../../../src/lib/share/share.ts)                                               | シェア先のURLとシェア操作の計測                |
-| [src/lib/components/shell/SidebarBotNow.svelte](../../../src/lib/components/shell/SidebarBotNow.svelte) | 右サイドバーのいまのbotたんを出す幅            |
-| [src/lib/bot-now/bot-now.svelte.ts](../../../src/lib/bot-now/bot-now.svelte.ts)                         | いまのbotたんの取得と取り直し（枠と帯で共有）  |
-| [src/lib/bot-now/BotNowCompact.svelte](../../../src/lib/bot-now/BotNowCompact.svelte)                   | フィードの帯を出す幅と、展開・畳む切り替え     |
-| [src/lib/bot-now/BotNowStrip.svelte](../../../src/lib/bot-now/BotNowStrip.svelte)                       | フィードの畳んだ帯の見た目                     |
-| [src/lib/bot-now/BotNowStage.svelte](../../../src/lib/bot-now/BotNowStage.svelte)                       | 空とbotたんのシーン（枠と帯で共有）            |
-| [src/lib/bot-now/weather.ts](../../../src/lib/bot-now/weather.ts)                                       | いまのbotたんの天気の区分と雨・雪の粒の配置    |
-| [src/lib/bot-now/BotNowContent.svelte](../../../src/lib/bot-now/BotNowContent.svelte)                   | いまのbotたんの枠の見た目                      |
-| [src/lib/bot-now/BotNowShareDialog.svelte](../../../src/lib/bot-now/BotNowShareDialog.svelte)           | いまのbotたんの画像の見本・Nagiに投稿・保存    |
-| [src/lib/bot-now/share-image.ts](../../../src/lib/bot-now/share-image.ts)                               | いまのbotたんの画像の描画とファイル名          |
-| [src/lib/announcements/announcements.ts](../../../src/lib/announcements/announcements.ts)               | お知らせの型、出す1件と過去分の選び方          |
-| [src/lib/announcements/center.svelte.ts](../../../src/lib/announcements/center.svelte.ts)               | お知らせの閉じた記録と出し分け                 |
-| [src/lib/announcements/body.ts](../../../src/lib/announcements/body.ts)                                 | お知らせの本文の解析・検査と、記号を外した文面 |
-| [scripts/announcement-approval.mjs](../../../scripts/announcement-approval.mjs)                         | お知らせの承認の記録と、専用のPRかどうかの確認 |
-| [docs/announcements.md](../../../docs/announcements.md)                                                 | お知らせの書き方・承認・公開の手順             |
+| ファイル                                                                                                | 探す処理・責務                                |
+| ------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| [src/lib/dnd/sortable.svelte.ts](../../../src/lib/dnd/sortable.svelte.ts)                               | 共通の並べ替え                                |
+| [src/lib/layout/floating-menu.ts](../../../src/lib/layout/floating-menu.ts)                             | 表示領域へ収める計算                          |
+| [src/lib/polling.ts](../../../src/lib/polling.ts)                                                       | startVisiblePolling                           |
+| [src/lib/components/shell/nav.ts](../../../src/lib/components/shell/nav.ts)                             | ナビ表示                                      |
+| [src/lib/components/shell/SidebarMore.svelte](../../../src/lib/components/shell/SidebarMore.svelte)     | もっと見るのポップアップ                      |
+| [src/lib/space/live-notice.ts](../../../src/lib/space/live-notice.ts)                                   | Spaceの開催状況の取得                         |
+| [src/lib/landing/showcase-posts.ts](../../../src/lib/landing/showcase-posts.ts)                         | 公開見本の選定                                |
+| [src/lib/sound/sound.svelte.ts](../../../src/lib/sound/sound.svelte.ts)                                 | サウンドの再生と、鳴らすかの判断              |
+| [src/lib/sound/settings.ts](../../../src/lib/sound/settings.ts)                                         | サウンドの設定と既定値                        |
+| [src/lib/sound/synth.ts](../../../src/lib/sound/synth.ts)                                               | 効果音の合成                                  |
+| [src/routes/dev/sound/+page.svelte](../../../src/routes/dev/sound/+page.svelte)                         | 音の聞き比べと、実際の条件での再生（開発用）  |
+| [src/lib/components/share/ShareActions.svelte](../../../src/lib/components/share/ShareActions.svelte)   | シェアの操作の共通部品                        |
+| [src/lib/share/share.ts](../../../src/lib/share/share.ts)                                               | シェア先のURLとシェア操作の計測               |
+| [src/lib/components/shell/SidebarBotNow.svelte](../../../src/lib/components/shell/SidebarBotNow.svelte) | 右サイドバーのいまのbotたんを出す幅           |
+| [src/lib/bot-now/bot-now.svelte.ts](../../../src/lib/bot-now/bot-now.svelte.ts)                         | いまのbotたんの取得と取り直し（枠と帯で共有） |
+| [src/lib/bot-now/BotNowCompact.svelte](../../../src/lib/bot-now/BotNowCompact.svelte)                   | フィードの帯を出す幅と、展開・畳む切り替え    |
+| [src/lib/bot-now/BotNowStrip.svelte](../../../src/lib/bot-now/BotNowStrip.svelte)                       | フィードの畳んだ帯の見た目                    |
+| [src/lib/bot-now/BotNowStage.svelte](../../../src/lib/bot-now/BotNowStage.svelte)                       | 空とbotたんのシーン（枠と帯で共有）           |
+| [src/lib/bot-now/weather.ts](../../../src/lib/bot-now/weather.ts)                                       | いまのbotたんの天気の区分と雨・雪の粒の配置   |
+| [src/lib/bot-now/BotNowContent.svelte](../../../src/lib/bot-now/BotNowContent.svelte)                   | いまのbotたんの枠の見た目                     |
+| [src/lib/bot-now/BotNowShareDialog.svelte](../../../src/lib/bot-now/BotNowShareDialog.svelte)           | いまのbotたんの画像の見本・Nagiに投稿・保存   |
+| [src/lib/bot-now/share-image.ts](../../../src/lib/bot-now/share-image.ts)                               | いまのbotたんの画像の描画とファイル名         |
+| [src/lib/announcements/announcements.ts](../../../src/lib/announcements/announcements.ts)               | お知らせの型、出す1件と過去分の選び方         |
+| [src/lib/announcements/center.svelte.ts](../../../src/lib/announcements/center.svelte.ts)               | お知らせの取得・閉じた記録・出し分け          |
+| [src/lib/announcements/body.ts](../../../src/lib/announcements/body.ts)                                 | お知らせの本文の解析                          |
 
 ## 出典と変更時の扱い
 

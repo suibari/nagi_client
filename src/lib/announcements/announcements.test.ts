@@ -1,13 +1,10 @@
-import { subjectOf } from '../../../scripts/announcement-record.mjs';
 import { describe, expect, it } from 'vitest';
 import {
-	announcements,
 	listAnnouncements,
 	showsAnnouncements,
 	unreadAnnouncements,
 	type Announcement,
 } from './announcements';
-import { announcementBodyProblems, plainAnnouncementBody } from './body';
 
 const item = (id: string, over: Partial<Announcement> = {}): Announcement => ({
 	id,
@@ -57,13 +54,12 @@ describe('出すお知らせ（UI-19・UI-20）', () => {
 		expect(pickAnnouncement([items[0]], { ...member, guest: true })).toBeUndefined();
 	});
 
-	it('過去分は期限切れを残し、取り下げと公開前を除く（UI-21）', () => {
+	it('過去分は期限切れを残し、公開前を除く（UI-21）', () => {
 		const items = [
 			item('expired', {
 				publishedAt: '2026-11-01T00:00:00+09:00',
 				expiresAt: '2026-11-10T00:00:00+09:00',
 			}),
-			item('withdrawn', { importance: 'important', withdrawn: true }),
 			item('future', { publishedAt: '2026-12-16T00:00:00+09:00' }),
 			item('current', { importance: 'important' }),
 		];
@@ -72,37 +68,11 @@ describe('出すお知らせ（UI-19・UI-20）', () => {
 			'expired',
 		]);
 		expect(listAnnouncements(items, { now, guest: true }).map(({ id }) => id)).toEqual(['current']);
-		expect(pickAnnouncement([items[1]], member)).toBeUndefined();
 	});
 
 	it('サインインの途中では出さない', () => {
 		expect(showsAnnouncements('/login')).toBe(false);
 		expect(showsAnnouncements('/oauth/callback')).toBe(false);
 		expect(showsAnnouncements('/feed')).toBe(true);
-	});
-});
-
-describe('同梱のデータ（docs/announcements.md）', () => {
-	it('id が重ならない', () => {
-		const ids = announcements.map(({ id }) => id);
-		expect(new Set(ids).size).toBe(ids.length);
-	});
-
-	it.each(announcements.map((entry) => [entry.id, entry] as const))('%s の形が正しい', (id, a) => {
-		// AppView の ANNOUNCEMENT_ID と同じ形。外れると閉じた記録を保存できない。
-		expect(id).toMatch(/^[a-z0-9][a-z0-9-]{0,63}$/);
-		expect(['normal', 'important']).toContain(a.importance);
-		expect(at(a.publishedAt)).toBeLessThan(at(a.expiresAt));
-		for (const text of [a.title, a.body, ...a.links.map(({ label }) => label)]) {
-			expect(text.ja.trim()).not.toBe('');
-			expect(text.en.trim()).not.toBe('');
-		}
-		expect([...a.title.ja].length).toBeLessThanOrEqual(40);
-		expect([...plainAnnouncementBody(a.body.ja)].length).toBeLessThanOrEqual(300);
-		expect(announcementBodyProblems(a.body.ja)).toEqual([]);
-		expect(announcementBodyProblems(a.body.en)).toEqual([]);
-		for (const { href } of a.links) expect(href).toMatch(/^(?:\/(?!\/)|https:\/\/)/);
-		// 違っていたら node scripts/announcement-record.mjs を走らせる。
-		expect(a.subject).toEqual(subjectOf(a));
 	});
 });

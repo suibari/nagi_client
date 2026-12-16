@@ -43,6 +43,13 @@
 		document.getElementById(id)?.focus({ preventScroll: true });
 	}
 
+	let retrying = $state(false);
+	async function retry() {
+		retrying = true;
+		await announcementCenter.load();
+		retrying = false;
+	}
+
 	const date = (value: string) =>
 		new Intl.DateTimeFormat(i18n.locale, {
 			year: 'numeric',
@@ -53,7 +60,14 @@
 </script>
 
 <SettingsPage title={m.announcementsTitle()} description={m.announcementsDescription()}>
-	{#if $oauthReady && !items.length}
+	{#if !$oauthReady || announcementCenter.status === 'loading'}
+		<p class="empty" role="status">{m.loading()}</p>
+	{:else if announcementCenter.status === 'failed'}
+		<div class="failed" role="alert">
+			<p>{m.loadFailed()}</p>
+			<Button size="sm" onclick={retry} disabled={retrying}>{m.retry()}</Button>
+		</div>
+	{:else if !items.length}
 		<p class="empty">{m.announcementsEmpty()}</p>
 	{/if}
 	<div class="announcements">
@@ -98,7 +112,13 @@
 			scroll-margin-block-start: calc(var(--mobile-header-h) + 12px);
 		}
 	}
-	.empty {
+	.failed {
+		display: grid;
+		justify-items: start;
+		gap: 10px;
+	}
+	.empty,
+	.failed p {
 		color: var(--text-muted);
 	}
 </style>
