@@ -366,11 +366,15 @@ export type ProfileAppSummary = {
 	url?: string;
 	/** AppView の origin からの相対パス。 */
 	icon: string;
+	/** 見た目の名前（PROFILE-19）。このクライアントが知らない値も届く。 */
+	look?: string;
 };
-/** ほかの開発元のアプリの候補。本人にだけ返る（PROFILE-17）。 */
-export type OptionalProfileApp = ProfileAppSummary & {
+/** アプリごとの表示の設定。本人にだけ返る（PROFILE-15・PROFILE-17）。 */
+export type ProfileAppChoice = ProfileAppSummary & {
 	description: LocalizedText;
-	selected: boolean;
+	shown: boolean;
+	/** ほかの開発元のアプリ。 */
+	optional?: true;
 };
 export type ProfileAppItem = {
 	label?: LocalizedText;
@@ -741,8 +745,8 @@ export type PreferencesView = {
 	diaryDay?: DiaryDayPreferences;
 	/** 使っているアプリを表示するか（PROFILE-15）。旧 AppView は返さない。 */
 	showProfileApps?: boolean;
-	/** ほかの開発元のアプリの候補と選択（API-28）。旧 AppView は返さない。 */
-	optionalProfileApps?: OptionalProfileApp[];
+	/** アプリごとの表示の設定（API-28）。旧 AppView は返さない。 */
+	profileAppChoices?: ProfileAppChoice[];
 };
 /** 日記の「1日」を決める設定。AppView の本人用の設定にだけあり、公開されない。 */
 export type DiaryDayPreferences = {
@@ -843,8 +847,8 @@ export type PutPreferencesInput = {
 	birthDate?: string;
 	/** 送らなければ変更しない（PROFILE-15）。 */
 	showProfileApps?: boolean;
-	/** 1つだけ選ぶ・外す。ほかのアプリの選択は変わらない（API-28）。 */
-	profileAppSelection?: { id: string; selected: boolean };
+	/** 1アプリだけ出す・止める。ほかのアプリの状態は変わらない（API-28）。 */
+	profileAppChoice?: { id: string; shown: boolean };
 };
 
 export type DraftLinkCard = { uri: string; title: string; description?: string };

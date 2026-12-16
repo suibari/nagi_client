@@ -1,20 +1,34 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { getPreferences, putPreferences } from '$lib/api/appview';
-	import type { OptionalProfileApp, PutPreferencesInput } from '$lib/api/types';
+	import type { ProfileAppChoice, PutPreferencesInput } from '$lib/api/types';
 	import { forgetCard } from '$lib/card/cache.svelte';
 	import { m } from '$lib/i18n/i18n.svelte';
-	import { localText } from '$lib/profile/apps';
+	import { appImage, localText } from '$lib/profile/apps';
 	import { myProfile } from '$lib/profile/me.svelte';
 	import SettingRow from './SettingRow.svelte';
 	import SettingsSection from './SettingsSection.svelte';
 	import ToggleSwitch from './ToggleSwitch.svelte';
 
-	/** 使っているアプリの表示の設定（PROFILE-15）と、ほかの開発元のアプリの選択（PROFILE-17）。 */
+	/** 使っているアプリの表示の設定。全体とアプリごと（PROFILE-15・PROFILE-17）。 */
 	let { did }: { did: string } = $props();
 
 	let shown = $state(true);
-	let optional = $state<OptionalProfileApp[]>([]);
+	let choices = $state<ProfileAppChoice[]>([]);
+	let groups = $derived(
+		[
+			{
+				title: m.profileAppsChoiceHeading(),
+				help: m.profileAppsChoiceHelp(),
+				apps: choices.filter((app) => !app.optional),
+			},
+			{
+				title: m.profileAppsOptionalHeading(),
+				help: m.profileAppsOptionalHelp(),
+				apps: choices.filter((app) => app.optional),
+			},
+		].filter(({ apps }) => apps.length),
+	);
 	let ready = $state(false);
 	// disabled にすると押したスイッチからフォーカスが外れるので、保存中は同じ操作を無視するだけにする。
 	const saving = new Set<string>();
@@ -28,7 +42,7 @@
 				return;
 			}
 			shown = view.showProfileApps;
-			optional = view.optionalProfileApps ?? [];
+			choices = view.profileAppChoices ?? [];
 			ready = true;
 		} catch {
 			error = m.profileAppsSettingLoadFailed();
@@ -61,15 +75,10 @@
 		save('all', { showProfileApps: next }, next, (value) => {
 			shown = value;
 		});
-	const select = (app: OptionalProfileApp, next: boolean) =>
-		save(
-			`app:${app.id}`,
-			{ profileAppSelection: { id: app.id, selected: next } },
-			next,
-			(value) => {
-				app.selected = value;
-			},
-		);
+	const choose = (app: ProfileAppChoice, next: boolean) =>
+		save(`app:${app.id}`, { profileAppChoice: { id: app.id, shown: next } }, next, (value) => {
+			app.shown = value;
+		});
 </script>
 
 <div id="apps" class="profile-apps-setting">
@@ -86,27 +95,28 @@
 			{/snippet}
 		</SettingRow>
 	</SettingsSection>
-	{#if ready && shown && optional.length}
-		<div class="optional">
-			<SettingsSection
-				title={m.profileAppsOptionalHeading()}
-				description={m.profileAppsOptionalHelp()}
-				level={3}
-			>
-				{#each optional as app (app.id)}
-					<SettingRow label={localText(app.name)} description={localText(app.description)}>
-						{#snippet control({ labelId, descriptionId })}
-							<ToggleSwitch
-								checked={app.selected}
-								labelledby={labelId}
-								describedby={descriptionId}
-								onchange={(next) => void select(app, next)}
-							/>
-						{/snippet}
-					</SettingRow>
-				{/each}
-			</SettingsSection>
-		</div>
+	{#if ready && shown}
+		{#each groups as { title, help, apps } (title)}
+			<div class="group">
+				<SettingsSection {title} description={help} level={3}>
+					{#each apps as app (app.id)}
+						<div class="choice">
+							<img src={appImage(app.icon)} alt="" width="32" height="32" />
+							<SettingRow label={localText(app.name)} description={localText(app.description)}>
+								{#snippet control({ labelId, descriptionId })}
+									<ToggleSwitch
+										checked={app.shown}
+										labelledby={labelId}
+										describedby={descriptionId}
+										onchange={(next) => void choose(app, next)}
+									/>
+								{/snippet}
+							</SettingRow>
+						</div>
+					{/each}
+				</SettingsSection>
+			</div>
+		{/each}
 	{/if}
 	{#if error}<p class="settings-error" role="alert">{error}</p>{/if}
 </div>
@@ -115,7 +125,22 @@
 	.profile-apps-setting {
 		scroll-margin-block-start: 80px;
 	}
-	.optional {
+	.group {
 		margin-block-start: 16px;
+	}
+	.choice {
+		display: flex;
+		align-items: center;
+	}
+	.choice img {
+		flex: none;
+		margin-inline-start: 16px;
+		/* 透明地に黒のロゴが、ダークテーマで沈まないようにする。 */
+		background: #fff;
+		border-radius: 8px;
+	}
+	.choice :global(.setting-row) {
+		flex: 1;
+		min-inline-size: 0;
 	}
 </style>
