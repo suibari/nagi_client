@@ -1,3 +1,4 @@
+import { LIST_POST, listRecordUri, parseListRecordUri } from '$lib/list-space/records';
 import { tick } from 'svelte';
 
 type PostFollowNotice = {
@@ -34,6 +35,12 @@ const state = $state<{ notice?: PostFollowNotice; target?: FollowTarget }>({});
 
 /** 投稿の AT-URI からスレッドページの相対 URL へ。追従できなかったときの導線に使う。 */
 export function postHref(uri: string): string {
+	const list = parseListRecordUri(uri);
+	// リスト限定は at:space の URI。書き手と rkey で開き、持ち主が書き手と違えば添える。
+	if (list)
+		return `/thread/${list.writerDid}/${list.rkey}?${THREAD_LIST_PARAM}${
+			list.ownerDid === list.writerDid ? '' : `=${encodeURIComponent(list.ownerDid)}`
+		}`;
 	const [did, collection, rkey] = uri.slice('at://'.length).split('/');
 	// 3行日記はコレクションが違うので、スレッドページへ印を付けて渡す（URL の形は投稿と揃える）。
 	return collection === TRILINES_DIARY
@@ -43,10 +50,14 @@ export function postHref(uri: string): string {
 
 /** スレッドページで、ルートが3行日記であることを表すクエリ。 */
 export const THREAD_DIARY_PARAM = 'diary';
+/** スレッドページで、リスト限定の投稿であることを表すクエリ。値は持ち主の DID（書き手と同じなら空）。 */
+export const THREAD_LIST_PARAM = 'list';
 const TRILINES_DIARY = 'com.suibari.trilinesat.diary';
 
 /** スレッドページの URL からルートの AT-URI を組み立てる。 */
 export function threadRootUriFromPage(did: string, rkey: string, search: URLSearchParams): string {
+	if (search.has(THREAD_LIST_PARAM))
+		return listRecordUri(search.get(THREAD_LIST_PARAM) || did, did, LIST_POST, rkey);
 	const collection = search.has(THREAD_DIARY_PARAM) ? TRILINES_DIARY : 'com.suibari.nagi.post';
 	return `at://${did}/${collection}/${rkey}`;
 }

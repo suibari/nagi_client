@@ -34,6 +34,7 @@ const isShowable = (post: PostView) =>
 	!post.unavailableReason &&
 	!post.optimisticState &&
 	!(post.threadKossori ?? post.kossori) &&
+	!post.threadListOnly &&
 	!hasHiddenContent(post);
 
 /** 会話グループ表示なら直下の bot 返信、そうでなければ botReply。 */

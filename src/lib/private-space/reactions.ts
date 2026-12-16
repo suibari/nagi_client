@@ -2,6 +2,8 @@ import { get } from 'svelte/store';
 import type { EmojiView } from '$lib/api/types';
 import { bluemojiRefOf } from '$lib/atproto/bluemoji';
 import { createReaction, deleteRecord as deletePublicRecord } from '$lib/atproto/records';
+import { createListReaction, deleteListRecord } from '$lib/list-space/pds';
+import { parseListRecordUri } from '$lib/list-space/records';
 import { session, type OAuthSession } from '$lib/oauth/session.svelte';
 import { handOffPrivateSpace, loadPrivateStorage } from './controller';
 import { deleteRecord, putRecord, SpaceCallError } from './pds';
@@ -9,7 +11,7 @@ import { PRIVATE, parsePrivateRecordUri, privateRecordUri, reactionRkey, record 
 import { privateStorage } from './state.svelte';
 
 /**
- * リアクションの書き先（FEED-13）と、space のリアクションの作成・取り消し（FEED-14）。
+ * リアクションの書き先（FEED-19）と、space のリアクションの作成・取り消し（FEED-20）。
  * 公開 repo への書き込みは呼び出し側（atproto/records.ts）が持つ。
  */
 
@@ -26,7 +28,7 @@ export class ReactionMigratingError extends Error {
 }
 
 /**
- * FEED-13: 保存先を確認できた場合だけ公開 repo へ書ける。
+ * FEED-19: 保存先を確認できた場合だけ公開 repo へ書ける。
  */
 export async function reactionDestination(current: OAuthSession): Promise<ReactionDestination> {
 	if (privateStorage.did !== current.did || !privateStorage.loaded)
@@ -86,13 +88,15 @@ export async function deleteSpaceReaction(current: OAuthSession, uri: string): P
 	return true;
 }
 
-/** リアクションを書き先へ送る（FEED-13）。返す uri は取り消しに使う。 */
+/** リアクションを書き先へ送る（FEED-19）。返す uri は取り消しに使う。 */
 export async function sendReaction(
 	subject: { uri: string; cid: string },
 	emoji: string | EmojiView,
 ): Promise<{ uri: string }> {
 	const current = get(session);
 	if (!current) throw new Error('Authentication required');
+	// リスト限定投稿へのリアクションは、保存先によらず持ち主の space に置く（FEED-22）。
+	if (parseListRecordUri(subject.uri)) return createListReaction(current, subject, emoji);
 	const destination = await reactionDestination(current);
 	if (destination === 'migrating') throw new ReactionMigratingError();
 	if (destination === 'space') return createSpaceReaction(current, subject, emoji);
@@ -100,10 +104,14 @@ export async function sendReaction(
 	return { uri: response.data.uri };
 }
 
-/** リアクションを、置かれている場所から消す（FEED-14）。保存先は見ない。 */
+/** リアクションを、置かれている場所から消す（FEED-20）。保存先は見ない。 */
 export async function withdrawReaction(uri: string): Promise<void> {
 	const current = get(session);
 	if (!current) throw new Error('Authentication required');
+	if (parseListRecordUri(uri)) {
+		await deleteListRecord(current, uri);
+		return;
+	}
 	if (uri.startsWith('at:space/')) {
 		if (!(await deleteSpaceReaction(current, uri))) throw new Error('Not your reaction');
 		return;

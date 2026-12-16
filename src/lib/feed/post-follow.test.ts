@@ -27,6 +27,24 @@ describe('3行日記のスレッド', () => {
 	});
 });
 
+describe('リスト限定のスレッド', () => {
+	const space = 'at:space/did:plc:owner/com.suibari.nagi.listSpace/home';
+	const root = `${space}/did:plc:owner/com.suibari.nagi.post/3root`;
+	const reply = `${space}/did:plc:member/com.suibari.nagi.post/3reply`;
+
+	it('持ち主の投稿は書き手と rkey で開き、ページ側で at:space の URI に戻す', () => {
+		expect(postPageHref({ uri: root })).toBe('/thread/did:plc:owner/3root?list');
+		const href = new URL(postPageHref({ uri: root }), 'https://nagi.example');
+		expect(threadRootUriFromPage('did:plc:owner', '3root', href.searchParams)).toBe(root);
+	});
+
+	it('メンバーの返信は持ち主の DID を添える', () => {
+		const href = new URL(postPageHref({ uri: reply, reply: {} }), 'https://nagi.example');
+		expect(href.pathname).toBe('/thread/did:plc:member/3reply');
+		expect(threadRootUriFromPage('did:plc:member', '3reply', href.searchParams)).toBe(reply);
+	});
+});
+
 describe('postFollowNotice', () => {
 	it('keeps a posted-with-warning message when the follow link replaces the notice', () => {
 		postFollowNotice.warn('/thread/a/b', 'Blueskyには途中まで');

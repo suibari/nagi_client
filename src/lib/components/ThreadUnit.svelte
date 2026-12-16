@@ -10,6 +10,7 @@
 	import { replyIndent } from '$lib/thread/replyIndent';
 	import { postPageHref } from '$lib/feed/post-follow.svelte';
 	import { session, oauthReady, hadRecentSession } from '$lib/oauth/session.svelte';
+	import { listThreadOwner } from '$lib/list-space/records';
 	import {
 		itemPosts,
 		collapsibleBotReplies,
@@ -128,6 +129,13 @@
 			item.kossori,
 		),
 	);
+	let threadListOnly = $derived(
+		Boolean(
+			item.threadListOnly ??
+			item.replyParent?.threadListOnly ??
+			listThreadOwner(item.reply?.root.uri ?? item.uri),
+		),
+	);
 	let showParent = $derived(Boolean(item.replyParent && item.replyParent.uri !== hiddenPostUri));
 	let showItem = $derived(item.uri !== hiddenPostUri);
 	let showBotReply = $derived(Boolean(item.botReply && item.botReply.uri !== hiddenPostUri));
@@ -204,7 +212,7 @@
 		data-post-uri={item.uri}
 		data-optimistic-key={item.optimisticKey}
 	>
-		<ThreadFlags kossori={threadKossori} />
+		<ThreadFlags kossori={threadKossori} list={threadListOnly} />
 		{#if showParent && item.replyParent}
 			{@render postBubble(item.replyParent)}
 		{/if}

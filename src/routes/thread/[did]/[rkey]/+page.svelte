@@ -14,6 +14,9 @@
 	import { optimisticPosts } from '$lib/feed/optimistic-posts.svelte';
 	import { followPostedScroll, threadRootUriFromPage } from '$lib/feed/post-follow.svelte';
 	import ThreadFlags from '$lib/components/ThreadFlags.svelte';
+	import { listThreadOwner } from '$lib/list-space/records';
+	import { handOffListSpace } from '$lib/list-space/pds';
+	import { get } from 'svelte/store';
 	import ReplyToViewerMark from '$lib/components/ReplyToViewerMark.svelte';
 	import { isReplyToViewer } from '$lib/thread/reply-to-viewer';
 	import { postTranslations } from '$lib/i18n/postTranslations.svelte';
@@ -25,6 +28,7 @@
 	let entryGeneration = 0;
 	const uri = threadRootUriFromPage(page.params.did!, page.params.rkey!, page.url.searchParams);
 	let threadRootUri = $derived(thread?.post.uri ?? uri);
+	const listOwner = $derived(listThreadOwner(thread?.post.uri ?? uri));
 	async function refreshThread() {
 		const next = (await getThread(uri)).thread;
 		void postTranslations.prepare([next.post, ...next.replies]);
@@ -77,6 +81,11 @@
 	}
 	onMount(() => {
 		void refreshThread().catch((e) => (error = e.message));
+		// リスト限定のスレッドは、開いたときにも取り込みを依頼する（POST-14）。
+		const owner = listThreadOwner(uri);
+		const current = get(session);
+		if (owner && current)
+			void handOffListSpace(current, owner).then(() => refreshThread().catch(() => undefined));
 		const timer = setInterval(() => {
 			// 投稿直後は AppView に投稿が見えてから bot ジョブが作られるまで短い差があり得る。
 			// ジョブがまだ無い最初の応答でも、直近3分のスレッドは高速更新を続ける。
@@ -106,7 +115,7 @@
 	{:else if !thread}<Spinner />
 	{:else}
 		<article class="thread-unit">
-			<ThreadFlags {kossori} />
+			<ThreadFlags {kossori} list={Boolean(listOwner)} />
 			<div data-post-uri={thread.post.uri}>
 				<ChatBubble post={thread.post} ondeleted={postDeleted} onposted={refreshThread} />
 			</div>
@@ -138,7 +147,7 @@
 				/>
 			{/each}
 		</article>
-		{#if $oauthReady && !$session && !kossori && !thread.post.deleted && !thread.post.unavailableReason}
+		{#if $oauthReady && !$session && !kossori && !listOwner && !thread.post.deleted && !thread.post.unavailableReason}
 			<GuestHero />
 		{/if}
 	{/if}

@@ -21,7 +21,7 @@ AppViewのDBだけに置けば辿れなくなるが、本人のデータが本�
 
 ### Modified Capabilities
 
-- `feed-thread`：リアクションの保存先（FEED-13）と取り消し（FEED-14）を加える。
+- `feed-thread`：リアクションの保存先（FEED-19）と取り消し（FEED-20）を加える。
 - `appview-protocol`：非公開リアクションの取り込み（API-13）と送り手の返し方（API-14）を加える。
 - `preferences-profile`：移るもの・戻した後・できることの表示（PREF-04・PREF-06・PREF-08）を変える。
 - `auth-session`：spaceのリアクションを取り消すときの再認可（AUTH-09）を加える。

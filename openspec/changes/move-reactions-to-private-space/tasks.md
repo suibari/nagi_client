@@ -13,8 +13,8 @@
 ## 3. クライアント
 
 - [x] 3.1 `private-space/records.ts` にリアクションのコレクションとrkey（`reaction` + U+0000 + subject + U+0000 + 絵文字のキーのSHA-256）を加え、AppViewと一致することを単体テストで確かめる。
-- [x] 3.2 リアクションの作成を保存先で振り分ける（space→spaceへ書いて取り込み依頼、Nagi→公開repo、移行中→送らない）。spaceの権限不足は公開repoへ逃がさず再認可へ案内する。単体テストで、保存先が自分のPDSのときに `com.atproto.repo.*` を呼ばないことを確かめる（FEED-13）。
-- [x] 3.3 取り消しを `viewerReactionUri` の形（`at://`／`at:space/`）で振り分ける。spaceの権限が無いときの再認可を加える（FEED-14・AUTH-09）。
+- [x] 3.2 リアクションの作成を保存先で振り分ける（space→spaceへ書いて取り込み依頼、Nagi→公開repo、移行中→送らない）。spaceの権限不足は公開repoへ逃がさず再認可へ案内する。単体テストで、保存先が自分のPDSのときに `com.atproto.repo.*` を呼ばないことを確かめる（FEED-19）。
+- [x] 3.3 取り消しを `viewerReactionUri` の形（`at://`／`at:space/`）で振り分ける。spaceの権限が無いときの再認可を加える（FEED-20・AUTH-09）。
 - [x] 3.4 「データの保存先」の移るもの・戻す前の説明・できることにリアクションの文言を加え、i18n（日本語・英語）を足す（PREF-04・PREF-06・PREF-08）。
 
 ## 4. 仕上げ

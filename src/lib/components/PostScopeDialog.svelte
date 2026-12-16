@@ -14,6 +14,8 @@
 		externalDisabledReason,
 		kossoriDisabled = false,
 		kossoriDisabledReason = '',
+		listDisabled = true,
+		listDisabledReason = '',
 		onselect,
 		onclose,
 		bskyGates = $bindable(),
@@ -31,6 +33,9 @@
 		/** ブログは公開レコードなので、こっそりを選ばせない。 */
 		kossoriDisabled?: boolean;
 		kossoriDisabledReason?: string;
+		/** PDS が Spaces に未対応・確認中・ブログ・3行日記など、リストを選べないとき（POST-14）。 */
+		listDisabled?: boolean;
+		listDisabledReason?: string;
 		onselect: (scope: PostScope) => void;
 		onclose: () => void;
 		/** Bluesky にも出すときの、返信できる人と引用の可否（BSKY-12）。 */
@@ -64,31 +69,44 @@
 	const disabledFor = (value: PostScope) =>
 		(scopeLocked && value !== scope) ||
 		(value === 'external' && !externalEligible) ||
-		(value === 'kossori' && kossoriDisabled);
+		(value === 'kossori' && kossoriDisabled) ||
+		(value === 'list' && listDisabled);
 
 	const reasonFor = (value: PostScope) =>
 		scopeLocked
 			? scopeLockedReason
 			: value === 'kossori'
 				? kossoriDisabledReason
-				: externalDisabledReason;
+				: value === 'list'
+					? listDisabledReason
+					: externalDisabledReason;
 
 	const labelFor = (value: PostScope) =>
 		value === 'kossori'
 			? m.postScopeKossori()
-			: value === 'feed'
-				? m.postScopeFeed()
-				: m.postScopeBluesky();
+			: value === 'list'
+				? m.postScopeList()
+				: value === 'feed'
+					? m.postScopeFeed()
+					: m.postScopeBluesky();
 
 	const detailFor = (value: PostScope) =>
 		value === 'kossori'
 			? m.postScopeKossoriDetail()
-			: value === 'feed'
-				? m.postScopeFeedDetail()
-				: m.postScopeBlueskyDetail();
+			: value === 'list'
+				? m.postScopeListDetail()
+				: value === 'feed'
+					? m.postScopeFeedDetail()
+					: m.postScopeBlueskyDetail();
 
 	const iconFor = (value: PostScope) =>
-		value === 'kossori' ? 'hide' : value === 'feed' ? 'home' : 'bluesky';
+		value === 'kossori'
+			? 'hide'
+			: value === 'list'
+				? 'lock'
+				: value === 'feed'
+					? 'home'
+					: 'bluesky';
 
 	function select(value: PostScope) {
 		if (disabledFor(value)) return;
@@ -167,6 +185,9 @@
 			<p class="scope-note">{scopeLockedReason}</p>
 		{:else if kossoriDisabled && kossoriDisabledReason}
 			<p class="scope-note">{kossoriDisabledReason}</p>
+		{/if}
+		{#if !scopeLocked && listDisabled && listDisabledReason}
+			<p class="scope-note">{listDisabledReason}</p>
 		{/if}
 		{#if !externalEligible && externalDisabledReason}
 			<p class="scope-note">{externalDisabledReason}</p>

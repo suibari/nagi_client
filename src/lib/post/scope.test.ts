@@ -3,6 +3,7 @@ import {
 	defaultScopeForPath,
 	restorePostScope,
 	scopeAfterExternalEligibility,
+	scopeAfterListEligibility,
 	scopeForPublicReply,
 	setLastPostScope,
 } from './scope';
@@ -50,5 +51,28 @@ describe('scopeForPublicReply', () => {
 	it.each(['feed', 'external'] as const)('leaves %s alone', (scope) => {
 		expect(scopeForPublicReply(scope, false)).toBe(scope);
 		expect(scopeForPublicReply(scope, true)).toBe(scope);
+	});
+});
+
+describe('list scope (POST-01)', () => {
+	it('restores the last list scope', () => {
+		Object.assign(globalThis, { window: windowStub });
+		setLastPostScope('list');
+		expect(restorePostScope('feed')).toBe('list');
+	});
+
+	it('keeps list while Spaces support is still being checked', () => {
+		expect(scopeAfterListEligibility('list', false, false)).toBe('list');
+	});
+
+	it('narrows list to kossori, never to feed, once it is unavailable', () => {
+		expect(scopeAfterListEligibility('list', true, false)).toBe('kossori');
+		expect(scopeAfterListEligibility('list', true, true)).toBe('list');
+		expect(scopeAfterListEligibility('feed', true, false)).toBe('feed');
+	});
+
+	it('does not reply to a public thread as list', () => {
+		expect(scopeForPublicReply('list', false)).toBe('feed');
+		expect(scopeForPublicReply('list', true)).toBe('list');
 	});
 });

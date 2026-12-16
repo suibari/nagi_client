@@ -46,6 +46,7 @@ class OptimisticPosts {
 			replyParent?: PostView;
 			quote?: PostView;
 			threadKossori?: boolean;
+			threadListOnly?: boolean;
 			articleTags?: string[];
 		} = {},
 	) {
@@ -92,6 +93,7 @@ class OptimisticPosts {
 			...(context.replyParent && { replyParent: context.replyParent }),
 			...(draft.kossori && { kossori: true }),
 			...((context.threadKossori ?? draft.kossori) && { threadKossori: true }),
+			...(context.threadListOnly && { threadListOnly: true }),
 			...(draft.article && { article: true }),
 			reactions: [],
 			isBot: false,

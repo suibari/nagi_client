@@ -81,7 +81,10 @@
 	import { articleCardUrls, extractTitle, IMAGE_LINE } from '$lib/atproto/markdown';
 	import { httpUrl } from '$lib/atproto/facets';
 	import { hasStandardSiteScope } from '$lib/standardsite/preferences';
-	import { grantedOptIns } from '$lib/optin/scope-optin';
+	import { grantedOptIns, hasListSpaceScope } from '$lib/optin/scope-optin';
+	import { createListPost } from '$lib/list-space/pds';
+	import { listThreadOwner } from '$lib/list-space/records';
+	import { probeSpaceSupport, type PdsSpaceSupport } from '$lib/private-space/pds';
 	import { signIn } from '$lib/oauth/session.svelte';
 	import { DOCUMENT, NAGI_PUBLIC_ORIGIN } from '$lib/standardsite/types';
 	import {
@@ -100,6 +103,7 @@
 	import {
 		restorePostScope,
 		scopeAfterExternalEligibility,
+		scopeAfterListEligibility,
 		scopeForPublicReply,
 		setLastPostScope,
 		type PostScope,
@@ -418,6 +422,8 @@
 			!kossoriReplyBlockedReason &&
 			!radioScopeBlocked &&
 			!newsPick.pending &&
+			!listBlockedReason &&
+			!(listScope && listScopeGranted !== true) &&
 			!(scope === 'external' && !externalEligible);
 	});
 
@@ -429,10 +435,13 @@
 	let publishingReadinessLoaded = $state(false);
 	let reauthorizingArticle = $state(false);
 	const kossori = $derived(scope === 'kossori');
+	const listScope = $derived(scope === 'list');
+	/** 画像・動画・リンクカード・引用を持てない範囲（こっそりと、画像配信が未対応のリスト）。 */
+	const medialess = $derived(kossori || listScope);
 	const blog = $derived(mode === 'blog');
 	/** リンクカードを「ニュースとして追加」できるか（NEWS-06）。 */
 	const newsAllowed = $derived(
-		Boolean($session) && isPlainPostMode(mode) && !kossori && !quoteTarget && !quotePick.active,
+		Boolean($session) && isPlainPostMode(mode) && !medialess && !quoteTarget && !quotePick.active,
 	);
 	$effect(() => {
 		const url = newsPick.url;
@@ -444,7 +453,7 @@
 	// 保持されず、こっそり投稿にはその参照レコードが無いので、いずれ壊れた画像になる。
 	// 切り替えた時点で添付を落とす（そのまま投稿できてしまうと黙って消える）。
 	$effect(() => {
-		if (!kossori) return;
+		if (!medialess) return;
 		if (attachments.length) attachments = [];
 		if (video) video = undefined;
 		if (linkCards.length) linkCards = [];
@@ -597,11 +606,13 @@
 			? ''
 			: kossori
 				? m.postScopeKossoriArticle()
-				: hasContentWarningSetting
-					? m.articleContentWarningDisabled()
-					: quotePick.active || quoteTarget || replyTarget
-						? m.articleQuoteDisabled()
-						: '',
+				: listScope
+					? m.postScopeListArticle()
+					: hasContentWarningSetting
+						? m.articleContentWarningDisabled()
+						: quotePick.active || quoteTarget || replyTarget
+							? m.articleQuoteDisabled()
+							: '',
 	);
 	/** ブログとして standard.site に出す投稿か。記事フラグと公開の判定はこれ1本。 */
 	const publishesArticle = $derived(blog && !articleBlockedReason);
@@ -628,6 +639,88 @@
 	$effect(() => {
 		if (kossoriThread && scope !== 'kossori') scope = 'kossori';
 	});
+	/** リスト限定スレッドへの返信か。範囲はルートを引き継ぎ、変えられない（POST-15）。 */
+	const listThread = $derived(Boolean(listThreadOwner(replyTarget?.root.uri)));
+	$effect(() => {
+		if (listThread && scope !== 'list') scope = 'list';
+	});
+	/** 本人の PDS が Spaces に対応しているか（POST-14）。確かめている間は 'checking'。 */
+	let listSupport = $state<PdsSpaceSupport | 'checking'>('checking');
+	/** リスト限定の space の権限（AUTH-14）。確かめている間は undefined。 */
+	let listScopeGranted = $state<boolean | undefined>(undefined);
+	let reauthorizingList = $state(false);
+	$effect(() => {
+		const current = $session;
+		listSupport = 'checking';
+		listScopeGranted = undefined;
+		if (!current) return;
+		let cancelled = false;
+		void probeSpaceSupport(current).then((support) => {
+			if (!cancelled) listSupport = support;
+		});
+		void hasListSpaceScope().then((granted) => {
+			if (!cancelled) listScopeGranted = granted;
+		});
+		return () => {
+			cancelled = true;
+		};
+	});
+	const listDisabledReason = $derived(
+		blog
+			? m.postScopeListArticle()
+			: listSupport === 'checking'
+				? m.postScopeListChecking()
+				: listSupport !== 'supported'
+					? listThread
+						? m.listReplyUnsupported()
+						: m.postScopeListUnsupported()
+					: '',
+	);
+	// 前回の「リスト」が使えないと確定したら、こっそりへ狭める（POST-01）。
+	$effect(() => {
+		if (listThread) return;
+		const next = scopeAfterListEligibility(scope, listSupport !== 'checking', !listDisabledReason);
+		if (next !== scope) untrack(() => (scope = next));
+	});
+	const listBlockedReason = $derived(
+		!listScope
+			? ''
+			: listDisabledReason ||
+					(quoteTarget || quotePick.ref || quotePick.active ? m.postScopeListMedia() : ''),
+	);
+	async function authorizeList() {
+		if (!$session || reauthorizingList) return;
+		reauthorizingList = true;
+		try {
+			await signIn($session.did, {
+				...(await grantedOptIns()),
+				listSpace: true,
+				refreshPermissions: true,
+			});
+		} finally {
+			reauthorizingList = false;
+		}
+	}
+	const LIST_NOTICE_KEY = (did: string) => `nagi-list-first-notice:${did}`;
+	let listNoticeOpen = $state(false);
+	const listNoticeSeen = (did: string) => {
+		try {
+			return localStorage.getItem(LIST_NOTICE_KEY(did)) === 'true';
+		} catch {
+			return false;
+		}
+	};
+	function confirmListNotice() {
+		if ($session) {
+			try {
+				localStorage.setItem(LIST_NOTICE_KEY($session.did), 'true');
+			} catch {
+				// 保存できなければ次も案内する。
+			}
+		}
+		listNoticeOpen = false;
+		void submit();
+	}
 	const replyToBot = $derived(replyTarget?.post.isBot === true);
 	// サイレントリプライは返信の相手ごとに決める。返信先が変わったらOFFへ戻す。
 	$effect(() => {
@@ -642,7 +735,7 @@
 	 * 「通信状態を確認」と出て失敗していた。返信先が付いた時点でまだ何も書いていなければ
 	 * フィードへ切り替え、書きかけなら黙って公開範囲を広げず送信を止めて理由を出す。
 	 */
-	const publicReply = $derived(Boolean(replyTarget) && !kossoriThread);
+	const publicReply = $derived(Boolean(replyTarget) && !kossoriThread && !listThread);
 	$effect(() => {
 		if (!publicReply) return;
 		untrack(() => {
@@ -651,7 +744,11 @@
 		});
 	});
 	const kossoriReplyBlockedReason = $derived(
-		kossori && publicReply ? m.postScopeKossoriPublicReply() : '',
+		kossori && publicReply
+			? m.postScopeKossoriPublicReply()
+			: listScope && publicReply
+				? m.postScopeListPublicReply()
+				: '',
 	);
 	// ブログは公開レコードとして外から読まれるので、こっそりにはできない
 	// （standardsite/preferences.ts の isArticleCandidate と同じ線引き）。
@@ -985,9 +1082,16 @@
 			articleBlockedReason ||
 			kossoriReplyBlockedReason ||
 			radioScopeBlocked ||
+			listBlockedReason ||
+			(listScope && listScopeGranted !== true) ||
 			(scope === 'external' && !externalEligible)
 		)
 			return;
+		// 初めてリストで投稿するときは、読める人を一度だけ示してから送る（POST-14）。
+		if (listScope && !listThread && !listNoticeSeen($session.did)) {
+			listNoticeOpen = true;
+			return;
+		}
 		// ニュースも引用先はこの時点で作る。失敗したらリンクカードに戻して止める（NEWS-08）。
 		let newsRef: StrongRef | undefined;
 		const newsUrl = newsPick.url;
@@ -1086,6 +1190,7 @@
 			...(replyPost && { replyParent: replyPost }),
 			...(quotedPost && { quote: quotedPost }),
 			threadKossori: kossori,
+			threadListOnly: listScope,
 			...(article && {
 				articleTags: [...new Set([...tagsFromFacets(draft.facets), ...articleTags])],
 			}),
@@ -1136,7 +1241,9 @@
 						},
 						...(draft.labels ? { labels: draft.labels } : {}),
 					})
-				: await createPost(draft, assets);
+				: listScope
+					? await createListPost(draft)
+					: await createPost(draft, assets);
 			optimisticPosts.markCreated(optimisticId, created);
 			// タグパレットの「最近使った」。投稿に成功したタグだけを積む。
 			tagFavorites.recordUsed([...tagsFromFacets(draft.facets), ...(article ? articleTags : [])]);
@@ -1147,8 +1254,10 @@
 					...new Set([...tagsFromFacets(draft.facets), ...articleTags]),
 				]);
 			// こっそりは AppView が正本なので、PDS から取り直させる ensureRecord は呼ばない。
-			if (!draft.kossori) await ensureRecord(created.uri, created.cid).catch(() => undefined);
-			if (wantsCrosspost && !article && !draft.kossori && !crosspostDraftBlock(draft))
+			// リスト限定は space が正本で、取り込みは createListPost が依頼済み。
+			if (!draft.kossori && !listScope)
+				await ensureRecord(created.uri, created.cid).catch(() => undefined);
+			if (wantsCrosspost && !listScope && !article && !draft.kossori && !crosspostDraftBlock(draft))
 				warning =
 					(await crosspostAfterPost(
 						draft,
@@ -1217,12 +1326,20 @@
 	const scopeLabel = $derived(
 		scope === 'kossori'
 			? m.postScopeKossoriShort()
-			: scope === 'external'
-				? m.postScopeBlueskyShort()
-				: m.postScopeFeedShort(),
+			: scope === 'list'
+				? m.postScopeListShort()
+				: scope === 'external'
+					? m.postScopeBlueskyShort()
+					: m.postScopeFeedShort(),
 	);
 	const scopeIcon = $derived(
-		scope === 'kossori' ? 'hide' : scope === 'external' ? 'bluesky' : 'home',
+		scope === 'kossori'
+			? 'hide'
+			: scope === 'list'
+				? 'lock'
+				: scope === 'external'
+					? 'bluesky'
+					: 'home',
 	);
 
 	/** 記事の書き込み権限が無いときに、その場で追加の認可を取りに行く。 */
@@ -1274,7 +1391,7 @@
 	 * いなければフィードへ切り替え、書きかけがあれば黙って公開しないよう添付せずに知らせる。
 	 */
 	export async function attachImages(images: SeedImage[]): Promise<void> {
-		if (scope === 'kossori') {
+		if (scope === 'kossori' || (scope === 'list' && !listThread)) {
 			if (!empty || quotePick.ref) {
 				error = m.composerSeedImageKossori();
 				return;
@@ -1307,7 +1424,7 @@
 			!current.ready ||
 			current.hasTarget ||
 			$session?.did !== did ||
-			(content.files.length && scope === 'kossori')
+			(content.files.length && (scope === 'kossori' || scope === 'list'))
 		)
 			return [m.shareWait()];
 		const errors: string[] = [];
@@ -1369,8 +1486,8 @@
 -->
 <section class="composer" class:rich={isWideComposer(mode)} class:blog>
 	{#snippet editorTools()}
-		<!-- こっそりは画像を持てない。セルフラベルも統合CWメニュー側で無効にする。 -->
-		{#if !kossori}
+		<!-- こっそり・リストは画像を持てない。セルフラベルも統合CWメニュー側で無効にする。 -->
+		{#if !medialess}
 			<!-- 画像ボタンから動画も選べる。ブログには動画を載せる場所が無いので画像だけ。 -->
 			<!-- ブログは standard.site の document に枚数の上限が無いので、Nagi でも絞らない。 -->
 			<ImageAttachmentPicker
@@ -1485,9 +1602,9 @@
 				placeholder={m.composerPlaceholder()}
 				ariaLabel={m.composerAria()}
 				disabled={busy}
-				contentWarningLabelsEnabled={!kossori && !editing}
+				contentWarningLabelsEnabled={!medialess && !editing}
 				bind:selfLabels
-				mediaWarningEnabled={!kossori && !editing}
+				mediaWarningEnabled={!medialess && !editing}
 				bind:mediaWarning
 				{hasMedia}
 				{mode}
@@ -1515,7 +1632,7 @@
 				aria-label={m.composerEmbedsAria()}
 				hidden={!hasEmbeds}
 			>
-				{#if !kossori}
+				{#if !medialess}
 					<ImageAttachmentEditor
 						bind:attachments
 						disabled={busy}
@@ -1645,6 +1762,27 @@
 	{#if kossoriReplyBlockedReason}<p class="error" role="status">
 			{kossoriReplyBlockedReason}
 		</p>{/if}
+	{#if listBlockedReason && !kossoriReplyBlockedReason}<p class="error" role="status">
+			{listBlockedReason}
+		</p>{/if}
+	{#if listScope && !listBlockedReason && listScopeGranted === false}<p class="error" role="status">
+			{m.listScopeReauth()}
+			<button type="button" disabled={reauthorizingList} onclick={authorizeList}
+				>{reauthorizingList ? m.standardSiteReauthPending() : m.standardSiteReauthSubmit()}</button
+			>
+		</p>{/if}
+	{#if listNoticeOpen}<div
+			class="list-notice"
+			role="alertdialog"
+			aria-labelledby="list-notice-title"
+		>
+			<h3 id="list-notice-title">{m.listFirstNoticeTitle()}</h3>
+			<p>{m.listFirstNoticeBody()}</p>
+			<div class="list-notice-actions">
+				<Button variant="ghost" onclick={() => (listNoticeOpen = false)}>{m.cancel()}</Button>
+				<Button onclick={confirmListNotice}>{m.listFirstNoticeConfirm()}</Button>
+			</div>
+		</div>{/if}
 	{#if error}<p class="error" role="alert">{error}</p>{/if}{#if draftError}<p class="error">
 			{draftError}
 		</p>{/if}{#if warning}<p class="error">
@@ -1668,8 +1806,14 @@
 		}}
 		bind:bskyGates
 		bskyReplyApplicable={!replyTarget}
-		scopeLocked={kossoriThread}
-		scopeLockedReason={kossoriThread ? m.postScopeKossoriDetail() : ''}
+		listDisabled={Boolean(listDisabledReason) || publicReply}
+		listDisabledReason={listDisabledReason || (publicReply ? m.postScopeListPublicReply() : '')}
+		scopeLocked={kossoriThread || listThread}
+		scopeLockedReason={kossoriThread
+			? m.postScopeKossoriDetail()
+			: listThread
+				? m.postScopeListLocked()
+				: ''}
 		bind:replyGate={
 			() => replyGatePreference.value, (next) => next && replyGatePreference.set(next)
 		}

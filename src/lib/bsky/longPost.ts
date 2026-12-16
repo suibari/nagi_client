@@ -25,7 +25,13 @@ export function longPostText(
 	authorDid: string,
 ): { text: string; facets?: BskyFacet[] } | undefined {
 	if (!post || post.author.did !== authorDid) return undefined;
-	if (post.deleted || post.unavailableReason || post.kossori || post.threadKossori)
+	if (
+		post.deleted ||
+		post.unavailableReason ||
+		post.kossori ||
+		post.threadKossori ||
+		post.threadListOnly
+	)
 		return undefined;
 	// 伏せた本文やモデレーションの対象を、Nagi の表示判定を通さずに開かない。
 	if (post.contentWarning || post.cwRestricted || post.moderationLabels?.length) return undefined;
