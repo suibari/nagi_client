@@ -7,7 +7,7 @@ import { privateStorage, type PrivateSpaceStatus } from '$lib/private-space/stat
 import type { PrivateRecordWrite } from '$lib/private-space/records';
 import { m } from '$lib/i18n/i18n.svelte';
 import { preferencesViewCache } from '$lib/preferences/view-cache';
-import { parseRetryAfter, rateLimitWait, sleep } from './rate-limit';
+import { rateLimitWait, readRetryAfter, sleep } from './rate-limit';
 import { rateLimitNotice } from './rate-limit-notice.svelte';
 import type {
 	ActorView,
@@ -98,7 +98,7 @@ export class ApiRequestError extends Error {
 		message: string,
 		/** エラー応答の本文。`error`・`message` 以外の項目を読むときに使う。 */
 		public readonly body: Record<string, unknown> = {},
-		/** 429で、送り直してよくなるまでの時間。ブラウザから読めない経路では undefined。 */
+		/** 429で、送り直してよくなるまでの時間。ヘッダーにも本文にも無ければ undefined。 */
 		public readonly retryAfterMs?: number,
 	) {
 		super(message);
@@ -185,7 +185,7 @@ async function toRequestError(response: Response): Promise<ApiRequestError> {
 		code,
 		message,
 		body,
-		response.status === 429 ? parseRetryAfter(response.headers) : undefined,
+		response.status === 429 ? readRetryAfter(response.headers, body) : undefined,
 	);
 }
 

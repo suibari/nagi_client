@@ -8,6 +8,7 @@ import {
 	MAX_WAIT_MS,
 	parseRetryAfter,
 	rateLimitWait,
+	readRetryAfter,
 } from './rate-limit';
 
 const limited = (headers: Record<string, string> = {}, body: unknown = 'Too many requests') =>
@@ -22,6 +23,17 @@ describe('待ち時間（API-29）', () => {
 		expect(read('Wed, 16 Dec 2026 00:00:20 GMT')).toBe(20_000);
 		expect(read('soon')).toBeUndefined();
 		expect(parseRetryAfter(new Headers())).toBeUndefined();
+	});
+
+	it('ヘッダー、本文の retryAfterSeconds の順に使い、不正な値は無いものとする', () => {
+		const header = new Headers({ 'retry-after': '12' });
+		const broken = new Headers({ 'retry-after': 'soon' });
+		expect(readRetryAfter(header, { retryAfterSeconds: 40 })).toBe(12_000);
+		expect(readRetryAfter(new Headers(), { retryAfterSeconds: 40 })).toBe(40_000);
+		expect(readRetryAfter(broken, { retryAfterSeconds: 40 })).toBe(40_000);
+		expect(readRetryAfter(new Headers(), {})).toBeUndefined();
+		for (const value of ['40', -1, NaN, Infinity, null])
+			expect(readRetryAfter(new Headers(), { retryAfterSeconds: value })).toBeUndefined();
 	});
 
 	it('ばらつきを足し、長すぎる待ちと429以外は自動で待たない', () => {
@@ -59,6 +71,31 @@ describe('読み取りの再試行（API-29）', () => {
 		await vi.advanceTimersByTimeAsync(1 + JITTER_MS);
 		expect(await result).toEqual({ items: [], hasMore: false });
 		expect(fetchHandler).toHaveBeenCalledTimes(2);
+	});
+
+	it.each([
+		[
+			'本文の秒数',
+			{ error: 'RateLimitExceeded', message: 'Too many', retryAfterSeconds: 45 },
+			45_000,
+		],
+		['どちらも無ければ30秒', 'Too many requests', DEFAULT_WAIT_MS],
+	])('ヘッダーが読めないときに待つ長さ：%s', async (_name, body, wait) => {
+		fetchHandler.mockResolvedValueOnce(limited({}, body)).mockResolvedValue(ok());
+		const result = getTimeline();
+		await vi.advanceTimersByTimeAsync(wait - 1);
+		expect(fetchHandler).toHaveBeenCalledTimes(1);
+		await vi.advanceTimersByTimeAsync(1 + JITTER_MS);
+		await result;
+		expect(fetchHandler).toHaveBeenCalledTimes(2);
+	});
+
+	it('本文で1分より長く待つよう示されたら、自動では待たない', async () => {
+		fetchHandler.mockImplementation(async () =>
+			limited({}, { error: 'RateLimitExceeded', message: 'Too many', retryAfterSeconds: 3_600 }),
+		);
+		await expect(getTimeline()).rejects.toMatchObject({ message: m.rateLimited() });
+		expect(fetchHandler).toHaveBeenCalledTimes(1);
 	});
 
 	it('2回目も429なら、案内の文言で失敗する', async () => {

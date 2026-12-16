@@ -27,12 +27,15 @@ const empty = {
 	tags: [],
 };
 
-/** AppView の全体の枠と同じく、本文はJSONでない文章で断る。 */
-const refuse = (route: Route, retryAfter = '20') =>
+/** AppView の全体の枠の応答。ヘッダーは、PDSの中継などで読めない場合に合わせて付けない。 */
+const refuse = (route: Route) =>
 	route.fulfill({
 		status: 429,
-		headers: { 'retry-after': retryAfter },
-		body: 'Too many requests, please try again later.',
+		json: {
+			error: 'RateLimitExceeded',
+			message: 'Too many requests, please try again later.',
+			retryAfterSeconds: 20,
+		},
 	});
 
 async function mock(

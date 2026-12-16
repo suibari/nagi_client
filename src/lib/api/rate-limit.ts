@@ -14,6 +14,22 @@ export function parseRetryAfter(headers: Headers, now = Date.now()): number | un
 	return Number.isNaN(at) ? undefined : Math.max(0, at - now);
 }
 
+/**
+ * AppView の429の待ち時間。ヘッダーが読めない経路（PDS の中継など）では、本文の
+ * `retryAfterSeconds` を使う。どちらも無ければ undefined。
+ */
+export function readRetryAfter(
+	headers: Headers,
+	body: Record<string, unknown>,
+): number | undefined {
+	const header = parseRetryAfter(headers);
+	if (header !== undefined) return header;
+	const seconds = body.retryAfterSeconds;
+	return typeof seconds === 'number' && Number.isFinite(seconds) && seconds >= 0
+		? seconds * 1_000
+		: undefined;
+}
+
 /** 429を表すエラー。通信先ごとにクラスが違うので、形で見分ける。 */
 type RateLimited = Error & { status: 429; retryAfterMs?: number };
 

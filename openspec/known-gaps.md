@@ -493,6 +493,6 @@ change [limit-collapsed-blog-images](changes/limit-collapsed-blog-images/proposa
 change [reduce-rate-limited-reads](changes/reduce-rate-limited-reads/proposal.md)（2026-12-16）で、AppViewへの取得を減らし、429から自動で戻れるようにした。2026-12-16時点の確認境界と、残した項目は次のとおり。
 
 - 確認済み：待ち時間と1回だけの読み直し、起動時の取得が1回になること、取り込みの再開を、単体テストとAppViewをモックしたChromiumのE2Eで確かめた。
-- 未確認：本番のAppView・PDSを通したときの429の件数の変化と、PDSの中継で `Retry-After` をブラウザから読めるか。
-- 残した項目：AppViewは `Retry-After` をCORSで公開していない。読めない間は30秒で読み直すので、枠が戻る前なら2回目も断られ、案内を出して止まる。
+- 未確認：本番のAppView・PDSを通したときの429の件数の変化と、PDSの中継で `Retry-After` をブラウザから読めるか（読めなければ本文の値を使う）。
+- 残した項目：本文の `retryAfterSeconds` は、AppViewの反映（bot-tan-core#315）より前は返らない。待つ秒数がヘッダーにも本文にも無い間は30秒で読み直すので、枠が戻る前なら2回目も断られ、案内を出して止まる。
 - 残した項目：起動時に個別の設定画面を直接開くと、その画面の取得が別に1回増える。
