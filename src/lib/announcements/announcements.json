@@ -21,7 +21,11 @@
 					},
 					"href": "https://meyasuat.suibari.com/u/suibari.com"
 				}
-			]
+			],
+			"subject": {
+				"uri": "at://did:plc:uixgxpiqf4i63p6rgpu7ytmx/com.suibari.nagi.announcement/2026-12-feedback",
+				"cid": "bafyreifwjnykqan5timay4kow3g25ixcxl4k7iky7nfwbpxvcnovbr6z6q"
+			}
 		}
 	]
 }
