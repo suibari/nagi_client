@@ -369,6 +369,40 @@ test('一覧の「見ました」で閉じられ、閉じたものと期限切�
 	await expect(page.locator('#normal').getByRole('button', { name: '見ました' })).toBeVisible();
 });
 
+for (const width of [320, 1280])
+	test(`本文の書式を、枠でも一覧でも読める（${width}px）`, async ({ page }) => {
+		await page.setViewportSize({ width, height: 900 });
+		await mock(page, {
+			items: [
+				{
+					...normal,
+					body: {
+						ja: '**意見**を聞かせてください。[設定](/settings/crosspost)と[説明](https://example.com/very/long/path)もどうぞ。\n\n- 見られる相手が気になる\n- 初回が怖い\n\n1. 開く\n2. 送る\n\n---\n\nおわり',
+						en: 'Tell us your **thoughts**.',
+					},
+				},
+			],
+		});
+		await signIn(page);
+		const check = async (place: ReturnType<typeof card>) => {
+			await expect(place.locator('strong')).toHaveText('意見');
+			await expect(place.locator('ul li')).toHaveText(['見られる相手が気になる', '初回が怖い']);
+			await expect(place.locator('ol li')).toHaveText(['開く', '送る']);
+			await expect(place.locator('hr')).toHaveCount(1);
+			await expect(place).not.toContainText(/\*\*|\]\(|---/);
+			const inside = place.getByRole('link', { name: '設定' });
+			await expect(inside).toHaveAttribute('href', '/settings/crosspost');
+			await expect(inside).not.toHaveAttribute('target');
+			const outside = place.getByRole('link', { name: '説明' });
+			await expect(outside).toHaveAttribute('target', '_blank');
+			await expect(outside).toHaveAttribute('rel', /noopener/);
+			await noOverflow(page);
+		};
+		if (width === 1280) await check(card(page));
+		await page.locator('a[href^="/settings/announcements"]').first().click();
+		await check(page.locator('#normal'));
+	});
+
 test('AppViewを読めないときは、前に受け取ったお知らせを出す', async ({ page }) => {
 	const { state } = await mock(page);
 	await signIn(page);
