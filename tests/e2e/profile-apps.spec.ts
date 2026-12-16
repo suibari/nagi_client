@@ -1,43 +1,124 @@
 import { expect, test, type Page } from '@playwright/test';
 
-// 使っているアプリの自動表示（PROFILE-13〜15）。
+// 使っているアプリの自動表示（PROFILE-13〜16）。
 
 const OWNER = 'did:plc:profile-apps-owner';
 const VIEWER = 'did:plc:profile-apps-viewer';
 const DIARY = `at://${OWNER}/com.suibari.trilinesat.diary/3diary`;
 const now = new Date(Date.now() - 2 * 60 * 60_000).toISOString();
 
+const ja = (ja: string, en: string) => ({ ja, en });
+const summary = (id: string, name: unknown) => ({
+	id,
+	name,
+	url: `https://${id}.suibari.com`,
+	icon: `/api/app-icon/${id}`,
+});
+const BOX = 'https://meyasuat.suibari.com/u/owner.example';
+const POSITIONS = ['捕', '一', '二', '三', '遊', '左', '中', '右', '指'];
+const CODES = ['C', '1B', '2B', '3B', 'SS', 'LF', 'CF', 'RF', 'DH'];
 const APPS = [
 	{
-		id: 'trilinesat',
-		uri: DIARY,
-		createdAt: now,
-		lines: [{ text: '朝の散歩が気持ちよかった' }, { text: 'パンがおいしかった' }],
-	},
-	{
-		id: 'meyasuat',
-		boxUrl: 'https://meyasuat.suibari.com/u/owner.example',
-		url: 'https://meyasuat.suibari.com/u/owner.example/m/01234567-89ab-cdef-0123-456789abcdef',
-		question: '好きな飲み物は何ですか？',
-		answer: 'ほうじ茶です。',
-		createdAt: now,
-	},
-	{
-		id: 'attrpg',
-		character: {
-			name: '凪野ソラ',
-			job: 'detective',
-			url: `https://attrpg.suibari.com/c/${OWNER}/3char`,
+		...summary('trilinesat', ja('3行日記', '3 Lines diary')),
+		usedAt: now,
+		content: {
+			href: `https://trilinesat.suibari.com/entry/${OWNER}/3diary`,
+			diaryUri: DIARY,
+			items: ['朝の散歩が気持ちよかった', 'パンがおいしかった', '早く眠れた'].map(
+				(text, index) => ({
+					label: String(index + 1),
+					text,
+				}),
+			),
 		},
-		result: { outcome: 'clear', intro: '霧の灯台', createdAt: now },
 	},
+	{
+		...summary('meyasuat', ja('めやすあっと', 'MeyasuAt')),
+		usedAt: now,
+		content: {
+			href: `${BOX}/m/01234567-89ab-cdef-0123-456789abcdef`,
+			lead: { label: ja('質問', 'Question'), text: '好きな飲み物は何ですか？' },
+			body: { label: ja('回答', 'Answer'), text: 'ほうじ茶です。' },
+			link: { text: ja('質問箱を開く', 'Open question box'), url: BOX },
+		},
+	},
+	{
+		...summary('attrpg', ja('あっとTRPG', 'AtTRPG')),
+		usedAt: now,
+		content: {
+			href: `https://attrpg.suibari.com/c/${OWNER}/3char`,
+			avatar: { name: '凪野ソラ' },
+			title: '凪野ソラ',
+			note: ja('探偵', 'Detective'),
+			caption: ja('最近の冒険：生還「霧の灯台」', 'Latest adventure: Survived'),
+		},
+	},
+	{
+		...summary('nowplayingat', ja('なうぷれあっと', 'NowPlayingAt')),
+		usedAt: now,
+		content: {
+			href: `https://bsky.app/profile/${OWNER}/post/3post`,
+			title: '夜明けの水平線',
+			note: 'なぎさ楽団',
+		},
+	},
+	{
+		...summary('ankiat', 'AnkiAt'),
+		usedAt: now,
+		content: {
+			items: [
+				{
+					text: '星座の名前',
+					note: ja('48枚', '48 cards'),
+					href: `https://ankiat.suibari.com/deck/${OWNER}/3deck`,
+				},
+				{ text: '危ないリンク', note: ja('3枚', '3 cards'), href: 'javascript:alert(1)' },
+			],
+		},
+	},
+	{
+		...summary('dasenat', ja('だせんあっと', 'DasenAt')),
+		usedAt: now,
+		content: {
+			href: `https://dasenat.suibari.com/team/${OWNER}`,
+			title: 'なぎさベアーズ',
+			layout: 'grid',
+			items: [...POSITIONS, '投'].map((position, index) => ({
+				label:
+					index === 9
+						? ja('投', 'P')
+						: ja(`${index + 1} ${position}`, `${index + 1} ${CODES[index]}`),
+				text: [
+					'みなと',
+					'こはる',
+					ja('名前非表示', 'Name hidden'),
+					'あおい',
+					'ひなた',
+					'いつき',
+					'すず',
+					'つむぎ',
+					'かえで',
+					'なつめ',
+				][index],
+			})),
+		},
+	},
+	{ ...summary('atsumeat', ja('あつめあっと', 'AtsumeAt')), usedAt: now },
 ];
 
-type Options = { apps?: unknown[]; ids?: string[]; contentStatus?: number; saveStatus?: number };
+type Options = { apps?: unknown[]; used?: unknown[]; contentStatus?: number; saveStatus?: number };
 
 async function mock(page: Page, options: Options = {}) {
-	const { apps = APPS, ids = ['trilinesat', 'meyasuat', 'attrpg'] } = options;
+	const { apps = APPS.slice(0, 3) } = options;
+	// getProfile は中身を載せない。
+	const used = (options.used ?? apps).map((view) => {
+		const { id, name, url, icon } = view as (typeof APPS)[number];
+		return { id, name, url, icon };
+	});
 	const state = { shown: true as boolean | undefined, saves: [] as unknown[], contentCalls: 0 };
+	await page.route('**/api/app-icon/**', (route) =>
+		route.fulfill({ path: 'static/trilinesat-favicon.png' }),
+	);
 	await page.route('**/xrpc/**', (route) => {
 		const method = new URL(route.request().url()).pathname.split('/').pop();
 		const json = (body: unknown, status = 200) => route.fulfill({ status, json: body });
@@ -49,7 +130,7 @@ async function mock(page: Page, options: Options = {}) {
 					handle: 'owner.example',
 					displayName: 'そら',
 					tagline: '静かな夜が好きな人。',
-					...(visible && ids.length ? { apps: ids } : {}),
+					...(visible && used.length ? { apps: used } : {}),
 				},
 				feed: {
 					items: [
@@ -146,11 +227,11 @@ test('未ログインではアプリの中身を出し、日記はNagiのスレ�
 	);
 	await expect(app(page, 'meyasuat').getByRole('link', { name: /ほうじ茶/ })).toHaveAttribute(
 		'href',
-		APPS[1].url!,
+		`${BOX}/m/01234567-89ab-cdef-0123-456789abcdef`,
 	);
 	await expect(app(page, 'meyasuat').getByRole('link', { name: '質問箱を開く' })).toHaveAttribute(
 		'href',
-		APPS[1].boxUrl!,
+		BOX,
 	);
 	await expect(app(page, 'attrpg')).toContainText('凪野ソラ');
 	await expect(app(page, 'attrpg')).toContainText('探偵');
@@ -176,16 +257,67 @@ test('ログイン中は日記をDIDヒント付きでTriLinesAtへつなぐ（A
 });
 
 test('中身を取得できないときは名前とリンクだけを出す（PROFILE-13）', async ({ page }) => {
-	await mock(page, { ids: ['meyasuat', 'future'], contentStatus: 500 });
+	await mock(page, { used: [APPS[1]], contentStatus: 500 });
 	await page.goto(`/profile/${OWNER}`);
 	await expect(app(page, 'meyasuat')).toHaveText('めやすあっと');
-	await expect(page.locator('[data-app]')).toHaveCount(1);
+});
+
+test('4つ以上なら3つまで出し、その場で残りを開ける（PROFILE-13）', async ({ page }) => {
+	const state = await mock(page, { apps: APPS });
+	await page.goto(`/profile/${OWNER}`);
+	const section = page.getByRole('region', { name: '使っているアプリ' });
+	await expect(section.locator('[data-app]')).toHaveCount(3);
+	await section.getByRole('button', { name: 'すべて表示' }).click();
+	await expect(section.locator('[data-app]')).toHaveCount(7);
+	await section.getByRole('button', { name: '表示を減らす' }).click();
+	await expect(section.locator('[data-app]')).toHaveCount(3);
+	expect(state.contentCalls).toBe(1);
+});
+
+test('知らないアプリも同じ部品で描き、httpsでないリンクは開かせない（API-27）', async ({
+	page,
+}) => {
+	const future = {
+		...APPS[4],
+		...summary('future', 'あたらしいアプリ'),
+	};
+	await mock(page, { apps: [future, APPS[5], APPS[6]] });
+	await page.goto(`/profile/${OWNER}`);
+	await expect(app(page, 'future').getByRole('link', { name: /星座の名前/ })).toHaveAttribute(
+		'href',
+		`https://ankiat.suibari.com/deck/${OWNER}/3deck`,
+	);
+	await expect(app(page, 'future')).toContainText('48枚');
+	await expect(app(page, 'future')).toContainText('危ないリンク');
+	await expect(app(page, 'future').getByRole('link', { name: /危ないリンク/ })).toHaveCount(0);
+	await expect(app(page, 'dasenat').getByRole('listitem')).toHaveCount(10);
+	await expect(app(page, 'dasenat').getByRole('link', { name: /なぎさベアーズ/ })).toHaveAttribute(
+		'href',
+		`https://dasenat.suibari.com/team/${OWNER}`,
+	);
+	// 中身の無いアプリは、名前と使った時期だけ。
+	await expect(app(page, 'atsumeat').getByRole('link')).toHaveCount(1);
+});
+
+test('スマホ幅で打線と長い名前がはみ出さない（PROFILE-16）', async ({ page }) => {
+	await page.setViewportSize({ width: 320, height: 700 });
+	const dasenat = structuredClone(APPS[5]) as { content: { items: { text: string }[] } };
+	dasenat.content.items[0].text = 'とても長い表示名'.repeat(8);
+	await mock(page, { apps: [dasenat] });
+	await page.goto(`/profile/${OWNER}`);
+	await expect(app(page, 'dasenat')).toBeVisible();
+	expect(
+		await app(page, 'dasenat').evaluate((element) => element.scrollWidth - element.clientWidth),
+	).toBeLessThanOrEqual(0);
+	expect(
+		await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
+	).toBeLessThanOrEqual(0);
 });
 
 test('使っているアプリが無ければ見出しを出さず、中身も取りに行かない（PROFILE-13）', async ({
 	page,
 }) => {
-	const state = await mock(page, { ids: [] });
+	const state = await mock(page, { apps: [] });
 	await page.goto(`/profile/${OWNER}`);
 	await expect(page.getByText('今日の投稿')).toBeVisible();
 	await expect(page.getByText('使っているアプリ')).toHaveCount(0);

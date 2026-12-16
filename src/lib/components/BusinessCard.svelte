@@ -1,7 +1,8 @@
 <script lang="ts">
+	import type { ProfileAppSummary } from '$lib/api/types';
 	import type { BusinessCardData } from '$lib/card/data';
 	import { dateLocale, m } from '$lib/i18n/i18n.svelte';
-	import { profileApp, type ProfileAppId } from '$lib/profile/apps';
+	import { appImage, localText } from '$lib/profile/apps';
 	import Avatar from './Avatar.svelte';
 	import ProfileTagList from './ProfileTagList.svelte';
 
@@ -33,7 +34,7 @@
 		tags?: readonly string[];
 		clickableTags?: boolean;
 		/** ホバー表示だけが渡す（PROFILE-13）。 */
-		apps?: readonly ProfileAppId[];
+		apps?: readonly ProfileAppSummary[];
 	} = $props();
 
 	const joined = $derived(
@@ -79,9 +80,9 @@
 
 	{#if apps.length}
 		<ul class="bc-apps" aria-label={m.profileAppsHeading()}>
-			{#each apps as id (id)}
-				{@const app = profileApp(id)}
-				<li><img src={app.icon} alt={app.name()} title={app.name()} width="22" height="22" /></li>
+			{#each apps as app (app.id)}
+				{@const name = localText(app.name)}
+				<li><img src={appImage(app.icon)} alt={name} title={name} width="22" height="22" /></li>
 			{/each}
 		</ul>
 	{/if}

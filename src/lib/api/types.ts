@@ -354,30 +354,46 @@ export type ProfileDetail = ActorView & {
 	cardUpdatedAt?: string;
 	/** 本人がシェアしている最新のふりかえりの年（SEASON-07）。 */
 	sharedWrappedYear?: number;
-	/** 使っている姉妹アプリ（PROFILE-13）。旧 AppView は返さず、知らない識別子も来うる。 */
-	apps?: string[];
+	/** 使っている姉妹アプリ（PROFILE-13）。旧 AppView は返さない。 */
+	apps?: ProfileAppSummary[];
 };
-/** ⚠ nagi-lexicon の ProfileAppView と対。 */
-export type ProfileAppView =
-	| {
-			id: 'trilinesat';
-			uri: string;
-			createdAt: string;
-			lines: { text: string; image?: { url: string; alt: string } }[];
-	  }
-	| {
-			id: 'meyasuat';
-			boxUrl: string;
-			url: string;
-			question: string;
-			answer: string;
-			createdAt: string;
-	  }
-	| {
-			id: 'attrpg';
-			character: { name: string; job: string; avatar?: string; url: string };
-			result?: { outcome: 'clear' | 'gameover'; intro?: string; createdAt: string };
-	  };
+/** 文字列だけなら、どの言語でも同じものを出す。 */
+export type LocalizedText = string | { ja: string; en: string };
+export type ProfileAppSummary = {
+	id: string;
+	name: LocalizedText;
+	url: string;
+	/** AppView の origin からの相対パス。 */
+	icon: string;
+};
+export type ProfileAppItem = {
+	label?: LocalizedText;
+	text: LocalizedText;
+	note?: LocalizedText;
+	image?: { url: string; alt: string };
+	href?: string;
+};
+/** ⚠ nagi-lexicon の ProfileAppContent と対。アプリの種類に依らない部品で表す（API-27）。 */
+export type ProfileAppContent = {
+	href?: string;
+	/** Nagi の中でも読める3行日記の URI（PROFILE-14）。 */
+	diaryUri?: string;
+	/** url が無ければ持ち主のアバターで補う。 */
+	avatar?: { name: string; url?: string };
+	title?: LocalizedText;
+	note?: LocalizedText;
+	caption?: LocalizedText;
+	/** label は読み上げ用。 */
+	lead?: { label: LocalizedText; text: LocalizedText };
+	body?: { label: LocalizedText; text: LocalizedText };
+	items?: ProfileAppItem[];
+	layout?: 'grid';
+	link?: { text: LocalizedText; url: string };
+};
+export type ProfileAppView = ProfileAppSummary & {
+	usedAt?: string;
+	content?: ProfileAppContent;
+};
 export type ProfileNewsReactionItem = { kind: 'news'; news: NewsView };
 /**
  * こっそり投稿に対するリアクション。作者も本文も辿れないので、リアクションタブでは

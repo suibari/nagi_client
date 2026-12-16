@@ -2,45 +2,38 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { setLocalePreference } from '$lib/i18n/i18n.svelte';
 import { cardFromProfile } from '$lib/card/data';
 import type { ProfileDetail } from '$lib/api/types';
-import { attrpgJobName, knownApps, profileApp } from './apps';
+import { appLink, localText } from './apps';
 
-describe('使っているアプリ（PROFILE-13）', () => {
+describe('使っているアプリ（PROFILE-13・API-27）', () => {
 	afterEach(() => {
 		setLocalePreference('ja');
 	});
 
-	it('知らないアプリを捨て、AppViewの並びを保つ', () => {
-		expect(knownApps(['trilinesat', 'future', 'toString', 'attrpg'])).toEqual([
-			'trilinesat',
-			'attrpg',
-		]);
-		expect(knownApps(undefined)).toEqual([]);
-	});
-
-	it('アプリの名前を表示言語で返す', () => {
+	it('表示言語の文言を選び、言語の区別が無いものはそのまま返す', () => {
+		const name = { ja: 'めやすあっと', en: 'MeyasuAt' };
 		setLocalePreference('ja');
-		expect(profileApp('meyasuat').name()).toBe('めやすあっと');
+		expect(localText(name)).toBe('めやすあっと');
 		setLocalePreference('en');
-		expect(profileApp('meyasuat').name()).toBe('MeyasuAt');
+		expect(localText(name)).toBe('MeyasuAt');
+		expect(localText('AnkiAt')).toBe('AnkiAt');
 	});
 
-	it('知らない職業は名前を返さない', () => {
-		setLocalePreference('ja');
-		expect(attrpgJobName('detective')).toBe('探偵');
-		expect(attrpgJobName('constructor')).toBeUndefined();
-		expect(attrpgJobName('com.suibari.unknown')).toBeUndefined();
+	it('httpsのリンクだけを使う', () => {
+		expect(appLink('https://ankiat.suibari.com/deck/a')).toBe('https://ankiat.suibari.com/deck/a');
+		for (const url of ['javascript:alert(1)', 'http://example.com', '/settings', '', undefined])
+			expect(appLink(url)).toBeUndefined();
 	});
 
-	it('名刺のデータに、描けるアプリだけを渡す', () => {
+	it('名刺のデータに、使っているアプリを渡す', () => {
+		const apps = [
+			{ id: 'future', name: 'Future', url: 'https://example.com', icon: '/api/app-icon/future' },
+		];
 		const profile = {
 			did: 'did:plc:a',
 			handle: 'a.example',
 			tagline: 'ひとこと',
-			apps: ['meyasuat', 'future'],
+			apps,
 		} as ProfileDetail;
-		expect(cardFromProfile(profile, 'https://nagi.example')?.apps).toEqual(['meyasuat']);
-		expect(cardFromProfile({ ...profile, apps: undefined }, 'https://nagi.example')?.apps).toEqual(
-			[],
-		);
+		expect(cardFromProfile(profile, 'https://nagi.example')?.apps).toEqual(apps);
 	});
 });

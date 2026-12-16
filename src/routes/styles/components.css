@@ -5908,6 +5908,7 @@ a.about-feature:focus-visible {
 }
 .bc-apps {
 	display: flex;
+	flex-wrap: wrap;
 	gap: 8px;
 	margin: 10px 0 0;
 	padding: 0;
