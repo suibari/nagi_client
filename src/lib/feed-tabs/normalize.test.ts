@@ -1,8 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { normalizeFeedTabs } from './normalize';
-import { DEFAULT_FEED_TABS, findFeedTab } from './types';
+import { DEFAULT_FEED_TABS, findFeedTab, NEW_USER_FEED_TABS } from './types';
 
 describe('normalizeFeedTabs', () => {
+	it('新しく始めた人のタブは、保存しても並びが変わらない', () => {
+		expect(normalizeFeedTabs(NEW_USER_FEED_TABS)).toEqual(NEW_USER_FEED_TABS);
+		expect(NEW_USER_FEED_TABS.map((tab) => tab.id)).toEqual(['home', 'recommended', 'global']);
+	});
+
 	it('keeps hashtag tabs as lowercase tags without the leading #', () => {
 		expect(
 			normalizeFeedTabs([

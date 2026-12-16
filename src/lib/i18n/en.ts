@@ -260,7 +260,8 @@ export const en: Messages = {
 	aboutStep2Title: 'Write',
 	aboutStep2Body: 'Write a short post or a long blog in Markdown, with images.',
 	aboutStep3Title: 'Be received',
-	aboutStep3Body: 'Bot-tan replies, while Home lets you leave words at your own pace.',
+	aboutStep3Body:
+		'Bot-tan replies. There are no follows; instead, pick who you want to see in “People in Home”.',
 
 	// about page — showcase (sample previews of sign-in-only features)
 	aboutShowcaseHeading: 'Your days, given shape',
@@ -290,6 +291,8 @@ export const en: Messages = {
 	aboutCategoryReach: 'Reach further',
 	aboutKossoriTitle: 'Limited posts',
 	aboutKossoriBody: 'Pick the reach per post — including one only you and bot-tan can read',
+	aboutHomeListTitle: 'People in Home',
+	aboutHomeListBody: 'Instead of following, pick who you want to see. They won’t know',
 	aboutHashtagsTitle: 'Hashtags',
 	aboutHashtagsBody: 'Follow a topic with #tags — and keep it as a feed tab',
 	aboutNewsTitle: 'Bright news',
@@ -883,6 +886,12 @@ export const en: Messages = {
 	heroSampleBotName: 'Bot-tan',
 	feedWaiting: 'Waiting for the waves to arrive…',
 	feedEmpty: 'The sea is still calm. Waiting for the first words.',
+	homeListGuideTitle: 'Want to pick who appears in Home?',
+	homeListGuideBody:
+		'Nagi has no follows. Instead, you choose the people you want to see in Home. Neither they nor anyone else will know.',
+	homeListGuideImport: 'Import your Bluesky follows',
+	homeListGuideOpen: 'Open “People in Home”',
+	homeListGuideDismiss: 'Close this tip',
 	homeFeedEmpty: 'Your Home is quiet. Post something or add someone you want to see here.',
 	homeFeedAuthRequired: 'Refresh your permissions to view Home.',
 	homeFeedRefreshPermissions: 'Sign in again',
@@ -1248,6 +1257,7 @@ export const en: Messages = {
 	soundChoiceOff: 'Off',
 	soundVolumeLabel: 'Volume',
 	settingsAboutTitle: 'About Nagi',
+	settingsTutorialDescription: 'Open the first-time guide again',
 	settingsAboutDescription: 'What you can do on Nagi, terms, and privacy',
 	settingsDeleteTitle: 'Delete all data',
 	settingsDeleteDescription: 'Permanently delete your data from Nagi',
@@ -2101,6 +2111,8 @@ export const en: Messages = {
 	tutorialMoodBody: 'Look back on the feelings read from your posts',
 	tutorialProfileNote: 'We copied your profile from Bluesky.',
 	tutorialProfileLink: 'Change it in settings',
+	tutorialFollowsNote: 'You can add people you follow on Bluesky to Home.',
+	tutorialFollowsLink: 'Import follows',
 	tutorialDismiss: "Don't show again",
 	tutorialOpen: 'Open getting started',
 

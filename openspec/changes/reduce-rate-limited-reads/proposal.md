@@ -25,7 +25,7 @@ Nagi AppViewは、短い時間のリクエスト数に上限を設けている�
 
 - `appview-protocol` — API-29を追加する。
 - `feed-thread` — FEED-05の確認結果の使い回しを変える。
-- `preferences-profile` — PREF-09とPROFILE-20を追加し、PROFILE-12の失敗時の扱いを合わせる。
+- `preferences-profile` — PREF-09を追加し、change `improve-home-list-guidance` で加わったPROFILE-20の待ち方をAPI-29に揃え、PROFILE-12の失敗時の扱いを合わせる。
 
 ## Impact
 

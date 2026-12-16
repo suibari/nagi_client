@@ -270,7 +270,8 @@ export const ja = {
 	aboutStep2Title: '書く',
 	aboutStep2Body: '短い投稿も長いブログもMarkdownで。画像も添えられます。',
 	aboutStep3Title: '受け止められる',
-	aboutStep3Body: 'botたんが返信し、ホームなら自分のペースで言葉を残せます。',
+	aboutStep3Body:
+		'botたんが返信します。フォローはありません。代わりに「ホームで見る人」で、見たい人を選べます。',
 
 	// about page — 書いた日々が、かたちになる（サインインしないと見られない機能をサンプルで見せる）
 	aboutShowcaseHeading: '書いた日々が、かたちになる',
@@ -301,6 +302,8 @@ export const ja = {
 	aboutCategoryReach: '外にもひろげる',
 	aboutKossoriTitle: 'こっそり投稿',
 	aboutKossoriBody: '公開範囲は投稿ごとに選べます。自分とbotたんだけ、にもできます',
+	aboutHomeListTitle: 'ホームで見る人',
+	aboutHomeListBody: 'フォローの代わりに、見たい人を選べます。相手には知られません',
 	aboutHashtagsTitle: 'ハッシュタグ',
 	aboutHashtagsBody: '#タグで同じ話題の投稿を追えます。タブにも並べられます',
 	aboutNewsTitle: '全肯定ニュース',
@@ -902,6 +905,12 @@ export const ja = {
 	heroSampleBotName: '全肯定botたん',
 	feedWaiting: '波が届くのを待っています…',
 	feedEmpty: 'まだ静かな海です。最初の言葉を待っています。',
+	homeListGuideTitle: 'ホームで見る人を選んでみませんか？',
+	homeListGuideBody:
+		'Nagiにはフォローがありません。代わりに、見たい人を選んでホームに並べられます。選んだことは、相手にもほかの人にも知られません。',
+	homeListGuideImport: 'Blueskyのフォローを取り込む',
+	homeListGuideOpen: '「ホームで見る人」を開く',
+	homeListGuideDismiss: 'この案内を閉じる',
 	homeFeedEmpty: 'ホームはまだ静かです。投稿するか、ホームで見る人を追加してみましょう。',
 	homeFeedAuthRequired: 'ホームを表示するための権限を更新してください。',
 	homeFeedRefreshPermissions: 'ログインし直す',
@@ -1282,6 +1291,7 @@ export const ja = {
 	soundChoiceOff: '鳴らさない',
 	soundVolumeLabel: '音量',
 	settingsAboutTitle: 'Nagiについて',
+	settingsTutorialDescription: '最初の案内をもう一度開きます',
 	settingsAboutDescription: 'Nagiでできること、利用規約、プライバシー',
 	settingsDeleteTitle: '全データ削除',
 	settingsDeleteDescription: 'Nagiに保存されたデータを完全に削除',
@@ -2126,6 +2136,8 @@ export const ja = {
 	tutorialMoodBody: 'ポストから読み取った気持ちを、あとから振り返れるよ',
 	tutorialProfileNote: 'プロフィールはBlueskyからコピーしました。',
 	tutorialProfileLink: '設定で変える',
+	tutorialFollowsNote: 'Blueskyでフォローしている人を、ホームに追加できます。',
+	tutorialFollowsLink: 'フォローを取り込む',
 	tutorialDismiss: 'もう表示しない',
 	tutorialOpen: 'Nagiのはじめかたを開く',
 

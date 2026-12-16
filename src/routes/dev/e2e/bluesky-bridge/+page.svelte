@@ -39,6 +39,8 @@
 	<div class="controls">
 		<button type="button" onclick={startAsNewUser}>Start as a new user</button>
 		<a href="/settings/bluesky-bridge">Open bridge settings</a>
+		<a href="/?tab=home">Open Home</a>
+		<a href="/settings">Open settings</a>
 		<a href="/diary?date=2020-02-14">Open seeded diary</a>
 	</div>
 {/if}

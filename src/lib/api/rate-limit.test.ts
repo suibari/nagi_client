@@ -9,6 +9,7 @@ import {
 	parseRetryAfter,
 	rateLimitWait,
 	readRetryAfter,
+	resumeAfterRateLimit,
 } from './rate-limit';
 
 const limited = (headers: Record<string, string> = {}, body: unknown = 'Too many requests') =>
@@ -135,5 +136,55 @@ describe('読み取りの再試行（API-29）', () => {
 		await vi.runAllTimersAsync();
 		expect(await result).toMatchObject({ status: 429 });
 		expect(fetchHandler).toHaveBeenCalledTimes(1);
+	});
+});
+
+describe('続きからの再開（PROFILE-20）', () => {
+	const busy = (retryAfterMs?: number) =>
+		new ApiRequestError(429, 'rate_limited', 'busy', {}, retryAfterMs);
+	beforeEach(() => {
+		vi.useFakeTimers();
+		vi.spyOn(Math, 'random').mockReturnValue(0);
+	});
+	afterEach(() => {
+		vi.useRealTimers();
+		vi.restoreAllMocks();
+	});
+
+	it('429 なら示された時間だけ待って同じ処理を続け、待っていることを知らせる', async () => {
+		const run = vi.fn().mockRejectedValueOnce(busy(5_000)).mockResolvedValue('ok');
+		const waits: boolean[] = [];
+		const result = resumeAfterRateLimit(run, { onWaiting: (waiting) => waits.push(waiting) });
+		await vi.advanceTimersByTimeAsync(4_999);
+		expect(run).toHaveBeenCalledTimes(1);
+		expect(waits).toEqual([true]);
+		await vi.advanceTimersByTimeAsync(1);
+		await expect(result).resolves.toBe('ok');
+		expect(waits).toEqual([true, false]);
+	});
+
+	it('3回待っても429なら失敗にする', async () => {
+		const run = vi.fn().mockRejectedValue(busy());
+		const result = expect(resumeAfterRateLimit(run)).rejects.toMatchObject({ status: 429 });
+		await vi.advanceTimersByTimeAsync(3 * DEFAULT_WAIT_MS);
+		await result;
+		expect(run).toHaveBeenCalledTimes(4);
+	});
+
+	it('429 以外は待たない', async () => {
+		const run = vi.fn().mockRejectedValue(new ApiRequestError(403, undefined, 'denied'));
+		await expect(resumeAfterRateLimit(run)).rejects.toMatchObject({ status: 403 });
+		expect(run).toHaveBeenCalledTimes(1);
+	});
+
+	it('待つ間に対象が変わったら、続きを試さない', async () => {
+		const run = vi.fn().mockRejectedValue(busy());
+		let active = true;
+		const result = expect(resumeAfterRateLimit(run, { active: () => active })).rejects.toThrow();
+		await vi.advanceTimersByTimeAsync(0);
+		active = false;
+		await vi.advanceTimersByTimeAsync(DEFAULT_WAIT_MS);
+		await result;
+		expect(run).toHaveBeenCalledTimes(1);
 	});
 });

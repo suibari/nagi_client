@@ -19,4 +19,13 @@ class RateLimitNotice {
 	}
 }
 
+/** 画面に自分の待ちの表示を持たない処理が、resumeAfterRateLimit の onWaiting に渡す。 */
+export function showWaiting(): (waiting: boolean) => void {
+	let done: (() => void) | undefined;
+	return (waiting) => {
+		done?.();
+		done = waiting ? rateLimitNotice.begin() : undefined;
+	};
+}
+
 export const rateLimitNotice = new RateLimitNotice();

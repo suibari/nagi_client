@@ -42,7 +42,11 @@
 	import { loadReactionUsage, prepareReactionPalette } from '$lib/emoji/reactionUsage';
 	import { loadFavorites, saveFavorites } from '$lib/emoji/favorites';
 	import { preferences } from '$lib/preferences/preferences.svelte';
-	import { preferencesReady, syncPreferences } from '$lib/preferences/sync.svelte';
+	import {
+		preferencesReady,
+		startNewUserFeedTabs,
+		syncPreferences,
+	} from '$lib/preferences/sync.svelte';
 	import { feedTabs } from '$lib/feed-tabs/feed-tabs.svelte';
 	import { tagFavorites } from '$lib/tag-favorites/tag-favorites.svelte';
 	import WelcomeTutorialHost from '$lib/components/WelcomeTutorialHost.svelte';
@@ -309,6 +313,7 @@
 						if ($session?.did === did) {
 							blueskyBridgeOffer.start(did);
 							welcomeTutorial.start(did);
+							startNewUserFeedTabs(did);
 						}
 					}
 					return;

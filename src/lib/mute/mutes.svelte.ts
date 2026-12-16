@@ -1,4 +1,6 @@
 import { getMutes, setMute } from '$lib/api/appview';
+import { resumeAfterRateLimit } from '$lib/api/rate-limit';
+import { showWaiting } from '$lib/api/rate-limit-notice.svelte';
 import type {
 	ActorView,
 	ContentMuteType,
@@ -76,7 +78,10 @@ class Mutes {
 		if (!owner) return;
 		const request = ++this.#loadRequest;
 		try {
-			const view = await getMutes();
+			const view = await resumeAfterRateLimit(() => getMutes({ retryRateLimit: false }), {
+				onWaiting: showWaiting(),
+				active: () => request === this.#loadRequest,
+			});
 			if (request !== this.#loadRequest) return;
 			// 一覧の欠けで、仮の除外を使う画面ごと落とさない。
 			this.actors = view.actors ?? [];

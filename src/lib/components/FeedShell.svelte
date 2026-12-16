@@ -19,6 +19,8 @@
 	import { m } from '$lib/i18n/i18n.svelte';
 	import GuestPostSection from './GuestPostSection.svelte';
 	import FeedSurface from './FeedSurface.svelte';
+	import HomeListGuide from './HomeListGuide.svelte';
+	import { privateList } from '$lib/private-list/private-list.svelte';
 
 	/**
 	 * フィード1本の描画。タブ（ホーム/グローバル/カスタム/ハッシュタグ/検索）はすべて
@@ -48,6 +50,13 @@
 		if (mutes.version === seenMutesVersion) return;
 		seenMutesVersion = mutes.version;
 		feed = feedFor(spec);
+	});
+	// ホームを見ながらリストを変えたときは、読んでいる位置を保ったまま新しい分を取り込む。
+	let seenHomeListVersion = untrack(() => privateList.version);
+	$effect(() => {
+		if (privateList.version === seenHomeListVersion) return;
+		seenHomeListVersion = privateList.version;
+		if (spec.showHomeListGuide) void feed.refresh();
 	});
 	onMount(() =>
 		startVisiblePolling(() => void feed.refresh().then(announceArrivals), 3_000, {
@@ -139,7 +148,8 @@
 
 	/** 削除は今見ているタブだけでなく、キャッシュしている全タブへ伝播させる。 */
 	export function removeEverywhere(uri: string) {
-		for (const cached of cache.values()) cached.removePost(uri);
+		// 隣のタブの覗き見で、表示中のフィードがキャッシュから外れていることがある。
+		for (const cached of new Set([...cache.values(), feed])) cached.removePost(uri);
 	}
 	/** 現在のタブを取り直す。ナビの再タップ（pageRefresh）から呼ぶ。 */
 	export function refresh() {
@@ -170,6 +180,7 @@
 		<!-- 歓迎カードを必ずタブ直下に置き、その次に端末保存スレッドを通常フィードと同じ列で並べる。 -->
 		<GuestPostSection botActor={feed.botActor} />
 	{/if}
+	{#if spec.showHomeListGuide}<HomeListGuide botDid={feed.botActor?.did} />{/if}
 	<section class="timeline" aria-busy={feed.loading} bind:this={timeline}>
 		{#if feed.loading && !feed.visibleItems.length}
 			<Spinner label={m.feedWaiting()} />

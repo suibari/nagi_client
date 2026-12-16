@@ -33,6 +33,8 @@ export type FeedTabSpec = {
 	showGuestHero?: boolean;
 	/** 401/403 のときに再ログイン導線を出すタブ（ホームだけ）。 */
 	handleHomeAuthError?: boolean;
+	/** 見たい人の選び方を案内するタブ（サインイン中のホームだけ。FEED-26）。 */
+	showHomeListGuide?: boolean;
 	/** ハッシュタグタブのとき、タグの投稿一覧（/search）へ渡すタグ。 */
 	tag?: string;
 	/**
@@ -110,6 +112,7 @@ export function resolveFeedTab(
 				readPoint: feedReadPoint('home', ctx.did),
 				empty: m.homeFeedEmpty,
 				handleHomeAuthError: true,
+				showHomeListGuide: true,
 			};
 		}
 		case 'global':

@@ -727,8 +727,15 @@ export const getUnreadCount = (oauthSession?: OAuthSession) =>
 		oauthSession,
 	);
 // ミュートは非公開情報なので必ず認証必須（公開フォールバックは付けない）。
-export const getMutes = () =>
-	call<MutesView>('com.suibari.nagi.getMutes', '/xrpc/com.suibari.nagi.getMutes', {}, 'required');
+export const getMutes = (hints?: CallHints) =>
+	call<MutesView>(
+		'com.suibari.nagi.getMutes',
+		'/xrpc/com.suibari.nagi.getMutes',
+		{},
+		'required',
+		undefined,
+		hints,
+	);
 export const appviewSetMute = (subjectType: MuteSubjectType, subject: string, muted: boolean) =>
 	call<{ muted: boolean }>(
 		'com.suibari.nagi.setMute',
@@ -737,12 +744,14 @@ export const appviewSetMute = (subjectType: MuteSubjectType, subject: string, mu
 		'required',
 	);
 // ホームリストは非公開情報。公開フォールバックや viewer DID パラメータを追加しないこと。
-export const getPrivateList = () =>
+export const getPrivateList = (hints?: CallHints) =>
 	call<PrivateListView>(
 		'com.suibari.nagi.getPrivateList',
 		'/xrpc/com.suibari.nagi.getPrivateList',
 		{},
 		'required',
+		undefined,
+		hints,
 	);
 export const appviewSetPrivateListMember = (memberDid: string, included: boolean) =>
 	call<{ memberDid: string; included: boolean }>(

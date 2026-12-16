@@ -92,18 +92,18 @@ AppViewは本人のPDSのspaceを消さない（本人の持ち物として扱�
 
 削除画面がAppViewの削除の後に呼ぶ片付け。
 
-| 片付け                                  | 対象                                                         |
-| --------------------------------------- | ------------------------------------------------------------ |
-| `rememberPrivateSpace`                  | 次のログインでspaceの権限を求めるための控え                  |
-| `drafts.clear`                          | 画像付きの旧端末下書き（IndexedDB）                          |
-| `clearThemePreference`                  | テーマ                                                       |
-| `clearModerationPreferences`            | 通報して非表示にした絵文字の控えなど、モデレーションの端末分 |
-| `clearLanguagePreferences`              | 言語の設定の端末キャッシュ                                   |
-| `clearLocalePreference`                 | 表示言語                                                     |
-| `clearLocalPreferenceCache`             | 既読・お気に入りなど同期データの端末キャッシュ               |
-| `clearBookmarkPreferenceCache`          | ブックマークの設定の端末キャッシュ                           |
-| `nagi:community-affirmation-reacted:v1` | 廃止した「みんなで全肯定」の反応済みURI（localStorage）      |
-| `signOut`                               | OAuthのセッション（IndexedDB）                               |
+| 片付け                                  | 対象                                                                       |
+| --------------------------------------- | -------------------------------------------------------------------------- |
+| `rememberPrivateSpace`                  | 次のログインでspaceの権限を求めるための控え                                |
+| `drafts.clear`                          | 画像付きの旧端末下書き（IndexedDB）                                        |
+| `clearThemePreference`                  | テーマ                                                                     |
+| `clearModerationPreferences`            | 通報して非表示にした絵文字の控えなど、モデレーションの端末分               |
+| `clearLanguagePreferences`              | 言語の設定の端末キャッシュ                                                 |
+| `clearLocalePreference`                 | 表示言語                                                                   |
+| `clearLocalPreferenceCache`             | 既読・お気に入りなど同期データの端末キャッシュと、ホームの案内を閉じた記録 |
+| `clearBookmarkPreferenceCache`          | ブックマークの設定の端末キャッシュ                                         |
+| `nagi:community-affirmation-reacted:v1` | 廃止した「みんなで全肯定」の反応済みURI（localStorage）                    |
+| `signOut`                               | OAuthのセッション（IndexedDB）                                             |
 
 ## 5. 削除しないもの・レコードではないもの
 

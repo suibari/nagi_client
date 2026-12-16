@@ -144,7 +144,8 @@
 	);
 
 	// ---- フォローの取り込み（PROFILE-12） ----
-	type FollowState = 'idle' | 'loading' | 'ready' | 'error' | 'homeListUnavailable' | 'unavailable';
+	type FollowState =
+		'idle' | 'loading' | 'ready' | 'error' | 'auth' | 'homeListUnavailable' | 'unavailable';
 	let followState = $state<FollowState>('idle');
 	let candidates = $state<ActorView[]>([]);
 	let selected = $state<string[]>([]);
@@ -153,9 +154,10 @@
 	let importTotal = $state(0);
 	let importedCount = $state(0);
 	let importFailed = $state(false);
-	/** 429のため、続きから再開するのを待っている。 */
-	let followWaiting = $state(false);
+	/** 混雑（429）で、続きを試すのを待っている。 */
+	let waiting = $state(false);
 	let followRateLimited = $state(false);
+	let reauthorizeFailed = $state(false);
 	let followOwner: string | undefined;
 
 	const remaining = $derived(Math.max(0, privateList.limit - privateList.members.length));
@@ -165,22 +167,29 @@
 		if (!did || followState === 'loading') return;
 		followOwner = did;
 		followState = 'loading';
-		followWaiting = false;
 		followRateLimited = false;
-		const resume = {
-			active: () => $session?.did === did,
-			onWaiting: (waiting: boolean) => (followWaiting = waiting),
-		};
 		candidates = [];
 		selected = [];
 		importedCount = 0;
 		importFailed = false;
+		waiting = false;
+		reauthorizeFailed = false;
+		const resume = {
+			onWaiting: (value: boolean) => {
+				if ($session?.did === did) waiting = value;
+			},
+			active: () => $session?.did === did,
+		};
 		try {
 			// 既存メンバーとミュートを確かめてから候補を絞る。読めなければ取り込ませない。
-			await Promise.all([privateList.load(), mutes.loaded ? undefined : mutes.load()]);
+			await Promise.all([
+				privateList.load(resume.onWaiting),
+				mutes.loaded ? undefined : mutes.load(),
+			]);
 			if ($session?.did !== did) return;
 			if (!privateList.loaded) {
-				followState = 'homeListUnavailable';
+				followState =
+					classifyBridgeError(privateList.loadError) === 'auth' ? 'auth' : 'homeListUnavailable';
 				return;
 			}
 			if (!mutes.loaded) throw new Error('mutes unavailable');
@@ -198,8 +207,18 @@
 		} catch (cause) {
 			if ($session?.did !== did) return;
 			// Nagi利用者の照会（API-24）を AppView がまだ持たないときは準備中と示す。
-			followState = classifyBridgeError(cause) === 'unavailable' ? 'unavailable' : 'error';
+			const kind = classifyBridgeError(cause);
+			followState = kind === 'unavailable' || kind === 'auth' ? kind : 'error';
 			followRateLimited = isRateLimited(cause);
+		}
+	}
+
+	async function reauthorizeFollows() {
+		reauthorizeFailed = false;
+		try {
+			await reauthorizeBridge(`${page.url.pathname}?follows=1`);
+		} catch {
+			reauthorizeFailed = true;
 		}
 	}
 
@@ -208,7 +227,13 @@
 		const did = $session?.did;
 		if (!$oauthReady || !did || followOwner === did) return;
 		if (page.url.searchParams.get('follows') === '1') void loadFollows();
-		else followOwner = did;
+		else {
+			followOwner = did;
+			// 前のアカウントの候補を残さない。
+			followState = 'idle';
+			candidates = [];
+			selected = [];
+		}
 	});
 
 	function toggle(did: string) {
@@ -226,17 +251,20 @@
 		importFailed = false;
 		progress = 0;
 		importTotal = targets.length;
+		const active = () => $session?.did === owner;
 		const result = await importMembers(
 			targets,
-			(actor) => privateList.toggle(actor, true),
-			(done) => (progress = done),
-			{
-				active: () => $session?.did === owner,
-				onWaiting: (waiting) => (followWaiting = waiting),
+			(actor) => {
+				// 書き込み先は呼んだ時点のアカウントで決まるので、切り替わっていたら止める。
+				if (!active()) return Promise.reject(new Error('OAuth session changed'));
+				return privateList.toggle(actor, true);
 			},
+			(done) => (progress = done),
+			{ active, onWaiting: (value) => (waiting = value) },
 		);
-		if ($session?.did !== owner) return;
 		importing = false;
+		waiting = false;
+		if ($session?.did !== owner) return;
 		importedCount += result.added.length;
 		const added = new Set(result.added);
 		candidates = candidates.filter((actor) => !added.has(actor.did));
@@ -345,9 +373,19 @@
 				</div>
 			{:else if followState === 'unavailable'}
 				<SettingRow description={m.bridgeFollowsUnavailable()} />
+			{:else if followState === 'auth'}
+				<div class="setting-row bridge-status">
+					<p class="settings-error" role="alert">
+						{reauthorizeFailed ? m.bridgeMoodActionFailed() : m.bridgeReauthNeeded()}
+					</p>
+					<div class="actions">
+						<Button variant="primary" size="sm" onclick={reauthorizeFollows}
+							>{m.bridgeReauthorize()}</Button
+						>
+					</div>
+				</div>
 			{:else if followState === 'loading'}
-				<SettingRow
-					description={followWaiting ? m.bridgeFollowsWaiting() : m.bridgeFollowsLoading()}
+				<SettingRow description={waiting ? m.bridgeFollowsWaiting() : m.bridgeFollowsLoading()}
 					><Spinner /></SettingRow
 				>
 			{:else if followState === 'homeListUnavailable'}
@@ -375,7 +413,7 @@
 				{:else}
 					<div class="setting-row bridge-toolbar">
 						<p class="status-text">
-							{importing && followWaiting
+							{importing && waiting
 								? m.bridgeFollowsImportWaiting({ done: progress, total: importTotal })
 								: importing
 									? m.bridgeFollowsImporting({ done: progress, total: importTotal })

@@ -2,7 +2,7 @@
  * 「Nagiのはじめかた」チェックリスト。サインアップ直後のユーザーにだけ出す。
  *
  * 進捗は DID ごとに localStorage へ置く。記録が無いユーザー（既存ユーザー・別端末）は
- * 対象外として何も出さない。サーバーに持たないのは、取りこぼしても困らない案内だから。
+ * 対象外として自動では何も出さない（設定から開き直せる。PROFILE-03）。サーバーに持たないのは、取りこぼしても困らない案内だから。
  */
 export type TutorialTask = 'post' | 'reaction' | 'mood';
 export const TUTORIAL_TASKS: TutorialTask[] = ['post', 'reaction', 'mood'];
@@ -82,8 +82,9 @@ class WelcomeTutorial {
 		}
 	}
 
+	/** 記録の無い人が開いても記録は作らない。作るとフィードの入口やお祝いが後から出る。 */
 	show() {
-		if (this.saved) this.open = true;
+		if (this.#did) this.open = true;
 	}
 
 	close() {
