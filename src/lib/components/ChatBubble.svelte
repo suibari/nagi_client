@@ -178,6 +178,9 @@
 			: undefined,
 	);
 	let articleHeader = $derived(blogMedia?.cover);
+	let bodyCollapsed = $derived(collapsible && !expanded);
+	// FEED-07。本文に置かれていない画像は折りたたみの枠の外にあるので、ここで隠す。
+	let looseImagesHidden = $derived(Boolean(bodyCollapsed && blogMedia?.looseImages.length));
 	// BSKY-18。説明だけは本人（返信を Bluesky へ続けられる）と他の人で分ける。
 	let crosspostLabel = $derived(isBlogPost ? undefined : crosspostBadge(post, $session?.did));
 	let showsCrosspostLabel = $derived(crosspostLabel !== undefined);
@@ -193,7 +196,11 @@
 		),
 	);
 	let visibleImages = $derived(
-		maxImages && !showAllImages ? bodyImages?.slice(0, maxImages) : bodyImages,
+		looseImagesHidden
+			? []
+			: maxImages && !showAllImages
+				? bodyImages?.slice(0, maxImages)
+				: bodyImages,
 	);
 	let imageToggleable = $derived(
 		Boolean(maxImages && bodyImages && (bodyImages.length > maxImages || hasTallImage)),
@@ -694,7 +701,7 @@
 				/>
 			{:else if !managementOnly}
 				{#snippet collapseToggle()}
-					{#if collapsible && (overflowing || expanded)}<button
+					{#if collapsible && (overflowing || looseImagesHidden || expanded)}<button
 							class="read"
 							onclick={() => (expanded = !expanded)}
 							>{expanded ? m.readLess() : m.readMore()}</button
@@ -706,11 +713,12 @@
 					text={post.text}
 					langs={post.langs}
 					facets={post.facets}
-					collapsed={collapsible && !expanded}
+					collapsed={bodyCollapsed}
 					disabled={optimistic}
 					{clampLines}
 					images={blogMedia ? post.images : undefined}
 					linkCards={blogMedia ? (post.linkCards ?? []) : undefined}
+					collapsedMaxImages={blogMedia ? (articleHeader ? 0 : 1) : undefined}
 					onoverflowchange={(value) => (overflowing = value)}
 					{collapseToggle}
 					{translatedText}
