@@ -5,7 +5,7 @@ const PDS = 'https://pds.announcements.example';
 const DAY = 24 * 60 * 60_000;
 const iso = (days: number) => new Date(Date.now() + days * DAY).toISOString();
 const subject = (id: string) => ({
-	uri: `at://did:plc:operator/com.suibari.nagi.announcement/${id}`,
+	uri: `at://did:plc:bot/com.suibari.nagi.announcement/${id}`,
 	cid: 'bafyreidfayvfuwqa7qlnopdjiqrxzs6blmoeu4rujcjtnci5beludirz2a',
 });
 const important = {
