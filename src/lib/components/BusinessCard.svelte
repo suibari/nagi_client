@@ -1,6 +1,8 @@
 <script lang="ts">
+	import type { ProfileAppSummary } from '$lib/api/types';
 	import type { BusinessCardData } from '$lib/card/data';
 	import { dateLocale, m } from '$lib/i18n/i18n.svelte';
+	import { appImage, localText } from '$lib/profile/apps';
 	import Avatar from './Avatar.svelte';
 	import ProfileTagList from './ProfileTagList.svelte';
 
@@ -21,6 +23,7 @@
 		onclick,
 		tags = data.tags,
 		clickableTags = false,
+		apps = [],
 	}: {
 		data: BusinessCardData;
 		/** compact はプロフィールヘッダーとホバーカード用。full は拡大モーダル用。 */
@@ -30,6 +33,8 @@
 		/** ホバー表示だけが6タグへ差し替える。通常の名刺とPNGは data.tags の3件を保つ。 */
 		tags?: readonly string[];
 		clickableTags?: boolean;
+		/** ホバー表示だけが渡す（PROFILE-13）。 */
+		apps?: readonly ProfileAppSummary[];
 	} = $props();
 
 	const joined = $derived(
@@ -72,6 +77,15 @@
 
 	<!-- botたんのセリフだが、ユーザーの名刺なので botたんのアバターは出さず文字だけで表す。 -->
 	<p class="bc-tagline">{data.tagline}</p>
+
+	{#if apps.length}
+		<ul class="bc-apps" aria-label={m.profileAppsHeading()}>
+			{#each apps as app (app.id)}
+				{@const name = localText(app.name)}
+				<li><img src={appImage(app.icon)} alt={name} title={name} width="22" height="22" /></li>
+			{/each}
+		</ul>
+	{/if}
 
 	{#if joined || updated}
 		<div class="bc-dates">

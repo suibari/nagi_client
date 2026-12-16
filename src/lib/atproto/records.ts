@@ -17,7 +17,6 @@ import { BLUEMOJI_ITEM, bluemojiRefOf, NAGI_BLUEMOJI } from './bluemoji';
 import { hasOptInScope } from '$lib/optin/scope-optin';
 import { forgetPublicationCache } from '$lib/standardsite/cache';
 import { deleteNagiStandardSiteRecords } from '$lib/standardsite/repo';
-import { APP_LINKS } from './appLinks';
 import { hasContentWarning } from './contentWarning';
 import { PostSubmissionError } from '$lib/post/submission-error';
 import { createKossoriPost, deleteKossoriPost, ensureRecord } from '$lib/api/appview';
@@ -36,6 +35,8 @@ const ZENKATSU = 'com.suibari.nagi.zenkatsu';
 const CARD_GET = 'com.suibari.nagi.cardGet';
 const RADIO = 'com.suibari.nagi.radio';
 const OMIKUJI = 'com.suibari.nagi.omikuji';
+// 読まなくなったが、全データ削除で消せるよう一覧に残す（PROFILE-13）。
+const APP_LINKS = 'com.suibari.nagi.appLinks';
 export const NAGI_ACCOUNT_DATA_COLLECTIONS = [
 	POST,
 	REACTION,

@@ -93,5 +93,5 @@
 	onmouseleave={onleave}
 	role="presentation"
 >
-	<BusinessCard {data} {tags} clickableTags size="compact" />
+	<BusinessCard {data} {tags} apps={data.apps} clickableTags size="compact" />
 </div>
