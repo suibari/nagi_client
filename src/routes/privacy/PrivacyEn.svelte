@@ -10,7 +10,10 @@
 <div class="summary">
 	<h2>The short version</h2>
 	<ul>
-		<li><strong>We never receive your password, and we don't collect your email.</strong></li>
+		<li>
+			<strong>The Nagi app never receives your password.</strong> If you create your account on Nagi’s
+			server, that server stores your email address and the information needed to log you in.
+		</li>
 		<li>
 			<strong>No advertising.</strong> We use cookie-free Vercel Web Analytics and Umami to collect anonymous
 			traffic statistics for service improvements.
@@ -27,7 +30,10 @@
 			<strong>queries about the research subject</strong> to external search engines. The operator's server
 			fetches shared links directly.
 		</li>
-		<li><strong>You can delete all of it from Settings at any time.</strong></li>
+		<li>
+			<strong>You can delete all of your Nagi data from Settings at any time.</strong> To delete an account
+			on Nagi’s server, please contact us.
+		</li>
 	</ul>
 </div>
 
@@ -64,7 +70,8 @@
 <ul>
 	<li>
 		<strong>PDS</strong>: Where your account and records live on the AT Protocol — a provider you
-		chose, or a server you run yourself. The operator of the Service does not run it.
+		chose, or a server you run yourself. If you choose “Nagi” when you sign up, it is a server run
+		by the operator of the Service (“Nagi’s server”).
 	</li>
 	<li>
 		<strong>Our servers</strong>: The servers the operator runs to provide timelines and search (the
@@ -185,6 +192,46 @@
 	</li>
 	<li><strong>Translation cache and card collection records.</strong></li>
 </ul>
+
+<h3>What Nagi’s server stores</h3>
+<p>
+	If you choose “Nagi” when you sign up, Nagi’s server stores the following. We do not store it for
+	people who log in with an account from another provider. Nagi’s server is located at the
+	operator’s home.
+</p>
+<ul>
+	<li>
+		<strong>Your email address</strong>, to verify your account, help you get back in, and send
+		security notices. We never use it for advertising.
+	</li>
+	<li>
+		<strong>A value used to check your password.</strong> We store an irreversible form, not the password
+		itself.
+	</li>
+	<li>
+		<strong>The public key of your passkey.</strong> Your fingerprint or face data and the private key
+		never leave your device.
+	</li>
+	<li>
+		<strong>Login records:</strong> IP address, browser type and last use. We keep them to prevent unauthorized
+		logins.
+	</li>
+	<li>
+		<strong>Information from other services.</strong> If you sign up or log in with Google, Discord or
+		GitHub, we store your ID number on that service, your name or username, your email address, and when
+		you last logged in. We use these to confirm it is you and do not make them public. We never receive
+		your password for that service, and we do not access your posts or contacts there.
+	</li>
+	<li>
+		<strong>Your account keys, posts, profile and images.</strong> Account keys are stored encrypted.
+		Anyone can retrieve public posts because of how the AT Protocol works.
+	</li>
+</ul>
+<p>
+	When you sign up, your account identifier, handle and server location are recorded in the AT
+	Protocol’s public directory (plc.directory). These records are not fully erased even if you delete
+	your account.
+</p>
 <p>
 	As features are added, the information we handle may grow. We will announce significant changes as
 	revisions to this Policy.
@@ -192,8 +239,14 @@
 
 <h2 id="p3">3. What we do not collect</h2>
 <ul>
-	<li><strong>Passwords</strong>: You sign in via OAuth; the operator never receives one.</li>
-	<li><strong>Email addresses</strong>: Not needed to sign up, so we do not collect them.</li>
+	<li>
+		<strong>Passwords</strong>: The Nagi app never receives them. If you signed up on Nagi’s server,
+		that server receives your password when you sign up and log in, and stores only a value used to
+		check it.
+	</li>
+	<li>
+		<strong>Email addresses</strong>: We do not collect them unless you signed up on Nagi’s server.
+	</li>
 	<li><strong>Payment details, phone numbers, location</strong>: Not collected.</li>
 	<li>
 		<strong>Advertising identifiers or cookies</strong>: The Service carries no advertising, creates
@@ -204,6 +257,8 @@
 		<strong>IP addresses</strong>: Held briefly in memory to rate-limit excessive access, never
 		written to our database. They do appear in our hosting provider's access records (<a href="#p6"
 			>Section 6</a
+		>). If you signed up on Nagi’s server, they are also kept as login records (<a href="#p2"
+			>Section 2</a
 		>).
 	</li>
 </ul>
@@ -219,6 +274,10 @@
 		Radio
 	</li>
 	<li>To deliver notifications</li>
+	<li>
+		To provide accounts on Nagi’s server: verifying sign-ups, logging you in, helping you get back
+		in, and sending security notices
+	</li>
 	<li>To prevent abuse and excessive load</li>
 	<li>
 		To understand anonymous traffic and OAuth recovery trends, investigate faults, and improve the
@@ -374,6 +433,27 @@
 			<tr>
 				<td>Your PDS operator</td>
 				<td>Login authentication, reading and writing records</td>
+			</tr>
+			<tr>
+				<td>
+					Our email delivery provider (<a
+						href="https://resend.com/legal/privacy-policy"
+						target="_blank"
+						rel="noreferrer noopener">Resend</a
+					>, United States)
+				</td>
+				<td>
+					Only for people who signed up on Nagi’s server. Receives your email address and the
+					content of the email in order to deliver verification codes and similar messages
+				</td>
+			</tr>
+			<tr>
+				<td>Google, Discord and GitHub</td>
+				<td>
+					Only if you choose to sign up or log in with one of them, you are taken to that service.
+					It learns that you are using Nagi, along with details such as your IP address, and handles
+					them under its own privacy policy
+				</td>
 			</tr>
 			<tr>
 				<td>
@@ -591,8 +671,9 @@
 <div class="callout">
 	<p>
 		From "Delete data" in Settings, you can
-		<strong>delete all of your data described in this Policy from our servers.</strong> Nagi data in your
-		PDS is also deleted, as listed below. This cannot be undone.
+		<strong>delete all of your data described in this Policy from our servers.</strong> Nagi data in
+		your PDS is also deleted, as listed below. This cannot be undone. It does not delete an account
+		on Nagi’s server (<a href="#p9-account">see below</a>).
 	</p>
 </div>
 
@@ -644,6 +725,11 @@
 		completely, you must delete them from your PDS yourself.
 	</li>
 	<li>
+		<strong>Your account on Nagi’s server.</strong> Deleting it requires a separate request (<a
+			href="#p9-account">see below</a
+		>).
+	</li>
+	<li>
 		Copies of public records fetched or cached by other AppViews or search engines. These are
 		outside the operator's control.
 	</li>
@@ -659,6 +745,16 @@
 <p>
 	We keep a record of how often features are used for statistical purposes; when you delete your
 	data, we unlink those records from your DID.
+</p>
+
+<h3 id="p9-account">Deleting your account on Nagi’s server</h3>
+<p>
+	“Delete data” in Settings removes the data Nagi uses for display and features. It does not delete
+	your account on Nagi’s server. To delete that account, please contact us at the address in
+	<a href="#p12">Section 12</a>. Doing so removes your email address, login information, information
+	from other services, posts and other account data from the server.
+	<strong>Copies in backups are removed within six months.</strong> Records in the AT Protocol’s
+	public directory (plc.directory) are not fully erased (<a href="#p2">Section 2</a>).
 </p>
 
 <h2 id="p10">10. Age verification</h2>

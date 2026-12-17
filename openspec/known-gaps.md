@@ -536,7 +536,7 @@ change [add-announcements](changes/add-announcements/proposal.md)（2026-12-16�
 確認：2026-12-17、change `add-nagi-signup-server`
 
 - 残した項目：本番のサーバーは招待制で、上流の標準の画面のまま動いている。招待制を外すと、Nagiの選択肢がクライアントの更新なしに全員へ表示される。画面・メール・規約の準備を終えてから外す。
-- 残した項目：現行の利用規約とプライバシーポリシーは、運営者がPDSを運営せず、パスワードとメールアドレスを受け取らない前提で書かれている。[改定案](changes/archive/2026-12-17-add-nagi-signup-server/legal-draft.md)はオーナーの確認待ちで、公開中の文面は変えていない。
+- 解消済み：利用規約とプライバシーポリシーが、運営者がPDSを運営せず、パスワードとメールアドレスを受け取らない前提で書かれていた。[改定案](changes/archive/2026-12-17-add-nagi-signup-server/legal-draft.md)をオーナーの決定（2026-12-17）で確定し、日英の本文に反映した。法律の専門家の確認は受けていない。 [MOD-10](specs/moderation-privacy/spec.md#mod-10)
 - 残した項目：パスキーの作成画面に出るサービス名は `Tranquil PDS` のままで、Nagiの表示言語も引き継がない。どちらもサーバー本体の変更が要る。
 - 残した項目：リスト投稿は、Nagiのサーバーのアカウントでは使えない。
 - 残した項目：しばらく送るものがないと、サーバーはメールの送信を最大30秒ほど待つ（上流の動作で、設定では変えられない）。確認コードの画面に、1分ほどかかることがあると書いた。
@@ -548,7 +548,7 @@ change [add-announcements](changes/add-announcements/proposal.md)（2026-12-16�
 確認：2026-12-17、change `add-signup-external-services`
 
 - 残した項目：本番のサーバーでは、外部サービスはすべて無効のままである。各サービスへの登録と設定は、[手順書](../pds-ui/external-services.md)に沿ってオーナーが行う。
-- 残した項目：外部サービスから受け取る情報を加えた[プライバシーポリシーの改定案](changes/archive/2026-12-17-add-signup-external-services/legal-draft.md)は、オーナーの確認待ちである。
+- 解消済み：外部サービスから受け取る情報を加えた[プライバシーポリシーの改定案](changes/archive/2026-12-17-add-signup-external-services/legal-draft.md)を、Google・Discord・GitHubの3つに絞って日英の本文に反映した（オーナーの決定、2026-12-17）。GitLabは有効にしない。 [MOD-10](specs/moderation-privacy/spec.md#mod-10)
 - 残した項目：登録後に外部サービスを足す・外す操作は、上流の管理画面にしかない。Nagiからは案内していない。
 - 確認した範囲：Tranquil v0.10.0 を使い捨ての環境で動かし、偽の外部サービスで、4つのサービスの登録と再ログイン、確認コード、メールのリンク、取り消し、接続の失敗、期限切れ、招待制、パスワードの設定による復帰を確かめた。本体が接続する宛先だけを、偽のサービスに書き換えて動かした。
-- 未確認：本物のGoogle・Discord・GitHub・GitLabとの接続、実機、アプリの中のブラウザでの動作。
+- 未確認：本物のGoogle・Discord・GitHubとの接続、実機、アプリの中のブラウザでの動作。
