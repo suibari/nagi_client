@@ -219,6 +219,53 @@ p.nagi-problem {
 	text-decoration: underline;
 }
 
+.nagi-sso {
+	margin-bottom: 24px;
+}
+
+.nagi-sso-button {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	width: 100%;
+	margin-bottom: 8px;
+	padding: 12px 16px;
+	border: 1px solid var(--border-dark);
+	background: var(--bg-card);
+	color: var(--text-primary);
+}
+
+.nagi-sso-button:hover:not(:disabled) {
+	background: var(--bg-hover);
+	color: var(--text-primary);
+}
+
+.nagi-sso summary {
+	min-height: 44px;
+	padding: 10px 0;
+	color: var(--secondary);
+	cursor: pointer;
+	font-size: 0.875rem;
+}
+
+.nagi-divider {
+	display: flex;
+	align-items: center;
+	gap: 16px;
+	margin: 16px 0 0;
+	color: var(--text-secondary);
+	font-size: 0.875rem;
+}
+
+.nagi-divider::before,
+.nagi-divider::after {
+	content: '';
+	flex: 1;
+	height: 1px;
+	background: var(--border-color);
+}
+
 .nagi-consent-summary {
 	margin: 16px 0;
 	padding-left: 1.25em;

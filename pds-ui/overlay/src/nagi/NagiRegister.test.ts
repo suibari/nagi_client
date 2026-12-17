@@ -4,6 +4,7 @@ import { initI18n } from '../lib/i18n';
 import NagiRegister from './NagiRegister.svelte';
 
 let inviteCodeRequired = false;
+let providers: { provider: string; name: string; icon: string }[] = [];
 let requests: { url: string; body: Record<string, unknown> }[] = [];
 
 const json = (body: unknown, status = 200) =>
@@ -25,6 +26,7 @@ beforeEach(async () => {
 	localStorage.setItem('tranquil-pds-locale', 'ja');
 	await initI18n();
 	inviteCodeRequired = false;
+	providers = [];
 	requests = [];
 	vi.stubGlobal(
 		'fetch',
@@ -33,6 +35,7 @@ beforeEach(async () => {
 			if (url.includes('describeServer')) {
 				return json({ availableUserDomains: ['.nagi.nexus'], inviteCodeRequired });
 			}
+			if (url.includes('/oauth/sso/providers')) return json({ providers });
 			if (url.includes('check-handle-available')) return json({ available: true });
 			requests.push({ url, body: JSON.parse(String(request?.body ?? '{}')) });
 			return json({ error: 'InvalidEmail', message: 'bad' }, 400);
@@ -86,5 +89,27 @@ describe('AUTH-14 registration form', () => {
 			expect(screen.getByRole('alert')).toHaveTextContent('メールアドレスを確かめてください。'),
 		);
 		expect(requests[0].body).toMatchObject({ handle: 'alice.nagi.nexus', email: 'a@b' });
+	});
+
+	it('AUTH-15 adds the enabled services without removing the other ways', async () => {
+		vi.stubGlobal('PublicKeyCredential', function PublicKeyCredential() {});
+		providers = [
+			{ provider: 'github', name: 'GitHub', icon: 'github' },
+			{ provider: 'google', name: 'Google', icon: 'google' },
+		];
+		await open('register');
+		expect(screen.getByText('ほかの方法（GitHub）').closest('details')).not.toHaveAttribute('open');
+		expect(screen.getByRole('button', { name: 'パスキーで登録' })).toBeInTheDocument();
+		await fireEvent.click(screen.getByRole('button', { name: 'Googleで続ける' }));
+		await waitFor(() => expect(requests).toHaveLength(1));
+		expect(requests[0]).toMatchObject({
+			url: '/oauth/sso/initiate',
+			body: { provider: 'google', action: 'login', request_uri: 'urn:test' },
+		});
+	});
+
+	it('AUTH-15 shows no divider when no service is enabled', async () => {
+		await open('register');
+		expect(document.querySelector('.nagi-sso')).toBeNull();
 	});
 });

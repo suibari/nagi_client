@@ -2,7 +2,6 @@
 	import { untrack } from 'svelte';
 	import { navigate, routes, getCurrentPath, getFullUrl } from '../lib/router.svelte';
 	import { api } from '../lib/api';
-	import { resendVerification } from '../lib/auth.svelte';
 	import { _ } from '../lib/i18n';
 	import { ensureRequestUri, getRequestUriFromUrl } from '../lib/oauth';
 	import {
@@ -13,10 +12,14 @@
 	import type { RegistrationFlow, RegistrationMode } from '../lib/registration';
 	import { performPasskeyRegistration } from '../lib/flows/perform-passkey-registration';
 	import { unsafeAsEmail } from '../lib/types/branded';
-	import { isOk } from '../lib/types/result';
-	import HandleInput from '../components/HandleInput.svelte';
-	import { NAGI_LOGIN_URL, NAGI_ORIGIN } from './links';
+	import HandleField from './HandleField.svelte';
+	import LegalNote from './LegalNote.svelte';
+	import SsoButtons from './SsoButtons.svelte';
+	import VerifyEmail from './VerifyEmail.svelte';
+	import { NAGI_LOGIN_URL } from './links';
 	import { isHandleName, registrationErrorKey } from './registration-errors';
+	import { cancelRequest } from './request';
+	import { loadProviders, type SsoProvider } from './sso';
 
 	const passkeySupported = typeof window.PublicKeyCredential === 'function';
 	const mode: RegistrationMode = $derived(
@@ -26,12 +29,12 @@
 	let flow = $state<RegistrationFlow | null>(null);
 	let domains = $state<string[]>([]);
 	let inviteCodeRequired = $state(false);
+	let providers = $state<SsoProvider[]>([]);
 	let loadFailed = $state(false);
 	let expired = $state(false);
 	let confirmPassword = $state('');
 	let code = $state('');
 	let errorKey = $state<string | null>(null);
-	let resend = $state<'idle' | 'sending' | 'sent'>('idle');
 	let passwordLinkSent = $state(false);
 
 	const step = $derived(flow?.state.step);
@@ -59,7 +62,8 @@
 		const previous = flow;
 		try {
 			if (!(await ensureRequestUri())) return;
-			const server = await api.describeServer();
+			const [server, services] = await Promise.all([api.describeServer(), loadProviders()]);
+			providers = services;
 			domains = server.availableUserDomains.map((domain) => domain.replace(/^\./, ''));
 			inviteCodeRequired = server.inviteCodeRequired;
 			const restored = restoreRegistrationFlow();
@@ -121,7 +125,6 @@
 		flow = null;
 		code = '';
 		confirmPassword = '';
-		resend = 'idle';
 		passwordLinkSent = false;
 		finishing = false;
 		void open(mode);
@@ -200,25 +203,9 @@
 		}
 	}
 
-	async function verify(event: SubmitEvent) {
-		event.preventDefault();
-		if (!flow || busy || !code.trim()) return;
+	async function verify() {
 		errorKey = null;
-		resend = 'idle';
-		await flow.verifyAccount(code);
-	}
-
-	async function resendCode() {
-		if (!flow?.account || resend === 'sending') return;
-		resend = 'sending';
-		errorKey = null;
-		flow.clearError();
-		const result = await resendVerification(flow.account.did);
-		if (isOk(result)) resend = 'sent';
-		else {
-			resend = 'idle';
-			errorKey = registrationErrorKey(result.error);
-		}
+		await flow?.verifyAccount(code);
 	}
 
 	async function returnToNagi() {
@@ -260,24 +247,6 @@
 		expired = true;
 	}
 
-	async function cancel() {
-		try {
-			const response = await fetch('/oauth/authorize/deny', {
-				method: 'POST',
-				headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-				body: JSON.stringify({ request_uri: getRequestUriFromUrl() }),
-			});
-			const data = await response.json();
-			if (response.ok && data.redirect_uri) {
-				window.location.href = data.redirect_uri;
-				return;
-			}
-		} catch (error) {
-			console.error('Failed to cancel registration', error);
-		}
-		window.location.href = NAGI_LOGIN_URL;
-	}
-
 	function switchMode(event: MouseEvent, next: RegistrationMode) {
 		event.preventDefault();
 		const request_uri = getRequestUriFromUrl() ?? undefined;
@@ -309,40 +278,20 @@
 	{:else if step === 'info'}
 		<h1>{$_('nagi.register.title')}</h1>
 		<p class="nagi-lead">{$_('nagi.register.lead')}</p>
+		<SsoButtons {providers} divider={$_('nagi.sso.orEmail')} disabled={busy} />
 		<form onsubmit={createAccount} novalidate>
-			<div class="nagi-field">
-				<label for="handle">{$_('nagi.register.handleLabel')}</label>
-				<HandleInput
-					value={flow.info.handle}
-					{domains}
-					selectedDomain={domains[0] ?? ''}
-					placeholder={$_('nagi.register.handlePlaceholder')}
-					autocomplete="username"
-					disabled={busy}
-					onInput={(value) => {
-						if (flow) flow.info.handle = value;
-					}}
-					onDomainChange={() => {}}
-				/>
-				<p class="nagi-note" aria-live="polite">
-					{#if !handleName}
-						{$_('nagi.register.handleHint')}
-					{:else if !isHandleName(handleName)}
-						{$_('nagi.errors.handleFormat')}
-					{:else if flow.state.checkingHandle}
-						{$_('nagi.register.handleChecking')}
-					{:else if flow.state.handleAvailable === false}
-						<span class="nagi-problem">{$_('nagi.register.handleUnavailable')}</span>
-					{:else}
-						{$_(
-							flow.state.handleAvailable
-								? 'nagi.register.handleAvailable'
-								: 'nagi.register.handlePreview',
-							{ values: { handle: fullHandle } },
-						)}
-					{/if}
-				</p>
-			</div>
+			<HandleField
+				value={flow.info.handle}
+				{domains}
+				name={handleName}
+				{fullHandle}
+				checking={flow.state.checkingHandle}
+				available={flow.state.handleAvailable}
+				disabled={busy}
+				onInput={(value) => {
+					if (flow) flow.info.handle = value;
+				}}
+			/>
 			<div class="nagi-field">
 				<label for="email">{$_('nagi.register.emailLabel')}</label>
 				<input
@@ -414,19 +363,12 @@
 				{/if}
 			</div>
 		</form>
-		<p class="nagi-note nagi-legal">
-			{$_('nagi.register.agreeBefore')}<a
-				href={`${NAGI_ORIGIN}/terms`}
-				target="_blank"
-				rel="noopener">{$_('nagi.register.terms')}</a
-			>{$_('nagi.register.agreeSeparator')}<a
-				href={`${NAGI_ORIGIN}/privacy`}
-				target="_blank"
-				rel="noopener">{$_('nagi.register.privacy')}</a
-			>{$_('nagi.register.agreeAfter')}
-		</p>
-		<button type="button" class="link nagi-cancel" onclick={cancel} disabled={busy}
-			>{$_('nagi.register.cancel')}</button
+		<LegalNote />
+		<button
+			type="button"
+			class="link nagi-cancel"
+			onclick={() => cancelRequest(getRequestUriFromUrl())}
+			disabled={busy}>{$_('nagi.register.cancel')}</button
 		>
 	{:else if step === 'passkey'}
 		<h1>{$_('nagi.passkey.title')}</h1>
@@ -442,42 +384,23 @@
 		<button type="button" class="link nagi-cancel" onclick={startOver} disabled={busy}
 			>{$_('nagi.register.startOver')}</button
 		>
-	{:else if step === 'verify'}
-		<h1>{$_('nagi.verify.title')}</h1>
-		<p class="nagi-lead">
-			{$_('nagi.verify.lead', { values: { email: flow.info.email.trim() } })}
-		</p>
-		<form onsubmit={verify} novalidate>
-			<div class="nagi-field">
-				<label for="verification-code">{$_('nagi.verify.codeLabel')}</label>
-				<input
-					id="verification-code"
-					type="text"
-					autocomplete="one-time-code"
-					autocapitalize="none"
-					spellcheck="false"
-					bind:value={code}
-					disabled={busy}
-					aria-describedby="code-hint"
-				/>
-				<p class="nagi-note" id="code-hint">{$_('nagi.verify.codeHint')}</p>
-			</div>
-			{@render problem()}
-			{#if resend === 'sent'}<p class="nagi-note" role="status">{$_('nagi.verify.resent')}</p>{/if}
-			<button type="submit" disabled={busy || !code.trim()}>
-				{$_(busy ? 'nagi.verify.submitting' : 'nagi.verify.submit')}
-			</button>
-		</form>
-		<button
-			type="button"
-			class="link nagi-cancel"
-			onclick={resendCode}
-			disabled={busy || resend === 'sending'}
-			>{$_(resend === 'sending' ? 'nagi.verify.resending' : 'nagi.verify.resend')}</button
+	{:else if step === 'verify' && flow.account}
+		<VerifyEmail
+			did={flow.account.did}
+			email={flow.info.email.trim()}
+			{busy}
+			bind:code
+			errorKey={shownErrorKey}
+			onVerify={verify}
+			onResend={() => {
+				errorKey = null;
+				flow?.clearError();
+			}}
 		>
-		<button type="button" class="link nagi-cancel" onclick={startOver} disabled={busy}
-			>{$_('nagi.register.startOver')}</button
-		>
+			<button type="button" class="link nagi-cancel" onclick={startOver} disabled={busy}
+				>{$_('nagi.register.startOver')}</button
+			>
+		</VerifyEmail>
 	{:else if passwordLinkSent}
 		<h1>{$_('nagi.passkey.fallbackTitle')}</h1>
 		<p role="status">{$_('nagi.passkey.fallbackSent', { values: { handle: fullHandle } })}</p>
