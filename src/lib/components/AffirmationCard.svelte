@@ -136,7 +136,7 @@
 			種族と攻守を収めた効果欄・属性の色の縁で組む。
 		-->
 		<header class="card-head name-plate">
-			<h3 class="card-name">{name}</h3>
+			<h3 class="card-name" data-tilt-foil>{name}</h3>
 			<span class="card-attr-label" aria-hidden="true">{attributeLabel}</span>
 			<span class="card-attr" title={attributeLabel} aria-label={attributeLabel}>
 				{ATTRIBUTE_ICON[card.attribute]}
@@ -832,32 +832,39 @@
 		--tier-line: #cc3a4e;
 	}
 	/*
-	 * プリズム。虹色にはせず、銀の地に細い縦の光の筋。
-	 * 文字は濃い銀の縦縞に、青みと紫みの鋼色の照りがゆっくり横切る（照りも濃い色なので字が消えない）。
-	 * 罫線・札・印の縁は、明るい筋まで入れた縦縞の箔にする。
+	 * プリズム。銀を基調に、傾きで虹の干渉色と白い照りが字の上を走る。
+	 * 明るい銀の字は白い面では読めないので、名前の札だけを濃い鋼色の板にし、その上で銀を光らせる。
+	 * 虹は `color` の合成で色味だけを乗せ、明るさは銀のまま保つ（字の明るさが板との差を保つ）。
 	 */
 	.card[data-drawn-tier='prism'],
 	.tier-prism {
 		--tier-ink: #2f3842;
-		--tier-text:
-			linear-gradient(
-				100deg,
-				transparent 38%,
-				#3f6f96 46%,
-				#4a5f8a 50%,
-				#5d4f8c 54%,
-				transparent 62%
-			),
-			repeating-linear-gradient(
-				90deg,
-				#2f3842 0 1.4px,
-				#56616d 1.4px 2.2px,
-				#9aa6b2 2.2px 2.8px,
-				#3c4651 2.8px 4.4px,
-				#66717d 4.4px 5px,
-				#8f9ba7 5px 5.5px,
-				#2f3842 5.5px 7px
-			);
+		--tier-plate: linear-gradient(180deg, #363f4a, #1c222a 55%, #29313b);
+		--tier-chrome: linear-gradient(
+			180deg,
+			#ffffff 0%,
+			#e3e8ee 34%,
+			#aab5c0 50%,
+			#eef2f6 64%,
+			#c9d1d9 100%
+		);
+		--tier-spectrum: linear-gradient(
+			100deg,
+			rgb(255 92 170 / 0.75),
+			rgb(255 196 64 / 0.75) 14%,
+			rgb(64 224 150 / 0.75) 28%,
+			rgb(64 170 255 / 0.75) 42%,
+			rgb(170 110 255 / 0.75) 56%,
+			rgb(255 92 170 / 0.75) 70%,
+			rgb(255 196 64 / 0.75) 84%,
+			rgb(64 224 150 / 0.75)
+		);
+		--tier-glint: linear-gradient(
+			105deg,
+			transparent 44%,
+			rgb(255 255 255 / 0.95) 50%,
+			transparent 56%
+		);
 		--tier-stripes: repeating-linear-gradient(
 			90deg,
 			#5b6672 0 1.4px,
@@ -892,8 +899,32 @@
 		color: transparent;
 		-webkit-text-stroke: 0.35px var(--tier-ink);
 	}
+	/*
+	 * --foil-gx / --foil-gy は CardTilt が傾きから字の要素へ直に渡す（-1〜1）。照りは指の側へ、
+	 * 虹は逆向きに速く流して、角度で色が変わって見せる。
+	 */
 	.card[data-drawn-tier='prism'] .card-name {
-		animation: tier-sheen 6s ease-in-out infinite;
+		background-image: var(--tier-glint), var(--tier-spectrum), var(--tier-chrome);
+		background-size:
+			300% 100%,
+			240% 100%,
+			100% 100%;
+		background-position:
+			calc(38% - var(--foil-gx, 0) * 30% - var(--foil-gy, 0) * 10%) 0,
+			calc(30% + var(--foil-gx, 0) * 50% + var(--foil-gy, 0) * 25%) 0,
+			0 0;
+		background-blend-mode: normal, color, normal;
+		-webkit-text-stroke: 0;
+	}
+	.card.detail[data-drawn-tier='prism'] .name-plate {
+		background: var(--tier-plate);
+	}
+	.card.detail[data-drawn-tier='prism'] .card-attr-label {
+		color: #e3e8ee;
+	}
+	.card.detail[data-drawn-tier='prism'] .name-plate .card-attr {
+		border-radius: 50%;
+		background: radial-gradient(circle, #ffffff 55%, #c9d1d9 70%, transparent 72%);
 	}
 	.card[data-drawn-tier] .card-attr {
 		filter: drop-shadow(0 0 1.5px var(--tier-line));
@@ -919,33 +950,22 @@
 			inset 0 0 0 1px rgb(255 255 255 / 0.95),
 			inset 0 0 0 2px #c3ccd5;
 	}
+	.card.detail[data-drawn-tier='prism'] .name-plate {
+		box-shadow:
+			inset 0 0 0 1px #c3ccd5,
+			inset 0 0 0 2px #1c222a,
+			0 1px 0 rgb(0 0 0 / 0.12);
+	}
 	.card.detail[data-drawn-tier='prism'] .effect-stats {
 		border-block-start: 1.5px solid transparent;
 		border-image: var(--tier-rule) 1;
 	}
-	@keyframes tier-sheen {
-		0% {
-			background-position:
-				160% 0,
-				0 0;
-		}
-		60%,
-		100% {
-			background-position:
-				-60% 0,
-				0 0;
-		}
-	}
-
 	@media (prefers-reduced-motion: reduce) {
 		.card-attr.attribute-glow::before {
 			animation: none;
 			opacity: 0.4;
 		}
 		.rarity-aar {
-			animation: none;
-		}
-		.card[data-drawn-tier='prism'] .card-name {
 			animation: none;
 		}
 	}

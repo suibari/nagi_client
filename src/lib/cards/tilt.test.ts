@@ -120,6 +120,13 @@ describe('card lighting follows the tilt (CARD-11)', () => {
 		expect(translate(leftBottom.shadow).y).toBeLessThan(translate(rightTop.shadow).y);
 	});
 
+	it('字の箔へ渡す光源の向きは指の側を指し、中央では0', () => {
+		expect(cardLighting(CARD_TILT_REST).foilText).toEqual({ gx: 0, gy: 0 });
+		const rightTop = cardLighting(cardTiltAt(rect, 300, 200)).foilText;
+		expect(rightTop.gx).toBeGreaterThan(0);
+		expect(rightTop.gy).toBeLessThan(0);
+	});
+
 	it('光の層は transform だけで動かす', () => {
 		expect(tiltComponent).toContain('style:transform={light.shadow}');
 		expect(tiltComponent).toContain('style:transform={light.edge}');

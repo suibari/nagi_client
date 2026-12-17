@@ -82,6 +82,17 @@
 		current.rx || current.ry ? `rotateX(${current.rx}deg) rotateY(${current.ry}deg)` : undefined,
 	);
 
+	// 字の箔（累計のプリズムの名前）へ傾きを渡す。継承する変数にするとカードの中身すべてが毎フレーム
+	// 再計算されるので、印の付いた要素にだけ直に書く。
+	$effect(() => {
+		const { gx, gy } = light.foilText;
+		if (!el) return;
+		for (const node of el.querySelectorAll<HTMLElement>('[data-tilt-foil]')) {
+			node.style.setProperty('--foil-gx', String(gx));
+			node.style.setProperty('--foil-gy', String(gy));
+		}
+	});
+
 	// pointermove は1フレームに何度も来るので、描画1回ぶんにまとめて getBoundingClientRect を減らす。
 	function move(e: PointerEvent) {
 		if (!canTilt || !el) return;

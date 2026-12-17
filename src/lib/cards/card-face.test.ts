@@ -7,6 +7,7 @@ const affirmationCard = read('../components/AffirmationCard.svelte');
 const detailDialog = read('../components/CardDetailDialog.svelte');
 const cardBack = read('../components/CardBack.svelte');
 const cardPack = read('../components/CardPack.svelte');
+const tiltComponent = read('../components/CardTilt.svelte');
 
 // カード面を出す、詳細モーダル以外の場所。ここでは詳細の飾りも累計の色も付けない。
 const OTHER_PLACES = [
@@ -97,7 +98,7 @@ describe('詳細モーダルのカード面（CARD-16）', () => {
 		expect(affirmationCard).toContain('data-drawn-tier={tier}');
 	});
 
-	it('プリズムは虹色ではなく銀の地の縦の筋', () => {
+	it('プリズムの印と札の縁は、彩度の低い銀の縦の筋', () => {
 		const prism = block(affirmationCard, "\t.card[data-drawn-tier='prism'],\n\t.tier-prism");
 		const stripes = prism.slice(prism.indexOf('--tier-stripes'), prism.indexOf('--tier-foil'));
 		expect(stripes).toContain('repeating-linear-gradient(\n\t\t\t90deg');
@@ -121,12 +122,9 @@ describe('累計の色の読みやすさ（CARD-17）', () => {
 	// 白い面（#fbfdfd ≒ 白）に対するコントラスト比。
 	const contrastOnWhite = (color: [number, number, number]) => 1.05 / (luminance(color) + 0.05);
 
-	for (const tier of ['silver', 'gold', 'red', 'prism']) {
+	for (const tier of ['silver', 'gold', 'red']) {
 		it(`${tier} の名前は白い面で読める濃さの色だけで塗り、濃い縁取りを付ける`, () => {
-			const selector =
-				tier === 'prism'
-					? "\t.card[data-drawn-tier='prism'],\n\t.tier-prism"
-					: `\t.card[data-drawn-tier='${tier}'],\n\t.tier-${tier}`;
+			const selector = `\t.card[data-drawn-tier='${tier}'],\n\t.tier-${tier}`;
 			const rules = block(affirmationCard, selector);
 			const ink = hexColors(rules.slice(rules.indexOf('--tier-ink'), rules.indexOf('--tier-text')));
 			expect(contrastOnWhite(ink[0])).toBeGreaterThanOrEqual(7);
@@ -141,6 +139,40 @@ describe('累計の色の読みやすさ（CARD-17）', () => {
 			for (const color of colors) expect(contrastOnWhite(color)).toBeGreaterThanOrEqual(2.3);
 		});
 	}
+
+	it('プリズムの名前は濃い板の上の明るい銀で、板との差を保つ', () => {
+		const prism = block(affirmationCard, "\t.card[data-drawn-tier='prism'],\n\t.tier-prism");
+		const part = (name: string) =>
+			prism.slice(prism.indexOf(name), prism.indexOf(';', prism.indexOf(name)));
+		const plate = hexColors(part('--tier-plate'));
+		const chrome = hexColors(part('--tier-chrome'));
+		expect(plate.length).toBeGreaterThanOrEqual(3);
+		expect(chrome.length).toBeGreaterThanOrEqual(5);
+		const contrast = (a: [number, number, number], b: [number, number, number]) => {
+			const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+			return (hi + 0.05) / (lo + 0.05);
+		};
+		// 虹は color の合成で色味だけを乗せるので、字の明るさは銀のまま。銀のどの色も板のどの色と比べて読める差。
+		for (const c of chrome)
+			for (const p of plate) expect(contrast(c, p)).toBeGreaterThanOrEqual(4.5);
+		const name = block(affirmationCard, "\t.card[data-drawn-tier='prism'] .card-name");
+		expect(name).toContain(
+			'background-image: var(--tier-glint), var(--tier-spectrum), var(--tier-chrome)',
+		);
+		expect(name).toContain('background-blend-mode: normal, color, normal');
+		expect(name).toContain('var(--foil-gx, 0)');
+		expect(name).not.toMatch(/drop-shadow|blur/);
+		expect(affirmationCard).toContain(
+			".card.detail[data-drawn-tier='prism'] .name-plate {\n\t\tbackground: var(--tier-plate);",
+		);
+	});
+
+	it('字の箔の傾きは、印の付いた名前の要素にだけ直に書く', () => {
+		expect(affirmationCard).toContain('<h3 class="card-name" data-tilt-foil>{name}</h3>');
+		expect(tiltComponent).toContain("querySelectorAll<HTMLElement>('[data-tilt-foil]')");
+		expect(tiltComponent).toContain("node.style.setProperty('--foil-gx'");
+		expect(tiltComponent).not.toMatch(/style:--foil/);
+	});
 
 	it('名前はぼかさず、面全体に箔の膜をかけない', () => {
 		const name = block(affirmationCard, '\t.card[data-drawn-tier] .card-name');

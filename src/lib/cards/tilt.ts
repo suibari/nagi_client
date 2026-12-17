@@ -56,6 +56,8 @@ export type CardLighting = {
 	foilSpot: string;
 	/** 光る場所の中で虹の帯を流す。光る場所より速く動かし、角度で色が変わって見せる。 */
 	foilBand: string;
+	/** 字の箔に渡す光源の向き（-1〜1）。字は transform で動かせないので、背景の位置に使う。 */
+	foilText: { gx: number; gy: number };
 };
 
 export function cardLighting({ mx, my }: Pick<CardTilt, 'mx' | 'my'>): CardLighting {
@@ -69,6 +71,7 @@ export function cardLighting({ mx, my }: Pick<CardTilt, 'mx' | 'my'>): CardLight
 		glare: `translate(${pct(gx * 25)}, ${pct(gy * 25)})`,
 		foilSpot: `translate(${pct(gx * 25)}, ${pct(gy * 25)})`,
 		foilBand: `translateX(${pct(-(gx * 22 + gy * 12))})`,
+		foilText: { gx, gy },
 	};
 }
 
