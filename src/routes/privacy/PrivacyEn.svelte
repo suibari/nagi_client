@@ -570,21 +570,18 @@
 	by law.
 </p>
 <p>
-	Posting features <strong>create additional records in your own PDS.</strong> Optional Bluesky
-	linking creates <code>app.bsky.feed.post</code> for crossposts and for replies and quotes to
-	Bluesky posts, <code>app.bsky.feed.like</code> and <code>app.bsky.feed.repost</code> for likes and
-	reposts, and <code>app.bsky.feed.threadgate</code> and <code>app.bsky.feed.postgate</code> for
-	reply and quote settings; Nagi blog posts create
-	<code>site.standard.publication</code> and <code>site.standard.document</code>. All of these are
-	public records. Permission for standard.site is required when you sign in; Bluesky linking
-	permissions (creating and deleting Bluesky posts written from Nagi, likes and reposts, reply and
-	quote settings, reading feeds, and notifications, mutes, bookmarks and reports) are requested only
-	when you enable Bluesky linking. We do not ask for permission to edit Bluesky posts or to follow
-	or block. Posts shown in a Bluesky feed tab are fetched on the spot and are not stored on Nagi's
-	servers. Editing or deleting a Nagi blog post updates or removes the matching standard.site
-	record, and deleting all of your data from Settings removes them as well. Posts written to Bluesky
-	(crossposts, and replies and quotes to Bluesky posts), likes and reposts, and reply and quote
-	settings are treated as Bluesky data and
+	Posting features <strong>create additional records in your own PDS.</strong> With optional Bluesky
+	linking, crossposts, replies and quotes to Bluesky posts, likes and reposts, and reply and quote
+	settings are created in your PDS as Bluesky posts and related data. Nagi blog posts are also
+	created in your PDS as blog data. All of these are public records. Permission for blog posts is
+	required when you sign in; Bluesky linking permissions (creating and deleting Bluesky posts
+	written from Nagi, likes and reposts, reply and quote settings, reading feeds, and notifications,
+	mutes, bookmarks and reports) are requested only when you enable Bluesky linking. We do not ask
+	for permission to edit Bluesky posts or to follow or block. Posts shown in a Bluesky feed tab are
+	fetched on the spot and are not stored on Nagi's servers. Editing or deleting a Nagi blog post
+	updates or removes the matching blog post data, and deleting all of your data from Settings
+	removes them as well. Posts written to Bluesky (crossposts, and replies and quotes to Bluesky
+	posts), likes and reposts, and reply and quote settings are treated as Bluesky data and
 	<strong>are not removed when you delete all of your data from Settings</strong>. They are removed
 	only when you delete or undo them in Nagi (including choosing “Also delete the Bluesky copy” when
 	deleting a Nagi post). Editing a post on Nagi does not change its Bluesky copy.
@@ -674,6 +671,8 @@
 		<strong>delete all of your data described in this Policy from our servers.</strong> Nagi data in
 		your PDS is also deleted, as listed below. This cannot be undone. It does not delete an account
 		on Nagi’s server (<a href="#p9-account">see below</a>).
+		<strong>Deleted data is removed from backups within six months.</strong> The same applies when you
+		delete your account on Nagi’s server.
 	</p>
 </div>
 
@@ -752,8 +751,7 @@
 	“Delete data” in Settings removes the data Nagi uses for display and features. It does not delete
 	your account on Nagi’s server. To delete that account, please contact us at the address in
 	<a href="#p12">Section 12</a>. Doing so removes your email address, login information, information
-	from other services, posts and other account data from the server.
-	<strong>Copies in backups are removed within six months.</strong> Records in the AT Protocol’s
+	from other services, posts and other account data from the server. Records in the AT Protocol’s
 	public directory (plc.directory) are not fully erased (<a href="#p2">Section 2</a>).
 </p>
 
