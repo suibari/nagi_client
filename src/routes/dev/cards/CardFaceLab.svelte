@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { CardRarity, CardView } from '$lib/api/types';
+	import type { CardAttribute, CardRarity, CardView } from '$lib/api/types';
 	import { DRAWN_TIERS, DRAWN_TIER_THRESHOLDS, type DrawnTier } from '$lib/cards/drawn-tier';
 	import AffirmationCard from '$lib/components/AffirmationCard.svelte';
 	import CardBack from '$lib/components/CardBack.svelte';
@@ -19,7 +19,18 @@
 		prism: 'プリズム',
 	};
 
+	const ATTRIBUTES: { value: CardAttribute; label: string }[] = [
+		{ value: 'light', label: '光' },
+		{ value: 'dark', label: '闇' },
+		{ value: 'fire', label: '炎' },
+		{ value: 'water', label: '水' },
+		{ value: 'wind', label: '風' },
+		{ value: 'earth', label: '地' },
+	];
+
 	let rarity = $state<CardRarity>('SR');
+	let attribute = $state<CardAttribute>('water');
+	let withArt = $state(false);
 	let tier = $state<DrawnTier | undefined>('prism');
 	let back = $state(false);
 
@@ -30,7 +41,8 @@
 		id: 2,
 		volume: 1,
 		rarity,
-		attribute: 'water',
+		attribute,
+		art: withArt ? 'anniv-hbd' : undefined,
 		atk: 1200,
 		def: 1800,
 		nameJa: 'ひとやすみの魔法',
@@ -88,6 +100,21 @@
 					>{option}</button
 				>
 			{/each}
+		</div>
+		<div class="row" role="group" aria-label="属性">
+			<span class="label">属性</span>
+			{#each ATTRIBUTES as option (option.value)}
+				<button
+					type="button"
+					aria-pressed={attribute === option.value}
+					onclick={() => (attribute = option.value)}>{option.label}</button
+				>
+			{/each}
+		</div>
+		<div class="row" role="group" aria-label="絵柄">
+			<span class="label">絵柄</span>
+			<button type="button" aria-pressed={!withArt} onclick={() => (withArt = false)}>なし</button>
+			<button type="button" aria-pressed={withArt} onclick={() => (withArt = true)}>あり</button>
 		</div>
 		<div class="row">
 			<span class="label">演出</span>

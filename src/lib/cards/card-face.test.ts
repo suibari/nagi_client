@@ -51,7 +51,7 @@ describe('詳細モーダルのカード面（CARD-16）', () => {
 		}
 	});
 
-	it('詳細のときだけ、名前の札・レア度の段・効果欄（種族と攻守）・地紋・記録を描く', () => {
+	it('詳細のときだけ、トレカの組み立て（名前の札・属性の丸印・印の列・絵の窓・効果欄）で描く', () => {
 		expect(affirmationCard).toContain('const showDetail = $derived(detail && revealed);');
 		const detailStart = affirmationCard.indexOf('{#if revealed && showDetail}');
 		const listStart = affirmationCard.indexOf('{:else if revealed}');
@@ -60,23 +60,41 @@ describe('詳細モーダルのカード面（CARD-16）', () => {
 		const detailMarkup = affirmationCard.slice(detailStart, listStart);
 		for (const className of [
 			'name-plate',
-			'card-attr-label',
-			'rarity-row',
+			'attr-seal',
+			'level-row',
+			'level-marks',
 			'rarity-seal',
+			'art-window',
 			'effect-box',
 			'effect-race',
 			'effect-stats',
+			'effect-numbers',
 			'detail-rosette',
 			'card-record',
 		]) {
 			expect(detailMarkup, className).toContain(className);
 		}
-		// 攻守は効果欄の中、文章のあと。
-		expect(detailMarkup.indexOf('effect-stats')).toBeGreaterThan(
-			detailMarkup.indexOf('card-text-body'),
-		);
+		const at = (needle: string) => detailMarkup.indexOf(needle);
+		// 上から名前の札・印の列・絵の窓・効果欄。
+		expect(at('name-plate')).toBeLessThan(at('level-row'));
+		expect(at('level-row')).toBeLessThan(at('art-window'));
+		expect(at('art-window')).toBeLessThan(at('effect-box'));
+		// 効果欄は文章のあとに罫線の段を置き、左に番号、右に攻守。
+		expect(at('effect-stats')).toBeGreaterThan(at('card-text-body'));
+		expect(at('class="card-stamp"')).toBeGreaterThan(at('effect-stats'));
+		expect(at('effect-numbers')).toBeGreaterThan(at('class="card-stamp"'));
 		expect(affirmationCard.indexOf('class="detail-pattern"')).toBeLessThan(detailStart);
-		expect(affirmationCard).toMatch(/\{#if showDetail && !art\}\s*<div class="detail-pattern"/);
+		expect(affirmationCard).toMatch(/\{#if showDetail\}\s*<div class="detail-pattern"/);
+		// 絵は詳細では窓の中に収め、カード全面には敷かない。
+		expect(affirmationCard).toContain('{#if art && !showDetail}');
+		expect(detailMarkup).toContain('class="window-art"');
+	});
+
+	it('印の列の数はレア度で決まる', () => {
+		expect(affirmationCard).toContain(
+			'const RARITY_MARKS: Record<CardRarity, number> = { N: 1, R: 2, SR: 3, UR: 4, AAR: 5 };',
+		);
+		expect(affirmationCard).toContain('{#each { length: RARITY_MARKS[card.rarity] } as _, i (i)}');
 	});
 
 	it('一覧の並びは今のまま（種族の段・文章・足元の攻守）', () => {
@@ -88,9 +106,13 @@ describe('詳細モーダルのカード面（CARD-16）', () => {
 		expect(list).not.toMatch(/name-plate|effect-box|rarity-seal/);
 	});
 
-	it('縁は属性の色で淡く塗る', () => {
-		expect(block(affirmationCard, '\t.card.detail')).toContain('background: var(--detail-frame)');
+	it('縁は属性の色で淡く塗り、外周を金の縁で囲む', () => {
+		const detail = block(affirmationCard, '\t.card.detail');
+		expect(detail).toContain('background-image: var(--detail-frame), var(--detail-rim)');
+		expect(detail).toContain('--detail-rim: linear-gradient(');
 		expect(affirmationCard).toContain('color-mix(in srgb, var(--attr-ink) 30%, #fff)');
+		// 絵の窓は内側に影を落とす。
+		expect(block(affirmationCard, '\t.art-window::after')).toContain('inset 0 2px 6px');
 	});
 
 	it('未所持のカードには累計の色を付けない', () => {
@@ -140,42 +162,49 @@ describe('累計の色の読みやすさ（CARD-17）', () => {
 		});
 	}
 
-	it('プリズムの名前は濃い板の上の明るい銀で、板との差を保つ', () => {
+	it('プリズムの名前は縁文字：濃い縁で白い札の上でも読め、中の明るい銀とも差を保つ', () => {
 		const prism = block(affirmationCard, "\t.card[data-drawn-tier='prism'],\n\t.tier-prism");
 		const part = (name: string) =>
 			prism.slice(prism.indexOf(name), prism.indexOf(';', prism.indexOf(name)));
-		const plate = hexColors(part('--tier-plate'));
+		const [edge] = hexColors(part('--tier-edge'));
 		const chrome = hexColors(part('--tier-chrome'));
-		expect(plate.length).toBeGreaterThanOrEqual(3);
 		expect(chrome.length).toBeGreaterThanOrEqual(5);
 		const contrast = (a: [number, number, number], b: [number, number, number]) => {
 			const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
 			return (hi + 0.05) / (lo + 0.05);
 		};
-		// 虹は color の合成で色味だけを乗せるので、字の明るさは銀のまま。銀のどの色も板のどの色と比べて読める差。
-		for (const c of chrome)
-			for (const p of plate) expect(contrast(c, p)).toBeGreaterThanOrEqual(4.5);
-		const name = block(affirmationCard, "\t.card[data-drawn-tier='prism'] .card-name");
-		expect(name).toContain(
+		expect(contrastOnWhite(edge)).toBeGreaterThanOrEqual(7);
+		// 虹は color の合成で色味だけを乗せるので、字の明るさは銀のまま。銀のどの色も縁と比べて読める差。
+		for (const c of chrome) expect(contrast(c, edge)).toBeGreaterThanOrEqual(4.5);
+		expect(prism).not.toContain('--tier-plate');
+
+		const fill = block(affirmationCard, "\t.card[data-drawn-tier='prism'] .name-fill");
+		expect(fill).toContain(
 			'background-image: var(--tier-glint), var(--tier-spectrum), var(--tier-chrome)',
 		);
-		expect(name).toContain('background-blend-mode: normal, color, normal');
-		expect(name).toContain('var(--foil-gx, 0)');
-		expect(name).not.toMatch(/drop-shadow|blur/);
+		expect(fill).toContain('background-blend-mode: normal, color, normal');
+		expect(fill).toContain('var(--foil-gx, 0)');
+		// 縁はぼかさない（影は ぼかし 0 の輪だけ）。
+		const edgeRule = block(affirmationCard, '\t.name-edge');
+		const shadows = [
+			...edgeRule.matchAll(/(-?[\d.]+(?:em)?) (-?[\d.]+(?:em)?) (\S+) var\(--tier-edge\)/g),
+		];
+		expect(shadows.length).toBeGreaterThanOrEqual(8);
+		for (const [, , , blur] of shadows) expect(blur).toBe('0');
 		expect(affirmationCard).toContain(
-			".card.detail[data-drawn-tier='prism'] .name-plate {\n\t\tbackground: var(--tier-plate);",
+			'{#if tier === \'prism\'}<span class="name-edge" aria-hidden="true">{name}</span>{/if}',
 		);
 	});
 
 	it('字の箔の傾きは、印の付いた名前の要素にだけ直に書く', () => {
-		expect(affirmationCard).toContain('<h3 class="card-name" data-tilt-foil>{name}</h3>');
+		expect(affirmationCard).toContain('<span class="name-fill" data-tilt-foil>{name}</span>');
 		expect(tiltComponent).toContain("querySelectorAll<HTMLElement>('[data-tilt-foil]')");
 		expect(tiltComponent).toContain("node.style.setProperty('--foil-gx'");
 		expect(tiltComponent).not.toMatch(/style:--foil/);
 	});
 
 	it('名前はぼかさず、面全体に箔の膜をかけない', () => {
-		const name = block(affirmationCard, '\t.card[data-drawn-tier] .card-name');
+		const name = block(affirmationCard, '\t.card[data-drawn-tier] .name-fill');
 		expect(name).toContain('background: var(--tier-text)');
 		expect(name).toContain('-webkit-text-stroke');
 		expect(name).not.toContain('drop-shadow');
