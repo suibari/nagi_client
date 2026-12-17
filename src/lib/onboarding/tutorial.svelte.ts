@@ -48,8 +48,9 @@ export function firstWeekHintFor(saved: Saved | null, today: string): FirstWeekH
 	if (!saved.done.includes('post')) return undefined;
 	const day = dayNumber(saved.startedOn, today);
 	if (day === undefined) return undefined;
+	// 使わなかった案内を後ろの日へ回さない。6〜7日目は何も出さない。
 	const hint: FirstWeekHint | undefined =
-		day === 4 || day === 5 ? 'trilines' : day === 6 || day === 7 ? 'mood' : undefined;
+		day === 2 || day === 3 ? 'trilines' : day === 4 || day === 5 ? 'mood' : undefined;
 	return hint && !saved.used?.includes(hint) ? hint : undefined;
 }
 

@@ -115,11 +115,11 @@ test('the reaction row goes to the feed', async ({ page }) => {
 
 test.describe('first week hints (PROFILE-21)', () => {
 	for (const width of [375, 1280]) {
-		test(`day 4 offers the three-line diary to someone who has posted at ${width}px`, async ({
+		test(`day 2 offers the three-line diary to someone who has posted at ${width}px`, async ({
 			page,
 		}) => {
 			await page.setViewportSize({ width, height: 800 });
-			await page.goto('/dev/e2e/welcome-tutorial?day=4&done=post&closed');
+			await page.goto('/dev/e2e/welcome-tutorial?day=2&done=post&closed');
 			const hint = page.getByRole('button', { name: /3行日記を書いてみませんか/ });
 			await expect(hint).toBeVisible();
 			await expect(page.getByRole('button', { name: 'Nagiのはじめかたを開く' })).toBeHidden();
@@ -136,28 +136,30 @@ test.describe('first week hints (PROFILE-21)', () => {
 	}
 
 	test('the diary hint opens the composer on the three-line diary tab', async ({ page }) => {
-		await page.goto('/dev/e2e/welcome-tutorial?day=5&done=post&closed');
+		await page.goto('/dev/e2e/welcome-tutorial?day=3&done=post&closed');
 		await page.getByRole('button', { name: /3行日記を書いてみませんか/ }).click();
 		await expect(page.getByRole('tab', { name: '3行日記', selected: true })).toBeVisible();
 		await expect(page.getByRole('button', { name: /3行日記を書いてみませんか/ })).toBeHidden();
 	});
 
-	test('day 6 offers the mood graph and goes to the diary', async ({ page }) => {
-		await page.goto('/dev/e2e/welcome-tutorial?day=6&done=post&closed');
+	test('day 4 offers the mood graph and goes to the diary', async ({ page }) => {
+		await page.goto('/dev/e2e/welcome-tutorial?day=4&done=post&closed');
 		await page.getByRole('button', { name: /感情グラフを見てみませんか/ }).click();
 		await expect(page).toHaveURL(/\/diary$/);
 	});
 
 	test('someone who has not posted only sees the tutorial entry', async ({ page }) => {
-		await page.goto('/dev/e2e/welcome-tutorial?day=4&done=reaction,card&closed');
+		await page.goto('/dev/e2e/welcome-tutorial?day=2&done=reaction,card&closed');
 		await expect(page.getByRole('button', { name: 'Nagiのはじめかたを開く' })).toBeVisible();
 		await expect(page.getByText('3行日記を書いてみませんか')).toHaveCount(0);
 	});
 
-	test('nothing shows from day 8', async ({ page }) => {
-		await page.goto('/dev/e2e/welcome-tutorial?day=8&done=post&closed');
-		await expect(page.getByRole('button', { name: 'Nagiのはじめかたを開く' })).toBeVisible();
-		await expect(page.getByText('3行日記を書いてみませんか')).toHaveCount(0);
-		await expect(page.getByText('感情グラフを見てみませんか')).toHaveCount(0);
-	});
+	for (const day of [6, 7, 8]) {
+		test(`nothing shows on day ${day}`, async ({ page }) => {
+			await page.goto(`/dev/e2e/welcome-tutorial?day=${day}&done=post&closed`);
+			await expect(page.getByRole('button', { name: 'Nagiのはじめかたを開く' })).toBeVisible();
+			await expect(page.getByText('3行日記を書いてみませんか')).toHaveCount(0);
+			await expect(page.getByText('感情グラフを見てみませんか')).toHaveCount(0);
+		});
+	}
 });

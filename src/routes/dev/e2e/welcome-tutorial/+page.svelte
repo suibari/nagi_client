@@ -12,7 +12,7 @@
 
 	/**
 	 * 「Nagiのはじめかた」の確認用。?done=post,reaction で済んだ項目を、?closed でモーダルを閉じた状態を作る。
-	 * ?day=4 で、登録から4日目（初週の案内、PROFILE-21）の状態を作る。
+	 * ?day=2 で、登録から2日目（初週の案内、PROFILE-21）の状態を作る。
 	 * ボタンで残りの項目を済ませて、全部済んだときの演出も確かめられる。
 	 */
 	const previewDid = 'did:plc:welcome-tutorial-preview';

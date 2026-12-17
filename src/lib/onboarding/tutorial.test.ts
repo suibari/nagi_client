@@ -75,50 +75,60 @@ describe('初週の案内（PROFILE-21）', () => {
 		expect(dayNumber('bad', start)).toBeUndefined();
 	});
 
-	it('書いた人には4〜5日目に3行日記、6〜7日目に感情グラフ。2〜3日目と8日目からは出さない', () => {
+	it('書いた人には2〜3日目に3行日記、4〜5日目に感情グラフ。1日目・6〜7日目・8日目からは出さない', () => {
 		const hints = [1, 2, 3, 4, 5, 6, 7, 8].map((day) => firstWeekHintFor(posted, on(day)));
 		expect(hints).toEqual([
 			undefined,
-			undefined,
-			undefined,
 			'trilines',
 			'trilines',
 			'mood',
 			'mood',
+			undefined,
+			undefined,
 			undefined,
 		]);
 	});
 
+	it('使わなかった案内や閉じた案内を、6〜7日目へ繰り越さない', () => {
+		const untouched = { ...posted, used: [], closedOn: on(5) };
+		for (const day of [6, 7]) expect(firstWeekHintFor(untouched, on(day))).toBeUndefined();
+		// 3行日記を使わなかった人も、4日目は感情グラフになる。
+		expect(firstWeekHintFor({ ...posted, closedOn: on(3) }, on(4))).toBe('mood');
+	});
+
 	it('まだ書いていない人には出さない', () => {
 		const saved = { done: ['reaction' as const, 'card' as const], startedOn: start };
-		for (const day of [4, 5, 6, 7]) expect(firstWeekHintFor(saved, on(day))).toBeUndefined();
+		for (const day of [2, 3, 4, 5, 6, 7]) expect(firstWeekHintFor(saved, on(day))).toBeUndefined();
 	});
 
 	it('登録日の無い記録（以前から使っている人）と、もう表示しないを選んだ人には出さない', () => {
-		expect(firstWeekHintFor({ done: ['post'] }, on(4))).toBeUndefined();
-		expect(firstWeekHintFor({ ...posted, dismissed: true }, on(4))).toBeUndefined();
-		expect(firstWeekHintFor(null, on(4))).toBeUndefined();
+		for (const day of [2, 4]) {
+			expect(firstWeekHintFor({ done: ['post'] }, on(day))).toBeUndefined();
+			expect(firstWeekHintFor({ ...posted, dismissed: true }, on(day))).toBeUndefined();
+			expect(firstWeekHintFor(null, on(day))).toBeUndefined();
+		}
 	});
 
 	it('閉じた日は出さず、翌日はまた出す。使った案内は翌日も出さない', () => {
-		expect(firstWeekHintFor({ ...posted, closedOn: on(4) }, on(4))).toBeUndefined();
-		expect(firstWeekHintFor({ ...posted, closedOn: on(4) }, on(5))).toBe('trilines');
-		expect(firstWeekHintFor({ ...posted, used: ['trilines'] }, on(5))).toBeUndefined();
-		expect(firstWeekHintFor({ ...posted, used: ['mood'] }, on(6))).toBeUndefined();
+		expect(firstWeekHintFor({ ...posted, closedOn: on(2) }, on(2))).toBeUndefined();
+		expect(firstWeekHintFor({ ...posted, closedOn: on(2) }, on(3))).toBe('trilines');
+		expect(firstWeekHintFor({ ...posted, used: ['trilines'] }, on(3))).toBeUndefined();
+		expect(firstWeekHintFor({ ...posted, closedOn: on(4) }, on(5))).toBe('mood');
+		expect(firstWeekHintFor({ ...posted, used: ['mood'] }, on(5))).toBeUndefined();
 	});
 
 	it('始めた日を記録に残し、閉じた日と使った案内を保存する', () => {
 		welcomeTutorial.start('did:plc:new', start);
 		welcomeTutorial.markDone('post');
-		welcomeTutorial.today = on(4);
+		welcomeTutorial.today = on(2);
 		expect(welcomeTutorial.hint).toBe('trilines');
 		welcomeTutorial.closeHintToday();
 		expect(welcomeTutorial.hint).toBeUndefined();
-		welcomeTutorial.today = on(5);
+		welcomeTutorial.today = on(3);
 		expect(welcomeTutorial.hint).toBe('trilines');
 		welcomeTutorial.markHintUsed('trilines');
 		expect(welcomeTutorial.hint).toBeUndefined();
 		const saved = JSON.parse(storage.get('nagi-welcome-tutorial:did:plc:new') ?? '{}');
-		expect(saved).toMatchObject({ startedOn: start, closedOn: on(4), used: ['trilines'] });
+		expect(saved).toMatchObject({ startedOn: start, closedOn: on(2), used: ['trilines'] });
 	});
 });
