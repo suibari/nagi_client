@@ -256,3 +256,19 @@ describe('パック開封（CARD-09）', () => {
 		expect(detailDialog).toMatch(/\{#if packPhase === 'emerging'\}\s*<div class="emerge-beam"/);
 	});
 });
+
+describe('開封から即おすそわけ・進化までの通しの見本（/dev/cards）', () => {
+	const lab = read('../../routes/dev/cards/DrawSequenceLab.svelte');
+
+	it('せり上がりの尺は本番の詳細モーダルと同じ', () => {
+		const dialogMs = detailDialog.match(/const PACK_EMERGE_MS = (\d+);/)?.[1];
+		expect(dialogMs).toBeDefined();
+		expect(lab).toContain(`const EMERGE_MS = ${dialogMs};`);
+		expect(lab).toContain('<CardPack bind:ref={packButton}');
+	});
+
+	it('進化は累計の段階表で決め、上がらない回は回さない', () => {
+		expect(lab).toContain('drawnTierLevelUp(rarity, total)');
+		expect(lab).toMatch(/if \(!levelUp\) \{\s*at\(t, \(\) => \(phase = 'done'\)\);\s*return;/);
+	});
+});

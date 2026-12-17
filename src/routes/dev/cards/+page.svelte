@@ -6,6 +6,7 @@
 	import CardDrawBanner from '$lib/components/CardDrawBanner.svelte';
 	import CardMilestoneDialog from '$lib/components/CardMilestoneDialog.svelte';
 	import CardFaceLab from './CardFaceLab.svelte';
+	import DrawSequenceLab from './DrawSequenceLab.svelte';
 
 	/*
 	 * カードまわりの見た目をまとめて確認するための開発専用ページ（/dev/cards）。
@@ -291,6 +292,14 @@
 		カードの背、パック開封をその場で切り替えて触れる。一覧・手札は下の AffirmationCard のまま。
 	</p>
 	<CardFaceLab onopen={openLab} />
+
+	<h2 id="draw-sequence">パック開封から即おすそわけ・進化までの通し</h2>
+	<p class="dev-note">
+		パックから出て「どん」と見せ、4枚目なのでおすそわけ屋さんにあずけた案内と Ƶ を出し、
+		段階が上がるときはくるくる回って色が替わる。本番の詳細モーダルへ組み込む前の見本で、
+		#425（即おすそわけ）・#426（進化）の部品を入れる前の仮置き。「最初から再生」で何度でも見られる。
+	</p>
+	<DrawSequenceLab />
 
 	<h2 id="draw-banner">カードを引くバナー</h2>
 	<p>ゼンカツページと同じUI。クリックするとサンプルカードを表示します。</p>
