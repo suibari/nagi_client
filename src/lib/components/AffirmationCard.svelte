@@ -2,12 +2,15 @@
 	import type { CardAttribute, CardRarity, CardView } from '$lib/api/types';
 	import { i18n, m } from '$lib/i18n/i18n.svelte';
 	import { isLineArt } from '$lib/cards/card-art';
+	import { DRAWN_TIERS, type DrawnTier } from '$lib/cards/drawn-tier';
 
 	let {
 		card,
 		size = 'grid',
 		revealUnowned = false,
 		attributeGlow = false,
+		detail = false,
+		drawnTier,
 	}: {
 		card: CardView;
 		/** grid = コレクション一覧、full = ドロー演出や詳細で1枚だけ大きく出すとき。 */
@@ -16,6 +19,10 @@
 		revealUnowned?: boolean;
 		/** ゼンカツのお題と一致する属性を、カード面で示す。 */
 		attributeGlow?: boolean;
+		/** 詳細モーダルの1枚だけ、地紋・飾り紋・印・記録の行を足す（CARD-16）。 */
+		detail?: boolean;
+		/** 累計枚数による色（CARD-17）。本人のカード詳細でだけ渡す。 */
+		drawnTier?: DrawnTier;
 	} = $props();
 
 	/** 属性は絵文字1つで表す（イラスト枠を持たない構成なので、ここが唯一の絵柄）。 */
@@ -75,14 +82,37 @@
 	 */
 	let missingArt = $state<string | undefined>();
 	const art = $derived(revealed && card.art !== missingArt ? card.art : undefined);
+
+	const TIER_LABEL: Record<DrawnTier, () => string> = {
+		silver: m.cardTierSilver,
+		gold: m.cardTierGold,
+		red: m.cardTierRed,
+		prism: m.cardTierPrism,
+	};
+	const showDetail = $derived(detail && revealed);
+	const tier = $derived(revealed ? drawnTier : undefined);
+	const reachedTier = $derived(tier ? DRAWN_TIERS.indexOf(tier) : -1);
+	// 日付は年月日の数字だけにする（トレカの刷り込みの体裁。ロケールで並びを変えない）。
+	const firstDate = $derived.by(() => {
+		const date = card.acquiredAt ? new Date(card.acquiredAt) : undefined;
+		if (!date || Number.isNaN(date.getTime())) return undefined;
+		const pad = (n: number) => String(n).padStart(2, '0');
+		return `${date.getFullYear()}.${pad(date.getMonth() + 1)}.${pad(date.getDate())}`;
+	});
+	const hasRecord = $derived(!!firstDate || card.drawnTotal !== undefined);
 </script>
 
 <article
 	class="card card-paper rarity-{card.rarity.toLowerCase()} attr-{card.attribute} size-{size}"
 	class:locked={!revealed}
 	class:has-art={!!art}
+	class:detail={showDetail}
+	data-drawn-tier={tier}
 	aria-label={revealed ? name : m.cardLocked()}
 >
+	{#if showDetail && !art}
+		<div class="detail-pattern" aria-hidden="true"></div>
+	{/if}
 	{#if art}
 		<!--
 			背景は background-image ではなく img で敷く。記念日カードのモーダルは一発勝負の
@@ -103,6 +133,9 @@
 	{#if revealed}
 		<header class="card-head">
 			<h3 class="card-name">{name}</h3>
+			{#if showDetail}
+				<span class="card-attr-label" aria-hidden="true">{attributeLabel}</span>
+			{/if}
 			<span
 				class="card-attr"
 				class:attribute-glow={attributeGlow}
@@ -120,13 +153,41 @@
 			<span class="card-race">{m.cardRaceBracket({ race })}</span>
 			<span class="card-rarity">{RARITY_LABEL[card.rarity]}</span>
 		</div>
-		<p class="card-text">{text}</p>
+		<p class="card-text">
+			{#if showDetail && !art}<span class="detail-rosette" aria-hidden="true"></span>{/if}
+			<span class="card-text-body">{text}</span>
+		</p>
 		<footer class="card-foot">
-			<span class="card-stats">
-				<b>ATK</b>/{card.atk} <b>DEF</b>/{card.def}
-			</span>
+			{#if showDetail}
+				<span class="card-stats">
+					<span class="stat-plate"><b>ATK</b>{card.atk}</span>
+					<span class="stat-plate"><b>DEF</b>{card.def}</span>
+				</span>
+				<span class="rarity-seal" aria-hidden="true">{card.rarity}</span>
+			{:else}
+				<span class="card-stats">
+					<b>ATK</b>/{card.atk} <b>DEF</b>/{card.def}
+				</span>
+			{/if}
 			<span class="card-stamp">{code}</span>
 		</footer>
+		{#if showDetail && hasRecord}
+			<p class="card-record">
+				{#if firstDate}<span>{m.cardFaceFirst()} {firstDate}</span>{/if}
+				{#if card.drawnTotal !== undefined}
+					<span>{m.cardFaceDrawn({ total: card.drawnTotal })}</span>
+					<span
+						class="tier-ladder"
+						role="img"
+						aria-label={tier ? m.cardFaceTier({ tier: TIER_LABEL[tier]() }) : m.cardFaceTierNone()}
+					>
+						{#each DRAWN_TIERS as step, i (step)}
+							<i class="tier-step tier-{step}" class:on={i <= reachedTier}></i>
+						{/each}
+					</span>
+				{/if}
+			</p>
+		{/if}
 		{#if (card.duplicateCount ?? 1) > 1}
 			<span class="card-dupe">×{card.duplicateCount}</span>
 		{/if}
@@ -492,12 +553,275 @@
 		font-size: 6cqi;
 	}
 
+	/* --- 詳細モーダルの1枚（CARD-16）。一覧・手札・ニュース・ゼンカツでは付かない --- */
+	.card.detail {
+		--rarity-ink: var(--card-rarity-n);
+		--detail-ink: var(--rarity-ink);
+	}
+	.card.detail.rarity-r {
+		--rarity-ink: var(--card-rarity-r);
+	}
+	.card.detail.rarity-sr {
+		--rarity-ink: var(--card-rarity-sr);
+	}
+	.card.detail.rarity-ur {
+		--rarity-ink: var(--card-rarity-ur);
+	}
+	.card.detail.rarity-aar {
+		--rarity-ink: var(--card-rarity-aar);
+	}
+	.card.detail[data-drawn-tier] {
+		--detail-ink: var(--tier-line);
+	}
+	/*
+	 * 地紋。右上の属性の印を中心にした細い同心円と斜線で、空いた面に刷りの質感を出す。
+	 * container-type がスタッキングコンテキストを作るので、z-index:-1 ではなく 0 に敷き、
+	 * ほかの子を 1 に上げる。
+	 */
+	.detail-pattern {
+		position: absolute;
+		inset: 0;
+		z-index: 0;
+		pointer-events: none;
+		background:
+			repeating-radial-gradient(
+				circle at 88% 8%,
+				transparent 0 5px,
+				color-mix(in srgb, var(--detail-ink) 30%, transparent) 5px 5.6px
+			),
+			repeating-linear-gradient(
+				135deg,
+				transparent 0 6px,
+				color-mix(in srgb, var(--detail-ink) 18%, transparent) 6px 6.6px
+			);
+		mask-image: radial-gradient(ellipse 85% 70% at 70% 30%, #000 20%, transparent 85%);
+	}
+	.card.detail:not(.has-art) > :not(.detail-pattern) {
+		position: relative;
+		z-index: 1;
+	}
+	.card.detail:not(.has-art) .card-text {
+		background: color-mix(in srgb, var(--card-face-band) 70%, transparent);
+	}
+	.card-text {
+		position: relative;
+	}
+	.card-text-body {
+		position: relative;
+	}
+	/* フレーバー欄の右下の飾り紋（ロゼット）。文字の下に敷き、短いフレーバーでも欄を空けない。 */
+	.detail-rosette {
+		position: absolute;
+		inset-block-end: -14cqi;
+		inset-inline-end: -12cqi;
+		inline-size: 64cqi;
+		aspect-ratio: 1;
+		border-radius: 50%;
+		background:
+			repeating-radial-gradient(
+				circle,
+				transparent 0 3.2cqi,
+				color-mix(in srgb, var(--detail-ink) 45%, transparent) 3.2cqi 3.5cqi
+			),
+			repeating-conic-gradient(
+				color-mix(in srgb, var(--detail-ink) 40%, transparent) 0 1deg,
+				transparent 1deg 7.5deg
+			);
+		mask-image: radial-gradient(circle, #000 35%, transparent 70%);
+		opacity: 0.7;
+		pointer-events: none;
+	}
+	.card-attr-label {
+		margin-inline-start: auto;
+		align-self: center;
+		padding: 0.1em 0.5em;
+		border: 1px solid currentColor;
+		border-radius: var(--radius-pill);
+		font-size: 4.6cqi;
+		font-weight: 700;
+		line-height: 1.3;
+		white-space: nowrap;
+	}
+	.attr-light .card-attr-label {
+		color: var(--card-attr-light);
+	}
+	.attr-dark .card-attr-label {
+		color: var(--card-attr-dark);
+	}
+	.attr-fire .card-attr-label {
+		color: var(--card-attr-fire);
+	}
+	.attr-water .card-attr-label {
+		color: var(--card-attr-water);
+	}
+	.attr-wind .card-attr-label {
+		color: var(--card-attr-wind);
+	}
+	.attr-earth .card-attr-label {
+		color: var(--card-attr-earth);
+	}
+	.card.detail .card-foot {
+		align-items: center;
+	}
+	.card.detail .card-stats {
+		display: inline-flex;
+		gap: 0.3em;
+	}
+	.stat-plate {
+		display: inline-flex;
+		align-items: baseline;
+		gap: 0.25em;
+		padding: 0.1em 0.4em;
+		border: 1px solid color-mix(in srgb, var(--rarity-ink) 70%, transparent);
+		border-radius: 3px;
+		background: var(--card-face);
+		font-weight: 700;
+	}
+	/* レア度の印。表記（Super Rare など）は残し、足元に丸い印を足す。 */
+	.rarity-seal {
+		display: inline-grid;
+		place-items: center;
+		min-inline-size: 2.3em;
+		block-size: 2.3em;
+		padding-inline: 0.25em;
+		border: 1px solid var(--rarity-ink);
+		border-radius: var(--radius-pill);
+		background: color-mix(in srgb, var(--rarity-ink) 14%, var(--card-face));
+		color: color-mix(in srgb, var(--rarity-ink) 70%, var(--card-ink));
+		font-size: 0.78em;
+		font-weight: 800;
+		line-height: 1;
+	}
+	.card-record {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.4rem;
+		margin: 0;
+		margin-block-start: -0.15rem;
+		font-size: 4.2cqi;
+		white-space: nowrap;
+		color: var(--card-ink-muted);
+		font-variant-numeric: tabular-nums;
+	}
+	.tier-ladder {
+		display: inline-flex;
+		flex-shrink: 0;
+		gap: 0.2em;
+	}
+	.tier-step {
+		inline-size: 1.25em;
+		block-size: 0.7em;
+		border-radius: 2px;
+		border: 1px solid color-mix(in srgb, var(--tier-line) 70%, transparent);
+	}
+	.tier-step.on {
+		border-color: transparent;
+		background: var(--tier-foil);
+	}
+
+	/*
+	 * 累計枚数による色（CARD-17）。レア度の光は枠とカード全体にかかるので、こちらは名前の文字と
+	 * 絵柄（属性の印・地紋・飾り紋・フレーバー欄の縁）だけを塗る。白い面で読めるよう暗めの金属色。
+	 */
+	.card[data-drawn-tier='silver'],
+	.tier-silver {
+		--tier-foil: linear-gradient(100deg, #4b5560, #a9b3bd 40%, #5a6470 56%, #9aa5b0 80%, #4b5560);
+		--tier-line: #8e99a4;
+	}
+	.card[data-drawn-tier='gold'],
+	.tier-gold {
+		--tier-foil: linear-gradient(100deg, #83560a, #e7b52c 36%, #94640f 54%, #f2c94f 76%, #83560a);
+		--tier-line: #c9962a;
+	}
+	.card[data-drawn-tier='red'],
+	.tier-red {
+		--tier-foil: linear-gradient(100deg, #760d1e, #dc3a50 38%, #981427 56%, #ef6b7d 78%, #760d1e);
+		--tier-line: #cc3a4e;
+	}
+	/*
+	 * プリズム。虹色にはせず、銀の地に細い縦の光の筋が入り、淡い青紫がかった照りが横切る。
+	 * 1層目が流れる照り、2層目が縦の筋。
+	 */
+	.card[data-drawn-tier='prism'],
+	.tier-prism {
+		--tier-stripes: repeating-linear-gradient(
+			90deg,
+			#3f4954 0 1.4px,
+			#8e9aa6 1.4px 2.4px,
+			#f4f8fb 2.4px 3px,
+			#5d6874 3px 4.4px,
+			#c3ccd5 4.4px 5.2px,
+			#ffffff 5.2px 5.7px,
+			#4a545e 5.7px 7.2px
+		);
+		--tier-foil:
+			linear-gradient(
+				100deg,
+				transparent 36%,
+				rgb(120 178 222 / 0.9) 45%,
+				rgb(214 236 250 / 0.95) 50%,
+				rgb(176 150 224 / 0.85) 55%,
+				transparent 64%
+			),
+			var(--tier-stripes);
+		--tier-line: #8f9eac;
+	}
+	.card[data-drawn-tier] .card-name {
+		background: var(--tier-foil);
+		background-size:
+			250% 100%,
+			auto;
+		-webkit-background-clip: text;
+		background-clip: text;
+		color: transparent;
+		filter: drop-shadow(0 0.5px 0 rgb(15 25 35 / 0.4));
+	}
+	.card[data-drawn-tier='prism'] .card-name {
+		filter: drop-shadow(0 0.5px 0 rgb(15 25 35 / 0.6))
+			drop-shadow(0 0 2.5px rgb(150 200 240 / 0.85));
+		animation: tier-sheen 4.5s ease-in-out infinite;
+	}
+	.card[data-drawn-tier] .card-attr {
+		filter: drop-shadow(0 0 1.5px var(--tier-line)) drop-shadow(0 0 3px var(--tier-line));
+	}
+	.card[data-drawn-tier] .card-text {
+		box-shadow: inset 0 0 0 1px var(--tier-line);
+	}
+	/* border-image は角丸に従わないので、プリズムの欄だけ角が四角になる。 */
+	.card[data-drawn-tier='prism'] .card-text {
+		box-shadow: none;
+		border: 1.5px solid transparent;
+		border-image: var(--tier-stripes) 1;
+	}
+	.card.detail[data-drawn-tier='prism'] .detail-pattern {
+		background: var(--tier-stripes);
+		opacity: 0.09;
+		mask-image: none;
+	}
+	@keyframes tier-sheen {
+		0% {
+			background-position:
+				160% 0,
+				0 0;
+		}
+		60%,
+		100% {
+			background-position:
+				-60% 0,
+				0 0;
+		}
+	}
+
 	@media (prefers-reduced-motion: reduce) {
 		.card-attr.attribute-glow::before {
 			animation: none;
 			opacity: 0.4;
 		}
 		.rarity-aar {
+			animation: none;
+		}
+		.card[data-drawn-tier='prism'] .card-name {
 			animation: none;
 		}
 	}

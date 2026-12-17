@@ -932,6 +932,11 @@ export type CardView = {
 	commentEn?: string;
 	/** 同じカードを引いた回数（初回=1）。 */
 	duplicateCount?: number;
+	/**
+	 * 累計枚数（CARD-17）。導入後に自分で引いた枚数と、ボードで初めて受け取った1枚。
+	 * 本人の図鑑・引いた結果・受け取った結果にだけ入る。
+	 */
+	drawnTotal?: number;
 	acquiredAt?: string;
 	firstOwnerDid?: string;
 	/** おすそわけボードから受け取ったカードのとき、「〜からもらった」の相手。 */

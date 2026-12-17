@@ -27,6 +27,22 @@
 	let tear = $state(0);
 	let dragging = $state(false);
 	let hinting = $state(false);
+	// 照りの位置（パック内の割合）。指やカーソルの位置を光源にする。
+	let glossX = $state(0.3);
+	let glossY = $state(0.25);
+	/*
+	 * 開封の閃光から飛ぶ粒。角度・距離・遅れを固定の擬似乱数で決め、毎回同じ散り方にする
+	 * （レア度で変えない：CARD-09）。
+	 */
+	const SPARKS = Array.from({ length: 14 }, (_, i) => {
+		const spread = ((i * 47) % 100) / 100;
+		return {
+			x: Math.round((spread - 0.5) * 220),
+			y: -Math.round(20 + ((i * 31) % 60)),
+			delay: (i % 5) * 40,
+			size: 8 + ((i * 13) % 8),
+		};
+	});
 	let torn = false;
 	let startX = 0;
 	let startY = 0;
@@ -69,6 +85,11 @@
 	}
 
 	function pointermove(event: PointerEvent) {
+		if (ref) {
+			const rect = ref.getBoundingClientRect();
+			glossX = Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width));
+			glossY = Math.min(1, Math.max(0, (event.clientY - rect.top) / rect.height));
+		}
 		if (!dragging || event.pointerId !== pointerId || !ref) return;
 		if (Math.hypot(event.clientX - startX, event.clientY - startY) > TAP_SLOP_PX) moved = true;
 		tear = cardPackTearProgress(startX, event.clientX, ref.getBoundingClientRect().width);
@@ -100,7 +121,8 @@
 	class:dragging
 	class:hinting={hinting && tear === 0}
 	class:opened
-	style={`--tear: ${tear}`}
+	class:torn={tear >= 1}
+	style={`--tear: ${tear}; --gx: ${glossX * 100}%; --gy: ${glossY * 100}%`}
 	aria-label={m.cardPackOpenLabel()}
 	disabled={opened}
 	onpointerdown={pointerdown}
@@ -116,6 +138,7 @@
 		<img class="pack-hero" src={CARD_PACK_HERO_SRC} alt="" width="600" height="900" />
 		<img class="pack-logo" src={CARD_PACK_LOGO_SRC} alt="" width="520" height="293" />
 		<span class="pack-foil"></span>
+		<span class="pack-gloss"></span>
 		<span class="pack-frame"></span>
 		<i class="pack-star star-1"></i>
 		<i class="pack-star star-2"></i>
@@ -128,7 +151,18 @@
 	<span class="pack-strip pack-crimp"></span>
 	<span class="pack-flap pack-crimp"></span>
 	<span class="pack-perforation"></span>
+	<span class="pack-leak-rays"></span>
+	<span class="pack-leak"></span>
 	<span class="pack-hint"></span>
+	{#if opened}
+		<span class="pack-burst"></span>
+		{#each SPARKS as spark, i (i)}
+			<i
+				class="pack-spark"
+				style={`--sx: ${spark.x}px; --sy: ${spark.y}px; --sd: ${spark.delay}ms; --ss: ${spark.size}px`}
+			></i>
+		{/each}
+	{/if}
 </button>
 
 <style>
@@ -149,6 +183,17 @@
 		filter: drop-shadow(0 10px 22px rgb(0 0 0 / 0.35));
 		/* ヒントの指を cqi でパック幅いっぱいに動かすため。 */
 		container-type: inline-size;
+		/* 上から差し出されて止まり、開けるまで手の上でかすかに揺れる。 */
+		animation:
+			pack-enter 0.75s cubic-bezier(0.2, 0.9, 0.3, 1.25) both,
+			pack-float 3.6s ease-in-out 0.75s infinite;
+	}
+	.card-pack.dragging,
+	.card-pack.torn {
+		animation-play-state: paused;
+	}
+	.card-pack.opened {
+		animation: none;
 	}
 	.card-pack.dragging {
 		cursor: grabbing;
@@ -249,6 +294,18 @@
 		background-size: 260% 100%;
 		mix-blend-mode: overlay;
 		animation: pack-foil 4.5s ease-in-out infinite;
+	}
+	/* 指やカーソルの位置に寄る照り。フィルムの表面に光源が映り込んで見える。 */
+	.pack-gloss {
+		inset: 0;
+		background: radial-gradient(
+			circle at var(--gx) var(--gy),
+			rgb(255 255 255 / 0.55),
+			rgb(255 255 255 / 0.12) 22%,
+			transparent 45%
+		);
+		mix-blend-mode: soft-light;
+		transition: background-position 0.2s;
 	}
 	.pack-frame {
 		inset: 0;
@@ -368,6 +425,88 @@
 		border-block-start: 2px dashed rgb(255 255 255 / 0.85);
 		clip-path: inset(-2px 0 -2px calc(var(--tear) * 100%));
 	}
+	/*
+	 * 破れ目から漏れる光。なぞった幅だけ切り取り線が光り、上へ扇の光がにじむ。
+	 * 破り切ると強まり、開いた瞬間の閃光につながる。
+	 */
+	.pack-leak {
+		position: absolute;
+		inset-block-start: calc(var(--strip) - 2px);
+		inset-inline: 0;
+		block-size: 4px;
+		border-radius: 2px;
+		background: linear-gradient(90deg, #fffbe6, #ffffff 50%, #e6fbff);
+		box-shadow:
+			0 0 8px 2px rgb(255 250 220 / 0.95),
+			0 0 22px 6px rgb(255 255 255 / 0.55);
+		clip-path: inset(-30px calc((1 - var(--tear)) * 100%) -30px 0);
+		opacity: min(1, calc(var(--tear) * 3));
+		pointer-events: none;
+	}
+	.pack-leak-rays {
+		position: absolute;
+		inset-block-end: calc(100% - var(--strip));
+		inset-inline: -10%;
+		block-size: 46%;
+		background: repeating-conic-gradient(
+			from -60deg at 50% 100%,
+			rgb(255 250 225 / 0.55) 0deg 4deg,
+			transparent 4deg 11deg
+		);
+		-webkit-mask: radial-gradient(ellipse 60% 100% at 50% 100%, #000 10%, transparent 75%);
+		mask: radial-gradient(ellipse 60% 100% at 50% 100%, #000 10%, transparent 75%);
+		clip-path: inset(0 calc((1 - var(--tear)) * 100%) 0 0);
+		opacity: calc(var(--tear) * 0.8);
+		pointer-events: none;
+	}
+	.card-pack.torn .pack-leak-rays {
+		transform-origin: 50% 100%;
+		clip-path: none;
+		opacity: 1;
+		animation: pack-rays-spin 2.4s linear infinite;
+	}
+	.card-pack.opened .pack-leak {
+		animation: pack-fade 0.22s ease-out forwards;
+	}
+	.card-pack.opened .pack-leak-rays {
+		animation: pack-fade 0.6s ease-out forwards;
+	}
+	@keyframes pack-fade {
+		to {
+			opacity: 0;
+		}
+	}
+	/* 開けた瞬間、口から白い光があふれて粒が散る。 */
+	.pack-burst {
+		position: absolute;
+		inset-block-start: calc(var(--strip) - 45%);
+		inset-inline: -55%;
+		block-size: 90%;
+		mix-blend-mode: screen;
+		border-radius: 50%;
+		background: radial-gradient(
+			ellipse at 50% 50%,
+			#ffffff 0%,
+			rgb(255 250 220 / 0.9) 18%,
+			rgb(180 240 255 / 0.4) 42%,
+			transparent 70%
+		);
+		pointer-events: none;
+		animation: pack-burst 0.85s ease-out forwards;
+	}
+	.pack-spark {
+		position: absolute;
+		inset-block-start: var(--strip);
+		inset-inline-start: 50%;
+		inline-size: var(--ss);
+		block-size: var(--ss);
+		background: white;
+		clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%);
+		filter: drop-shadow(0 0 4px #fff6c8) drop-shadow(0 0 7px #9ff3ff);
+		opacity: 0;
+		pointer-events: none;
+		animation: pack-spark 0.9s cubic-bezier(0.15, 0.7, 0.3, 1) var(--sd) forwards;
+	}
 	/* しばらく触られないとき、切り取り線をなぞる指の腹を見せる。 */
 	.pack-hint {
 		position: absolute;
@@ -394,6 +533,57 @@
 	.card-pack.opened .pack-mouth,
 	.card-pack.opened .pack-perforation {
 		animation: pack-drop 0.7s cubic-bezier(0.5, 0, 0.75, 0) forwards;
+	}
+	@keyframes pack-enter {
+		from {
+			opacity: 0;
+			transform: translateY(-22%) rotate(-6deg) scale(0.9);
+		}
+		to {
+			opacity: 1;
+			transform: none;
+		}
+	}
+	@keyframes pack-float {
+		0%,
+		100% {
+			transform: translateY(0) rotate(0deg);
+		}
+		50% {
+			transform: translateY(-1.5%) rotate(0.6deg);
+		}
+	}
+	@keyframes pack-rays-spin {
+		to {
+			transform: rotate(8deg);
+		}
+	}
+	@keyframes pack-burst {
+		0% {
+			opacity: 0;
+			transform: scale(0.6);
+		}
+		12% {
+			opacity: 1;
+			transform: scale(0.9);
+		}
+		100% {
+			opacity: 0;
+			transform: scale(1.5);
+		}
+	}
+	@keyframes pack-spark {
+		0% {
+			opacity: 0;
+			transform: translate(-50%, 0) scale(0.4) rotate(0deg);
+		}
+		20% {
+			opacity: 1;
+		}
+		100% {
+			opacity: 0;
+			transform: translate(calc(-50% + var(--sx)), var(--sy)) scale(1) rotate(120deg);
+		}
 	}
 	@keyframes pack-foil {
 		0%,
@@ -439,7 +629,11 @@
 			transform: translate(-25%, -160%) rotate(-28deg);
 		}
 	}
+	/* 開いた瞬間に袋ごと白く光り、そのまま下へ抜ける。 */
 	@keyframes pack-drop {
+		15% {
+			filter: brightness(1.7);
+		}
 		to {
 			opacity: 0;
 			transform: translateY(75%);

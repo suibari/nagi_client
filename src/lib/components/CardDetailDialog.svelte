@@ -4,6 +4,7 @@
 	import { getCards } from '$lib/api/appview';
 	import type { CardView, DrawCardResult } from '$lib/api/types';
 	import { cardRevealEffect, rarityConfettiLevel } from '$lib/cards/celebration';
+	import { drawnTier } from '$lib/cards/drawn-tier';
 	import { dateLocale, i18n, m } from '$lib/i18n/i18n.svelte';
 	import AvatarLink from './AvatarLink.svelte';
 	import AffirmationCard from './AffirmationCard.svelte';
@@ -61,7 +62,7 @@
 	const usePack = shouldAnimate && !reduceMotion && draw?.source !== 'anniversary';
 	// sealed: 開封待ち、emerging: 裏向きのカードを取り出し中、none: パック無し。
 	let packPhase = $state<'sealed' | 'emerging' | 'none'>(usePack ? 'sealed' : 'none');
-	const PACK_EMERGE_MS = 700;
+	const PACK_EMERGE_MS = 900;
 	// 初回ドローはタメてから裏 → 表。見返し・当日分の再表示は最初から表。
 	// svelte-ignore state_referenced_locally
 	let revealed = $state(!shouldAnimate);
@@ -94,6 +95,8 @@
 	const isFreshDraw = $derived(!!draw && !draw.alreadyDrawn);
 	const confettiLevel = $derived(isFreshDraw ? rarityConfettiLevel(card.rarity) : undefined);
 	const revealEffect = $derived(cardRevealEffect(card.rarity));
+	// AppView は本人のカードにだけ drawnTotal を返すので、他人の図鑑から開いたときは色が付かない。
+	const cardTier = $derived(drawnTier(card.rarity, card.drawnTotal));
 	/*
 	 * 「NEW CARD」の演出は図鑑を1枠埋めたことのお祝い。記念日カードは図鑑の外にあり、
 	 * 見出しも「記念日おめでとう」のほうが伝えたいことなので、こちらは出さずに見出しを見せる。
@@ -268,12 +271,15 @@
 								interactive={revealed}
 								rarity={card.owned || revealUnowned ? card.rarity : undefined}
 							>
-								<AffirmationCard {card} size="full" {revealUnowned} />
+								<AffirmationCard {card} size="full" {revealUnowned} detail drawnTier={cardTier} />
 							</CardTilt>
 						</div>
 					</div>
 				</div>
 			</div>
+			{#if packPhase === 'emerging'}
+				<div class="emerge-beam" aria-hidden="true"></div>
+			{/if}
 			{#if packPhase !== 'none'}
 				<CardPack bind:ref={packButton} opened={packPhase === 'emerging'} onopen={openPack} />
 			{/if}
@@ -560,15 +566,52 @@
 	.draw-stage.in-pack {
 		visibility: hidden;
 	}
+	/* 口からせり上がり、少し浮いてから手元に収まる。光の柱を背負って出てくる。 */
 	.draw-stage.emerging {
-		animation: draw-emerge 0.7s cubic-bezier(0.2, 0.8, 0.3, 1) both;
+		animation: draw-emerge 0.9s cubic-bezier(0.2, 0.8, 0.3, 1) both;
 	}
 	@keyframes draw-emerge {
-		from {
-			transform: translateY(14%) scale(0.94);
+		0% {
+			transform: translateY(24%) scale(0.92);
+			filter: brightness(1.6) drop-shadow(0 0 0 rgb(255 255 255 / 0));
 		}
-		to {
+		55% {
+			transform: translateY(-7%) scale(1.03);
+			filter: brightness(1.15) drop-shadow(0 0 22px rgb(255 252 230 / 0.9));
+		}
+		100% {
 			transform: none;
+			filter: none;
+		}
+	}
+	.emerge-beam {
+		position: absolute;
+		z-index: 0;
+		inset-block: -30% 10%;
+		inset-inline: 18%;
+		border-radius: 50%;
+		background: radial-gradient(
+			ellipse 50% 60% at 50% 55%,
+			rgb(255 255 255 / 0.95),
+			rgb(255 246 200 / 0.55) 35%,
+			rgb(170 235 255 / 0.25) 60%,
+			transparent 78%
+		);
+		filter: blur(6px);
+		pointer-events: none;
+		animation: emerge-beam 0.9s ease-out forwards;
+	}
+	@keyframes emerge-beam {
+		0% {
+			opacity: 0;
+			transform: scaleY(0.4);
+		}
+		30% {
+			opacity: 1;
+		}
+		100% {
+			opacity: 0;
+			transform: scaleY(1.2);
 		}
 	}
 	.pack-hint-text {
