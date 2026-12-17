@@ -9,6 +9,7 @@
 	import { i18n, m } from '$lib/i18n/i18n.svelte';
 	import { ZENKATSU_NOTE_MAX_BYTES, ZENKATSU_NOTE_MAX_GRAPHEMES } from '$lib/atproto/records';
 	import AffirmationCard from './AffirmationCard.svelte';
+	import CardTilt from './CardTilt.svelte';
 	import ZenkatsuHelp from './ZenkatsuHelp.svelte';
 	import ZenkatsuBonus from './ZenkatsuBonus.svelte';
 
@@ -397,12 +398,14 @@
 							}}
 						>
 							<div class="cutin-card">
-								<AffirmationCard
-									{card}
-									size="full"
-									revealUnowned
-									attributeGlow={card.attribute === theme.attribute}
-								/>
+								<CardTilt rarity={card.rarity} interactive={false} sway>
+									<AffirmationCard
+										{card}
+										size="full"
+										revealUnowned
+										attributeGlow={card.attribute === theme.attribute}
+									/>
+								</CardTilt>
 							</div>
 						</div>
 					{/each}
@@ -436,11 +439,13 @@
 					<p class="block-label">{m.zenkatsuSelectedCards()}</p>
 					<div class="review-cards" style={`--played: ${picked.length}`}>
 						{#each picked as card (key(card))}<div>
-								<AffirmationCard
-									{card}
-									revealUnowned
-									attributeGlow={card.attribute === theme.attribute}
-								/>
+								<CardTilt rarity={card.rarity}>
+									<AffirmationCard
+										{card}
+										revealUnowned
+										attributeGlow={card.attribute === theme.attribute}
+									/>
+								</CardTilt>
 							</div>{/each}
 					</div>
 				</section>

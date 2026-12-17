@@ -10,6 +10,7 @@
 	import CardBack from './CardBack.svelte';
 	import CardDrawEffects from './CardDrawEffects.svelte';
 	import CardPack from './CardPack.svelte';
+	import CardTilt from './CardTilt.svelte';
 	import Confetti from './Confetti.svelte';
 
 	/** 時刻表示。日付境界は JST 4:00 だが、表示は閲覧者のローカル時刻に合わせる。 */
@@ -262,7 +263,13 @@
 							<CardBack />
 						</div>
 						<div class="draw-front" aria-hidden={!revealed}>
-							<AffirmationCard {card} size="full" {revealUnowned} />
+							<CardTilt
+								size="full"
+								interactive={revealed}
+								rarity={card.owned || revealUnowned ? card.rarity : undefined}
+							>
+								<AffirmationCard {card} size="full" {revealUnowned} />
+							</CardTilt>
 						</div>
 					</div>
 				</div>

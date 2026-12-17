@@ -70,6 +70,14 @@ AppView の記念日カード定義は、受け取り候補と取得済みカー
 
 閲覧者付きの取得では、AppViewがミュートした作者の回答を除く。回答にタグは無いため、タグのミュートは見ない。盤面はお題を先に出すため公開の結果を先に表示し、閲覧者付きの結果が届くまでは手元のミュート一覧で仮に隠す（PROFILE-05、preferences-profileの設計D5）。
 
+### D9: カードは傾けるだけにし、光り方をレア度で変える
+
+**課題**：平面のCSSのカードは、引いた瞬間や見返すときの手触りが薄い（issue #415）。カードのデザインは変えずに質感だけを上げたい。
+
+**採用判断**：Atmosphere Gotcha!のカードの描写を取り入れ、`CardTilt` が `AffirmationCard` を包んで、指の位置への傾きと光・ホロ・きらめきの層を足す。オーナーの決定に従い、回転は傾けるだけ（最大12度）とし、ホロはレア度で変える（SRで弱く、URで強く、AARで最も強くきらめきも）。ゼンカツではカットインと総評だけに使い、カットインは触れないので自動で揺らす。図鑑の一覧や手札など何枚も並ぶ場所には入れない。
+
+**理由と制約**：スクロールと動きを減らす設定はオーナーから推奨案に任された。Gotcha!の `touch-action: none` はダイアログや総評の縦スクロールを止めるので、`pan-y` にして縦に払えばスクロールし傾きは戻す。動きを減らす設定では視差と回転をやめ、ホロは止めて薄く残す。明るいカード面には `screen` 系の合成が効かないため、ホロの合成をライトで `multiply`、ダークで `screen` に分ける（`--card-holo-blend`）。スマホの描画負荷を抑えるため、毎フレーム変えるのは transform だけにし、傾きは継承するCSS変数でなく style で直に渡し、光の層は大きめの板を移動させる。表になる前のフリップ中は傾けない。ジャイロでの傾きは iOS の許可が要るため使わない。経緯は change [add-card-tilt](../../changes/add-card-tilt/proposal.md)。
+
 ## 実装の入口
 
 現在のコードを調べるための入口。行番号は管理せず、ファイル内の処理名・責務で探す。ファイル移動時はこの一覧を更新する。
@@ -80,6 +88,8 @@ AppView の記念日カード定義は、受け取り候補と取得済みカー
 | [src/lib/cards/celebration.ts](../../../src/lib/cards/celebration.ts)                             | CARD_REVEAL_EFFECTS                  |
 | [src/lib/components/CardDetailDialog.svelte](../../../src/lib/components/CardDetailDialog.svelte) | 取得演出の段階（packPhase）          |
 | [src/lib/components/CardPack.svelte](../../../src/lib/components/CardPack.svelte)                 | パックの描画と破る操作               |
+| [src/lib/components/CardTilt.svelte](../../../src/lib/components/CardTilt.svelte)                 | カードの傾きと光の層                 |
+| [src/lib/cards/tilt.ts](../../../src/lib/cards/tilt.ts)                                           | 傾きの計算とレア度ごとの光り方       |
 | [src/lib/cards/pack-assets.ts](../../../src/lib/cards/pack-assets.ts)                             | 開封の閾値と画像の先読み             |
 | [src/lib/components/ZenkatsuPlay.svelte](../../../src/lib/components/ZenkatsuPlay.svelte)         | ゲームの進行                         |
 | [src/lib/components/CardNewsList.svelte](../../../src/lib/components/CardNewsList.svelte)         | カードニュースの表示対象とページ送り |

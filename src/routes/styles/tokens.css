@@ -189,6 +189,9 @@
 
 	/* semantic: 全肯定カード — レアリティの枠色と、属性のアイコン色 */
 	--card-face: #fbfdfd;
+	/* カードを傾けたときのホロ（CARD-11）。明るい面では掛け合わせ、暗い面では足して光らせる。 */
+	--card-holo-blend: multiply;
+	--card-glare-color: rgb(255 255 255 / 0.55);
 	--card-face-band: #f0f7f8;
 	--card-ink: #23303a;
 	--card-ink-muted: #5d6d78;
@@ -334,6 +337,8 @@
 	--shadow-panel: none;
 
 	--card-face: #333e49;
+	--card-holo-blend: screen;
+	--card-glare-color: rgb(255 255 255 / 0.35);
 	--card-face-band: #2a343e;
 	--card-ink: #eef3f6;
 	--card-ink-muted: #a9b8c3;
@@ -457,6 +462,8 @@
 		--panel-divider: var(--line);
 		--shadow-panel: none;
 		--card-face: #333e49;
+		--card-holo-blend: screen;
+		--card-glare-color: rgb(255 255 255 / 0.35);
 		--card-face-band: #2a343e;
 		--card-ink: #eef3f6;
 		--card-ink-muted: #a9b8c3;
