@@ -5,6 +5,7 @@
 	import CardDrawFab from '$lib/components/CardDrawFab.svelte';
 	import CardDrawBanner from '$lib/components/CardDrawBanner.svelte';
 	import CardMilestoneDialog from '$lib/components/CardMilestoneDialog.svelte';
+	import LookLab from '../card-look/LookLab.svelte';
 
 	/*
 	 * カードまわりの見た目をまとめて確認するための開発専用ページ（/dev/cards）。
@@ -261,6 +262,13 @@
 			ゼンカツページでの実配置は <a href="/cards?cardfab=1">/cards?cardfab=1</a> で確認できる。
 		</p>
 	</header>
+
+	<h2 id="card-look">詳細モーダルの見栄え案（試作・#415）</h2>
+	<p class="dev-note">
+		詳細モーダルに出すカードの案を、その場で切り替えて触れる。カードを指でなぞると傾く。
+		本番の部品は現行のままで、ここだけの試作。
+	</p>
+	<LookLab />
 
 	<h2 id="draw-banner">カードを引くバナー</h2>
 	<p>ゼンカツページと同じUI。クリックするとサンプルカードを表示します。</p>
