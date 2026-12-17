@@ -262,7 +262,7 @@
 	}
 	.foil-spot {
 		inset: -50%;
-		mask-image: radial-gradient(closest-side, #000 6%, transparent 42%);
+		mask-image: radial-gradient(closest-side, #000 4%, transparent 28%);
 	}
 	.foil-band {
 		inset-block: 0;
@@ -280,17 +280,18 @@
 				#ff9ac8 12.5%
 			);
 	}
+	/* 文字の上で膜に見えない濃さに抑える（字の読みやすさが先）。 */
 	.foil-soft {
 		--foil-rest: 0;
-		--foil-lit: 0.38;
+		--foil-lit: 0.24;
 	}
 	.foil-strong {
-		--foil-rest: 0.12;
-		--foil-lit: 0.55;
+		--foil-rest: 0.06;
+		--foil-lit: 0.34;
 	}
 	.foil-prism {
-		--foil-rest: 0.18;
-		--foil-lit: 0.72;
+		--foil-rest: 0.1;
+		--foil-lit: 0.46;
 	}
 	.lit .foil {
 		opacity: var(--foil-lit);

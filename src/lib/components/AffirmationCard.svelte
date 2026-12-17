@@ -663,6 +663,9 @@
 	.card.detail .card-foot {
 		align-items: center;
 	}
+	.card.detail .card-stamp {
+		white-space: nowrap;
+	}
 	.card.detail .card-stats {
 		display: inline-flex;
 		gap: 0.3em;
@@ -722,82 +725,138 @@
 
 	/*
 	 * 累計枚数による色（CARD-17）。レア度の光は枠とカード全体にかかるので、こちらは名前の文字と
-	 * 絵柄（属性の印・地紋・飾り紋・フレーバー欄の縁）だけを塗る。白い面で読めるよう暗めの金属色。
+	 * 絵柄・罫線・札・印だけを塗り、面には何も重ねない。
+	 * 文字の塗りは白い面に対して読める濃さの色だけで組む（明るい箔色は罫線や札の縁にだけ使う）。
+	 * ぼかしの影は字の輪郭をにじませるので使わず、細い縁取りで輪郭を立てる。
 	 */
 	.card[data-drawn-tier='silver'],
 	.tier-silver {
-		--tier-foil: linear-gradient(100deg, #4b5560, #a9b3bd 40%, #5a6470 56%, #9aa5b0 80%, #4b5560);
+		--tier-ink: #3d4651;
+		--tier-text: linear-gradient(100deg, #3d4651, #66717d 40%, #46505b 58%, #5e6975 80%, #3d4651);
+		--tier-foil: linear-gradient(100deg, #5b6570, #c2cad2 40%, #6d7883 56%, #b3bdc6 80%, #5b6570);
 		--tier-line: #8e99a4;
 	}
 	.card[data-drawn-tier='gold'],
 	.tier-gold {
+		--tier-ink: #6b4606;
+		--tier-text: linear-gradient(100deg, #6b4606, #9a6b0c 40%, #74500a 58%, #94680f 80%, #6b4606);
 		--tier-foil: linear-gradient(100deg, #83560a, #e7b52c 36%, #94640f 54%, #f2c94f 76%, #83560a);
 		--tier-line: #c9962a;
 	}
 	.card[data-drawn-tier='red'],
 	.tier-red {
+		--tier-ink: #7a0f20;
+		--tier-text: linear-gradient(100deg, #7a0f20, #b3223a 40%, #8a1426 58%, #a81d33 80%, #7a0f20);
 		--tier-foil: linear-gradient(100deg, #760d1e, #dc3a50 38%, #981427 56%, #ef6b7d 78%, #760d1e);
 		--tier-line: #cc3a4e;
 	}
 	/*
-	 * プリズム。虹色にはせず、銀の地に細い縦の光の筋が入り、淡い青紫がかった照りが横切る。
-	 * 1層目が流れる照り、2層目が縦の筋。
+	 * プリズム。虹色にはせず、銀の地に細い縦の光の筋。
+	 * 文字は濃い銀の縦縞に、青みと紫みの鋼色の照りがゆっくり横切る（照りも濃い色なので字が消えない）。
+	 * 罫線・札・印の縁は、明るい筋まで入れた縦縞の箔にする。
 	 */
 	.card[data-drawn-tier='prism'],
 	.tier-prism {
-		--tier-stripes: repeating-linear-gradient(
-			90deg,
-			#3f4954 0 1.4px,
-			#8e9aa6 1.4px 2.4px,
-			#f4f8fb 2.4px 3px,
-			#5d6874 3px 4.4px,
-			#c3ccd5 4.4px 5.2px,
-			#ffffff 5.2px 5.7px,
-			#4a545e 5.7px 7.2px
-		);
-		--tier-foil:
+		--tier-ink: #2f3842;
+		--tier-text:
 			linear-gradient(
 				100deg,
-				transparent 36%,
-				rgb(120 178 222 / 0.9) 45%,
-				rgb(214 236 250 / 0.95) 50%,
-				rgb(176 150 224 / 0.85) 55%,
-				transparent 64%
+				transparent 38%,
+				#3f6f96 46%,
+				#4a5f8a 50%,
+				#5d4f8c 54%,
+				transparent 62%
 			),
-			var(--tier-stripes);
+			repeating-linear-gradient(
+				90deg,
+				#2f3842 0 1.4px,
+				#56616d 1.4px 2.2px,
+				#9aa6b2 2.2px 2.8px,
+				#3c4651 2.8px 4.4px,
+				#66717d 4.4px 5px,
+				#8f9ba7 5px 5.5px,
+				#2f3842 5.5px 7px
+			);
+		--tier-stripes: repeating-linear-gradient(
+			90deg,
+			#5b6672 0 1.4px,
+			#a3aeb9 1.4px 2.4px,
+			#f4f8fb 2.4px 3px,
+			#6f7a86 3px 4.4px,
+			#c3ccd5 4.4px 5.2px,
+			#ffffff 5.2px 5.7px,
+			#5b6672 5.7px 7.2px
+		);
+		--tier-foil: var(--tier-stripes);
+		/* 横に走る罫線は、縦縞だと点線に見えるので、横へ流れる銀の照りにする。 */
+		--tier-rule: linear-gradient(
+			90deg,
+			#7c8894,
+			#f4f8fb 14%,
+			#9aa5b0 30%,
+			#ffffff 46%,
+			#8a96a2 62%,
+			#e2e8ee 80%,
+			#7c8894
+		);
 		--tier-line: #8f9eac;
 	}
 	.card[data-drawn-tier] .card-name {
-		background: var(--tier-foil);
+		background: var(--tier-text);
 		background-size:
 			250% 100%,
 			auto;
 		-webkit-background-clip: text;
 		background-clip: text;
 		color: transparent;
-		filter: drop-shadow(0 0.5px 0 rgb(15 25 35 / 0.4));
+		-webkit-text-stroke: 0.35px var(--tier-ink);
 	}
 	.card[data-drawn-tier='prism'] .card-name {
-		filter: drop-shadow(0 0.5px 0 rgb(15 25 35 / 0.6))
-			drop-shadow(0 0 2.5px rgb(150 200 240 / 0.85));
-		animation: tier-sheen 4.5s ease-in-out infinite;
+		animation: tier-sheen 6s ease-in-out infinite;
 	}
 	.card[data-drawn-tier] .card-attr {
-		filter: drop-shadow(0 0 1.5px var(--tier-line)) drop-shadow(0 0 3px var(--tier-line));
+		filter: drop-shadow(0 0 1.5px var(--tier-line));
+	}
+	/* 罫線・フレーバー欄の縁・札・印の縁を、段階の色にする。 */
+	.card[data-drawn-tier] .card-head,
+	.card[data-drawn-tier] .card-foot {
+		border-color: var(--tier-line);
 	}
 	.card[data-drawn-tier] .card-text {
 		box-shadow: inset 0 0 0 1px var(--tier-line);
 	}
-	/* border-image は角丸に従わないので、プリズムの欄だけ角が四角になる。 */
-	.card[data-drawn-tier='prism'] .card-text {
-		box-shadow: none;
-		border: 1.5px solid transparent;
-		border-image: var(--tier-stripes) 1;
+	.card.detail[data-drawn-tier] .stat-plate,
+	.card.detail[data-drawn-tier] .rarity-seal {
+		border-color: var(--tier-line);
 	}
-	.card.detail[data-drawn-tier='prism'] .detail-pattern {
+	/*
+	 * プリズムの線は縦縞の箔にする。border-image は角丸に従わないので、罫線とフレーバー欄の縁
+	 * （角が目立たない所）にだけ使い、札と印は縁の色だけにする。
+	 */
+	.card[data-drawn-tier='prism'] .card-head {
+		border-block-end: 2px solid transparent;
+		border-image: var(--tier-rule) 1;
+	}
+	.card[data-drawn-tier='prism'] .card-foot {
+		border-block-start: 2px solid transparent;
+		border-image: var(--tier-rule) 1;
+	}
+	.card[data-drawn-tier='prism'] .card-text {
+		box-shadow:
+			inset 0 0 0 1px #8f9eac,
+			inset 0 0 0 2px rgb(255 255 255 / 0.9),
+			inset 0 0 0 2.5px #c3ccd5;
+	}
+	/* 印は小さいので、縦縞の箔を地に敷く（字は濃い色のまま）。 */
+	.card.detail[data-drawn-tier='prism'] .rarity-seal {
 		background: var(--tier-stripes);
-		opacity: 0.09;
-		mask-image: none;
+		color: var(--tier-ink);
+		text-shadow:
+			0 0 2px white,
+			0 0 2px white;
+	}
+	.card.detail[data-drawn-tier='prism'] .stat-plate {
+		box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.9);
 	}
 	@keyframes tier-sheen {
 		0% {

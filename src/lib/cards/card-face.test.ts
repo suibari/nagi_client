@@ -85,6 +85,47 @@ describe('詳細モーダルのカード面（CARD-16）', () => {
 	});
 });
 
+describe('累計の色の読みやすさ（CARD-17）', () => {
+	const luminance = ([r, g, b]: [number, number, number]) => {
+		const [lr, lg, lb] = [r, g, b].map((c) => {
+			const v = c / 255;
+			return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+		});
+		return 0.2126 * lr + 0.7152 * lg + 0.0722 * lb;
+	};
+	// 白い面（#fbfdfd ≒ 白）に対するコントラスト比。
+	const contrastOnWhite = (color: [number, number, number]) => 1.05 / (luminance(color) + 0.05);
+
+	for (const tier of ['silver', 'gold', 'red', 'prism']) {
+		it(`${tier} の名前は白い面で読める濃さの色だけで塗り、濃い縁取りを付ける`, () => {
+			const selector =
+				tier === 'prism'
+					? "\t.card[data-drawn-tier='prism'],\n\t.tier-prism"
+					: `\t.card[data-drawn-tier='${tier}'],\n\t.tier-${tier}`;
+			const rules = block(affirmationCard, selector);
+			const ink = hexColors(rules.slice(rules.indexOf('--tier-ink'), rules.indexOf('--tier-text')));
+			expect(contrastOnWhite(ink[0])).toBeGreaterThanOrEqual(7);
+			const text = rules.slice(
+				rules.indexOf('--tier-text'),
+				rules.indexOf('--tier-', rules.indexOf('--tier-text') + 5),
+			);
+			const colors = hexColors(text);
+			expect(colors.length).toBeGreaterThanOrEqual(5);
+			const mean = colors.reduce((sum, c) => sum + contrastOnWhite(c), 0) / colors.length;
+			expect(mean).toBeGreaterThanOrEqual(4.5);
+			for (const color of colors) expect(contrastOnWhite(color)).toBeGreaterThanOrEqual(2.3);
+		});
+	}
+
+	it('名前はぼかさず、面全体に箔の膜をかけない', () => {
+		const name = block(affirmationCard, '\t.card[data-drawn-tier] .card-name');
+		expect(name).toContain('background: var(--tier-text)');
+		expect(name).toContain('-webkit-text-stroke');
+		expect(name).not.toContain('drop-shadow');
+		expect(affirmationCard).not.toMatch(/data-drawn-tier[^{]*\.detail-pattern \{[^}]*tier-stripes/);
+	});
+});
+
 describe('カードの背（CARD-18）', () => {
 	it('渦・中央の紋章・二重の内枠を持ち、小さく描くときは枠を落とす', () => {
 		expect(cardBack).toContain('class="card-back-vortex"');
