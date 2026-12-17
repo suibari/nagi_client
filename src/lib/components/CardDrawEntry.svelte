@@ -2,10 +2,9 @@
 	import { dev } from '$app/environment';
 	import { page } from '$app/state';
 	import { onMount } from 'svelte';
-	import { drawCard } from '$lib/api/appview';
 	import type { CardView, DrawCardResult } from '$lib/api/types';
 	import { anniversaryCardReward } from '$lib/cards/anniversary-reward.svelte';
-	import { reachedCardMilestone } from '$lib/cards/celebration';
+	import { drawTodayCard } from '$lib/cards/draw-today';
 	import { preloadCardPack } from '$lib/cards/pack-assets';
 	import { cardCollections } from '$lib/cards/collection.svelte';
 	import { guestCardDraw } from '$lib/cards/guest-draw.svelte';
@@ -113,11 +112,8 @@
 		drawing = true;
 		drawError = '';
 		try {
-			// drawCard は抽選済みの日には同じカードを返すので、「見る」入口にも共用できる。
-			const result = await drawCard({ source: 'my_nagi' });
-			const current = cardCollections.view(did);
-			pendingMilestone = reachedCardMilestone(current?.ownedCount, current?.totalCount, result);
-			cardCollections.applyDraw(did, result);
+			const { result, milestone } = await drawTodayCard(did);
+			pendingMilestone = milestone;
 			drawResult = result;
 			openedCard = result.card;
 		} catch (error) {
