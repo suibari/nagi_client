@@ -30,8 +30,14 @@
 		{ id: 'collection', label: () => m.cardsTabCollection() },
 	];
 	// 「カードが届きました」通知からはおすそわけタブへ直接来る（?tab=board）。
-	const requested = page.url.searchParams.get('tab');
-	let tab = $state<TabId>(tabs.some((t) => t.id === requested) ? (requested as TabId) : 'zenkatsu');
+	const isTab = (id: string | null): id is TabId => tabs.some((t) => t.id === id);
+	let tab = $state<TabId>('zenkatsu');
+	// 引いた画面の「おすそわけボードを見る」は、このページにいるときも ?tab=board で来る。
+	// 同じページ内の移動でも切り替わるよう、URL の変化に合わせる。
+	$effect(() => {
+		const requested = page.url.searchParams.get('tab');
+		if (isTab(requested)) tab = requested;
+	});
 </script>
 
 <!-- 今日の一枚はフィードではなくここから引く。引けるものが無い日は何も描かない。 -->

@@ -1,4 +1,4 @@
-import type { CardRarity, DonatedCard } from '$lib/api/types';
+import type { CardBoardEntry, CardRarity, DonatedCard } from '$lib/api/types';
 
 /** 吸い込み演出の1枚ぶん。 */
 export type FlightStep = {
@@ -79,5 +79,41 @@ export const ZENNY_RATES: { rarity: CardRarity; zenny: number }[] = [
 	{ rarity: 'AAR', zenny: 100 },
 ];
 export const BOT_AAR_PRICE = 300;
-export const KEEP_PER_CARD = 3;
+/** 1枚ずつ置くときに残す枚数（CARD-07）。 */
+export const KEEP_PER_CARD = 1;
+/** まとめて置くときに残す枚数。引いてこれを超えた1枚は自動でボードに並ぶ（CARD-14）。 */
+export const ROTATION_KEEP = 3;
 export const WELCOME_ZENNY = 30;
+
+export type BoardFilter = 'all' | 'take' | 'donate' | 'want';
+
+/** 絞り込みに合うカードか。「ほしい」は自分が付けたものと、ほしい人がいる手持ちの両方を含める。 */
+export function matchesBoardFilter(entry: CardBoardEntry, filter: BoardFilter): boolean {
+	switch (filter) {
+		case 'all':
+			return true;
+		case 'take':
+			return !entry.card.owned && entry.available;
+		case 'donate':
+			return entry.donatable > 0;
+		case 'want':
+			return !!entry.wanted || (!!entry.wantedByOthers && entry.donatable > 0);
+	}
+}
+
+/** ボードの上に出す案内と、まとめて置く枚数。 */
+export function boardSummary(cards: CardBoardEntry[]) {
+	let bulkCount = 0;
+	let bulkZenny = 0;
+	let wantedInStock = false;
+	let wantedByOthers = false;
+	for (const entry of cards) {
+		// 旧 AppView は bulkDonatable を返さない。その間は1枚ずつの数を使う（旧ルールでは同じ値）。
+		const bulk = entry.bulkDonatable ?? entry.donatable;
+		bulkCount += bulk;
+		bulkZenny += bulk * entry.zenny;
+		if (entry.wanted && entry.available && !entry.card.owned) wantedInStock = true;
+		if (entry.wantedByOthers && entry.donatable > 0) wantedByOthers = true;
+	}
+	return { bulkCount, bulkZenny, wantedInStock, wantedByOthers };
+}

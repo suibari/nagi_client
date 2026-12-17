@@ -14,6 +14,7 @@ import type {
 	CardBoardView,
 	CardCollectionView,
 	DonateCardsResult,
+	PutCardWantResult,
 	TakeBoardCardResult,
 	CardNewsFeed,
 	BookmarkFolderView,
@@ -1165,7 +1166,10 @@ export const getCardBoard = () =>
 		undefined,
 		'required',
 	);
-/** だぶったカードをボードに置いて Ƶ を受け取る。mode=all は全部のカードを3枚まで減らす。 */
+/**
+ * だぶったカードをボードに置いて Ƶ を受け取る。mode=single は手元に1枚を残して置ける。
+ * mode=all はカードごとにローテーションの3枚を残す（CARD-07）。
+ */
 export const donateCards = (
 	input:
 		{ mode: 'all' } | { mode: 'single'; card: { volume: number; id: number }; quantity?: number },
@@ -1184,6 +1188,14 @@ export const takeBoardCard = (input: { card: { volume: number; id: number }; pri
 	call<TakeBoardCardResult>(
 		'com.suibari.nagi.takeBoardCard',
 		'/xrpc/com.suibari.nagi.takeBoardCard',
+		{ method: 'POST', body: JSON.stringify(input) },
+		'required',
+	);
+/** ほしい宣言の付け外し（CARD-13）。持っているカードには付けられない（already_owned）。 */
+export const putCardWant = (input: { card: { volume: number; id: number }; wanted: boolean }) =>
+	call<PutCardWantResult>(
+		'com.suibari.nagi.putCardWant',
+		'/xrpc/com.suibari.nagi.putCardWant',
 		{ method: 'POST', body: JSON.stringify(input) },
 		'required',
 	);

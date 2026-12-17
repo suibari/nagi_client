@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { donateFlightPlan, donateVibration } from './share-board';
+import type { CardBoardEntry } from '$lib/api/types';
+import {
+	KEEP_PER_CARD,
+	ROTATION_KEEP,
+	boardSummary,
+	donateFlightPlan,
+	donateVibration,
+	matchesBoardFilter,
+} from './share-board';
 
 describe('donateFlightPlan', () => {
 	it('置いたカードを1枚ずつに展開し、合計の Ƶ を保つ', () => {
@@ -32,5 +40,88 @@ describe('donateVibration', () => {
 		expect(total('N')).toBeLessThan(total('R'));
 		expect(total('R')).toBeLessThan(total('SR'));
 		expect(total('UR')).toBeLessThan(total('AAR'));
+	});
+});
+
+const entry = (over: Partial<CardBoardEntry> & { owned?: boolean } = {}): CardBoardEntry => {
+	const { owned = false, ...rest } = over;
+	return {
+		card: {
+			id: 1,
+			volume: 1,
+			rarity: 'N',
+			attribute: 'wind',
+			atk: 0,
+			def: 0,
+			nameJa: '',
+			nameEn: '',
+			raceJa: '',
+			raceEn: '',
+			textJa: '',
+			textEn: '',
+			owned,
+		},
+		available: false,
+		price: 1,
+		zenny: 1,
+		donatable: 0,
+		bulkDonatable: 0,
+		canTake: false,
+		wanted: false,
+		wantedByOthers: false,
+		...rest,
+	};
+};
+
+describe('ルールの写し', () => {
+	it('1枚ずつは1枚を残し、まとめてはローテーションの3枚を残す（CARD-07）', () => {
+		expect(KEEP_PER_CARD).toBe(1);
+		expect(ROTATION_KEEP).toBe(3);
+	});
+});
+
+describe('boardSummary', () => {
+	it('まとめて置く枚数と Ƶ は bulkDonatable から数える', () => {
+		const summary = boardSummary([
+			entry({ owned: true, donatable: 4, bulkDonatable: 2, zenny: 10 }),
+			entry({ owned: true, donatable: 1, bulkDonatable: 0, zenny: 1 }),
+		]);
+		expect(summary.bulkCount).toBe(2);
+		expect(summary.bulkZenny).toBe(20);
+	});
+
+	it('旧 AppView で bulkDonatable が無ければ1枚ずつの数を使う', () => {
+		const old = entry({ owned: true, donatable: 3 });
+		delete old.bulkDonatable;
+		expect(boardSummary([old]).bulkCount).toBe(3);
+	});
+
+	it('ほしいカードがボードにあるときと、ほしい人がいるカードを置けるときだけ案内する', () => {
+		expect(boardSummary([entry({ wanted: true, available: false })]).wantedInStock).toBe(false);
+		expect(boardSummary([entry({ wanted: true, available: true })]).wantedInStock).toBe(true);
+		expect(
+			boardSummary([entry({ owned: true, wantedByOthers: true, donatable: 0 })]).wantedByOthers,
+		).toBe(false);
+		expect(
+			boardSummary([entry({ owned: true, wantedByOthers: true, donatable: 1 })]).wantedByOthers,
+		).toBe(true);
+	});
+});
+
+describe('matchesBoardFilter', () => {
+	it('受け取れる・おすそわけできる・ほしいで絞り込む', () => {
+		const takeable = entry({ available: true });
+		const spare = entry({ owned: true, donatable: 1 });
+		const wantedMine = entry({ wanted: true });
+		const wantedOthers = entry({ owned: true, donatable: 1, wantedByOthers: true });
+		const ownedInStock = entry({ owned: true, available: true });
+		expect(matchesBoardFilter(takeable, 'take')).toBe(true);
+		expect(matchesBoardFilter(ownedInStock, 'take')).toBe(false);
+		expect(matchesBoardFilter(spare, 'donate')).toBe(true);
+		expect(matchesBoardFilter(takeable, 'donate')).toBe(false);
+		expect(matchesBoardFilter(wantedMine, 'want')).toBe(true);
+		expect(matchesBoardFilter(wantedOthers, 'want')).toBe(true);
+		expect(matchesBoardFilter(spare, 'want')).toBe(false);
+		expect(matchesBoardFilter(spare, 'all')).toBe(true);
 	});
 });
