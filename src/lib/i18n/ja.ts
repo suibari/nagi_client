@@ -1670,6 +1670,12 @@ export const ja = {
 	themeHelp: '明るさをシステム設定に合わせるか、ライト／ダークに固定します。',
 	themePaletteLegend: 'カラーテーマ',
 	themePaletteHelp: 'アクセントと背景の配色を選択します。',
+	emojiSizeLegend: '絵文字を選ぶときの大きさ',
+	emojiSizeHelp:
+		'パレットや一覧で絵文字を選ぶときの大きさです。投稿に付いたリアクションも少し大きくなります。この端末だけに保存されます。',
+	emojiSizeSmall: '小',
+	emojiSizeMedium: '中',
+	emojiSizeLarge: '大',
 	themePaletteBotMint: 'botミント',
 	themePaletteLattePink: 'ラテピンク',
 	themePaletteKotomiOrange: 'ことみオレンジ',

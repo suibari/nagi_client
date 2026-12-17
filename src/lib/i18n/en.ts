@@ -1636,6 +1636,12 @@ export const en: Messages = {
 	themeHelp: 'Follow the system appearance, or keep the interface light or dark.',
 	themePaletteLegend: 'Color theme',
 	themePaletteHelp: 'Choose the accent and background palette.',
+	emojiSizeLegend: 'Emoji size when choosing',
+	emojiSizeHelp:
+		'The size of emoji in palettes and lists when you choose one. Reactions on posts also get a little larger. Saved on this device only.',
+	emojiSizeSmall: 'Small',
+	emojiSizeMedium: 'Medium',
+	emojiSizeLarge: 'Large',
 	themePaletteBotMint: 'Bot Mint',
 	themePaletteLattePink: 'Latte Pink',
 	themePaletteKotomiOrange: 'Kotomi Orange',
