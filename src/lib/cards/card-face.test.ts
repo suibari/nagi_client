@@ -51,7 +51,7 @@ describe('詳細モーダルのカード面（CARD-16）', () => {
 		}
 	});
 
-	it('詳細のときだけ、トレカの組み立て（名前の札・属性の丸印・印の列・絵の窓・効果欄）で描く', () => {
+	it('詳細のときだけ、エッセンスだけ借りた組み立て（名前の札・属性の丸印・効果欄）で描く', () => {
 		expect(affirmationCard).toContain('const showDetail = $derived(detail && revealed);');
 		const detailStart = affirmationCard.indexOf('{#if revealed && showDetail}');
 		const listStart = affirmationCard.indexOf('{:else if revealed}');
@@ -61,10 +61,8 @@ describe('詳細モーダルのカード面（CARD-16）', () => {
 		for (const className of [
 			'name-plate',
 			'attr-seal',
-			'level-row',
-			'level-marks',
+			'rarity-row',
 			'rarity-seal',
-			'art-window',
 			'effect-box',
 			'effect-race',
 			'effect-stats',
@@ -74,27 +72,17 @@ describe('詳細モーダルのカード面（CARD-16）', () => {
 		]) {
 			expect(detailMarkup, className).toContain(className);
 		}
+		// 初期のトレカそのものに見える要素（レベルの星の列・真ん中の絵の窓）は置かない。
+		expect(affirmationCard).not.toMatch(/level-mark|art-window|window-icon|RARITY_MARKS/);
 		const at = (needle: string) => detailMarkup.indexOf(needle);
-		// 上から名前の札・印の列・絵の窓・効果欄。
-		expect(at('name-plate')).toBeLessThan(at('level-row'));
-		expect(at('level-row')).toBeLessThan(at('art-window'));
-		expect(at('art-window')).toBeLessThan(at('effect-box'));
+		expect(at('name-plate')).toBeLessThan(at('rarity-row'));
+		expect(at('rarity-row')).toBeLessThan(at('effect-box'));
 		// 効果欄は文章のあとに罫線の段を置き、左に番号、右に攻守。
 		expect(at('effect-stats')).toBeGreaterThan(at('card-text-body'));
 		expect(at('class="card-stamp"')).toBeGreaterThan(at('effect-stats'));
 		expect(at('effect-numbers')).toBeGreaterThan(at('class="card-stamp"'));
 		expect(affirmationCard.indexOf('class="detail-pattern"')).toBeLessThan(detailStart);
-		expect(affirmationCard).toMatch(/\{#if showDetail\}\s*<div class="detail-pattern"/);
-		// 絵は詳細では窓の中に収め、カード全面には敷かない。
-		expect(affirmationCard).toContain('{#if art && !showDetail}');
-		expect(detailMarkup).toContain('class="window-art"');
-	});
-
-	it('印の列の数はレア度で決まる', () => {
-		expect(affirmationCard).toContain(
-			'const RARITY_MARKS: Record<CardRarity, number> = { N: 1, R: 2, SR: 3, UR: 4, AAR: 5 };',
-		);
-		expect(affirmationCard).toContain('{#each { length: RARITY_MARKS[card.rarity] } as _, i (i)}');
+		expect(affirmationCard).toMatch(/\{#if showDetail && !art\}\s*<div class="detail-pattern"/);
 	});
 
 	it('一覧の並びは今のまま（種族の段・文章・足元の攻守）', () => {
@@ -111,8 +99,11 @@ describe('詳細モーダルのカード面（CARD-16）', () => {
 		expect(detail).toContain('background-image: var(--detail-frame), var(--detail-rim)');
 		expect(detail).toContain('--detail-rim: linear-gradient(');
 		expect(affirmationCard).toContain('color-mix(in srgb, var(--attr-ink) 30%, #fff)');
-		// 絵の窓は内側に影を落とす。
-		expect(block(affirmationCard, '\t.art-window::after')).toContain('inset 0 2px 6px');
+		// 虹は AAR だけ。SR の縁はレア度の色1色の明暗。
+		const sr = block(affirmationCard, '\t.card.detail.rarity-sr');
+		expect(sr).toContain('--detail-rim');
+		expect(sr).toContain('var(--card-rarity-sr)');
+		expect(hexColors(sr).filter(([r, g, b]) => r || g || b)).toEqual([]);
 	});
 
 	it('未所持のカードには累計の色を付けない', () => {

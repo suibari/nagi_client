@@ -299,6 +299,28 @@
 				#ff9ac8 12.5%
 			);
 	}
+	/*
+	 * 虹は AAR（prism）だけ。SR・UR は同じ層を、レア度の色1色の明暗の帯に替える。
+	 * --edge-tone は外枠のレア度のクラスで決まる。
+	 */
+	.foil-soft .foil-band,
+	.foil-strong .foil-band,
+	.frame-foil.foil-soft .frame-band,
+	.frame-foil.foil-strong .frame-band {
+		background:
+			repeating-linear-gradient(-45deg, rgb(255 255 255 / 0.55) 0 1px, transparent 1px 4px),
+			repeating-linear-gradient(
+				110deg,
+				color-mix(in srgb, var(--edge-tone) 70%, #000) 0%,
+				var(--edge-tone) 3%,
+				color-mix(in srgb, var(--edge-tone) 30%, #fff) 6%,
+				var(--edge-tone) 9%,
+				color-mix(in srgb, var(--edge-tone) 70%, #000) 12.5%
+			);
+	}
+	.tilt-wrap:not(.rarity-aar) .spark {
+		--spark-glow: var(--edge-tone);
+	}
 	/* 文字の上で膜に見えない濃さに抑える（字の読みやすさが先）。 */
 	.foil-soft {
 		--foil-rest: 0;
@@ -317,7 +339,7 @@
 	}
 
 	/*
-	 * 縁のホロ（レア度の全体の光り方）。縁の帯だけを残すマスクの中で虹の帯を傾きに合わせて流す。
+	 * 縁のホロ（レア度の全体の光り方）。縁の帯だけを残すマスクの中で光の帯を傾きに合わせて流す。
 	 * 文字のある内側には掛けないので、強くしても字は読める。
 	 */
 	.frame-foil {

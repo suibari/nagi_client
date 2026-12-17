@@ -127,6 +127,19 @@ describe('card lighting follows the tilt (CARD-11)', () => {
 		expect(rightTop.gy).toBeLessThan(0);
 	});
 
+	it('虹は AAR だけ：SR・UR の箔ときらめきはレア度の色1色', () => {
+		const mono = tiltComponent.slice(
+			tiltComponent.indexOf('\t.foil-soft .foil-band,'),
+			tiltComponent.indexOf('\t/* 文字の上で膜に見えない'),
+		);
+		expect(mono).toContain('.frame-foil.foil-strong .frame-band');
+		expect(mono).toContain('var(--edge-tone)');
+		// 白と黒以外の色を直に書かない（色はレア度の色から混ぜて作る）。
+		const hex = [...mono.matchAll(/#([0-9a-f]{3,6})\b/gi)].map(([, h]) => h.toLowerCase());
+		for (const h of hex) expect(['000', 'fff', '000000', 'ffffff']).toContain(h);
+		expect(mono).toContain('.tilt-wrap:not(.rarity-aar) .spark');
+	});
+
 	it('光の層は transform だけで動かす', () => {
 		expect(tiltComponent).toContain('style:transform={light.shadow}');
 		expect(tiltComponent).toContain('style:transform={light.edge}');

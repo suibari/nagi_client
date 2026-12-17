@@ -83,9 +83,6 @@
 	let missingArt = $state<string | undefined>();
 	const art = $derived(revealed && card.art !== missingArt ? card.art : undefined);
 
-	// 名前の下の印の列（トレカのレベルの星の位置）。数はレア度で決める。
-	const RARITY_MARKS: Record<CardRarity, number> = { N: 1, R: 2, SR: 3, UR: 4, AAR: 5 };
-
 	const TIER_LABEL: Record<DrawnTier, () => string> = {
 		silver: m.cardTierSilver,
 		gold: m.cardTierGold,
@@ -113,10 +110,10 @@
 	data-drawn-tier={tier}
 	aria-label={revealed ? name : m.cardLocked()}
 >
-	{#if showDetail}
+	{#if showDetail && !art}
 		<div class="detail-pattern" aria-hidden="true"></div>
 	{/if}
-	{#if art && !showDetail}
+	{#if art}
 		<!--
 			背景は background-image ではなく img で敷く。記念日カードのモーダルは一発勝負の
 			演出なので、読み込みを eager に指定できるほうが確実。装飾なので alt は空。
@@ -135,8 +132,8 @@
 	{/if}
 	{#if revealed && showDetail}
 		<!--
-			詳細の1枚（CARD-16）。トレカの表面の組み立てに倣い、枠で囲んだ名前の札と右上の属性の丸印、
-			名前の下の印の列、内側に影を落とした絵の窓、下の効果欄（左下に番号、右下に攻守）で組む。
+			詳細の1枚（CARD-16）。トレカの表面のエッセンスだけを借り、枠で囲んだ名前の札と右上の属性の丸印、
+			下の効果欄（左下に番号、右下に攻守）、金の縁で組む。
 		-->
 		<header class="card-head name-plate">
 			<h3 class="card-name">
@@ -147,31 +144,12 @@
 				{[...attributeLabel].length === 1 ? attributeLabel : ATTRIBUTE_ICON[card.attribute]}
 			</span>
 		</header>
-		<div class="card-meta level-row">
-			<span class="rarity-seal" aria-hidden="true">{card.rarity}</span>
+		<div class="card-meta rarity-row">
 			<span class="card-rarity">{RARITY_LABEL[card.rarity]}</span>
-			<span class="level-marks" aria-hidden="true">
-				{#each { length: RARITY_MARKS[card.rarity] } as _, i (i)}<i class="level-mark"></i>{/each}
-			</span>
-		</div>
-		<div class="art-window" aria-hidden="true">
-			{#if art}
-				<img
-					class="window-art"
-					class:line-art={isLineArt(art)}
-					src="/card-art/{art}.webp"
-					alt=""
-					loading="eager"
-					decoding="async"
-					onerror={() => (missingArt = art)}
-				/>
-			{:else}
-				<span class="detail-rosette"></span>
-				<!-- ☀ や 🌪 は文字の表示が既定なので、絵文字として描かせる（U+FE0F）。 -->
-				<span class="window-icon">{ATTRIBUTE_ICON[card.attribute]}&#xFE0F;</span>
-			{/if}
+			<span class="rarity-seal" aria-hidden="true">{card.rarity}</span>
 		</div>
 		<div class="card-text effect-box">
+			{#if !art}<span class="detail-rosette" aria-hidden="true"></span>{/if}
 			<span class="effect-race">{m.cardRaceBracket({ race })}</span>
 			<p class="card-text-body">{text}</p>
 			<span class="effect-stats">
@@ -599,7 +577,7 @@
 		--rarity-ink: var(--card-rarity-n);
 		--detail-ink: var(--rarity-ink);
 		--plate-line: color-mix(in srgb, var(--attr-ink) 30%, #8a6a22);
-		/* トレカの枠に倣った金の縁。UR・AAR はレア度の箔の縁を優先する。 */
+		/* 金の縁。SR はレア度の色、UR・AAR はレア度の箔の縁にする。 */
 		--detail-rim: linear-gradient(
 			135deg,
 			#8a6420,
@@ -631,6 +609,17 @@
 			inset 0 0 0 1px rgb(255 240 190 / 0.9),
 			inset 0 0 0 2px color-mix(in srgb, #8a6a22 45%, transparent),
 			var(--shadow-card);
+	}
+	/* SR・UR の縁はレア度の色1色の金属にし、虹は AAR だけにする。 */
+	.card.detail.rarity-sr {
+		--detail-rim: linear-gradient(
+			135deg,
+			color-mix(in srgb, var(--card-rarity-sr) 60%, #000),
+			color-mix(in srgb, var(--card-rarity-sr) 45%, #fff) 30%,
+			var(--card-rarity-sr) 50%,
+			color-mix(in srgb, var(--card-rarity-sr) 35%, #fff) 70%,
+			color-mix(in srgb, var(--card-rarity-sr) 60%, #000)
+		);
 	}
 	.card.detail.rarity-ur {
 		background-image: var(--detail-frame), var(--card-foil-ur);
@@ -694,7 +683,7 @@
 			color-mix(in srgb, var(--detail-ink) 14%, transparent) 6px 6.6px
 		);
 	}
-	.card.detail > :not(.detail-pattern) {
+	.card.detail:not(.has-art) > :not(.detail-pattern) {
 		position: relative;
 		z-index: 1;
 	}
@@ -747,47 +736,22 @@
 		line-height: 1;
 		text-shadow: 0 1px 1px rgb(0 0 0 / 0.45);
 	}
-	/* 名前の下の段。左にレア度の印と表記、右にトレカのレベルの星に当たる印の列を置く。 */
-	.level-row {
+	/* 名前の下の段。レア度の印と表記を置く。 */
+	.rarity-row {
+		justify-content: flex-end;
 		align-items: center;
 		gap: 0.35rem;
 		padding-inline: 0.2rem;
 	}
-	.level-row .card-rarity {
+	.rarity-row .card-rarity {
 		color: color-mix(in srgb, var(--rarity-ink) 72%, var(--card-ink));
 		white-space: nowrap;
 	}
-	.level-marks {
-		display: inline-flex;
-		gap: 0.6cqi;
-		margin-inline-start: auto;
-	}
-	.level-mark {
-		position: relative;
-		inline-size: 5.4cqi;
-		aspect-ratio: 1;
-		border: 1px solid #8a3d10;
-		border-radius: 50%;
-		background: radial-gradient(circle at 35% 30%, #ffd27a, #e0722a 55%, #a3400f);
-		box-shadow: 0 1px 0 rgb(0 0 0 / 0.15);
-	}
-	.level-mark::before {
-		content: '';
-		position: absolute;
-		inset: 16%;
-		background: #fff3c4;
-		clip-path: polygon(
-			50% 0%,
-			61% 35%,
-			98% 35%,
-			68% 57%,
-			79% 91%,
-			50% 70%,
-			21% 91%,
-			32% 57%,
-			2% 35%,
-			39% 35%
-		);
+	/* 絵の上に直に乗るので、白い札を敷いて読めるようにする。 */
+	.card.has-art .rarity-row .card-rarity {
+		padding: 0.05em 0.5em;
+		border-radius: var(--radius-pill);
+		background: color-mix(in srgb, var(--card-face) 88%, transparent);
 	}
 	.rarity-seal {
 		display: inline-grid;
@@ -803,62 +767,12 @@
 		font-weight: 800;
 		line-height: 1;
 	}
-	/*
-	 * 絵の窓。トレカのイラスト枠に倣い、金の面取りの枠の内側に影を落とす。
-	 * 絵のあるカードは絵をここに収め、無いカードは属性の印と飾り紋を置く。
-	 */
-	.art-window {
-		position: relative;
-		display: grid;
-		flex: 1 1 0;
-		place-items: center;
-		min-block-size: 0;
-		overflow: hidden;
-		border: 2px solid;
-		border-color: #f0d68e #8a6a22 #8a6a22 #f0d68e;
-		border-radius: 2px;
-		background:
-			repeating-radial-gradient(
-				circle at 50% 50%,
-				transparent 0 2.4cqi,
-				color-mix(in srgb, var(--attr-ink) 18%, transparent) 2.4cqi 2.7cqi
-			),
-			radial-gradient(
-				circle at 50% 45%,
-				color-mix(in srgb, var(--attr-ink) 10%, #fff),
-				color-mix(in srgb, var(--attr-ink) 32%, #fff)
-			);
-	}
-	.art-window::after {
-		content: '';
-		position: absolute;
-		inset: 0;
-		pointer-events: none;
-		box-shadow:
-			inset 0 2px 6px rgb(0 0 0 / 0.38),
-			inset 0 0 0 1px rgb(0 0 0 / 0.22);
-	}
-	.window-art {
-		position: absolute;
-		inset: 0;
-		inline-size: 100%;
-		block-size: 100%;
-		object-fit: cover;
-		object-position: var(--card-art-position);
-	}
-	.window-art.line-art {
-		filter: var(--card-line-art-filter);
-	}
-	.window-icon {
-		position: relative;
-		font-size: 22cqi;
-		line-height: 1;
-		filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.25));
-	}
-	/* 窓の飾り紋（ロゼット）。属性の印の後ろに敷く。 */
+	/* 効果欄の右下の飾り紋（ロゼット）。文字の下に敷く。 */
 	.detail-rosette {
 		position: absolute;
-		inline-size: 62cqi;
+		inset-block-end: -10cqi;
+		inset-inline-end: -10cqi;
+		inline-size: 56cqi;
 		aspect-ratio: 1;
 		border-radius: 50%;
 		background:
@@ -879,7 +793,7 @@
 	.effect-box {
 		position: relative;
 		display: flex;
-		flex: 0 0 auto;
+		flex: 1;
 		flex-direction: column;
 		gap: 0.2rem;
 		padding: 0.4rem 0.55rem 0.3rem;
@@ -890,10 +804,13 @@
 			0 0 0 1px color-mix(in srgb, #e9c46a 70%, transparent),
 			inset 0 0 0 1px rgb(255 255 255 / 0.9);
 	}
-	.card.detail.has-art .effect-box {
-		margin-block-start: 0;
-		background: var(--card-face);
-		backdrop-filter: none;
+	.card.has-art .effect-box {
+		background: color-mix(in srgb, var(--card-face) 84%, transparent);
+	}
+	.effect-race,
+	.effect-box .card-text-body,
+	.effect-stats {
+		position: relative;
 	}
 	.effect-race {
 		font-size: 5.2cqi;
@@ -901,6 +818,7 @@
 		color: var(--card-ink);
 	}
 	.effect-box .card-text-body {
+		flex: 1;
 		margin: 0;
 		font-size: 5.6cqi;
 		line-height: 1.5;
