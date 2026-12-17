@@ -38,6 +38,7 @@
 	import BluemojiMedia from './BluemojiMedia.svelte';
 	import EmojiContextMenu from './EmojiContextMenu.svelte';
 	import EmojiPicker from './EmojiPicker.svelte';
+	import { emojiSize } from '$lib/emoji/emojiSize.svelte';
 	import ReportDialog from './ReportDialog.svelte';
 	import { contextMenuTrigger } from '$lib/actions/context-menu';
 	import Icon from './shell/Icon.svelte';
@@ -223,17 +224,18 @@
 		return () => query.removeEventListener('change', apply);
 	});
 
-	const QUICK_CELL = 42;
+	// 小（倍率1）は変更前と同じ寸法。中・大の CSS は components.css の :root[data-emoji-size]（EMOJI-08）。
+	const QUICK_GAP = 4;
 	const QUICK_LABEL = 17;
 	const QUICK_HINT = 21;
-	const QUICK_RESULTS_MAX = QUICK_CELL * 3;
+	const quickCell = $derived(38 * emojiSize.pickScale + QUICK_GAP);
 	function estimateQuickHeight(columns: number) {
 		const favoriteRows = Math.ceil(visibleFavorites.length / columns);
 		const recentCount = recentItems.length || quickItems.length;
 		const recentRows = recentCount ? Math.ceil(recentCount / columns) : 0;
 		const labels = (favoriteRows ? QUICK_LABEL : 0) + (recentItems.length ? QUICK_LABEL : 0);
-		const body = labels + (favoriteRows + recentRows) * QUICK_CELL;
-		return 16 + Math.max(body, QUICK_RESULTS_MAX) + (finePointer ? QUICK_HINT : 0) + 40 + 39;
+		const body = labels + (favoriteRows + recentRows) * quickCell;
+		return 16 + Math.max(body, quickCell * 3) + (finePointer ? QUICK_HINT : 0) + 40 + 39;
 	}
 
 	$effect(() => {
@@ -241,11 +243,14 @@
 		const updatePosition = () => {
 			const rect = anchor.getBoundingClientRect();
 			const margin = 12;
-			const width = Math.min(336, window.innerWidth - margin * 2);
+			const minColumn = 34 * emojiSize.pickScale + QUICK_GAP;
+			// 6列が入る幅まで広げ、画面に入らなければ列を減らす。小は従来の 336px のまま。
+			const desiredWidth = Math.max(336, 18 + QUICK_COLUMNS * minColumn - QUICK_GAP);
+			const width = Math.min(desiredWidth, window.innerWidth - margin * 2);
 			const innerWidth = Math.max(0, width - 18);
 			const columns = Math.max(
 				QUICK_MIN_COLUMNS,
-				Math.min(QUICK_COLUMNS, Math.floor((innerWidth + 4) / 38)),
+				Math.min(QUICK_COLUMNS, Math.floor((innerWidth + QUICK_GAP) / minColumn)),
 			);
 			const left = Math.min(Math.max(margin, rect.left), window.innerWidth - margin - width);
 			const estimatedHeight = estimateQuickHeight(columns);

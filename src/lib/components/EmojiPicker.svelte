@@ -32,6 +32,7 @@
 	import SortableEmojiGrid from './SortableEmojiGrid.svelte';
 	import BluemojiMedia from './BluemojiMedia.svelte';
 	import InfiniteScroll from './InfiniteScroll.svelte';
+	import { emojiSize } from '$lib/emoji/emojiSize.svelte';
 
 	let {
 		anchor,
@@ -143,6 +144,36 @@
 	const DESKTOP_BREAKPOINT = 768;
 	const PICKER_WIDTH = 352;
 	const PICKER_HEIGHT = 440;
+	// emoji-picker-element の既定（--emoji-size 1.375rem、--emoji-padding 0.5rem、8列）と、
+	// スマホ幅の components.css の --emoji-size 1.5rem。
+	const DESKTOP_UNICODE_EMOJI = 22;
+	const MOBILE_UNICODE_EMOJI = 24;
+	const UNICODE_EMOJI_PADDING = 16;
+	const UNICODE_MAX_COLUMNS = 8;
+	const MOBILE_INSET = 8;
+	let picker: HTMLElement | undefined;
+	let unicodeWidth: { width: number; emoji: number } | undefined;
+
+	/**
+	 * Unicode タブは shadow DOM の中なので、列数は --num-columns でしか変えられない。
+	 * 小は既定の8列のまま触らない。中・大は幅に入る列数へ減らす（EMOJI-08）。
+	 */
+	function syncUnicodeColumns(width: number, emoji: number) {
+		unicodeWidth = { width, emoji };
+		if (!picker) return;
+		const scale = emojiSize.pickScale;
+		if (scale === 1) {
+			picker.style.removeProperty('--num-columns');
+			return;
+		}
+		// 左右の枠線とスクロールバーの分を除く。
+		const usable = width - 2 - 16;
+		const columns = Math.floor(usable / (emoji * scale + UNICODE_EMOJI_PADDING));
+		picker.style.setProperty(
+			'--num-columns',
+			String(Math.max(3, Math.min(UNICODE_MAX_COLUMNS, columns))),
+		);
+	}
 
 	// 打鍵ごとに叩かないよう少し待つ。
 	const SEARCH_DEBOUNCE_MS = 250;
@@ -230,24 +261,27 @@
 	onMount(() => {
 		if (showFavorites && !unicodeEmojiOnly) refreshChoicesOperatorHidden(loadFavorites());
 		let disposed = false;
-		let picker: HTMLElement | undefined;
 		let positionFrame: number | undefined;
 
 		const updatePosition = () => {
 			positionFrame = undefined;
+			const scale = emojiSize.pickScale;
 			if (window.innerWidth < DESKTOP_BREAKPOINT) {
+				syncUnicodeColumns(window.innerWidth - MOBILE_INSET * 2, MOBILE_UNICODE_EMOJI);
 				positionStyle = '';
 				positioned = true;
 				return;
 			}
 
 			const anchorRect = anchor.getBoundingClientRect();
-			const width = Math.min(PICKER_WIDTH, window.innerWidth - VIEWPORT_MARGIN * 2);
+			const pickerHeight = PICKER_HEIGHT * scale;
+			const width = Math.min(PICKER_WIDTH * scale, window.innerWidth - VIEWPORT_MARGIN * 2);
+			syncUnicodeColumns(width, DESKTOP_UNICODE_EMOJI);
 			const belowTop = anchorRect.bottom + ANCHOR_GAP;
 			const belowSpace = window.innerHeight - VIEWPORT_MARGIN - belowTop;
 			const aboveSpace = anchorRect.top - ANCHOR_GAP - VIEWPORT_MARGIN;
-			const openBelow = belowSpace >= PICKER_HEIGHT || belowSpace >= aboveSpace;
-			const height = Math.min(PICKER_HEIGHT, Math.max(0, openBelow ? belowSpace : aboveSpace));
+			const openBelow = belowSpace >= pickerHeight || belowSpace >= aboveSpace;
+			const height = Math.min(pickerHeight, Math.max(0, openBelow ? belowSpace : aboveSpace));
 			const preferredLeft = anchorRect.right - width;
 			const left = Math.min(
 				Math.max(VIEWPORT_MARGIN, preferredLeft),
@@ -315,6 +349,7 @@
 				if (emoji) select(emoji, pickerShift);
 			});
 			unicodeHost.append(picker);
+			if (unicodeWidth) syncUnicodeColumns(unicodeWidth.width, unicodeWidth.emoji);
 			// 検索と頻出履歴は Nagi 側で Unicode・カスタム共通に扱うため内蔵UIを隠す。
 			const hideSearchRow = document.createElement('style');
 			hideSearchRow.textContent = '.search-row, .favorites { display: none; }';
