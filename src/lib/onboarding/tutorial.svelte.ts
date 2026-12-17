@@ -1,3 +1,5 @@
+import { pwaInstall } from '$lib/pwa/install.svelte';
+
 /**
  * 「Nagiのはじめかた」チェックリストと初週の案内（PROFILE-03・PROFILE-21）。
  *
@@ -6,8 +8,24 @@
 export type TutorialTask = 'reaction' | 'card' | 'post';
 export const TUTORIAL_TASKS: TutorialTask[] = ['reaction', 'card', 'post'];
 
-export type FirstWeekHint = 'trilines' | 'mood';
-const FIRST_WEEK_HINTS: FirstWeekHint[] = ['trilines', 'mood'];
+export type FirstWeekHint = 'trilines' | 'mood' | 'zenkatsu' | 'install';
+const FIRST_WEEK_HINTS: FirstWeekHint[] = ['trilines', 'mood', 'zenkatsu', 'install'];
+
+/** 登録からの日ごとの案内（PROFILE-21）。載っていない日は出さない。 */
+const SCHEDULE: Partial<Record<number, FirstWeekHint>> = {
+	2: 'trilines',
+	3: 'trilines',
+	4: 'mood',
+	5: 'mood',
+	6: 'zenkatsu',
+	7: 'zenkatsu',
+	8: 'install',
+	9: 'install',
+};
+/** 書いたことのある人にだけ出す案内。 */
+const NEEDS_POST: FirstWeekHint[] = ['trilines', 'mood'];
+
+export type HintEnvironment = { installable?: boolean };
 
 type Saved = {
 	done: TutorialTask[];
@@ -41,17 +59,20 @@ export function dayNumber(startedOn: string, today: string): number | undefined 
 	return Number.isFinite(diff) ? diff + 1 : undefined;
 }
 
-/** その日に出す初週の案内（PROFILE-21）。 */
-export function firstWeekHintFor(saved: Saved | null, today: string): FirstWeekHint | undefined {
+/** その日に出す初週の案内（PROFILE-21）。使わなかった案内を後ろの日へ繰り越さない。 */
+export function firstWeekHintFor(
+	saved: Saved | null,
+	today: string,
+	env: HintEnvironment = {},
+): FirstWeekHint | undefined {
 	if (!saved?.startedOn || saved.dismissed || saved.closedOn === today) return undefined;
-	// 書いていない人に、書くことを前提にした案内は出さない。
-	if (!saved.done.includes('post')) return undefined;
 	const day = dayNumber(saved.startedOn, today);
-	if (day === undefined) return undefined;
-	// 使わなかった案内を後ろの日へ回さない。6〜7日目は何も出さない。
-	const hint: FirstWeekHint | undefined =
-		day === 2 || day === 3 ? 'trilines' : day === 4 || day === 5 ? 'mood' : undefined;
-	return hint && !saved.used?.includes(hint) ? hint : undefined;
+	const hint = day === undefined ? undefined : SCHEDULE[day];
+	if (!hint || saved.used?.includes(hint)) return undefined;
+	// 書いていない人に、書くことを前提にした案内は出さない。
+	if (NEEDS_POST.includes(hint) && !saved.done.includes('post')) return undefined;
+	if (hint === 'install' && !env.installable) return undefined;
+	return hint;
 }
 
 function read(did: string): Saved | null {
@@ -111,7 +132,7 @@ class WelcomeTutorial {
 	}
 	/** 今日の初週の案内。入口の枠をチュートリアルより優先して使う。 */
 	get hint(): FirstWeekHint | undefined {
-		return firstWeekHintFor(this.saved, this.today);
+		return firstWeekHintFor(this.saved, this.today, { installable: pwaInstall.installable });
 	}
 
 	/** サインイン中の DID に切り替える。記録が無ければ対象外。 */

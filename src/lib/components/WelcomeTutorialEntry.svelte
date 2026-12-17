@@ -11,6 +11,7 @@
 	import { session } from '$lib/oauth/session.svelte';
 	import { startVisiblePolling } from '$lib/polling';
 	import { composerHost } from '$lib/post/composer-host.svelte';
+	import { pwaInstall } from '$lib/pwa/install.svelte';
 	import Icon from './shell/Icon.svelte';
 
 	/**
@@ -28,6 +29,8 @@
 			body: m.firstWeekTrilinesBody,
 		},
 		mood: { icon: 'chart', title: m.firstWeekMoodTitle, body: m.firstWeekMoodBody },
+		zenkatsu: { icon: 'cards', title: m.firstWeekZenkatsuTitle, body: m.firstWeekZenkatsuBody },
+		install: { icon: 'download', title: m.firstWeekInstallTitle, body: m.firstWeekInstallBody },
 	};
 
 	// 開きっぱなしで日付をまたいでも、その日の案内に替える。
@@ -40,7 +43,10 @@
 	function useHint(value: FirstWeekHint) {
 		welcomeTutorial.markHintUsed(value);
 		if (value === 'trilines') composerHost.showDiary();
-		else void goto('/diary');
+		else if (value === 'mood') void goto('/diary');
+		// /cards の既定のタブがゼンカツ！の本編。
+		else if (value === 'zenkatsu') void goto('/cards');
+		else void pwaInstall.prompt();
 	}
 </script>
 

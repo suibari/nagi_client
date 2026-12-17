@@ -2129,6 +2129,11 @@ export const en: Messages = {
 	firstWeekTrilinesBody: 'Keep today in three lines. You can ask Bot-tan for help while you write',
 	firstWeekMoodTitle: 'Take a look at your mood graph',
 	firstWeekMoodBody: 'Look back on the feelings read from your posts so far',
+	firstWeekZenkatsuTitle: 'Play Zenkatsu! with the cards you drew',
+	firstWeekZenkatsuBody:
+		"Answer today's theme with cards from your hand. No writing needed, and Bot-tan replies with a few words",
+	firstWeekInstallTitle: 'Add Nagi to your home screen',
+	firstWeekInstallBody: 'Open it straight from your home screen, just like an app',
 	firstWeekHintClose: 'Hide for today',
 	tutorialProfileNote: 'We copied your profile from Bluesky.',
 	tutorialProfileLink: 'Change it in settings',

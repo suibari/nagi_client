@@ -2153,6 +2153,11 @@ export const ja = {
 	firstWeekTrilinesBody: '今日のことを3行で残せます。botたんに相談しながら書くこともできます',
 	firstWeekMoodTitle: '感情グラフを見てみませんか',
 	firstWeekMoodBody: 'これまでのポストから読み取った気持ちを、振り返れます',
+	firstWeekZenkatsuTitle: '引いたカードで、ゼンカツ！に参加してみませんか',
+	firstWeekZenkatsuBody:
+		'今日のお題に、手持ちのカードで答える遊びです。書かなくても参加でき、botたんがひとこと返します',
+	firstWeekInstallTitle: 'Nagiをホーム画面に追加しませんか',
+	firstWeekInstallBody: 'アプリのように、ホーム画面からすぐに開けます',
 	firstWeekHintClose: '今日は表示しない',
 	tutorialProfileNote: 'プロフィールはBlueskyからコピーしました。',
 	tutorialProfileLink: '設定で変える',
