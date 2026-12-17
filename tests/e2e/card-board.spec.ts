@@ -19,7 +19,11 @@ test('おすそわけボードはお店として開き、ほしい人がいる�
 	await mockBoard(page);
 	await page.goto('/dev/e2e/card-board');
 	await expect(page.getByRole('heading', { name: 'おすそわけ屋さん' })).toBeVisible();
-	await expect(page.getByText('いらっしゃい！だぶったカード、2枚目からあずかるよ')).toBeVisible();
+	await expect(
+		page.getByText(
+			'いらっしゃい！だぶったカード、あずかるよ。4枚目からは引いたときに自動で並べておくね',
+		),
+	).toBeVisible();
 	await expect(page.getByRole('button', { name: /ほしいカードがあります/ })).toBeVisible();
 	await expect(page.getByRole('button', { name: /ほしい人がいるカードがあります/ })).toBeVisible();
 	// 以前からの余りだけをまとめて置く（ローテーションの3枚を残した分）。
@@ -64,7 +68,7 @@ test('引いた1枚がボードに並んだら、引いた画面で Ƶ とボー
 	await page.emulateMedia({ reducedMotion: 'reduce' });
 	await page.goto('/dev/e2e/card-board?draw');
 	const dialog = page.getByRole('dialog');
-	await expect(dialog.getByText('おすそわけ屋さんにあずけたよ')).toBeVisible();
+	await expect(dialog.getByText('4枚目だから、おすそわけ屋さんにあずけたよ')).toBeVisible();
 	await expect(dialog.getByRole('link', { name: 'おすそわけ屋さんを見る →' })).toHaveAttribute(
 		'href',
 		'/cards?tab=board',

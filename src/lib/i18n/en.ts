@@ -1941,7 +1941,8 @@ export const en: Messages = {
 	cardsTabZenkatsu: 'Play',
 	cardsTabBoard: 'Share Shop',
 	boardShopName: 'Share Shop',
-	boardShopGreeting: 'Hi! Got doubles? I take them from your 2nd copy!',
+	boardShopGreeting:
+		"Hi! I'll take your doubles. From your 4th copy, I'll shelve new draws for you!",
 	boardShopThanksDonate: "Thanks! I'll pass it on to someone!",
 	boardShopThanksTake: 'Thanks! Take good care of it!',
 	boardBalanceLabel: 'Wallet',
@@ -1978,11 +1979,11 @@ export const en: Messages = {
 	boardHelpTitle: 'How sharing works',
 	boardHelpDonateTitle: 'Share',
 	boardHelpDonate1: (p) =>
-		`You can share a card one at a time from your second copy. Your last ${p.keep} always stays with you.`,
+		`From your second copy, you can share cards yourself, one at a time. Your last ${p.keep} always stays with you.`,
 	boardHelpDonateBulk: (p) =>
 		`“Share all” keeps ${p.keep} of each card so you can play Zenkatsu every day, and shares the rest.`,
 	boardHelpDonateAuto: (p) =>
-		`When you draw a copy beyond ${p.keep}, that card goes to the shop automatically and you get Zenny.`,
+		`When a draw brings you to ${p.keep + 1} copies, that card goes to the shop automatically and you get Zenny. ${p.keep} stay with you for the Zenkatsu rotation.`,
 	boardHelpDonate2: 'Cards resting after a Zenkatsu play can be shared once their rest ends.',
 	boardHelpDonate3: "Sharing can't be undone. Anniversary cards can't be shared.",
 	boardHelpGetTitle: 'Get',
@@ -2009,7 +2010,7 @@ export const en: Messages = {
 	boardHelpZenny1: (p) => `You get ${p.amount} Zenny the first time you open the Share Shop.`,
 	boardHelpZenny2: 'Only you can see your wallet.',
 	boardActionFailed: 'Something went wrong. Please try again',
-	cardAutoDonatedTitle: 'Left it at the Share Shop',
+	cardAutoDonatedTitle: 'Your 4th copy went to the Share Shop',
 	cardAutoDonatedLink: 'Visit the Share Shop',
 	deckBoardLink: 'Missing cards? Visit the Share Shop',
 	cardReceivedFrom: (p) => `Received from ${p.name}`,

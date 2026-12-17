@@ -1968,7 +1968,8 @@ export const ja = {
 	cardsTabBoard: 'おすそわけ',
 	// おすそわけ屋さん（だぶったカードをおすそわけして Ƶ をもらい、持っていないカードを Ƶ で受け取る）
 	boardShopName: 'おすそわけ屋さん',
-	boardShopGreeting: 'いらっしゃい！だぶったカード、2枚目からあずかるよ',
+	boardShopGreeting:
+		'いらっしゃい！だぶったカード、あずかるよ。4枚目からは引いたときに自動で並べておくね',
 	boardShopThanksDonate: 'ありがと！だれかに届けておくね',
 	boardShopThanksTake: 'まいどあり！大事にしてね',
 	boardBalanceLabel: 'お財布',
@@ -2006,11 +2007,11 @@ export const ja = {
 	boardHelpTitle: 'おすそわけのしくみ',
 	boardHelpDonateTitle: 'おすそわけする',
 	boardHelpDonate1: (p: { keep: number }) =>
-		`同じカードは${p.keep + 1}枚目から1枚ずつおすそわけできます。最後の${p.keep}枚は手元に残ります。`,
+		`同じカードは${p.keep + 1}枚目から、1枚ずつご自分でおすそわけできます。最後の${p.keep}枚は手元に残ります。`,
 	boardHelpDonateBulk: (p: { keep: number }) =>
 		`「まとめておすそわけ」は、ゼンカツで毎日出せるよう1種類につき${p.keep}枚を残し、それを超える分をおすそわけします。`,
 	boardHelpDonateAuto: (p: { keep: number }) =>
-		`${p.keep + 1}枚目以降を引いたときは、引いた1枚が自動でお店に並び、Ƶ を受け取ります。`,
+		`引いて同じカードが${p.keep + 1}枚になったときは、引いた1枚が自動でお店に並び、Ƶ を受け取ります。${p.keep}枚はお休みのローテーション用に手元に残ります。`,
 	boardHelpDonate2: 'ゼンカツで使って休んでいるカードは、休みが明けるまでおすそわけできません。',
 	boardHelpDonate3: 'おすそわけしたカードは取り消せません。記念日カードはおすそわけできません。',
 	boardHelpGetTitle: '受け取る',
@@ -2038,7 +2039,7 @@ export const ja = {
 		`はじめておすそわけ屋さんを開いたときに ${p.amount} Ƶ をお届けします。`,
 	boardHelpZenny2: 'お財布の Ƶ はあなたにしか見えません。',
 	boardActionFailed: 'うまくいきませんでした。もう一度お試しください',
-	cardAutoDonatedTitle: 'おすそわけ屋さんにあずけたよ',
+	cardAutoDonatedTitle: '4枚目だから、おすそわけ屋さんにあずけたよ',
 	cardAutoDonatedLink: 'おすそわけ屋さんを見る',
 	deckBoardLink: 'ないカードはおすそわけ屋さんへ',
 	cardReceivedFrom: (p: { name: string }) => `${p.name}さんからもらった`,
