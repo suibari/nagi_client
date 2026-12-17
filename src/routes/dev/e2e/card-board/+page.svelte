@@ -3,11 +3,14 @@
 	import { session, type OAuthSession } from '$lib/oauth/session.svelte';
 	import CardDetailDialog from '$lib/components/CardDetailDialog.svelte';
 	import CardShareBoard from '$lib/components/CardShareBoard.svelte';
-	import type { CardView, DrawCardResult } from '$lib/api/types';
+	import type { CardBoardView, CardView, DrawCardResult } from '$lib/api/types';
+	import fixture from '../../../../../tests/e2e/fixtures/card-board.json';
+	import { createMockBoardFetch } from './mock-board';
 
 	/**
 	 * おすそわけボード（CARD-07・CARD-13）と、引いた1枚がボードに並んだ画面（CARD-14）の確認用。
 	 * AppView への呼び出しはそのまま fetch に流すので、E2E 側で route を差し替える。
+	 * ?mock を付けると AppView なしでページ内のボードを触れる（E2E は付けずに route で差し替える）。
 	 * ?draw で引いた画面を開く。
 	 */
 	const did = 'did:plc:card-board-preview';
@@ -15,14 +18,30 @@
 	let showDraw = $state(false);
 
 	onMount(() => {
+		// ローカル開発（PUBLIC_APPVIEW_DIRECT）では API が session を通らず fetch を直接呼ぶので、
+		// ?mock のときはこのページにいる間だけ window.fetch を差し替える。
+		const realFetch = window.fetch.bind(window);
+		const mockFetch = new URLSearchParams(location.search).has('mock')
+			? createMockBoardFetch(fixture as unknown as CardBoardView, (url, init) =>
+					realFetch(url, init),
+				)
+			: undefined;
+		if (mockFetch) {
+			window.fetch = (input, init) =>
+				input instanceof Request ? realFetch(input, init) : mockFetch(input, init);
+		}
 		session.set({
 			did,
-			fetchHandler: (url: string | URL, init?: RequestInit) => fetch(url, init),
+			fetchHandler: (url: string | URL, init?: RequestInit) =>
+				mockFetch ? mockFetch(url, init) : fetch(url, init),
 			getTokenInfo: async () => ({ scope: '' }),
 		} as unknown as OAuthSession);
 		showDraw = new URLSearchParams(location.search).has('draw');
 		ready = true;
-		return () => session.set(null);
+		return () => {
+			if (mockFetch) window.fetch = realFetch;
+			session.set(null);
+		};
 	});
 
 	const card: CardView = {
