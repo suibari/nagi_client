@@ -623,6 +623,14 @@
 	.card.detail.rarity-sr {
 		--rim-tone: var(--card-rarity-sr);
 	}
+	/*
+	 * SR 以上は CardTilt が縁に幅 3.6% の箔の輪を重ねるので、縁が太く見える。箔の無い N・R は
+	 * 縁そのものを同じくらいの幅（300px 幅で約 10px）にし、増えたぶん内側の余白を詰めて中身の大きさを保つ。
+	 */
+	.card.detail:is(.rarity-n, .rarity-r) {
+		border-width: 10px;
+		padding: calc(0.7rem - 7px) calc(0.75rem - 7px) calc(0.65rem - 7px);
+	}
 	.card.detail:is(.rarity-n, .rarity-r, .rarity-sr) {
 		--detail-rim: linear-gradient(
 			135deg,

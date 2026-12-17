@@ -112,6 +112,10 @@ describe('詳細モーダルのカード面（CARD-16）', () => {
 		expect(rim).toContain('var(--rim-tone)');
 		expect(hexColors(rim).filter(([r, g, b]) => r || g || b)).toEqual([]);
 		expect(block(affirmationCard, '\t.card.detail.rarity-ur')).toContain('var(--card-foil-ur)');
+		// 箔の輪の無い N・R は、縁そのものを SR 以上の見た目と同じくらいの太さにする。
+		const thick = block(affirmationCard, '\t.card.detail:is(.rarity-n, .rarity-r)');
+		expect(thick).toContain('border-width: 10px');
+		expect(thick).toContain('calc(0.75rem - 7px)');
 	});
 
 	it('効果欄の透かしは、既存の凪のマークを飾りの輪で囲む', () => {
