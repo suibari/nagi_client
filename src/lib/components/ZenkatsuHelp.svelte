@@ -59,6 +59,7 @@
 			<ul>
 				<li>{m.zenkatsuGuideSelect1({ max: maxCards })}</li>
 				<li>{m.zenkatsuGuideSelect2()}</li>
+				<li>{m.zenkatsuGuideSelect3()}</li>
 			</ul>
 		</section>
 		<section>
