@@ -1966,23 +1966,17 @@ export const ja = {
 	cardsTabCollection: 'マイデッキ',
 	cardsTabZenkatsu: 'あそぶ',
 	cardsTabBoard: 'おすそわけ',
-	// おすそわけボード（だぶったカードをおすそわけして Ƶ をもらい、持っていないカードを Ƶ で受け取る）
-	boardIntro:
-		'だぶったカードをおあずかりして、Ƶ（全肯定ポイント）とお取りかえします。Ƶ でまだお持ちでないカードを入手できます。',
-	boardShopName: 'botたんのおすそわけ屋さん',
-	boardShopGreeting: 'いらっしゃいませ。同じカードは2枚目からおあずかりします。',
-	boardShopThanksDonate: 'ありがとうございます。だれかのもとへお届けします。',
-	boardShopThanksTake: 'お受け取りありがとうございます。大切にしてくださいね。',
+	// おすそわけ屋さん（だぶったカードをおすそわけして Ƶ をもらい、持っていないカードを Ƶ で受け取る）
+	boardShopName: 'おすそわけ屋さん',
+	boardShopGreeting: 'いらっしゃい！だぶったカード、2枚目からあずかるよ',
+	boardShopThanksDonate: 'ありがと！だれかに届けておくね',
+	boardShopThanksTake: 'まいどあり！大事にしてね',
 	boardBalanceLabel: 'お財布',
 	boardUnit: 'Ƶ',
 	boardWelcome: (p: { amount: number }) => `はじめての ${p.amount} Ƶ をお届けしました`,
 	boardDonateAll: (p: { count: number; amount: number }) =>
-		`以前からの余りをまとめておすそわけ（${p.count}枚・+${p.amount} Ƶ）`,
-	boardDonateAllNote: 'ゼンカツで毎日出せるよう、1種類につき3枚を残します。',
-	boardDonateAllNone:
-		'まとめておすそわけできる余りはありません。2枚目からは1枚ずつおすそわけできます。',
-	boardDonateOne: (p: { zenny: number }) => `1枚おすそわけ +${p.zenny} Ƶ`,
-	boardDonatable: (p: { count: number }) => `おすそわけできる ${p.count}枚`,
+		`3枚ずつ残してまとめておすそわけ（${p.count}枚・+${p.amount} Ƶ）`,
+	boardDonateOne: (p: { zenny: number }) => `おすそわけ +${p.zenny} Ƶ`,
 	boardTake: (p: { price: number }) => `${p.price} Ƶ で受け取る`,
 	boardInStock: 'あり',
 	boardOutOfStock: 'なし',
@@ -1992,8 +1986,8 @@ export const ja = {
 	boardWantAdd: (p: { name: string }) => `${p.name}に「ほしい」を付ける`,
 	boardWantRemove: (p: { name: string }) => `${p.name}の「ほしい」を外す`,
 	boardWantedByOthers: 'ほしい人がいます',
-	boardNoticeWantedInStock: 'ほしいカードがボードにあります',
-	boardNoticeWantedByOthers: 'ほしい人がいるカードをおすそわけできます',
+	boardNoticeWantedInStock: 'ほしいカードがあります',
+	boardNoticeWantedByOthers: 'ほしい人がいるカードがあります',
 	boardFilterLabel: '表示するカード',
 	boardFilterAll: 'すべて',
 	boardFilterTake: '受け取れる',
@@ -2007,7 +2001,7 @@ export const ja = {
 	boardErrorInsufficient: 'Ƶ が足りません',
 	boardErrorAlreadyOwned: 'すでにお持ちのカードです',
 	boardErrorNotDonatable: 'このカードはいまおすそわけできません',
-	boardLoadFailed: 'おすそわけボードを読み込めませんでした',
+	boardLoadFailed: 'おすそわけ屋さんを開けませんでした',
 	boardHelpOpen: 'おすそわけのしくみ',
 	boardHelpTitle: 'おすそわけのしくみ',
 	boardHelpDonateTitle: 'おすそわけする',
@@ -2016,13 +2010,13 @@ export const ja = {
 	boardHelpDonateBulk: (p: { keep: number }) =>
 		`「まとめておすそわけ」は、ゼンカツで毎日出せるよう1種類につき${p.keep}枚を残し、それを超える分をおすそわけします。`,
 	boardHelpDonateAuto: (p: { keep: number }) =>
-		`${p.keep + 1}枚目以降を引いたときは、引いた1枚が自動でボードに並び、Ƶ を受け取ります。`,
+		`${p.keep + 1}枚目以降を引いたときは、引いた1枚が自動でお店に並び、Ƶ を受け取ります。`,
 	boardHelpDonate2: 'ゼンカツで使って休んでいるカードは、休みが明けるまでおすそわけできません。',
 	boardHelpDonate3: 'おすそわけしたカードは取り消せません。記念日カードはおすそわけできません。',
 	boardHelpGetTitle: '受け取る',
 	boardHelpGet1: '受け取れるのは、まだお持ちでないカードだけです。1種類につき1枚です。',
 	boardHelpGet2:
-		'ボードの「あり」は早いもの順です。何枚あるか、どなたがおすそわけしたかは表示されません。',
+		'お店の「あり」は早いもの順です。何枚あるか、どなたがおすそわけしたかは表示されません。',
 	boardHelpGet3:
 		'受け取ったカードには「〜さんからもらった」が付きます。おすそわけした方が何人かいるときは、その中からランダムに選ばれます。',
 	boardHelpGet4: 'あなたがおすそわけしたカードがどなたかに届くと、通知でお知らせします。',
@@ -2037,21 +2031,16 @@ export const ja = {
 	boardHelpRateZenny: 'Ƶ',
 	boardHelpAarTitle: 'AAR について',
 	boardHelpAar1: (p: { price: number }) =>
-		`AAR はボードにいつも並んでいます。どなたかがおすそわけした AAR が無いときは、AAR をお持ちでない方が botたんの1枚を ${p.price} Ƶ で受け取れます。`,
+		`AAR はお店にいつも並んでいます。どなたかがおすそわけした AAR が無いときは、AAR をお持ちでない方が botたんの1枚を ${p.price} Ƶ で受け取れます。`,
 	boardHelpAar2: 'botたんから受け取った AAR には「全肯定botたんからもらった」が付きます。',
 	boardHelpZennyTitle: 'Ƶ について',
 	boardHelpZenny1: (p: { amount: number }) =>
-		`はじめておすそわけボードを開いたときに ${p.amount} Ƶ をお届けします。`,
+		`はじめておすそわけ屋さんを開いたときに ${p.amount} Ƶ をお届けします。`,
 	boardHelpZenny2: 'お財布の Ƶ はあなたにしか見えません。',
 	boardActionFailed: 'うまくいきませんでした。もう一度お試しください',
-	cardAutoDonatedTitle: 'おすそわけボードに並べました',
-	cardAutoDonatedBody: (p: { zenny: number }) =>
-		`4枚目からは、引いたカードがボードに並びます。+${p.zenny} Ƶ を受け取りました。`,
-	cardAutoDonatedBalance: (p: { balance: number }) => `お財布 ${p.balance} Ƶ`,
-	cardAutoDonatedLink: 'おすそわけボードを見る',
-	deckBoardHint:
-		'まだお持ちでないカードは、おすそわけボードで受け取ったり「ほしい」を付けたりできます。',
-	deckBoardLink: 'おすそわけボードへ',
+	cardAutoDonatedTitle: 'おすそわけ屋さんにあずけたよ',
+	cardAutoDonatedLink: 'おすそわけ屋さんを見る',
+	deckBoardLink: 'ないカードはおすそわけ屋さんへ',
 	cardReceivedFrom: (p: { name: string }) => `${p.name}さんからもらった`,
 	cardReceivedFromBot: '全肯定botたんからもらった',
 	cardReceivedFromAnonymous: 'だれかからもらった',

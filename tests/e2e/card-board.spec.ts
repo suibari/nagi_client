@@ -18,17 +18,13 @@ async function mockBoard(page: Page) {
 test('おすそわけボードはお店として開き、ほしい人がいることを真偽値だけで示す', async ({ page }) => {
 	await mockBoard(page);
 	await page.goto('/dev/e2e/card-board');
-	await expect(page.getByRole('heading', { name: 'botたんのおすそわけ屋さん' })).toBeVisible();
-	await expect(
-		page.getByText('いらっしゃいませ。同じカードは2枚目からおあずかりします。'),
-	).toBeVisible();
-	await expect(page.getByRole('button', { name: /ほしいカードがボードにあります/ })).toBeVisible();
-	await expect(
-		page.getByRole('button', { name: /ほしい人がいるカードをおすそわけできます/ }),
-	).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'おすそわけ屋さん' })).toBeVisible();
+	await expect(page.getByText('いらっしゃい！だぶったカード、2枚目からあずかるよ')).toBeVisible();
+	await expect(page.getByRole('button', { name: /ほしいカードがあります/ })).toBeVisible();
+	await expect(page.getByRole('button', { name: /ほしい人がいるカードがあります/ })).toBeVisible();
 	// 以前からの余りだけをまとめて置く（ローテーションの3枚を残した分）。
 	await expect(
-		page.getByRole('button', { name: '以前からの余りをまとめておすそわけ（2枚・+2 Ƶ）' }),
+		page.getByRole('button', { name: '3枚ずつ残してまとめておすそわけ（2枚・+2 Ƶ）' }),
 	).toBeVisible();
 	// 人数は出さない。
 	const wantedNotes = page.locator('.wanted-note');
@@ -68,9 +64,8 @@ test('引いた1枚がボードに並んだら、引いた画面で Ƶ とボー
 	await page.emulateMedia({ reducedMotion: 'reduce' });
 	await page.goto('/dev/e2e/card-board?draw');
 	const dialog = page.getByRole('dialog');
-	await expect(dialog.getByText('おすそわけボードに並べました')).toBeVisible();
-	await expect(dialog.getByText('お財布 43 Ƶ')).toBeVisible();
-	await expect(dialog.getByRole('link', { name: 'おすそわけボードを見る →' })).toHaveAttribute(
+	await expect(dialog.getByText('おすそわけ屋さんにあずけたよ')).toBeVisible();
+	await expect(dialog.getByRole('link', { name: 'おすそわけ屋さんを見る →' })).toHaveAttribute(
 		'href',
 		'/cards?tab=board',
 	);

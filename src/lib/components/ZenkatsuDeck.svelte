@@ -7,10 +7,7 @@
 
 <section class="block">
 	<h2>{m.deckCardsTitle()}</h2>
-	<p class="board-hint">
-		{m.deckBoardHint()}
-		<a href="/cards?tab=board">{m.deckBoardLink()} →</a>
-	</p>
+	<p class="board-hint"><a href="/cards?tab=board">{m.deckBoardLink()} →</a></p>
 	<CardCollection {did} isSelf />
 </section>
 
@@ -29,7 +26,6 @@
 		font-size: 0.82rem;
 	}
 	.board-hint a {
-		margin-inline-start: 0.3em;
 		color: var(--accent-strong);
 		font-weight: 700;
 		white-space: nowrap;

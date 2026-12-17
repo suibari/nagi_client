@@ -288,9 +288,6 @@
 			{:else}
 				<span class="badge none">{m.boardOutOfStock()}</span>
 			{/if}
-			{#if entry.donatable}
-				<span class="spare">{m.boardDonatable({ count: entry.donatable })}</span>
-			{/if}
 		</div>
 		{#if entry.card.owned && entry.wantedByOthers}
 			<p class="wanted-note"><span aria-hidden="true">♥</span>{m.boardWantedByOthers()}</p>
@@ -348,7 +345,6 @@
 			<div class="shop-talk">
 				<h2 class="shop-name">{m.boardShopName()}</h2>
 				<p class="shop-line" aria-live="polite">{shopLine}</p>
-				<p class="intro">{m.boardIntro()}</p>
 				<button
 					type="button"
 					class="help-button"
@@ -424,9 +420,6 @@
 							amount: summary.bulkZenny,
 						})}{/if}
 				</Button>
-				<p class="hint">{m.boardDonateAllNote()}</p>
-			{:else}
-				<p class="hint">{m.boardDonateAllNone()}</p>
 			{/if}
 			{#if actionError}<p class="error" role="alert">{actionError}</p>{/if}
 		</div>
@@ -503,21 +496,19 @@
 	.shop-body {
 		display: grid;
 		grid-template-columns: auto 1fr;
-		align-items: end;
+		align-items: center;
 		gap: 0.25rem 0.9rem;
-		padding: 0.2rem 1rem 0 0.6rem;
+		padding: 0.5rem 1rem 0.9rem 0.8rem;
 	}
 	.shopkeeper {
-		inline-size: clamp(84px, 22vw, 132px);
+		inline-size: clamp(76px, 20vw, 112px);
 		block-size: auto;
 		image-rendering: pixelated;
-		align-self: end;
 	}
 	.shop-talk {
 		display: grid;
-		gap: 0.45rem;
+		gap: 0.5rem;
 		justify-items: start;
-		padding-block: 0.6rem 1rem;
 	}
 	.shop-name {
 		margin: 0;
@@ -601,7 +592,6 @@
 		font-weight: 700;
 		letter-spacing: 0.02em;
 	}
-	.intro,
 	.hint {
 		margin: 0;
 		color: var(--text-muted);
@@ -728,9 +718,6 @@
 	.badge.owned {
 		background: var(--accent-softer);
 		color: var(--accent-strong);
-	}
-	.spare {
-		color: var(--text-muted);
 	}
 	.wanted-note {
 		display: inline-flex;

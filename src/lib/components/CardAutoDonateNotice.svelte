@@ -30,8 +30,6 @@
 			{m.cardAutoDonatedTitle()}
 			<strong class="auto-zenny">+{donated.zenny}<small>{m.boardUnit()}</small></strong>
 		</p>
-		<p class="auto-body">{m.cardAutoDonatedBody({ zenny: donated.zenny })}</p>
-		<p class="auto-balance">{m.cardAutoDonatedBalance({ balance: donated.balance })}</p>
 		<a class="auto-link" href="/cards?tab=board" onclick={onnavigate}>{m.cardAutoDonatedLink()} →</a
 		>
 	</div>
@@ -80,11 +78,6 @@
 	.auto-zenny small {
 		margin-inline-start: 0.15em;
 		font-size: 0.75em;
-	}
-	.auto-body,
-	.auto-balance {
-		color: var(--text-muted);
-		font-size: 0.8rem;
 	}
 	.auto-link {
 		justify-self: start;
