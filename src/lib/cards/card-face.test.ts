@@ -67,7 +67,7 @@ describe('詳細モーダルのカード面（CARD-16）', () => {
 			'effect-race',
 			'effect-stats',
 			'effect-numbers',
-			'detail-rosette',
+			'detail-emblem',
 			'card-record',
 		]) {
 			expect(detailMarkup, className).toContain(className);
@@ -94,16 +94,35 @@ describe('詳細モーダルのカード面（CARD-16）', () => {
 		expect(list).not.toMatch(/name-plate|effect-box|rarity-seal/);
 	});
 
-	it('縁は属性の色で淡く塗り、外周を金の縁で囲む', () => {
+	it('枠は属性の色で淡く塗り、外周の縁はレア度で色を変える（N黒・R青・SR紫・UR金・AARだけ虹）', () => {
 		const detail = block(affirmationCard, '\t.card.detail');
 		expect(detail).toContain('background-image: var(--detail-frame), var(--detail-rim)');
-		expect(detail).toContain('--detail-rim: linear-gradient(');
 		expect(affirmationCard).toContain('color-mix(in srgb, var(--attr-ink) 30%, #fff)');
-		// 虹は AAR だけ。SR の縁はレア度の色1色の明暗。
-		const sr = block(affirmationCard, '\t.card.detail.rarity-sr');
-		expect(sr).toContain('--detail-rim');
-		expect(sr).toContain('var(--card-rarity-sr)');
-		expect(hexColors(sr).filter(([r, g, b]) => r || g || b)).toEqual([]);
+		const [n] = hexColors(block(affirmationCard, '\t.card.detail.rarity-n'));
+		// N は黒に近い色。
+		expect(Math.max(...n)).toBeLessThan(0x50);
+		expect(block(affirmationCard, '\t.card.detail.rarity-r')).toContain(
+			'--rim-tone: var(--card-rarity-r)',
+		);
+		expect(block(affirmationCard, '\t.card.detail.rarity-sr')).toContain(
+			'--rim-tone: var(--card-rarity-sr)',
+		);
+		// N・R・SR の縁はレア度の色1色の明暗（白と黒だけを混ぜる）。
+		const rim = block(affirmationCard, '\t.card.detail:is(.rarity-n, .rarity-r, .rarity-sr)');
+		expect(rim).toContain('var(--rim-tone)');
+		expect(hexColors(rim).filter(([r, g, b]) => r || g || b)).toEqual([]);
+		expect(block(affirmationCard, '\t.card.detail.rarity-ur')).toContain('var(--card-foil-ur)');
+	});
+
+	it('効果欄の透かしは、既存の凪のマークを飾りの輪で囲む', () => {
+		const at = affirmationCard.indexOf('\t.detail-emblem::after {\n\t\tinset');
+		expect(at).toBeGreaterThan(0);
+		const emblem = affirmationCard.slice(at, affirmationCard.indexOf('\n\t}', at));
+		expect(emblem).toContain("mask: url('/nagi_icon_trans.png')");
+		expect(emblem).toContain('background: var(--detail-ink)');
+		expect(block(affirmationCard, '\t.detail-emblem::before')).toContain(
+			'repeating-conic-gradient',
+		);
 	});
 
 	it('未所持のカードには累計の色を付けない', () => {

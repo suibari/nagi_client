@@ -149,7 +149,7 @@
 			<span class="rarity-seal" aria-hidden="true">{card.rarity}</span>
 		</div>
 		<div class="card-text effect-box">
-			{#if !art}<span class="detail-rosette" aria-hidden="true"></span>{/if}
+			{#if !art}<span class="detail-emblem" aria-hidden="true"></span>{/if}
 			<span class="effect-race">{m.cardRaceBracket({ race })}</span>
 			<p class="card-text-body">{text}</p>
 			<span class="effect-stats">
@@ -577,7 +577,7 @@
 		--rarity-ink: var(--card-rarity-n);
 		--detail-ink: var(--rarity-ink);
 		--plate-line: color-mix(in srgb, var(--attr-ink) 30%, #8a6a22);
-		/* 金の縁。SR はレア度の色、UR・AAR はレア度の箔の縁にする。 */
+		/* 外周の縁の既定（金）。レア度ごとの色は下で上書きする。 */
 		--detail-rim: linear-gradient(
 			135deg,
 			#8a6420,
@@ -610,15 +610,27 @@
 			inset 0 0 0 2px color-mix(in srgb, #8a6a22 45%, transparent),
 			var(--shadow-card);
 	}
-	/* SR・UR の縁はレア度の色1色の金属にし、虹は AAR だけにする。 */
+	/*
+	 * 縁はレア度の色1色の金属にする（N 黒・R 青・SR 紫）。UR は金の箔、虹は AAR だけ。
+	 * 一覧の枠の色の並びと同じ順で、詳細では金属の明暗を付ける。
+	 */
+	.card.detail.rarity-n {
+		--rim-tone: #3a414a;
+	}
+	.card.detail.rarity-r {
+		--rim-tone: var(--card-rarity-r);
+	}
 	.card.detail.rarity-sr {
+		--rim-tone: var(--card-rarity-sr);
+	}
+	.card.detail:is(.rarity-n, .rarity-r, .rarity-sr) {
 		--detail-rim: linear-gradient(
 			135deg,
-			color-mix(in srgb, var(--card-rarity-sr) 60%, #000),
-			color-mix(in srgb, var(--card-rarity-sr) 45%, #fff) 30%,
-			var(--card-rarity-sr) 50%,
-			color-mix(in srgb, var(--card-rarity-sr) 35%, #fff) 70%,
-			color-mix(in srgb, var(--card-rarity-sr) 60%, #000)
+			color-mix(in srgb, var(--rim-tone) 60%, #000),
+			color-mix(in srgb, var(--rim-tone) 45%, #fff) 30%,
+			var(--rim-tone) 50%,
+			color-mix(in srgb, var(--rim-tone) 35%, #fff) 70%,
+			color-mix(in srgb, var(--rim-tone) 60%, #000)
 		);
 	}
 	.card.detail.rarity-ur {
@@ -767,27 +779,51 @@
 		font-weight: 800;
 		line-height: 1;
 	}
-	/* 効果欄の右下の飾り紋（ロゼット）。文字の下に敷く。 */
-	.detail-rosette {
+	/*
+	 * 効果欄の透かし。凪のマーク（アプリのアイコンと同じ素材）を、細い同心円と放射の飾りで囲む。
+	 * マークは画像をマスクにして段階・レア度の色で塗り、文字の下に薄く敷く。
+	 */
+	.detail-emblem {
 		position: absolute;
-		inset-block-end: -10cqi;
-		inset-inline-end: -10cqi;
-		inline-size: 56cqi;
+		inset-block-end: 12cqi;
+		inset-inline-end: 4cqi;
+		inline-size: 44cqi;
 		aspect-ratio: 1;
+		pointer-events: none;
+	}
+	.detail-emblem::before,
+	.detail-emblem::after {
+		content: '';
+		position: absolute;
+	}
+	.detail-emblem::before {
+		inset: 0;
 		border-radius: 50%;
 		background:
-			repeating-radial-gradient(
+			radial-gradient(
 				circle,
-				transparent 0 3.2cqi,
-				color-mix(in srgb, var(--detail-ink) 40%, transparent) 3.2cqi 3.5cqi
+				transparent 0 58%,
+				color-mix(in srgb, var(--detail-ink) 55%, transparent) 58% 59.5%,
+				transparent 59.5% 64%,
+				color-mix(in srgb, var(--detail-ink) 45%, transparent) 64% 65%,
+				transparent 65%
 			),
 			repeating-conic-gradient(
-				color-mix(in srgb, var(--detail-ink) 35%, transparent) 0 1deg,
+				color-mix(in srgb, var(--detail-ink) 40%, transparent) 0 1deg,
 				transparent 1deg 7.5deg
 			);
-		mask-image: radial-gradient(circle, #000 35%, transparent 70%);
+		/* 放射の飾りは外側の輪にだけ出し、内側（マークの周り）は同心円だけにする。 */
+		mask-image:
+			radial-gradient(circle, transparent 0 66%, #000 67% 88%, transparent 98%),
+			radial-gradient(circle, #000 0 66%, transparent 66%);
 		opacity: 0.55;
-		pointer-events: none;
+	}
+	.detail-emblem::after {
+		inset: 24%;
+		background: var(--detail-ink);
+		-webkit-mask: url('/nagi_icon_trans.png') center / contain no-repeat;
+		mask: url('/nagi_icon_trans.png') center / contain no-repeat;
+		opacity: 0.32;
 	}
 	/* 下の効果欄。上に種族、罫線の下に左の番号と右の攻守を置く。 */
 	.effect-box {
