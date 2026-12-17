@@ -41,8 +41,53 @@ function round(v: number): number {
 }
 
 /**
- * レア度ごとの表面の光り方（CARD-11）。
- * glare は全レア度、holo はSR以上で上がるほど強く、sparkle はAARだけ。
+ * 傾きに合わせて動かす層の transform（CARD-11）。指の位置を光源とみなし、
+ * 光・縁の光・箔の光る場所は指の側へ、落ち影と板の厚みは反対側へずらす。
+ * どれも transform だけで動かし、毎フレームの描き直しを避ける。
+ */
+export type CardLighting = {
+	/** 机に落ちる影。カードの外（傾かない層）に置く。 */
+	shadow: string;
+	/** 板の厚み。カードの裏に1枚重ね、縁からのぞかせる。 */
+	edge: string;
+	/** 光と縁の光。2倍の大きさの板を動かす。 */
+	glare: string;
+	/** 箔が光る場所。2倍の大きさの板を動かす。 */
+	foilSpot: string;
+	/** 光る場所の中で虹の帯を流す。光る場所より速く動かし、角度で色が変わって見せる。 */
+	foilBand: string;
+};
+
+export function cardLighting({ mx, my }: Pick<CardTilt, 'mx' | 'my'>): CardLighting {
+	const gx = round((mx - 50) / 50);
+	const gy = round((my - 50) / 50);
+	const px = (v: number) => `${round(v)}px`;
+	const pct = (v: number) => `${round(v)}%`;
+	return {
+		shadow: `translate(${px(-gx * 12)}, ${px(14 - gy * 8)})`,
+		edge: `translate(${px(-gx * 2.5)}, ${px(2.5 - gy * 1.5)})`,
+		glare: `translate(${pct(gx * 25)}, ${pct(gy * 25)})`,
+		foilSpot: `translate(${pct(gx * 25)}, ${pct(gy * 25)})`,
+		foilBand: `translateX(${pct(-(gx * 22 + gy * 12))})`,
+	};
+}
+
+/** カットインで揺らすときの傾き。t はミリ秒。5秒で1往復する。 */
+export function cardSwayAt(t: number): CardTilt {
+	const phase = (t / 5000) * Math.PI * 2;
+	const sx = Math.sin(phase);
+	const sy = Math.sin(phase * 0.5 + 1);
+	return {
+		rx: round(-sy * 5),
+		ry: round(sx * 9),
+		mx: round(50 + sx * 38),
+		my: round(50 + sy * 30),
+	};
+}
+
+/**
+ * レア度ごとの箔の強さ（CARD-11）。
+ * 光・縁の光・厚み・影は全レア度、箔はSR以上で上がるほど強く、sparkle はAARだけ。
  */
 export type CardSheen = { holo: 'none' | 'soft' | 'strong' | 'prism'; sparkle: boolean };
 

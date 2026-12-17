@@ -78,7 +78,7 @@
 </script>
 
 <article
-	class="card rarity-{card.rarity.toLowerCase()} attr-{card.attribute} size-{size}"
+	class="card card-paper rarity-{card.rarity.toLowerCase()} attr-{card.attribute} size-{size}"
 	class:locked={!revealed}
 	class:has-art={!!art}
 	aria-label={revealed ? name : m.cardLocked()}
@@ -343,8 +343,9 @@
 		inset-inline-end: 0.35rem;
 		padding: 0.05em 0.4em;
 		border-radius: var(--radius-pill);
-		background: var(--accent-soft);
-		color: var(--accent-strong);
+		/* 面はテーマによらず白なので、テーマのアクセント面ではなく白地の上の色にする。 */
+		background: color-mix(in srgb, var(--accent) 16%, var(--card-face));
+		color: color-mix(in srgb, var(--accent) 72%, var(--card-ink));
 		font-size: 5.5cqi;
 		font-weight: 700;
 	}

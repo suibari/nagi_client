@@ -1,12 +1,22 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { CARD_TILT_MAX_DEG, CARD_TILT_REST, cardSheen, cardTiltAt } from './tilt';
+import {
+	CARD_TILT_MAX_DEG,
+	CARD_TILT_REST,
+	cardLighting,
+	cardSheen,
+	cardSwayAt,
+	cardTiltAt,
+} from './tilt';
 
 const read = (relativePath: string) => readFileSync(new URL(relativePath, import.meta.url), 'utf8');
 const tiltComponent = read('../components/CardTilt.svelte');
 const dialog = read('../components/CardDetailDialog.svelte');
 const play = read('../components/ZenkatsuPlay.svelte');
 const collection = read('../components/CardCollection.svelte');
+const affirmationCard = read('../components/AffirmationCard.svelte');
+const shareBoard = read('../components/CardShareBoard.svelte');
+const tokens = read('../../routes/styles/tokens.css');
 
 const rect = { left: 100, top: 200, width: 200, height: 300 };
 
@@ -76,5 +86,89 @@ describe('card tilt placement (CARD-11)', () => {
 		expect(tiltComponent).toMatch(
 			/@media \(prefers-reduced-motion: reduce\) \{\s*\.tilt \{\s*transform: none;/,
 		);
+	});
+});
+
+const translate = (t: string) => {
+	const m = t.match(/translateX?\((-?[\d.]+)(?:px|%)(?:, (-?[\d.]+)(?:px|%))?\)/);
+	if (!m) throw new Error(t);
+	return { x: Number(m[1]), y: Number(m[2] ?? 0) };
+};
+
+describe('card lighting follows the tilt (CARD-11)', () => {
+	it('正面では影は真下、光は中央', () => {
+		const light = cardLighting(CARD_TILT_REST);
+		expect(translate(light.shadow).x).toBe(0);
+		expect(translate(light.shadow).y).toBeGreaterThan(0);
+		expect(translate(light.glare)).toEqual({ x: 0, y: 0 });
+	});
+
+	it('指の側へ光と箔、反対側へ影と厚みがずれる', () => {
+		const rightTop = cardLighting(cardTiltAt(rect, 300, 200));
+		const leftBottom = cardLighting(cardTiltAt(rect, 100, 500));
+		expect(translate(rightTop.glare).x).toBeGreaterThan(0);
+		expect(translate(rightTop.foilSpot).y).toBeLessThan(0);
+		expect(translate(rightTop.shadow).x).toBeLessThan(0);
+		expect(translate(rightTop.edge).x).toBeLessThan(0);
+		expect(translate(leftBottom.shadow).x).toBeGreaterThan(0);
+		expect(translate(leftBottom.shadow).y).toBeLessThan(translate(rightTop.shadow).y);
+	});
+
+	it('光の層は transform だけで動かす', () => {
+		expect(tiltComponent).toContain('style:transform={light.shadow}');
+		expect(tiltComponent).toContain('style:transform={light.edge}');
+		expect(tiltComponent).toContain('style:transform={light.foilSpot}');
+		expect(tiltComponent).not.toMatch(/style:--/);
+	});
+
+	it('揺らしても傾けるだけの範囲に収まる', () => {
+		for (let t = 0; t < 10_000; t += 250) {
+			const s = cardSwayAt(t);
+			expect(Math.abs(s.rx)).toBeLessThanOrEqual(CARD_TILT_MAX_DEG);
+			expect(Math.abs(s.ry)).toBeLessThanOrEqual(CARD_TILT_MAX_DEG);
+		}
+	});
+});
+
+describe('foil is partial, not a full-face rainbow (CARD-11)', () => {
+	it('箔は指の側の一部分だけを残すマスクの中で光る', () => {
+		expect(tiltComponent).toMatch(/\.foil-spot \{[^}]*mask-image: radial-gradient\(closest-side/);
+		expect(tiltComponent).toMatch(/\.foil-soft \{[^}]*--foil-rest: 0;/);
+	});
+});
+
+describe('card face is white regardless of theme (CARD-12)', () => {
+	const block = (selector: string) => {
+		const start = tokens.indexOf(`${selector} {`);
+		return tokens.slice(start, tokens.indexOf('}', start));
+	};
+	const value = (css: string, name: string) => css.match(new RegExp(`${name}: ([^;]+);`))?.[1];
+	const paper = block('.card-paper');
+	const root = block(":root[data-theme='light']");
+
+	it('カード部品は紙のトークンを持つ', () => {
+		expect(affirmationCard).toContain('class="card card-paper ');
+		expect(shareBoard).toContain('flyer card-paper rarity-');
+		expect(tiltComponent).toContain('class="tilt-wrap card-paper');
+	});
+
+	it('紙の値はライトテーマのカードと同じで、ダークの値を使わない', () => {
+		for (const name of [
+			'--card-face',
+			'--card-face-band',
+			'--card-ink',
+			'--card-ink-muted',
+			'--card-rarity-n',
+			'--card-rarity-aar',
+			'--card-line-art-filter',
+			'--card-attr-light',
+		]) {
+			expect(value(paper, name), name).toBe(value(root, name));
+		}
+		expect(paper).toContain('color-scheme: light;');
+	});
+
+	it('未所持の空き枠はテーマに合わせたままにする', () => {
+		expect(paper).not.toContain('--card-locked');
 	});
 });
