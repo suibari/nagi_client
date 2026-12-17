@@ -5,13 +5,14 @@
 	import { trackSignupEvent } from '$lib/analytics/umami';
 	import Button from '$lib/components/Button.svelte';
 	import { oauthError, oauthReady, session, signIn, signUp } from '$lib/oauth/session.svelte';
+	import { isNagiSignupOpen, type SignupHost } from '$lib/oauth/signup-hosts';
 	import { m } from '$lib/i18n/i18n.svelte';
 	import { getCrosspostEnabled, markCrosspostPending } from '$lib/crosspost/preferences';
 	import HandleInput from '$lib/components/HandleInput.svelte';
 	import ToggleSwitch from '$lib/components/ToggleSwitch.svelte';
 	import { onMount, tick } from 'svelte';
 
-	type AuthAction = 'login' | 'signup';
+	type AuthAction = 'login' | SignupHost;
 
 	const loginReason = $derived.by(() => {
 		switch (page.state.loginReason) {
@@ -38,6 +39,9 @@
 	let handle = $state('');
 	let busy = $state<AuthAction | null>(null);
 	let choosingSignupHost = $state(false);
+	let openingSignupHosts = $state(false);
+	let nagiSignupOpen = $state(false);
+	let nagiSignupCheck: Promise<boolean> | undefined;
 	let signupStartFailed = $state(false);
 	let signupHeading = $state<HTMLHeadingElement>();
 	let createAccountButton = $state<HTMLElement>();
@@ -48,11 +52,19 @@
 		// enabled フラグはログアウトをまたいで残るので、うっかりログアウトや再ログインでも
 		// 1 回のサインインで元の状態に戻せる。
 		federateOptIn = getCrosspostEnabled();
+		nagiSignupCheck = isNagiSignupOpen();
 	});
 
 	async function showSignupHosts(show: boolean) {
+		if (openingSignupHosts) return;
 		if (show && $oauthReady && !$session) {
 			trackSignupEvent('signup_create_account_click', '/login', ctaPageType, 'create_account');
+		}
+		if (show) {
+			// 選択肢を出したあとで並びが動かないよう、受付の確認を待ってから開く。
+			openingSignupHosts = true;
+			nagiSignupOpen = (await nagiSignupCheck) ?? false;
+			openingSignupHosts = false;
 		}
 		choosingSignupHost = show;
 		signupStartFailed = false;
@@ -75,21 +87,21 @@
 				// 復帰後にクロスポストの有効化を確定させるため保留フラグを立てておく。
 				markCrosspostPending();
 			}
-			if (action === 'signup') {
+			if (action !== 'login') {
 				if ($oauthReady && !$session) {
 					trackSignupEvent(
 						'signup_hosting_provider_select',
 						'/login',
 						signupSource,
 						'create_account',
-						'bluesky',
+						action,
 					);
 				}
-				await signUp(options, signupSource);
+				await signUp(action, options, signupSource);
 			} else await signIn(handle, options, { ctaPageType: signupSource });
 		} catch (error) {
 			console.error('[oauth] failed to start authorization', error);
-			if (action === 'signup') signupStartFailed = true;
+			if (action !== 'login') signupStartFailed = true;
 			else oauthError.set(m.loginStartFailed());
 		} finally {
 			busy = null;
@@ -153,6 +165,29 @@
 				<p class="path-note">{m.loginSignupHostNote()}</p>
 				<p class="path-note" id="login-signup-return-note">{m.loginSignupReturnNote()}</p>
 			</header>
+			{#if nagiSignupOpen}
+				<div class="signup-host">
+					<Button
+						class="signup-provider"
+						variant="primary"
+						size="lg"
+						block
+						aria-describedby="login-signup-nagi-note login-signup-return-note"
+						disabled={busy !== null}
+						onclick={() => void submit('nagi')}
+					>
+						{#if busy === 'nagi'}
+							{m.loginSignupRedirecting()}
+						{:else}
+							<span class="signup-host-name">
+								Nagi <span class="signup-recommended">{m.loginSignupRecommended()}</span>
+							</span>
+						{/if}
+						<span aria-hidden="true">→</span>
+					</Button>
+					<p class="path-note" id="login-signup-nagi-note">{m.loginSignupNagiNote()}</p>
+				</div>
+			{/if}
 			<Button
 				class="signup-provider"
 				variant="secondary"
@@ -160,9 +195,9 @@
 				block
 				aria-describedby="login-signup-return-note"
 				disabled={busy !== null}
-				onclick={() => void submit('signup')}
+				onclick={() => void submit('bluesky')}
 			>
-				{busy === 'signup' ? m.loginSignupRedirecting() : 'Bluesky'}
+				{busy === 'bluesky' ? m.loginSignupRedirecting() : 'Bluesky'}
 				<span aria-hidden="true">→</span>
 			</Button>
 			{#if signupStartFailed}<p class="error" role="alert">{m.loginStartFailed()}</p>{/if}
@@ -180,7 +215,7 @@
 				variant="secondary"
 				size="lg"
 				block
-				disabled={busy !== null}
+				disabled={busy !== null || openingSignupHosts}
 				onclick={() => void showSignupHosts(true)}>{m.loginCreateAccount()}</Button
 			>
 		{/if}
@@ -279,6 +314,24 @@
 	}
 	.signup-path :global(.signup-provider) {
 		justify-content: space-between;
+	}
+	.signup-host {
+		display: grid;
+		gap: 8px;
+	}
+	.signup-host-name {
+		display: inline-flex;
+		align-items: center;
+		gap: 8px;
+	}
+	.signup-recommended {
+		padding: 2px 8px;
+		border-radius: var(--r-sm);
+		background: var(--surface-1);
+		color: var(--accent-strong);
+		font-size: 12px;
+		font-weight: 600;
+		line-height: 1.5;
 	}
 	.legal-note {
 		margin-block: 24px 0;

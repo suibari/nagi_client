@@ -1,0 +1,174 @@
+{
+	"nagi": {
+		"languageLabel": "表示言語",
+		"register": {
+			"title": "Nagiのアカウントを作る",
+			"lead": "登録が終わると、Nagiに戻ります。",
+			"handleLabel": "ハンドル",
+			"handleHint": "Nagiでのあなたの名前です。半角の英数字とハイフンを使えます。",
+			"handlePreview": "@{handle} になります。",
+			"handleAvailable": "@{handle} を使えます。",
+			"handleTaken": "このハンドルは使われています。別の名前をお試しください。",
+			"handleUnavailable": "このハンドルは使えません。別の名前をお試しください。",
+			"handleChecking": "確認しています…",
+			"handlePlaceholder": "yourname",
+			"emailLabel": "メールアドレス",
+			"emailHint": "確認コードをお送りします。ログインできなくなったときにも使います。",
+			"passwordLabel": "パスワード",
+			"passwordHint": "8文字以上で入力してください。",
+			"passwordAgainLabel": "パスワード（確認）",
+			"inviteLabel": "招待コード",
+			"submitPasskey": "パスキーで登録",
+			"submitPasskeyHint": "指紋や顔認証、画面ロックで登録できます。",
+			"submitPassword": "パスワードで登録",
+			"usePassword": "パスワードで登録する",
+			"usePasskey": "パスキーで登録する",
+			"passkeyUnsupported": "お使いのブラウザではパスキーを作れないため、パスワードで登録します。",
+			"agreeBefore": "登録を続けると、",
+			"terms": "利用規約",
+			"agreeSeparator": "と",
+			"privacy": "プライバシーポリシー",
+			"agreeAfter": "に同意したものとみなされます。",
+			"cancel": "やめてNagiに戻る",
+			"creating": "アカウントを作っています…",
+			"returning": "Nagiに戻る準備をしています…",
+			"startOver": "はじめからやり直す",
+			"loadFailed": "登録画面を開けませんでした。Nagiに戻って、もう一度お試しください。",
+			"backToNagi": "Nagiに戻る"
+		},
+		"passkey": {
+			"title": "パスキーを作る",
+			"lead": "@{handle} のパスキーを作ります。次の画面で、指紋や顔認証、画面ロックで確認してください。",
+			"create": "パスキーを作成",
+			"creating": "確認を待っています…",
+			"fallback": "パスキーを作れないときは、代わりにパスワードを設定できます。先に確認コードでメールを確認し、そのあとで設定用のリンクをお送りします。",
+			"fallbackAction": "パスワードを設定する",
+			"fallbackSent": "メールをお送りしました。リンクからパスワードを設定したら、Nagiに戻って @{handle} でログインしてください。",
+			"fallbackTitle": "パスワードを設定してください"
+		},
+		"verify": {
+			"title": "メールを確認する",
+			"lead": "{email} に確認コードをお送りしました。10分以内に入力してください。",
+			"codeLabel": "確認コード",
+			"codeHint": "届くまで1分ほどかかることがあります。ハイフンも含めて、コードをそのまま貼り付けてください。",
+			"submit": "確認する",
+			"submitting": "確認しています…",
+			"resend": "コードを送り直す",
+			"resending": "送っています…",
+			"resent": "確認コードを送り直しました。",
+			"linkDone": "登録の画面に戻ると、続きへ進みます。登録の画面を閉じてしまったときは、Nagiを開いて、作ったハンドルでログインしてください。",
+			"openNagi": "Nagiを開く"
+		},
+		"expired": {
+			"title": "アカウントはできています",
+			"body": "時間がたったため、Nagiへの接続だけが終わっていません。Nagiに戻って、@{handle} でログインしてください。",
+			"action": "Nagiでログインする"
+		},
+		"errors": {
+			"handleRequired": "ハンドルを入力してください。",
+			"handleFormat": "ハンドルは3文字以上で、半角の英数字とハイフンを使ってください。ハイフンは先頭と末尾には使えません。",
+			"emailRequired": "メールアドレスを入力してください。",
+			"emailInvalid": "メールアドレスを確かめてください。",
+			"emailTaken": "このメールアドレスは、すでに登録されています。",
+			"passwordLength": "パスワードは8文字以上で入力してください。",
+			"passwordWeak": "もっと推測されにくいパスワードを入力してください。",
+			"passwordMismatch": "確認用のパスワードが一致しません。",
+			"inviteRequired": "いまは招待コードが必要です。",
+			"inviteInvalid": "招待コードを確かめてください。",
+			"codeInvalid": "確認コードが正しくないか、期限が切れています。コードを送り直してお試しください。",
+			"passkeyCancelled": "パスキーを作れませんでした。もう一度お試しください。",
+			"rateLimited": "操作が続いたため、少し時間をおいてからお試しください。",
+			"generic": "うまくいきませんでした。もう一度お試しください。"
+		},
+		"consent": {
+			"lead": "Nagiに許可すること",
+			"records": "投稿・リアクション・プロフィールなど、Nagiで作ったものをあなたのアカウントに保存する",
+			"media": "画像などのファイルをアップロードする",
+			"features": "通知やお知らせなど、Nagiの機能をあなたとして使う",
+			"bluesky": "Blueskyの閲覧や投稿、いいねなどをあなたとして行う",
+			"blog": "ブログや日記などを、対応するほかのサービスでも読める形で保存する",
+			"emoji": "カスタム絵文字を保存する",
+			"report": "困った投稿や相手を、Blueskyの運営に通報する",
+			"other": "そのほかの許可（下の詳しい内容で確認できます）",
+			"password": "パスワードやパスキーが、Nagiのアプリに渡ることはありません。",
+			"listPostsUnavailable": "リスト投稿は、いまはご利用いただけません。",
+			"details": "許可の詳しい内容を見る"
+		}
+	},
+	"oauth": {
+		"login": {
+			"title": "ログイン",
+			"subtitle": "ログイン先：",
+			"signingIn": "ログインしています…",
+			"authenticating": "確認しています…",
+			"signInWithPasskey": "パスキー",
+			"usePasskey": "パスキーでログイン",
+			"rememberDevice": "この端末を記憶する",
+			"passkeyNotAllowed": "使えるパスキーが見つからないか、操作が取り消されました。",
+			"verificationResent": "メールの確認が終わっていません。確認コードをお送りしました。"
+		},
+		"consent": {
+			"title": "アプリの許可",
+			"appWantsAccess": "{app}があなたのアカウントを使う許可を求めています",
+			"authorize": "許可する",
+			"deny": "許可しない",
+			"authorizing": "許可しています…",
+			"signingInAs": "ログイン中のアカウント",
+			"permissionsRequested": "求めている許可",
+			"rememberChoiceLabel": "次回から、この確認を省略する",
+			"permissionSets": "まとまった許可",
+			"showIncludedScopes": "含まれる許可を見る（{count}件）",
+			"unavailablePermissions": "許可できないもの",
+			"unavailableRejected": "許可できません",
+			"deselectedWarningTitle": "一部の許可が外れています",
+			"deselectedWarningBody": "外した許可が必要な機能は、使えないことがあります。",
+			"scopeRejectionReason": {
+				"unrecognized": "このサーバーが対応していないため、許可できません。",
+				"not_registered": "アプリが登録していないため、許可できません。",
+				"unknown": "許可できません。"
+			}
+		},
+		"error": {
+			"title": "手続きを続けられませんでした",
+			"tryAgain": "もう一度試す",
+			"genericError": "うまくいきませんでした。Nagiに戻って、もう一度お試しください。"
+		}
+	},
+	"login": {
+		"title": "ログイン",
+		"button": "ログイン",
+		"forgotPassword": "パスワードを忘れた方",
+		"lostPasskey": "パスキーをなくした方"
+	},
+	"common": {
+		"signIn": "ログイン"
+	},
+	"verify": {
+		"title": "メールの確認",
+		"verified": "確認できました",
+		"channelVerified": "{channel}を確認しました。",
+		"signIn": "ログイン",
+		"noPendingInfo": "登録の途中だった方は、もう一度登録してください。確認が終わっている方は、ログインできます。",
+		"emailUpdateRequiresAuth": "メールアドレスを変更するには、ログインしてください。"
+	},
+	"recoverPasskey": {
+		"title": "パスワードを設定する",
+		"subtitle": "新しいパスワードを設定すると、ログインできるようになります。",
+		"successTitle": "パスワードを設定しました",
+		"successMessage": "Nagiに戻って、このパスワードでログインしてください。",
+		"successNextSteps": "ハンドルは、登録したときのものをお使いください。",
+		"signIn": "Nagiでログインする",
+		"whatHappensNext": "設定したあとは",
+		"whatHappensNextDetail": "Nagiに戻って、このパスワードでログインしてください。"
+	},
+	"requestPasskeyRecovery": {
+		"title": "ログインできない方",
+		"subtitle": "ハンドルまたはメールアドレスを入力してください。パスワードを設定するためのリンクをお送りします。",
+		"successTitle": "メールをご確認ください",
+		"successMessage": "パスキーで登録したアカウントがある場合は、登録したメールアドレスにリンクをお送りしました。",
+		"successInfo": "リンクは1時間使えます。",
+		"howItWorks": "設定の流れ",
+		"howItWorksDetail": "メールのリンクからパスワードを設定して、Nagiでログインしてください。",
+		"sendRecoveryLink": "メールを送る"
+	}
+}

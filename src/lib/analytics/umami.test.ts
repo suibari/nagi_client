@@ -169,6 +169,16 @@ describe('signup events', () => {
 		);
 	});
 
+	it.each(['nagi', 'bluesky'] as const)('sends %s as the selected hosting provider', (host) => {
+		const send = mockTracker();
+		trackSignupEvent('signup_hosting_provider_select', '/login', 'home', 'create_account', host);
+		expect(send).toHaveBeenCalledExactlyOnceWith(
+			expect.objectContaining({
+				data: { cta_page_type: 'home', auth_path: 'create_account', hosting_provider: host },
+			}),
+		);
+	});
+
 	it('sends the allowed hosting provider only with the selection event', () => {
 		const send = mockTracker();
 		trackSignupEvent('signup_create_account_click', '/login', 'home', 'create_account');

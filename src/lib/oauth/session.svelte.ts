@@ -3,7 +3,6 @@ import type { SignupCtaPageType } from '$lib/analytics/signup-page-type';
 import { trackSignupEvent, type SignupAuthPath } from '$lib/analytics/umami';
 import type { BrowserOAuthClient } from '@atproto/oauth-client-browser';
 import {
-	BLUESKY_ENTRYWAY_URL,
 	buildScope,
 	getOAuthClient,
 	onOAuthSessionDeleted,
@@ -14,6 +13,7 @@ import {
 	type SignupOAuthData,
 } from './client';
 import { normalizeHandle } from '$lib/atproto/handle';
+import { BLUESKY_ENTRYWAY_URL, NAGI_SIGNUP_URL, type SignupHost } from './signup-hosts';
 import { rememberedPrivateSpaceAccounts } from '$lib/private-space/remembered';
 import { registeredAccounts } from './accounts.svelte';
 import { i18n } from '$lib/i18n/i18n.svelte';
@@ -203,13 +203,19 @@ function signupOAuthOptions(authPath: SignupAuthPath, ctaPageType?: SignupCtaPag
 }
 
 /**
- * アカウントをまだ持たない利用者向けに、Bluesky の Entryway から OAuth を開始する。
- * PDS 側でアカウント作成後、そのまま通常の OAuth 認可と Nagi の callback へ進む。
+ * アカウントをまだ持たない利用者向けに、選んだ登録先から OAuth を開始する（AUTH-07）。
+ * 登録先でアカウント作成後、そのまま通常の OAuth 認可と Nagi の callback へ進む。
  */
-export async function signUp(options: ScopeOptIns = {}, ctaPageType?: SignupCtaPageType) {
+export async function signUp(
+	host: SignupHost,
+	options: ScopeOptIns = {},
+	ctaPageType?: SignupCtaPageType,
+) {
 	const analytics = signupOAuthOptions('create_account', ctaPageType);
-	await getOAuthClient().signIn(BLUESKY_ENTRYWAY_URL, {
+	await getOAuthClient().signIn(host === 'nagi' ? NAGI_SIGNUP_URL : BLUESKY_ENTRYWAY_URL, {
 		scope: buildScope(options),
+		// Nagi の登録先は、create を指定しないとログイン画面を開く。
+		...(host === 'nagi' ? { prompt: 'create' as const } : {}),
 		...analytics,
 		// PDS が対応していれば、現在の Nagi 表示言語を登録画面にも引き継ぐ。
 		ui_locales: i18n.locale,

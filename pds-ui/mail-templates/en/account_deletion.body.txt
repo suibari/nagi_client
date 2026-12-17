@@ -1,0 +1,13 @@
+@{{handle}} さん
+
+アカウントを削除するための確認コードです。削除すると元に戻せません。
+Here is your code to delete your account. This can’t be undone.
+
+    {{code}}
+
+有効期限 / Expires in: {{valid_for}}
+
+----------
+
+お心当たりがない場合は、すぐにパスワードを変更してください。
+If you did not request this, please change your password now.

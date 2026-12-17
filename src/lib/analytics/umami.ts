@@ -1,4 +1,5 @@
 import type { RouteId } from '$app/types';
+import type { SignupHost } from '$lib/oauth/signup-hosts';
 import { parseSignupCtaPageType, type SignupAttribution } from './signup-page-type';
 import { NAGI_PUBLIC_ORIGIN } from '$lib/standardsite/types';
 
@@ -23,7 +24,6 @@ type SignupCtaEvent = 'signup_cta_impression' | 'signup_cta_click';
 type SignupAuthEvent =
 	'signup_auth_submit' | 'signup_oauth_start' | 'signup_oauth_success' | 'signup_complete';
 type SignupChoiceEvent = 'signup_create_account_click' | 'signup_hosting_provider_select';
-type SignupHostingProvider = 'bluesky';
 
 export type SignupAuthPath = 'existing_account' | 'create_account';
 
@@ -114,20 +114,20 @@ export function trackSignupEvent(
 	routeId: '/login',
 	ctaPageType: SignupAttribution | undefined,
 	authPath: 'create_account',
-	hostingProvider: SignupHostingProvider,
+	hostingProvider: SignupHost,
 ): void;
 export function trackSignupEvent(
 	name: SignupCtaEvent | SignupAuthEvent | SignupChoiceEvent,
 	routeId: RouteId,
 	ctaPageType?: SignupAttribution,
 	authPath?: SignupAuthPath,
-	hostingProvider?: SignupHostingProvider,
+	hostingProvider?: SignupHost,
 ): void {
 	const path = parseSignupAuthPath(authPath);
 	const isCta = name === 'signup_cta_impression' || name === 'signup_cta_click';
 	const isHostSelection = name === 'signup_hosting_provider_select';
 	if (!isCta && !path) return;
-	if (isHostSelection && hostingProvider !== 'bluesky') return;
+	if (isHostSelection && hostingProvider !== 'bluesky' && hostingProvider !== 'nagi') return;
 	if (!activeUmamiScript()) return;
 	trackUmami(name, routeId, {
 		cta_page_type: parseSignupCtaPageType(ctaPageType) ?? 'unattributed',

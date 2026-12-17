@@ -7,12 +7,13 @@ type AuthPath = 'existing_account' | 'create_account';
 type TrackEvent = {
 	name: string;
 	url: string;
-	data: { cta_page_type: string; auth_path?: AuthPath; hosting_provider?: 'bluesky' };
+	data: { cta_page_type: string; auth_path?: AuthPath; hosting_provider?: 'nagi' | 'bluesky' };
 };
 type AnalyticsWindow = Window & {
 	signupEvents: TrackEvent[];
 	authorizationInputs: string[];
 	authorizationScopes: string[];
+	authorizationPrompts: (string | undefined)[];
 };
 
 function events(page: Page, name: string) {
@@ -101,7 +102,8 @@ test.beforeEach(async ({ context, baseURL }) => {
 						async authorize(input, options) {
 							authorizationInputs.push(input);
 							authorizationScopes.push(options.scope);
-							if (input !== 'https://bsky.social' && input !== 'alice.example') {
+							authorizationPrompts.push(options.prompt);
+							if (!['https://bsky.social', 'https://pds.nagi.nexus', 'alice.example'].includes(input)) {
 								throw new Error('handle resolution failed');
 							}
 							return new URL('https://bsky.social/oauth');
@@ -131,6 +133,7 @@ test.beforeEach(async ({ context, baseURL }) => {
 			app.signupEvents = [];
 			app.authorizationInputs = [];
 			app.authorizationScopes = [];
+			app.authorizationPrompts = [];
 			Object.defineProperty(navigator, 'doNotTrack', { value: '0', configurable: true });
 			Object.defineProperty(window, 'umami', {
 				value: {
@@ -377,6 +380,62 @@ test('tracks opening and selecting a registration host as separate steps', async
 		unattributed,
 	]);
 });
+
+const nagiServer = 'https://pds.nagi.nexus/xrpc/com.atproto.server.describeServer';
+
+async function answerNagiServer(page: Page, inviteCodeRequired: boolean) {
+	await page.route(nagiServer, (route) =>
+		route.fulfill({
+			headers: { 'access-control-allow-origin': '*' },
+			json: { did: 'did:web:pds.nagi.nexus', availableUserDomains: [], inviteCodeRequired },
+		}),
+	);
+}
+
+test('offers the Nagi server first while it accepts registrations (AUTH-07)', async ({ page }) => {
+	await answerNagiServer(page, false);
+	await page.setViewportSize({ width: 320, height: 568 });
+	await openLoginFromTop(page);
+	const card = page.locator('.login-card');
+	await openSignupHosts(page);
+	const hosts = card.locator('.signup-provider');
+	await expect(hosts).toHaveText([/Nagi\s+おすすめ/, /Bluesky/]);
+	await expect(hosts.first()).toHaveAccessibleDescription(
+		/Nagiが運営するサーバーに登録します。.*リスト投稿は、いまはご利用いただけません。/,
+	);
+	expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+
+	await hosts.first().click();
+	await expect(card.getByRole('alert')).toBeVisible();
+	await expect(hosts.nth(1)).toBeEnabled();
+	await hosts.nth(1).click();
+	await expect(card.getByRole('alert')).toBeVisible();
+	const { inputs, prompts } = await page.evaluate(() => {
+		const app = window as unknown as AnalyticsWindow;
+		return { inputs: app.authorizationInputs, prompts: app.authorizationPrompts };
+	});
+	expect(inputs).toEqual(['https://pds.nagi.nexus', 'https://bsky.social']);
+	expect(prompts).toEqual(['create', undefined]);
+	expect(
+		(await events(page, 'signup_hosting_provider_select')).map(({ data }) => data.hosting_provider),
+	).toEqual(['nagi', 'bluesky']);
+
+	await page.evaluate(() => localStorage.setItem('nagi-locale', 'en'));
+	await page.goto(origin + '/login');
+	await card.locator('button.signup-create').click();
+	await expect(hosts.first()).toHaveText(/Nagi\s+Recommended/);
+	await expect(hosts.first()).toHaveAccessibleDescription(/List posts aren’t available yet\./);
+});
+
+for (const state of ['invite only', 'unreachable', 'slow'] as const) {
+	test(`offers only Bluesky while the Nagi server is ${state} (AUTH-07)`, async ({ page }) => {
+		if (state === 'invite only') await answerNagiServer(page, true);
+		if (state === 'slow') await page.route(nagiServer, () => new Promise(() => {}));
+		await page.goto(origin + '/login');
+		await openSignupHosts(page);
+		await expect(page.locator('.login-card .signup-provider')).toHaveText([/Bluesky/]);
+	});
+}
 
 test('uses the click source once and drops it after handle resolution fails', async ({ page }) => {
 	await openLoginFromTop(page);

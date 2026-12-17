@@ -1,0 +1,13 @@
+アカウントの登録が終わりました。{{#if handle}}
+あなたのハンドルは @{{handle}} です。{{/if}}
+
+Nagiはこちらから開けます。
+https://nagi.suibari.com
+
+----------
+
+Your account is ready.{{#if handle}}
+Your handle is @{{handle}}.{{/if}}
+
+Open Nagi here:
+https://nagi.suibari.com
