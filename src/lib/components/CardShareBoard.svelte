@@ -560,7 +560,8 @@
 		padding: 0.75rem 1rem;
 		border: 1px solid var(--panel-border);
 		border-radius: var(--radius-m);
-		background: var(--panel-bg);
+		/* 上に貼り付くので、下を流れるカードが透けないよう不透明にする（--panel-bg は透明）。 */
+		background: var(--bg-raised);
 		box-shadow: var(--shadow-panel);
 	}
 	.wallet-balance {
