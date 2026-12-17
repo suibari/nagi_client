@@ -36,6 +36,30 @@
 			"loadFailed": "登録画面を開けませんでした。Nagiに戻って、もう一度お試しください。",
 			"backToNagi": "Nagiに戻る"
 		},
+		"sso": {
+			"continueWith": "{provider}で続ける",
+			"opening": "{provider}を開いています…",
+			"others": "ほかの方法（{names}）",
+			"separator": "・",
+			"orEmail": "または、メールアドレスで登録",
+			"orHandle": "または、ハンドルでログイン",
+			"lead": "{provider}で確認できました。ハンドルを決めると、登録が終わります。",
+			"emailVerified": "{provider}で確認済みのため、確認コードは不要です。ログインできなくなったときに使います。",
+			"submit": "登録する",
+			"private": "{provider}の名前とメールアドレスは、Nagiで公開されません。",
+			"haveAccount": "すでにNagiのアカウントをお持ちの方は、",
+			"haveAccountAction": "いつもの方法でログイン",
+			"continuing": "続きの画面を開いています…",
+			"expiredTitle": "時間がたったため、続けられませんでした",
+			"expiredBody": "Nagiに戻って、もう一度お試しください。アカウントができている場合は、同じ方法でそのまま続けられます。",
+			"deniedTitle": "取り消しました",
+			"chooseAgain": "方法を選び直す",
+			"errors": {
+				"denied": "外部サービスでの確認を取り消しました。ほかの方法でも続けられます。",
+				"expired": "時間がたったため、続けられませんでした。Nagiに戻って、もう一度お試しください。",
+				"failed": "外部サービスとの接続がうまくいきませんでした。もう一度お試しいただくか、ほかの方法をお選びください。"
+			}
+		},
 		"passkey": {
 			"title": "パスキーを作る",
 			"lead": "@{handle} のパスキーを作ります。次の画面で、指紋や顔認証、画面ロックで確認してください。",

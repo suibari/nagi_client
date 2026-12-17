@@ -36,6 +36,30 @@
 			"loadFailed": "Could not open sign-up. Please return to Nagi and try again.",
 			"backToNagi": "Return to Nagi"
 		},
+		"sso": {
+			"continueWith": "Continue with {provider}",
+			"opening": "Opening {provider}…",
+			"others": "Other ways ({names})",
+			"separator": ", ",
+			"orEmail": "or sign up with your email",
+			"orHandle": "or log in with your handle",
+			"lead": "{provider} confirmed it’s you. Choose a handle to finish signing up.",
+			"emailVerified": "Already verified by {provider}, so no code is needed. It helps you get back in if you can’t log in.",
+			"submit": "Sign up",
+			"private": "Your {provider} name and email address won’t be shown publicly on Nagi.",
+			"haveAccount": "Already have a Nagi account? ",
+			"haveAccountAction": "Log in the way you usually do",
+			"continuing": "Opening the next screen…",
+			"expiredTitle": "This took too long, so we couldn’t continue",
+			"expiredBody": "Please return to Nagi and try again. If your account was already created, the same method will log you in.",
+			"deniedTitle": "Cancelled",
+			"chooseAgain": "Choose another way",
+			"errors": {
+				"denied": "You cancelled the check with the other service. You can also continue another way.",
+				"expired": "This took too long, so we couldn’t continue. Please return to Nagi and try again.",
+				"failed": "Could not connect to the other service. Please try again or choose another way."
+			}
+		},
 		"passkey": {
 			"title": "Create your passkey",
 			"lead": "Create a passkey for @{handle}. On the next screen, confirm with your fingerprint, face or screen lock.",
