@@ -208,29 +208,39 @@ PDSの対応は、spaceの権限を持たないトークンでの `com.atproto.s
 
 **理由と制約**：ホームリストへの追加は、同じ相手なら何度送っても結果が同じなので、書き込みでも再送できる。待つ間にアカウントが替わると別の人のリストへ書いてしまうため、再開の前に確かめる。待っても進まないときは従来どおり止め、残りを選んだままにする。
 
+### D16: 初週は、書かなくてよい入口から並べ、1日に1つだけ案内する
+
+**課題**：離脱分析（issue #414、2026-12-17）で、定着を分けるのは最初の7日間の投稿数で、止まる人は最初の2〜3週間で止まると分かった。チュートリアルは初日で完結し、毎日戻る理由になるゼンカツと3行日記が入っていなかった。最初の項目が「ポスト」で、書けない人にはいちばん高い壁が最初にあった。
+
+**採用判断**：チュートリアルの項目を「絵文字を送る・今日のカードを引く・ポストする」の順にし、感情グラフを外す（[PROFILE-03](spec.md#profile-03)）。カードはモーダルのボタンから、/cards のバナーと同じ処理でその場で引き、カードを閉じたらチュートリアルへ戻す。初週（登録日を1日目とする7日間）には、フィードにある入口の枠を使って1日に1つまで案内を出す。4〜5日目は3行日記、6〜7日目は感情グラフで、どちらもポストの項目が済んだ人だけに出す（[PROFILE-21](spec.md#profile-21)）。閉じたらその日は出さず、使った案内は翌日も出さない。記録に登録日を持たせ、登録日の無い記録（この変更の前に登録した人）は対象にしない。change [add-first-week-journey](../../changes/add-first-week-journey/proposal.md)（2026-12-17）。
+
+**理由と制約**：フィードの上に今日のカードの入口を足すと、スマホのTOPで「いまのbotたん」と並んで忙しくなるため、カードはモーダルから引く（オーナー判断、#414）。案内も枠を増やさず、チュートリアルの入口の枠を使う。推奨案にあった3日目のbotたんの質問への返信は入れない。書いていない人に書くことを前提にした案内は出さず、カードとリアクションの入口だけを残す（いずれもオーナー決定、2026-12-17）。通知・連続記録・数値は使わない。休んでも損をしないためである。日は端末の日付で数え、記録は端末ごとなので、別の端末で書いた人には案内が出ないことがある。出ないだけで損はしない。3行日記を書いたかは数えず、案内を押したことで使ったとする。「もう表示しない」を選んだ人には初週の案内も出さない。項目を入れ替える前に3項目を終えて祝われた人は、カードが未完了でも入口を出し直さない。Escでカードを閉じると、同じキー操作が開き直したチュートリアルまで閉じるので、カードを外すのは次のタスクにする。
+
 ## 実装の入口
 
 現在のコードを調べるための入口。行番号は管理せず、ファイル内の処理名・責務で探す。ファイル移動時はこの一覧を更新する。
 
-| ファイル                                                                                                                                    | 探す処理・責務                           |
-| ------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- |
-| [src/lib/preferences/preferences.svelte.ts](../../../src/lib/preferences/preferences.svelte.ts)                                             | 同期の通信と送信直列化                   |
-| [src/lib/preferences/sync.svelte.ts](../../../src/lib/preferences/sync.svelte.ts)                                                           | 項目別マージ                             |
-| [src/lib/private-list/private-list.svelte.ts](../../../src/lib/private-list/private-list.svelte.ts)                                         | 本人のホームリスト                       |
-| [src/lib/components/UserContextMenu.svelte](../../../src/lib/components/UserContextMenu.svelte)                                             | アバターの文脈メニュー                   |
-| [src/routes/settings/bot-reply/+page.svelte](../../../src/routes/settings/bot-reply/+page.svelte)                                           | 返事の設定（確率と長さ）                 |
-| [src/lib/components/ProfileApps.svelte](../../../src/lib/components/ProfileApps.svelte)                                                     | 使っているアプリの並び                   |
-| [src/lib/components/ProfileAppWidget.svelte](../../../src/lib/components/ProfileAppWidget.svelte)                                           | ウィジェット1枚と、アプリごとの見た目    |
-| [src/lib/components/ProfileAppsSetting.svelte](../../../src/lib/components/ProfileAppsSetting.svelte)                                       | 使っているアプリの全体とアプリごとの設定 |
-| [src/lib/profile/apps.ts](../../../src/lib/profile/apps.ts)                                                                                 | アプリの名前・アイコン・リンク           |
-| [src/lib/onboarding/tutorial.svelte.ts](../../../src/lib/onboarding/tutorial.svelte.ts)                                                     | 新規利用者向け進捗                       |
-| [src/routes/settings/delete-data/+page.svelte](../../../src/routes/settings/delete-data/+page.svelte)                                       | 全データ削除の順序と端末片付け           |
-| [src/lib/private-space/delete-all.ts](../../../src/lib/private-space/delete-all.ts)                                                         | spaceを消せるかの判断とspaceの全削除     |
-| [src/routes/settings/delete-data/data-deletion-inventory.test.ts](../../../src/routes/settings/delete-data/data-deletion-inventory.test.ts) | 削除対象の一覧と実装の突き合わせ         |
-| [src/lib/bluesky-bridge/offer.svelte.ts](../../../src/lib/bluesky-bridge/offer.svelte.ts)                                                   | 引き継ぎの案内の端末記録                 |
-| [src/lib/components/WelcomeTutorialHost.svelte](../../../src/lib/components/WelcomeTutorialHost.svelte)                                     | 引き継ぎの案内とチュートリアルの順序     |
-| [src/lib/bluesky-bridge/follows.ts](../../../src/lib/bluesky-bridge/follows.ts)                                                             | フォローの読み取り・候補の選定・取り込み |
-| [src/routes/settings/bluesky-bridge/+page.svelte](../../../src/routes/settings/bluesky-bridge/+page.svelte)                                 | 引き継ぎの設定画面                       |
+| ファイル                                                                                                                                    | 探す処理・責務                                   |
+| ------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| [src/lib/preferences/preferences.svelte.ts](../../../src/lib/preferences/preferences.svelte.ts)                                             | 同期の通信と送信直列化                           |
+| [src/lib/preferences/sync.svelte.ts](../../../src/lib/preferences/sync.svelte.ts)                                                           | 項目別マージ                                     |
+| [src/lib/private-list/private-list.svelte.ts](../../../src/lib/private-list/private-list.svelte.ts)                                         | 本人のホームリスト                               |
+| [src/lib/components/UserContextMenu.svelte](../../../src/lib/components/UserContextMenu.svelte)                                             | アバターの文脈メニュー                           |
+| [src/routes/settings/bot-reply/+page.svelte](../../../src/routes/settings/bot-reply/+page.svelte)                                           | 返事の設定（確率と長さ）                         |
+| [src/lib/components/ProfileApps.svelte](../../../src/lib/components/ProfileApps.svelte)                                                     | 使っているアプリの並び                           |
+| [src/lib/components/ProfileAppWidget.svelte](../../../src/lib/components/ProfileAppWidget.svelte)                                           | ウィジェット1枚と、アプリごとの見た目            |
+| [src/lib/components/ProfileAppsSetting.svelte](../../../src/lib/components/ProfileAppsSetting.svelte)                                       | 使っているアプリの全体とアプリごとの設定         |
+| [src/lib/profile/apps.ts](../../../src/lib/profile/apps.ts)                                                                                 | アプリの名前・アイコン・リンク                   |
+| [src/lib/onboarding/tutorial.svelte.ts](../../../src/lib/onboarding/tutorial.svelte.ts)                                                     | 新規利用者向け進捗と初週の案内の選び方           |
+| [src/lib/components/WelcomeTutorialEntry.svelte](../../../src/lib/components/WelcomeTutorialEntry.svelte)                                   | フィードの入口の枠（初週の案内とチュートリアル） |
+| [src/lib/cards/draw-today.ts](../../../src/lib/cards/draw-today.ts)                                                                         | 今日のカードを引く共通の処理                     |
+| [src/routes/settings/delete-data/+page.svelte](../../../src/routes/settings/delete-data/+page.svelte)                                       | 全データ削除の順序と端末片付け                   |
+| [src/lib/private-space/delete-all.ts](../../../src/lib/private-space/delete-all.ts)                                                         | spaceを消せるかの判断とspaceの全削除             |
+| [src/routes/settings/delete-data/data-deletion-inventory.test.ts](../../../src/routes/settings/delete-data/data-deletion-inventory.test.ts) | 削除対象の一覧と実装の突き合わせ                 |
+| [src/lib/bluesky-bridge/offer.svelte.ts](../../../src/lib/bluesky-bridge/offer.svelte.ts)                                                   | 引き継ぎの案内の端末記録                         |
+| [src/lib/components/WelcomeTutorialHost.svelte](../../../src/lib/components/WelcomeTutorialHost.svelte)                                     | 引き継ぎの案内とチュートリアルの順序             |
+| [src/lib/bluesky-bridge/follows.ts](../../../src/lib/bluesky-bridge/follows.ts)                                                             | フォローの読み取り・候補の選定・取り込み         |
+| [src/routes/settings/bluesky-bridge/+page.svelte](../../../src/routes/settings/bluesky-bridge/+page.svelte)                                 | 引き継ぎの設定画面                               |
 
 ## 出典と変更時の扱い
 

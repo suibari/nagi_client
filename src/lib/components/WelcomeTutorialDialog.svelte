@@ -8,6 +8,12 @@
 		welcomeTutorial,
 		type TutorialTask,
 	} from '$lib/onboarding/tutorial.svelte';
+	import { anniversaryCardReward } from '$lib/cards/anniversary-reward.svelte';
+	import { cardCollections } from '$lib/cards/collection.svelte';
+	import { drawTodayCard } from '$lib/cards/draw-today';
+	import { preloadCardPack } from '$lib/cards/pack-assets';
+	import type { DrawCardResult } from '$lib/api/types';
+	import { session } from '$lib/oauth/session.svelte';
 	import { composerHost } from '$lib/post/composer-host.svelte';
 	import Confetti from './Confetti.svelte';
 	import Icon from './shell/Icon.svelte';
@@ -16,22 +22,37 @@
 	let dialog: HTMLDialogElement;
 	let heading: HTMLHeadingElement;
 
+	let {
+		ondrawn,
+	}: {
+		/** カードを引けたら、ホストがカードを見せる（モーダルはその間隠れる）。 */
+		ondrawn: (result: DrawCardResult, milestone: number | undefined) => void;
+	} = $props();
+
+	// 書かなくてよいものから並べる（PROFILE-03）。
 	const items: { task: TutorialTask; icon: string; title: () => string; body: () => string }[] = [
-		{ task: 'post', icon: 'send', title: m.tutorialPostTitle, body: m.tutorialPostBody },
 		{
 			task: 'reaction',
 			icon: 'emoji',
 			title: m.tutorialReactionTitle,
 			body: m.tutorialReactionBody,
 		},
-		{ task: 'mood', icon: 'chart', title: m.tutorialMoodTitle, body: m.tutorialMoodBody },
+		{ task: 'card', icon: 'cards', title: m.tutorialCardTitle, body: m.tutorialCardBody },
+		{ task: 'post', icon: 'send', title: m.tutorialPostTitle, body: m.tutorialPostBody },
 	];
+	let drawing = $state(false);
+	/** 今日はもう引いたか。状態を読めていないうちは「引く」と示す。 */
+	const drawnToday = $derived(
+		Boolean(cardCollections.selfDrawStatus) && !cardCollections.canDrawMyNagi,
+	);
+	let drawError = $state('');
 	const done = $derived(welcomeTutorial.done);
 	const total = TUTORIAL_TASKS.length;
 	/** 記録の無い人が設定から開いたときは、進み具合を出さない（PROFILE-03）。 */
 	const tracked = $derived(Boolean(welcomeTutorial.saved));
 
 	onMount(() => {
+		if (!welcomeTutorial.done.includes('card')) preloadCardPack();
 		const previousFocus = document.activeElement;
 		dialog.showModal();
 		// 開いた瞬間に1行目へフォーカス枠が出ないよう、読み始めは見出しから。
@@ -52,12 +73,44 @@
 		welcomeTutorial.close();
 	}
 
+	/** ページを移らずに、その場で今日のカードを引く。 */
+	async function drawCardHere() {
+		const did = $session?.did;
+		if (!did || drawing) return;
+		// 記念日があるときは /cards と同じく、抽選より先に受け取らせる。モーダルは AnniversaryCardHost が出す。
+		const anniversary = cardCollections.pendingAnniversary;
+		if (anniversary.length) {
+			close();
+			welcomeTutorial.markDone('card');
+			void anniversaryCardReward.claim(
+				did,
+				anniversary
+					.map((a) => a.slot)
+					.sort((a, b) => a - b)
+					.join(','),
+			);
+			return;
+		}
+		drawing = true;
+		drawError = '';
+		try {
+			const { result, milestone } = await drawTodayCard(did);
+			ondrawn(result, milestone);
+		} catch (error) {
+			drawError = error instanceof Error ? error.message : m.cardDrawFailed();
+		} finally {
+			drawing = false;
+		}
+	}
+
 	function run(task: TutorialTask) {
+		if (task === 'card') {
+			void drawCardHere();
+			return;
+		}
 		close();
 		if (task === 'post') composerHost.show();
-		else if (task === 'reaction') {
-			if (page.url.pathname !== '/') void goto('/');
-		} else void goto('/diary');
+		else if (page.url.pathname !== '/') void goto('/');
 	}
 </script>
 
@@ -98,7 +151,14 @@
 		{#each items as item (item.task)}
 			{@const finished = done.includes(item.task)}
 			<li>
-				<button type="button" class="task" class:finished onclick={() => run(item.task)}>
+				<button
+					type="button"
+					class="task"
+					class:finished
+					aria-busy={item.task === 'card' && drawing}
+					disabled={item.task === 'card' && drawing}
+					onclick={() => run(item.task)}
+				>
 					<span class="task-icon" aria-hidden="true">
 						<Icon name={finished ? 'checkCircle' : item.icon} size={18} />
 					</span>
@@ -108,8 +168,20 @@
 							{#if finished}<span class="visually-hidden">（{m.tutorialDoneAria()}）</span>{/if}
 						</span>
 						<span class="task-body">{item.body()}</span>
+						{#if item.task === 'card' && drawError}
+							<span class="task-error" role="alert">{drawError}</span>
+						{/if}
 					</span>
-					{#if !finished}
+					{#if item.task === 'card'}
+						<span class="task-action" aria-hidden="true">
+							{drawing
+								? m.tutorialCardDrawing()
+								: drawnToday
+									? m.tutorialCardSee()
+									: m.tutorialCardDraw()}
+						</span>
+					{/if}
+					{#if !finished && item.task !== 'card'}
 						<span class="task-chevron" aria-hidden="true"><Icon name="chevron" size={16} /></span>
 					{/if}
 				</button>
@@ -253,6 +325,28 @@
 		color: var(--text-faint);
 		font-size: 0.8rem;
 		line-height: 1.6;
+	}
+	.task:disabled {
+		cursor: progress;
+	}
+	.task-error {
+		color: var(--danger);
+		font-size: 0.78rem;
+	}
+	.task-action {
+		flex: 0 0 auto;
+		padding: 6px 12px;
+		border-radius: 999px;
+		background: var(--accent-strong);
+		color: var(--text-on-accent);
+		font-size: 0.8rem;
+		font-weight: 700;
+		white-space: nowrap;
+	}
+	.task.finished .task-action {
+		border: 1px solid var(--line);
+		background: var(--bg-raised);
+		color: var(--text-sub);
 	}
 	.task-chevron {
 		display: inline-flex;

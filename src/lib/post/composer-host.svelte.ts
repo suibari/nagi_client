@@ -87,6 +87,17 @@ class ComposerHost {
 		this.show('feed');
 	}
 
+	/** 開くときに選ぶタブ。端末に残す前回のタブは書き換えない。PostModal が受け取ってすぐに消す。 */
+	seedMode = $state<'diary' | undefined>(undefined);
+
+	/** 3行日記のタブで開く（初週の案内、PROFILE-21）。 */
+	showDiary() {
+		this.replyTarget = undefined;
+		this.quoteTarget = undefined;
+		this.seedMode = 'diary';
+		this.show('feed');
+	}
+
 	show(defaultScope: PostScope = 'feed') {
 		this.defaultScope = defaultScope;
 		this.trilinesEditTarget = undefined;
