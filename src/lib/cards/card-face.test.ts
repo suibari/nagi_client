@@ -50,21 +50,46 @@ describe('詳細モーダルのカード面（CARD-16）', () => {
 		}
 	});
 
-	it('地紋・飾り紋・属性の札・ATK/DEFの札・レア度の印・記録の行は、詳細のときだけ描く', () => {
+	it('詳細のときだけ、名前の札・レア度の段・効果欄（種族と攻守）・地紋・記録を描く', () => {
 		expect(affirmationCard).toContain('const showDetail = $derived(detail && revealed);');
+		const detailStart = affirmationCard.indexOf('{#if revealed && showDetail}');
+		const listStart = affirmationCard.indexOf('{:else if revealed}');
+		expect(detailStart).toBeGreaterThan(0);
+		expect(listStart).toBeGreaterThan(detailStart);
+		const detailMarkup = affirmationCard.slice(detailStart, listStart);
 		for (const className of [
-			'detail-pattern',
-			'detail-rosette',
+			'name-plate',
 			'card-attr-label',
-			'stat-plate',
+			'rarity-row',
 			'rarity-seal',
+			'effect-box',
+			'effect-race',
+			'effect-stats',
+			'detail-rosette',
 			'card-record',
 		]) {
-			const at = affirmationCard.indexOf(`class="${className}"`);
-			expect(at, className).toBeGreaterThan(0);
-			const guard = affirmationCard.lastIndexOf('{#if showDetail', at);
-			expect(guard, className).toBeGreaterThan(0);
+			expect(detailMarkup, className).toContain(className);
 		}
+		// 攻守は効果欄の中、文章のあと。
+		expect(detailMarkup.indexOf('effect-stats')).toBeGreaterThan(
+			detailMarkup.indexOf('card-text-body'),
+		);
+		expect(affirmationCard.indexOf('class="detail-pattern"')).toBeLessThan(detailStart);
+		expect(affirmationCard).toMatch(/\{#if showDetail && !art\}\s*<div class="detail-pattern"/);
+	});
+
+	it('一覧の並びは今のまま（種族の段・文章・足元の攻守）', () => {
+		const listStart = affirmationCard.indexOf('{:else if revealed}');
+		const list = affirmationCard.slice(listStart, affirmationCard.indexOf('{/if}', listStart));
+		expect(list).toContain('<span class="card-race">');
+		expect(list).toContain('<p class="card-text">{text}</p>');
+		expect(list).toContain('<b>ATK</b>/{card.atk} <b>DEF</b>/{card.def}');
+		expect(list).not.toMatch(/name-plate|effect-box|rarity-seal/);
+	});
+
+	it('縁は属性の色で淡く塗る', () => {
+		expect(block(affirmationCard, '\t.card.detail')).toContain('background: var(--detail-frame)');
+		expect(affirmationCard).toContain('color-mix(in srgb, var(--attr-ink) 30%, #fff)');
 	});
 
 	it('未所持のカードには累計の色を付けない', () => {
@@ -127,10 +152,9 @@ describe('累計の色の読みやすさ（CARD-17）', () => {
 });
 
 describe('カードの背（CARD-18）', () => {
-	it('渦・中央の紋章・二重の内枠を持ち、小さく描くときは枠を落とす', () => {
-		expect(cardBack).toContain('class="card-back-vortex"');
-		expect(cardBack).toContain('class="card-back-medallion"');
-		expect(cardBack).toMatch(/\{#if frame\}[\s\S]*card-back-frame[\s\S]*card-back-corner/);
+	it('控えめにする：渦・楕円の紋章・四隅の飾りを持たず、内枠と輪は小さく描くとき落とす', () => {
+		expect(cardBack).not.toMatch(/vortex|medallion|corner/);
+		expect(cardBack).toMatch(/\{#if frame\}[\s\S]*card-back-frame[\s\S]*card-back-ring/);
 	});
 
 	it('地色はテーマのブランド色を引き継ぐ', () => {

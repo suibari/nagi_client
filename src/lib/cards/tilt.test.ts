@@ -5,6 +5,7 @@ import {
 	CARD_TILT_REST,
 	cardLighting,
 	cardSheen,
+	CARD_SPARKLE_SPOTS,
 	cardSwayAt,
 	cardTiltAt,
 } from './tilt';
@@ -55,11 +56,16 @@ describe('card tilt angle (CARD-11)', () => {
 
 describe('card sheen by rarity (CARD-11)', () => {
 	it('ホロはSR以上で、レア度が上がるほど強い。きらめきはAARだけ', () => {
-		expect(cardSheen('N')).toEqual({ holo: 'none', sparkle: false });
-		expect(cardSheen('R')).toEqual({ holo: 'none', sparkle: false });
-		expect(cardSheen('SR')).toEqual({ holo: 'soft', sparkle: false });
-		expect(cardSheen('UR')).toEqual({ holo: 'strong', sparkle: false });
-		expect(cardSheen('AAR')).toEqual({ holo: 'prism', sparkle: true });
+		expect(cardSheen('N')).toEqual({ holo: 'none', sparkle: 0 });
+		expect(cardSheen('R')).toEqual({ holo: 'none', sparkle: 0 });
+		expect(cardSheen('SR')).toEqual({ holo: 'soft', sparkle: 4 });
+		expect(cardSheen('UR')).toEqual({ holo: 'strong', sparkle: 7 });
+		expect(cardSheen('AAR')).toEqual({ holo: 'prism', sparkle: 12 });
+		expect(CARD_SPARKLE_SPOTS.length).toBeGreaterThanOrEqual(cardSheen('AAR').sparkle);
+		// きらめきは文字に重ならないよう縁（外側1割）に置く。
+		for (const { x, y } of CARD_SPARKLE_SPOTS) {
+			expect(Math.min(x, 100 - x, y, 100 - y)).toBeLessThanOrEqual(10);
+		}
 	});
 });
 

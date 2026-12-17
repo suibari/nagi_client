@@ -3,6 +3,7 @@
 	import { onMount } from 'svelte';
 	import type { CardRarity } from '$lib/api/types';
 	import {
+		CARD_SPARKLE_SPOTS,
 		CARD_TILT_REST,
 		cardLighting,
 		cardSheen,
@@ -129,15 +130,22 @@
 		{@render children()}
 		{#if sheen}
 			{#if sheen.holo !== 'none'}
+				<div class="frame-foil foil-{sheen.holo}" aria-hidden="true">
+					<i class="frame-band" style:transform={light.foilBand}></i>
+				</div>
 				<div class="foil foil-{sheen.holo}" aria-hidden="true">
 					<div class="foil-spot" style:transform={light.foilSpot}>
 						<i class="foil-band" style:transform={light.foilBand}></i>
 					</div>
 				</div>
 			{/if}
-			{#if sheen.sparkle}
-				<div class="sparkle" aria-hidden="true"></div>
-			{/if}
+			{#each CARD_SPARKLE_SPOTS.slice(0, sheen.sparkle) as spot, i (i)}
+				<i
+					class="spark spark-{i % 3}"
+					aria-hidden="true"
+					style={`left: ${spot.x}%; top: ${spot.y}%; animation-delay: ${-(i * 0.37) % 1.8}s`}
+				></i>
+			{/each}
 			<div class="glare" aria-hidden="true">
 				<i class="glare-spot" style:transform={light.glare}></i>
 			</div>
@@ -232,7 +240,7 @@
 	}
 
 	.foil,
-	.sparkle,
+	.frame-foil,
 	.glare,
 	.bevel,
 	.rim {
@@ -283,36 +291,95 @@
 	/* 文字の上で膜に見えない濃さに抑える（字の読みやすさが先）。 */
 	.foil-soft {
 		--foil-rest: 0;
-		--foil-lit: 0.24;
+		--foil-lit: 0.2;
 	}
 	.foil-strong {
-		--foil-rest: 0.06;
-		--foil-lit: 0.34;
+		--foil-rest: 0.05;
+		--foil-lit: 0.26;
 	}
 	.foil-prism {
-		--foil-rest: 0.1;
-		--foil-lit: 0.46;
+		--foil-rest: 0.08;
+		--foil-lit: 0.32;
 	}
 	.lit .foil {
 		opacity: var(--foil-lit);
 	}
 
-	.sparkle {
-		mix-blend-mode: screen;
-		background-image:
-			radial-gradient(circle at 20% 30%, #fff 0 1.2px, transparent 2.6px),
-			radial-gradient(circle at 72% 18%, #fff 0 1px, transparent 2.2px),
-			radial-gradient(circle at 82% 64%, #fff 0 1.4px, transparent 3px),
-			radial-gradient(circle at 34% 78%, #fff 0 1px, transparent 2.2px),
-			radial-gradient(circle at 56% 46%, #fff 0 1.1px, transparent 2.4px);
-		animation: card-twinkle 1.6s ease-in-out infinite alternate;
+	/*
+	 * 縁のホロ（レア度の全体の光り方）。縁の帯だけを残すマスクの中で虹の帯を傾きに合わせて流す。
+	 * 文字のある内側には掛けないので、強くしても字は読める。
+	 */
+	.frame-foil {
+		padding: 3.6%;
+		mask-image: linear-gradient(#000 0 0), linear-gradient(#000 0 0);
+		mask-clip: content-box, border-box;
+		mask-composite: exclude;
+		opacity: var(--frame-rest);
+		transition: opacity 0.3s;
+	}
+	.frame-band {
+		position: absolute;
+		inset-block: 0;
+		inset-inline-start: -100%;
+		inline-size: 300%;
+		background:
+			repeating-linear-gradient(-45deg, rgb(255 255 255 / 0.7) 0 1px, transparent 1px 3px),
+			repeating-linear-gradient(
+				110deg,
+				#ff5fa8 0%,
+				#ffc23d 2.5%,
+				#3fe0a0 5%,
+				#3fa8ff 7.5%,
+				#a46bff 10%,
+				#ff5fa8 12.5%
+			);
+	}
+	.frame-foil.foil-soft {
+		--frame-rest: 0.4;
+		--frame-lit: 0.75;
+	}
+	.frame-foil.foil-strong {
+		--frame-rest: 0.55;
+		--frame-lit: 0.9;
+	}
+	.frame-foil.foil-prism {
+		--frame-rest: 0.7;
+		--frame-lit: 1;
+	}
+	.lit .frame-foil {
+		opacity: var(--frame-lit);
+	}
+	/* きらめき。縁に沿って置いた4点の星が、ずれた拍子で瞬く。数はレア度で増える。 */
+	.spark {
+		position: absolute;
+		z-index: 3;
+		inline-size: 3.4%;
+		aspect-ratio: 1;
+		translate: -50% -50%;
+		background: white;
+		clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%);
+		filter: drop-shadow(0 0 2px var(--spark-glow)) drop-shadow(0 0 4px var(--spark-glow));
+		pointer-events: none;
+		animation: card-twinkle 1.8s ease-in-out infinite;
+	}
+	.spark-0 {
+		--spark-glow: #5fd8ff;
+	}
+	.spark-1 {
+		--spark-glow: #ff7ac8;
+	}
+	.spark-2 {
+		--spark-glow: #ffc94a;
 	}
 	@keyframes card-twinkle {
-		from {
-			opacity: 0.2;
+		0%,
+		100% {
+			opacity: 0.15;
+			scale: 0.5;
 		}
-		to {
+		50% {
 			opacity: 1;
+			scale: 1.15;
 		}
 	}
 
@@ -365,8 +432,9 @@
 			transform: none;
 			transition: none;
 		}
-		.sparkle {
+		.spark {
 			animation: none;
+			opacity: 0.8;
 		}
 	}
 </style>

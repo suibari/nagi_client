@@ -87,19 +87,38 @@ export function cardSwayAt(t: number): CardTilt {
 
 /**
  * レア度ごとの箔の強さ（CARD-11）。
- * 光・縁の光・厚み・影は全レア度、箔はSR以上で上がるほど強く、sparkle はAARだけ。
+ * 光・縁の光・厚み・影は全レア度。箔（縁のホロと指の側の光）ときらめきの数は、SR以上で上がるほど強く多い。
  */
-export type CardSheen = { holo: 'none' | 'soft' | 'strong' | 'prism'; sparkle: boolean };
+export type CardSheen = { holo: 'none' | 'soft' | 'strong' | 'prism'; sparkle: number };
+
+/**
+ * きらめきの位置（カードに対する%）。文字に重ならないよう縁に沿って置く。
+ * 先頭から sparkle の数だけ使うので、少ないレア度でも四辺に散るよう順番を混ぜている。
+ */
+export const CARD_SPARKLE_SPOTS: readonly { x: number; y: number }[] = [
+	{ x: 6, y: 12 },
+	{ x: 94, y: 30 },
+	{ x: 8, y: 78 },
+	{ x: 90, y: 92 },
+	{ x: 52, y: 2.5 },
+	{ x: 96, y: 62 },
+	{ x: 3.5, y: 46 },
+	{ x: 30, y: 97.5 },
+	{ x: 76, y: 3 },
+	{ x: 4, y: 94 },
+	{ x: 95, y: 8 },
+	{ x: 64, y: 97.5 },
+];
 
 export function cardSheen(rarity: CardRarity): CardSheen {
 	switch (rarity) {
 		case 'SR':
-			return { holo: 'soft', sparkle: false };
+			return { holo: 'soft', sparkle: 4 };
 		case 'UR':
-			return { holo: 'strong', sparkle: false };
+			return { holo: 'strong', sparkle: 7 };
 		case 'AAR':
-			return { holo: 'prism', sparkle: true };
+			return { holo: 'prism', sparkle: 12 };
 		default:
-			return { holo: 'none', sparkle: false };
+			return { holo: 'none', sparkle: 0 };
 	}
 }
