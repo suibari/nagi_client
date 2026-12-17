@@ -1,0 +1,17 @@
+@{{handle}} さん
+
+メールアドレスの変更を確認するためのコードです。
+Here is your code to confirm your email change.
+
+    {{code}}
+
+有効期限 / Expires in: {{valid_for}}
+
+次の画面で入力してください。
+Enter the code here:
+{{verify_page}}
+
+----------
+
+お心当たりがない場合は、このメールを破棄してください。
+If you did not request this, please ignore this email.

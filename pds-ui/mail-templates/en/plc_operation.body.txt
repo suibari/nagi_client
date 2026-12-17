@@ -1,0 +1,13 @@
+@{{handle}} さん
+
+アカウントの引っ越しなど、重要な変更のための確認コードです。
+Here is your code for an important change, such as moving your account.
+
+    {{token}}
+
+有効期限 / Expires in: {{valid_for}}
+
+----------
+
+お心当たりがない場合は、コードをだれにも教えないでください。
+If you did not request this, do not share this code with anyone.

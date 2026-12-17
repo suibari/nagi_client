@@ -1,0 +1,12 @@
+@{{handle}} さん
+
+2段階の確認に対応していないアプリから、ログインがありました。
+Someone logged in from an app that doesn’t support two-step verification.
+
+{{#if timestamp}}日時 / Time: {{timestamp}}
+{{/if}}{{#if ip}}IPアドレス / IP address: {{ip}}{{/if}}
+
+----------
+
+お心当たりがない場合は、すぐにパスワードを変更してください。
+If this wasn’t you, please change your password now.

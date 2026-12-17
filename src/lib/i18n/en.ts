@@ -1147,6 +1147,9 @@ export const en: Messages = {
 	loginSignupHostNote:
 		'Choose where to store the account you use with Nagi and data like public posts.',
 	loginSignupReturnNote: 'After signing up and authorizing access, you’ll return to Nagi.',
+	loginSignupRecommended: 'Recommended',
+	loginSignupNagiNote:
+		'Creates your account on a server run by Nagi. List posts aren’t available yet.',
 	loginSignupBack: 'Back',
 	joinFinaleNote:
 		'You can start even if you do not use Bluesky. The account you create can also be used on Bluesky.',

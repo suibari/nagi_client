@@ -1178,6 +1178,9 @@ export const ja = {
 	loginSignupHostTitle: 'アカウントの登録先を選ぶ',
 	loginSignupHostNote: 'Nagiで使うアカウントと、公開投稿などのデータを保管する場所を選びます。',
 	loginSignupReturnNote: '登録と認可が終わるとNagiに戻ります。',
+	loginSignupRecommended: 'おすすめ',
+	loginSignupNagiNote:
+		'Nagiが運営するサーバーに登録します。リスト投稿は、いまはご利用いただけません。',
 	loginSignupBack: '戻る',
 	joinFinaleNote: 'Blueskyを使っていなくても始められます。作ったアカウントはBlueskyでも使えます。',
 	joinFinaleCta: 'Nagiをはじめる',

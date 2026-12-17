@@ -22,7 +22,8 @@ vi.mock('./diagnostics', () => ({
 	requestPersistentOAuthStorage: vi.fn(),
 }));
 
-import { BLUESKY_ENTRYWAY_URL, PRIVATE_SPACE_SCOPE, createSignupOAuthState } from './client';
+import { PRIVATE_SPACE_SCOPE, createSignupOAuthState } from './client';
+import { BLUESKY_ENTRYWAY_URL, NAGI_SIGNUP_URL } from './signup-hosts';
 import { trackSignupEvent } from '$lib/analytics/umami';
 import { rememberPrivateSpace } from '$lib/private-space/remembered';
 import {
@@ -58,7 +59,7 @@ describe('private-space OAuth', () => {
 			.mockResolvedValueOnce({ did: other })
 			.mockResolvedValueOnce({ did: account.did });
 		await signIn('other.example', {}, {});
-		await signUp();
+		await signUp('bluesky');
 		await signIn('owner.example', {}, {});
 		const [, , [identifier, options]] = oauth.signIn.mock.calls;
 		expect(identifier).toBe(account.did);
@@ -93,7 +94,7 @@ afterEach(() => vi.unstubAllGlobals());
 describe('registration OAuth', () => {
 	it('marks both login-page paths for a confirmed guest and leaves other callers unmarked', async () => {
 		oauthReady.set(true);
-		await signUp({ crosspost: true });
+		await signUp('bluesky', { crosspost: true });
 		await signIn('alice.example', {}, { ctaPageType: 'home' });
 		await signIn('alice.example', { refreshPermissions: true });
 		await signIn('alice.example');
@@ -121,9 +122,20 @@ describe('registration OAuth', () => {
 		]);
 	});
 
+	it('opens registration at the chosen host with the same scopes', async () => {
+		oauthReady.set(true);
+		await signUp('nagi', { crosspost: true }, 'home');
+		await signUp('bluesky', { crosspost: true }, 'home');
+		const [[nagiUrl, nagi], [blueskyUrl, bluesky]] = oauth.signIn.mock.calls;
+		expect(nagiUrl).toBe(NAGI_SIGNUP_URL);
+		expect(nagi).toEqual({ ...bluesky, prompt: 'create' });
+		expect(blueskyUrl).toBe(BLUESKY_ENTRYWAY_URL);
+		expect(bluesky).not.toHaveProperty('prompt');
+	});
+
 	it('stores the fixed CTA page type in the SDK application state and consumes it on callback', async () => {
 		oauthReady.set(true);
-		await signUp({}, 'thread_detail');
+		await signUp('bluesky', {}, 'thread_detail');
 		const { state } = oauth.signIn.mock.calls[0][1];
 		expect(state).toBe('nagi-auth:create_account:thread_detail');
 		oauth.init.mockResolvedValue({ session: account, state });
@@ -166,7 +178,7 @@ describe('registration OAuth', () => {
 		async (ready) => {
 			oauthReady.set(ready);
 			if (ready) session.set(account);
-			await signUp();
+			await signUp('bluesky');
 			await signIn('alice.example', {}, {});
 			for (const [, options] of oauth.signIn.mock.calls)
 				expect(options).not.toHaveProperty('state');

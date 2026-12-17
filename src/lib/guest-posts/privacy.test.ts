@@ -158,7 +158,7 @@ describe('guest post privacy boundary', () => {
 
 	it('puts the Bluesky toggle above both login and account creation (AUTH-07)', () => {
 		const toggle = loginPage.indexOf('<ToggleSwitch');
-		const signup = loginPage.indexOf("submit('signup')");
+		const signup = loginPage.indexOf("submit('nagi')");
 		expect(toggle).toBeGreaterThan(-1);
 		expect(toggle).toBeLessThan(loginPage.indexOf('m.loginSubmit()'));
 		expect(loginPage.indexOf('m.loginSubmit()')).toBeLessThan(signup);

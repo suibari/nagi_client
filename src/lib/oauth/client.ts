@@ -16,9 +16,8 @@ import { dev } from '$app/environment';
 import { env } from '$env/dynamic/public';
 import { createOAuthClientMetadata } from './deployment';
 import { reportOAuthDiagnostic } from './diagnostics';
+import { BLUESKY_ENTRYWAY_URL } from './signup-hosts';
 
-/** Bluesky が提供する PDS 群の共通 OAuth / アカウント作成入口。 */
-export const BLUESKY_ENTRYWAY_URL = 'https://bsky.social';
 const LEGACY_SIGNUP_STATE = 'nagi-signup';
 const AUTH_STATE_PREFIX = 'nagi-auth:';
 export type SignupOAuthData = {
