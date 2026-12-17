@@ -1959,13 +1959,11 @@ export const en: Messages = {
 	boardWantAdd: (p) => `Mark ${p.name} as wanted`,
 	boardWantRemove: (p) => `Unmark ${p.name} as wanted`,
 	boardWantedByOthers: 'Someone wants this',
-	boardNoticeWantedInStock: 'A card you want is here',
-	boardNoticeWantedByOthers: 'Someone wants a card you have',
 	boardFilterLabel: 'Cards to show',
 	boardFilterAll: 'All',
 	boardFilterTake: 'Can get',
-	boardFilterDonate: 'Can share',
 	boardFilterWant: 'Wanted',
+	boardFilterWantNews: ' (new)',
 	boardFilterEmpty: 'No cards match',
 	boardEarnedTotal: (p) => `+${p.amount} Zenny`,
 	boardDonating: 'Sharing cards…',
@@ -1979,7 +1977,7 @@ export const en: Messages = {
 	boardHelpTitle: 'How sharing works',
 	boardHelpDonateTitle: 'Share',
 	boardHelpDonate1: (p) =>
-		`From your second copy, you can share cards yourself, one at a time. Your last ${p.keep} always stays with you.`,
+		`If someone wants a card, you can share it yourself, one at a time, from your second copy. Your last ${p.keep} always stays with you.`,
 	boardHelpDonateBulk: (p) =>
 		`“Share all” keeps ${p.keep} of each card so you can play Zenkatsu every day, and shares the rest.`,
 	boardHelpDonateAuto: (p) =>

@@ -1987,13 +1987,11 @@ export const ja = {
 	boardWantAdd: (p: { name: string }) => `${p.name}に「ほしい」を付ける`,
 	boardWantRemove: (p: { name: string }) => `${p.name}の「ほしい」を外す`,
 	boardWantedByOthers: 'ほしい人がいます',
-	boardNoticeWantedInStock: 'ほしいカードがあります',
-	boardNoticeWantedByOthers: 'ほしい人がいるカードがあります',
 	boardFilterLabel: '表示するカード',
 	boardFilterAll: 'すべて',
 	boardFilterTake: '受け取れる',
-	boardFilterDonate: 'おすそわけできる',
 	boardFilterWant: 'ほしい',
+	boardFilterWantNews: '（お知らせあり）',
 	boardFilterEmpty: 'この条件に合うカードはありません',
 	boardEarnedTotal: (p: { amount: number }) => `+${p.amount} Ƶ`,
 	boardDonating: 'おすそわけしています…',
@@ -2007,7 +2005,7 @@ export const ja = {
 	boardHelpTitle: 'おすそわけのしくみ',
 	boardHelpDonateTitle: 'おすそわけする',
 	boardHelpDonate1: (p: { keep: number }) =>
-		`同じカードは${p.keep + 1}枚目から、1枚ずつご自分でおすそわけできます。最後の${p.keep}枚は手元に残ります。`,
+		`ほしい人がいるカードは、${p.keep + 1}枚目から1枚ずつご自分でおすそわけできます。最後の${p.keep}枚は手元に残ります。`,
 	boardHelpDonateBulk: (p: { keep: number }) =>
 		`「まとめておすそわけ」は、ゼンカツで毎日出せるよう1種類につき${p.keep}枚を残し、それを超える分をおすそわけします。`,
 	boardHelpDonateAuto: (p: { keep: number }) =>

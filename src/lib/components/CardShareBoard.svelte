@@ -12,6 +12,7 @@
 	import type { CardBoardEntry, CardBoardView, CardView, DonatedCard } from '$lib/api/types';
 	import {
 		boardSummary,
+		canDonateOne,
 		donateFlightPlan,
 		donateVibration,
 		matchesBoardFilter,
@@ -63,7 +64,6 @@
 	const filters: { id: BoardFilter; label: () => string }[] = [
 		{ id: 'all', label: () => m.boardFilterAll() },
 		{ id: 'take', label: () => m.boardFilterTake() },
-		{ id: 'donate', label: () => m.boardFilterDonate() },
 		{ id: 'want', label: () => m.boardFilterWant() },
 	];
 	const keyOf = (entry: CardBoardEntry) => `${entry.card.volume}-${entry.card.id}`;
@@ -292,9 +292,9 @@
 		{#if entry.card.owned && entry.wantedByOthers}
 			<p class="wanted-note"><span aria-hidden="true">♥</span>{m.boardWantedByOthers()}</p>
 		{/if}
-		{#if entry.donatable}
+		{#if canDonateOne(entry)}
 			<Button
-				variant={entry.wantedByOthers ? 'primary' : 'secondary'}
+				variant="primary"
 				size="sm"
 				type="button"
 				class="donate-one tile-action"
@@ -380,25 +380,6 @@
 	{:else if !board}
 		<Spinner />
 	{:else}
-		{#if summary.wantedInStock || summary.wantedByOthers}
-			<ul class="notices">
-				{#if summary.wantedInStock}
-					<li>
-						<button type="button" class="notice" onclick={() => (filter = 'want')}>
-							<span aria-hidden="true">♥</span>{m.boardNoticeWantedInStock()}
-						</button>
-					</li>
-				{/if}
-				{#if summary.wantedByOthers}
-					<li>
-						<button type="button" class="notice" onclick={() => (filter = 'want')}>
-							<span aria-hidden="true">🎁</span>{m.boardNoticeWantedByOthers()}
-						</button>
-					</li>
-				{/if}
-			</ul>
-		{/if}
-
 		<div class="bulk">
 			{#if flying}
 				<Button variant="secondary" type="button" onclick={() => finishFlight?.()}
@@ -430,7 +411,11 @@
 					type="button"
 					class="filter"
 					aria-pressed={filter === f.id}
-					onclick={() => (filter = f.id)}>{f.label()}</button
+					onclick={() => (filter = f.id)}
+					>{f.label()}{#if f.id === 'want' && (summary.wantedInStock || summary.wantedByOthers)}<span
+							class="filter-dot"
+							aria-hidden="true"
+						></span><span class="visually-hidden">{m.boardFilterWantNews()}</span>{/if}</button
 				>
 			{/each}
 		</div>
@@ -608,27 +593,6 @@
 		color: var(--danger);
 		font-size: 0.85rem;
 	}
-	.notices {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.5rem;
-		margin: 0;
-		padding: 0;
-		list-style: none;
-	}
-	.notice {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.4rem;
-		min-height: 44px;
-		padding: 0.45rem 0.9rem;
-		border: 1px solid var(--accent-border);
-		border-radius: var(--radius-pill);
-		background: var(--accent-softer);
-		color: var(--accent-strong);
-		font-weight: 700;
-		font-size: 0.85rem;
-	}
 	.bulk {
 		display: grid;
 		gap: 0.4rem;
@@ -648,6 +612,24 @@
 		color: var(--text-muted);
 		font-weight: 700;
 		font-size: 0.85rem;
+	}
+	/* ほしいカードの入荷・ほしい人がいるカードを、文言を並べずに小さな印で知らせる（CARD-13）。 */
+	.filter-dot {
+		display: inline-block;
+		inline-size: 0.45rem;
+		block-size: 0.45rem;
+		margin-inline-start: 0.35rem;
+		border-radius: 50%;
+		background: var(--accent);
+		vertical-align: 0.15em;
+	}
+	.visually-hidden {
+		position: absolute;
+		inline-size: 1px;
+		block-size: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
 	}
 	.filter[aria-pressed='true'] {
 		border-color: var(--accent-border);

@@ -24,8 +24,12 @@ test('おすそわけボードはお店として開き、ほしい人がいる�
 			'いらっしゃい！だぶったカード、あずかるよ。4枚目からは引いたときに自動で並べておくね',
 		),
 	).toBeVisible();
-	await expect(page.getByRole('button', { name: /ほしいカードがあります/ })).toBeVisible();
-	await expect(page.getByRole('button', { name: /ほしい人がいるカードがあります/ })).toBeVisible();
+	// ほしいの知らせは文言を並べず、絞り込みの「ほしい」の印だけで示す。
+	const filters = page.getByRole('group', { name: '表示するカード' });
+	await expect(filters.getByRole('button', { name: /^ほしい\s*（お知らせあり）$/ })).toBeVisible();
+	await expect(filters.locator('.filter-dot')).toHaveCount(1);
+	await expect(page.getByText('ほしいカードがあります')).toHaveCount(0);
+	await expect(filters.getByRole('button', { name: 'おすそわけできる' })).toHaveCount(0);
 	// 以前からの余りだけをまとめて置く（ローテーションの3枚を残した分）。
 	await expect(
 		page.getByRole('button', { name: '3枚ずつ残してまとめておすそわけ（2枚・+2 Ƶ）' }),
@@ -34,6 +38,11 @@ test('おすそわけボードはお店として開き、ほしい人がいる�
 	const wantedNotes = page.locator('.wanted-note');
 	await expect(wantedNotes).toHaveCount(2);
 	await expect(wantedNotes.first()).toHaveText(/^♥ほしい人がいます$/);
+	// 1枚ずつのボタンは、ほしい人がいて置ける手持ちにだけ出す。
+	const single = board.cards.filter((e) => e.wantedByOthers && e.donatable > 0).length;
+	const spareOnly = board.cards.filter((e) => !e.wantedByOthers && e.donatable > 0).length;
+	expect(spareOnly).toBeGreaterThan(0);
+	await expect(page.locator('.donate-one')).toHaveCount(single);
 });
 
 test('未所持のカードに「ほしい」を付け外しできる', async ({ page }) => {
@@ -56,7 +65,10 @@ test('未所持のカードに「ほしい」を付け外しできる', async ({
 test('「ほしい」で絞り込むと、付けたカードとほしい人がいる手持ちだけになる', async ({ page }) => {
 	await mockBoard(page);
 	await page.goto('/dev/e2e/card-board');
-	await page.getByRole('button', { name: 'ほしい', exact: true }).first().click();
+	await page
+		.getByRole('group', { name: '表示するカード' })
+		.getByRole('button', { name: /^ほしい/ })
+		.click();
 	const expected = board.cards.filter(
 		(e) => e.wanted || (e.wantedByOthers && e.donatable > 0),
 	).length;

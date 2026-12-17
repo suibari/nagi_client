@@ -4,6 +4,7 @@ import {
 	KEEP_PER_CARD,
 	ROTATION_KEEP,
 	boardSummary,
+	canDonateOne,
 	donateFlightPlan,
 	donateVibration,
 	matchesBoardFilter,
@@ -108,8 +109,16 @@ describe('boardSummary', () => {
 	});
 });
 
+describe('canDonateOne', () => {
+	it('1枚ずつのボタンは、ほしい人がいて置ける手持ちにだけ出す', () => {
+		expect(canDonateOne(entry({ owned: true, donatable: 1 }))).toBe(false);
+		expect(canDonateOne(entry({ owned: true, donatable: 0, wantedByOthers: true }))).toBe(false);
+		expect(canDonateOne(entry({ owned: true, donatable: 1, wantedByOthers: true }))).toBe(true);
+	});
+});
+
 describe('matchesBoardFilter', () => {
-	it('受け取れる・おすそわけできる・ほしいで絞り込む', () => {
+	it('受け取れる・ほしいで絞り込む', () => {
 		const takeable = entry({ available: true });
 		const spare = entry({ owned: true, donatable: 1 });
 		const wantedMine = entry({ wanted: true });
@@ -117,8 +126,6 @@ describe('matchesBoardFilter', () => {
 		const ownedInStock = entry({ owned: true, available: true });
 		expect(matchesBoardFilter(takeable, 'take')).toBe(true);
 		expect(matchesBoardFilter(ownedInStock, 'take')).toBe(false);
-		expect(matchesBoardFilter(spare, 'donate')).toBe(true);
-		expect(matchesBoardFilter(takeable, 'donate')).toBe(false);
 		expect(matchesBoardFilter(wantedMine, 'want')).toBe(true);
 		expect(matchesBoardFilter(wantedOthers, 'want')).toBe(true);
 		expect(matchesBoardFilter(spare, 'want')).toBe(false);

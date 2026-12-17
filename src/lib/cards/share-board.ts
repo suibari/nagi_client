@@ -85,7 +85,7 @@ export const KEEP_PER_CARD = 1;
 export const ROTATION_KEEP = 3;
 export const WELCOME_ZENNY = 30;
 
-export type BoardFilter = 'all' | 'take' | 'donate' | 'want';
+export type BoardFilter = 'all' | 'take' | 'want';
 
 /** 絞り込みに合うカードか。「ほしい」は自分が付けたものと、ほしい人がいる手持ちの両方を含める。 */
 export function matchesBoardFilter(entry: CardBoardEntry, filter: BoardFilter): boolean {
@@ -94,14 +94,17 @@ export function matchesBoardFilter(entry: CardBoardEntry, filter: BoardFilter): 
 			return true;
 		case 'take':
 			return !entry.card.owned && entry.available;
-		case 'donate':
-			return entry.donatable > 0;
 		case 'want':
-			return !!entry.wanted || (!!entry.wantedByOthers && entry.donatable > 0);
+			return !!entry.wanted || canDonateOne(entry);
 	}
 }
 
-/** ボードの上に出す案内と、まとめて置く枚数。 */
+/** 1枚ずつおすそわけするボタンを出すか（CARD-07）。 */
+export function canDonateOne(entry: CardBoardEntry): boolean {
+	return !!entry.wantedByOthers && entry.donatable > 0;
+}
+
+/** 絞り込みの「ほしい」に付ける印と、まとめて置く枚数。 */
 export function boardSummary(cards: CardBoardEntry[]) {
 	let bulkCount = 0;
 	let bulkZenny = 0;
@@ -113,7 +116,7 @@ export function boardSummary(cards: CardBoardEntry[]) {
 		bulkCount += bulk;
 		bulkZenny += bulk * entry.zenny;
 		if (entry.wanted && entry.available && !entry.card.owned) wantedInStock = true;
-		if (entry.wantedByOthers && entry.donatable > 0) wantedByOthers = true;
+		if (canDonateOne(entry)) wantedByOthers = true;
 	}
 	return { bulkCount, bulkZenny, wantedInStock, wantedByOthers };
 }
