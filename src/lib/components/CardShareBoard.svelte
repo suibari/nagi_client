@@ -2,9 +2,22 @@
 	import Button from '$lib/components/Button.svelte';
 	import { tick } from 'svelte';
 	import Spinner from '$lib/components/Spinner.svelte';
-	import { ApiRequestError, donateCards, getCardBoard, takeBoardCard } from '$lib/api/appview';
+	import {
+		ApiRequestError,
+		donateCards,
+		getCardBoard,
+		putCardWant,
+		takeBoardCard,
+	} from '$lib/api/appview';
 	import type { CardBoardEntry, CardBoardView, CardView, DonatedCard } from '$lib/api/types';
-	import { donateFlightPlan, donateVibration } from '$lib/cards/share-board';
+	import {
+		boardSummary,
+		canDonateOne,
+		donateFlightPlan,
+		donateVibration,
+		matchesBoardFilter,
+		type BoardFilter,
+	} from '$lib/cards/share-board';
 	import { cardCollections } from '$lib/cards/collection.svelte';
 	import { i18n, m } from '$lib/i18n/i18n.svelte';
 	import AffirmationCard from './AffirmationCard.svelte';
@@ -12,7 +25,7 @@
 	import CardShareHelp from './CardShareHelp.svelte';
 
 	/**
-	 * おすそわけボード（bsky-affirmative-bot の docs/zenkatsu.md 13章）。
+	 * おすそわけボード（CARD-07・CARD-13）。botたんのお店として見せる。
 	 * だぶったカードを置いて Ƶ をもらい、まだ持っていないカードを Ƶ で受け取る。
 	 *
 	 * 置いたときの気持ちよさは「1枚ずつ数えられる」ことから来るので、まとめて置いても
@@ -39,10 +52,21 @@
 	let timers: ReturnType<typeof setTimeout>[] = [];
 	let finishFlight: (() => void) | undefined;
 
-	const donatableTotal = $derived(board?.cards.reduce((sum, e) => sum + e.donatable, 0) ?? 0);
-	const donatableZenny = $derived(
-		board?.cards.reduce((sum, e) => sum + e.donatable * e.zenny, 0) ?? 0,
-	);
+	let filter = $state<BoardFilter>('all');
+	// 置いた・受け取った直後だけ、店番の botたんがお礼を言う。
+	let thanks = $state<'donate' | 'take' | undefined>();
+	let thanksTimer: ReturnType<typeof setTimeout> | undefined;
+	// 付け外しの最中のカード。二度押しで逆向きの要求が重ならないようにする。
+	let wantBusy = $state<string | undefined>();
+
+	const summary = $derived(boardSummary(board?.cards ?? []));
+	const shown = $derived(board?.cards.filter((e) => matchesBoardFilter(e, filter)) ?? []);
+	const filters: { id: BoardFilter; label: () => string }[] = [
+		{ id: 'all', label: () => m.boardFilterAll() },
+		{ id: 'take', label: () => m.boardFilterTake() },
+		{ id: 'want', label: () => m.boardFilterWant() },
+	];
+	const keyOf = (entry: CardBoardEntry) => `${entry.card.volume}-${entry.card.id}`;
 
 	async function load() {
 		loadError = '';
@@ -59,8 +83,17 @@
 	$effect(() => {
 		void did;
 		void load();
-		return () => cancelFlight();
+		return () => {
+			cancelFlight();
+			clearTimeout(thanksTimer);
+		};
 	});
+
+	function sayThanks(kind: 'donate' | 'take') {
+		thanks = kind;
+		clearTimeout(thanksTimer);
+		thanksTimer = setTimeout(() => (thanks = undefined), 4_000);
+	}
 
 	function errorText(e: unknown): string {
 		if (e instanceof ApiRequestError) {
@@ -163,7 +196,10 @@
 			shownBalance = before;
 			await tick();
 			await fly(result.donated, result.balance);
-			if (result.earned) earnedTotal = result.earned;
+			if (result.earned) {
+				earnedTotal = result.earned;
+				sayThanks('donate');
+			}
 			// 所持枚数が減ったので、図鑑のキャッシュも取り直す。
 			void cardCollections.refresh(did);
 			await load();
@@ -187,6 +223,7 @@
 			bump += 1;
 			cardCollections.applyCard(did, result.card);
 			received = result.card;
+			sayThanks('take');
 			await load();
 		} catch (e) {
 			actionError = errorText(e);
@@ -196,30 +233,68 @@
 		}
 	}
 
+	/** ほしい宣言の付け外し。表示は先に切り替え、失敗したら戻す。 */
+	async function toggleWant(entry: CardBoardEntry) {
+		const key = keyOf(entry);
+		if (wantBusy || !board) return;
+		const next = !entry.wanted;
+		wantBusy = key;
+		actionError = '';
+		const apply = (wanted: boolean) => {
+			if (!board) return;
+			board = {
+				...board,
+				cards: board.cards.map((e) => (keyOf(e) === key ? { ...e, wanted } : e)),
+			};
+		};
+		apply(next);
+		try {
+			const result = await putCardWant({
+				card: { volume: entry.card.volume, id: entry.card.id },
+				wanted: next,
+			});
+			apply(result.wanted);
+		} catch (e) {
+			apply(!next);
+			actionError = errorText(e);
+		} finally {
+			wantBusy = undefined;
+		}
+	}
+
 	const cardName = (card: CardView) => (i18n.locale === 'ja' ? card.nameJa : card.nameEn);
+	const shopkeeper = $derived(thanks ? '/bot_assist_petted.png' : '/bot_assist_sitting.png');
+	const shopLine = $derived(
+		thanks === 'donate'
+			? m.boardShopThanksDonate()
+			: thanks === 'take'
+				? m.boardShopThanksTake()
+				: m.boardShopGreeting(),
+	);
 </script>
 
 {#snippet entryTile(entry: CardBoardEntry)}
-	<li class="tile" class:muted={!entry.available && !entry.donatable}>
+	<li class="tile" class:muted={!entry.available && !entry.donatable && !entry.card.owned}>
 		<div class="tile-card" data-board-card="{entry.card.volume}-{entry.card.id}">
 			<!-- 図鑑と同じく、未所持で手に入らないカードは伏せたまま。受け取れるカードだけ表面を見せる。 -->
 			<AffirmationCard card={entry.card} revealUnowned={entry.available} />
 		</div>
-		<div class="tile-meta">
+		<div class="tag" class:stock={entry.available && !entry.card.owned}>
 			{#if entry.card.owned}
 				<span class="badge owned">{m.boardOwned()}</span>
 			{:else if entry.available}
 				<span class="badge stock">{m.boardInStock()}</span>
+				<span class="price">{entry.price}<small>{m.boardUnit()}</small></span>
 			{:else}
 				<span class="badge none">{m.boardOutOfStock()}</span>
 			{/if}
-			{#if entry.donatable}
-				<span class="spare">{m.boardDonatable({ count: entry.donatable })}</span>
-			{/if}
 		</div>
-		{#if entry.donatable}
+		{#if entry.card.owned && entry.wantedByOthers}
+			<p class="wanted-note"><span aria-hidden="true">♥</span>{m.boardWantedByOthers()}</p>
+		{/if}
+		{#if canDonateOne(entry)}
 			<Button
-				variant="secondary"
+				variant="primary"
 				size="sm"
 				type="button"
 				class="donate-one tile-action"
@@ -244,10 +319,44 @@
 				{m.boardTake({ price: entry.price })}
 			</Button>
 		{/if}
+		{#if !entry.card.owned}
+			<button
+				type="button"
+				class="want"
+				aria-pressed={!!entry.wanted}
+				disabled={wantBusy === keyOf(entry)}
+				aria-label={entry.wanted
+					? m.boardWantRemove({ name: cardName(entry.card) })
+					: m.boardWantAdd({ name: cardName(entry.card) })}
+				onclick={() => toggleWant(entry)}
+			>
+				<span class="want-heart" aria-hidden="true">{entry.wanted ? '♥' : '♡'}</span>
+				{m.boardWant()}
+			</button>
+		{/if}
 	</li>
 {/snippet}
 
 <section class="share-board">
+	<header class="shopfront">
+		<div class="awning" aria-hidden="true"></div>
+		<div class="shop-body">
+			<img class="shopkeeper" src={shopkeeper} alt="" width="264" height="350" aria-hidden="true" />
+			<div class="shop-talk">
+				<h2 class="shop-name">{m.boardShopName()}</h2>
+				<p class="shop-line" aria-live="polite">{shopLine}</p>
+				<button
+					type="button"
+					class="help-button"
+					aria-expanded={showHelp}
+					aria-haspopup="dialog"
+					aria-controls="card-share-help"
+					onclick={() => (showHelp = true)}>{m.boardHelpOpen()}</button
+				>
+			</div>
+		</div>
+	</header>
+
 	<div class="wallet">
 		<div class="wallet-balance" bind:this={balanceEl}>
 			<span class="wallet-label">{m.boardBalanceLabel()}</span>
@@ -260,17 +369,6 @@
 		{#if earnedTotal}
 			<p class="earned" aria-live="polite">{m.boardEarnedTotal({ amount: earnedTotal })}</p>
 		{/if}
-	</div>
-	<div class="intro-row">
-		<p class="intro">{m.boardIntro()}</p>
-		<button
-			type="button"
-			class="help-button"
-			aria-expanded={showHelp}
-			aria-haspopup="dialog"
-			aria-controls="card-share-help"
-			onclick={() => (showHelp = true)}>{m.boardHelpOpen()}</button
-		>
 	</div>
 	{#if welcome}
 		<p class="welcome" role="status">{m.boardWelcome({ amount: welcome })}</p>
@@ -287,7 +385,7 @@
 				<Button variant="secondary" type="button" onclick={() => finishFlight?.()}
 					>{m.boardSkip()}</Button
 				>
-			{:else if donatableTotal}
+			{:else if summary.bulkCount}
 				<Button
 					variant="primary"
 					type="button"
@@ -299,21 +397,38 @@
 							inline
 							decorative
 						/>{m.boardDonating()}{:else}{m.boardDonateAll({
-							count: donatableTotal,
-							amount: donatableZenny,
+							count: summary.bulkCount,
+							amount: summary.bulkZenny,
 						})}{/if}
 				</Button>
-			{:else}
-				<p class="hint">{m.boardDonateAllNone()}</p>
 			{/if}
 			{#if actionError}<p class="error" role="alert">{actionError}</p>{/if}
 		</div>
 
-		<ul class="grid">
-			{#each board.cards as entry (`${entry.card.volume}-${entry.card.id}`)}
-				{@render entryTile(entry)}
+		<div class="filters" role="group" aria-label={m.boardFilterLabel()}>
+			{#each filters as f (f.id)}
+				<button
+					type="button"
+					class="filter"
+					aria-pressed={filter === f.id}
+					onclick={() => (filter = f.id)}
+					>{f.label()}{#if f.id === 'want' && (summary.wantedInStock || summary.wantedByOthers)}<span
+							class="filter-dot"
+							aria-hidden="true"
+						></span><span class="visually-hidden">{m.boardFilterWantNews()}</span>{/if}</button
+				>
 			{/each}
-		</ul>
+		</div>
+
+		{#if shown.length}
+			<ul class="grid">
+				{#each shown as entry (keyOf(entry))}
+					{@render entryTile(entry)}
+				{/each}
+			</ul>
+		{:else}
+			<p class="hint empty">{m.boardFilterEmpty()}</p>
+		{/if}
 	{/if}
 </section>
 
@@ -339,6 +454,77 @@
 		gap: 0.9rem;
 		padding: 1rem;
 	}
+	/*
+	 * 店先。日よけの縞と、店番の botたん。絵は既存のおすわり・なでられの2枚だけを使う。
+	 * 縞はアクセント色から作るので、テーマを変えても店の色が追従する。
+	 */
+	.shopfront {
+		position: relative;
+		overflow: hidden;
+		border: 1px solid var(--panel-border);
+		border-radius: var(--radius-l);
+		background:
+			radial-gradient(120% 90% at 0% 100%, var(--accent-softer), transparent 60%), var(--panel-bg);
+		box-shadow: var(--shadow-panel);
+	}
+	.awning {
+		block-size: 26px;
+		background: repeating-linear-gradient(90deg, var(--accent) 0 28px, var(--bg-raised) 28px 56px);
+		/* 下端を波形に切って、日よけの布らしくする。 */
+		-webkit-mask:
+			linear-gradient(#000 0 0) top / 100% 16px no-repeat,
+			radial-gradient(14px 10px at 14px 16px, #000 98%, transparent) 0 0 / 28px 26px repeat-x;
+		mask:
+			linear-gradient(#000 0 0) top / 100% 16px no-repeat,
+			radial-gradient(14px 10px at 14px 16px, #000 98%, transparent) 0 0 / 28px 26px repeat-x;
+	}
+	.shop-body {
+		display: grid;
+		grid-template-columns: auto 1fr;
+		align-items: center;
+		gap: 0.25rem 0.9rem;
+		padding: 0.5rem 1rem 0.9rem 0.8rem;
+	}
+	.shopkeeper {
+		inline-size: clamp(76px, 20vw, 112px);
+		block-size: auto;
+		image-rendering: pixelated;
+	}
+	.shop-talk {
+		display: grid;
+		gap: 0.5rem;
+		justify-items: start;
+	}
+	.shop-name {
+		margin: 0;
+		font-size: 1.1rem;
+		font-weight: 800;
+		color: var(--text-strong);
+	}
+	/* 店番の吹き出し。botたんの側（左下）にしっぽを向ける。 */
+	.shop-line {
+		position: relative;
+		margin: 0;
+		padding: 0.5rem 0.75rem;
+		border: 1px solid var(--bubble-bot-border);
+		border-radius: var(--radius-m);
+		background: var(--bubble-bot-bg);
+		color: var(--text);
+		font-weight: 700;
+		font-size: 0.9rem;
+	}
+	.shop-line::before {
+		content: '';
+		position: absolute;
+		inset-block-end: 10px;
+		inset-inline-start: -7px;
+		inline-size: 12px;
+		block-size: 12px;
+		border-inline-start: 1px solid var(--bubble-bot-border);
+		border-block-end: 1px solid var(--bubble-bot-border);
+		background: var(--bubble-bot-bg);
+		transform: rotate(45deg);
+	}
 	.wallet {
 		position: sticky;
 		top: var(--mobile-header-h, 0);
@@ -350,7 +536,8 @@
 		padding: 0.75rem 1rem;
 		border: 1px solid var(--panel-border);
 		border-radius: var(--radius-m);
-		background: var(--panel-bg);
+		/* 上に貼り付くので、下を流れるカードが透けないよう不透明にする（--panel-bg は透明）。 */
+		background: var(--bg-raised);
 		box-shadow: var(--shadow-panel);
 	}
 	.wallet-balance {
@@ -379,17 +566,6 @@
 		font-size: 1.2rem;
 		animation: earned-pop 600ms ease-out;
 	}
-	.intro-row {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		justify-content: space-between;
-		gap: 0.5rem 1rem;
-	}
-	.intro-row .intro {
-		flex: 1 1 16rem;
-		margin: 0;
-	}
 	/* ゼンカツの「あそびかた」と同じ見た目にそろえる。 */
 	.help-button {
 		min-height: 44px;
@@ -401,8 +577,8 @@
 		font-weight: 700;
 		letter-spacing: 0.02em;
 	}
-	.intro,
 	.hint {
+		margin: 0;
 		color: var(--text-muted);
 		font-size: 0.85rem;
 	}
@@ -420,29 +596,93 @@
 	.bulk {
 		display: grid;
 		gap: 0.4rem;
+		justify-items: start;
 	}
+	.filters {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.4rem;
+	}
+	.filter {
+		min-height: 40px;
+		padding: 0.35rem 0.9rem;
+		border: 1px solid var(--line);
+		border-radius: var(--radius-pill);
+		background: var(--bg-raised);
+		color: var(--text-muted);
+		font-weight: 700;
+		font-size: 0.85rem;
+	}
+	/* ほしいカードの入荷・ほしい人がいるカードを、文言を並べずに小さな印で知らせる（CARD-13）。 */
+	.filter-dot {
+		display: inline-block;
+		inline-size: 0.45rem;
+		block-size: 0.45rem;
+		margin-inline-start: 0.35rem;
+		border-radius: 50%;
+		background: var(--accent);
+		vertical-align: 0.15em;
+	}
+	.visually-hidden {
+		position: absolute;
+		inline-size: 1px;
+		block-size: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+	}
+	.filter[aria-pressed='true'] {
+		border-color: var(--accent-border);
+		background: var(--accent-soft);
+		color: var(--accent-strong);
+	}
+	.empty {
+		padding: 1.5rem 0;
+		text-align: center;
+	}
+	/* 棚。カードの下に棚板を敷き、値札を下げる。 */
 	.grid {
 		display: grid;
 		grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-		gap: 0.8rem;
+		gap: 1.2rem 0.8rem;
 		margin: 0;
 		padding: 0;
 		list-style: none;
 	}
 	.tile {
 		display: grid;
-		gap: 0.35rem;
+		gap: 0.4rem;
 		align-content: start;
 	}
-	.tile.muted .tile-card {
+	.tile-card {
+		padding-block-end: 0.45rem;
+		border-block-end: 5px solid var(--line-strong);
+		border-radius: 0 0 4px 4px;
+	}
+	.tile.muted .tile-card :global(.card) {
 		opacity: 0.45;
 	}
-	.tile-meta {
+	.tag {
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
 		gap: 0.35rem;
 		font-size: 0.75rem;
+	}
+	.price {
+		margin-inline-start: auto;
+		padding: 0.05rem 0.5rem 0.05rem 0.7rem;
+		border: 1px dashed var(--accent-border);
+		border-radius: 3px 8px 8px 3px;
+		background: var(--bg-raised);
+		color: var(--text-strong);
+		font-weight: 800;
+		font-variant-numeric: tabular-nums;
+	}
+	.price small {
+		margin-inline-start: 0.15em;
+		color: var(--accent-strong);
+		font-size: 0.8em;
 	}
 	.badge {
 		padding: 0.05rem 0.45rem;
@@ -461,8 +701,36 @@
 		background: var(--accent-softer);
 		color: var(--accent-strong);
 	}
-	.spare {
+	.wanted-note {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.3rem;
+		margin: 0;
+		color: var(--accent-strong);
+		font-size: 0.78rem;
+		font-weight: 700;
+	}
+	.want {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		gap: 0.3rem;
+		min-height: 36px;
+		border: 1px solid var(--line);
+		border-radius: var(--radius-pill);
+		background: transparent;
 		color: var(--text-muted);
+		font-size: 0.8rem;
+		font-weight: 700;
+	}
+	.want[aria-pressed='true'] {
+		border-color: var(--accent-border);
+		background: var(--accent-softer);
+		color: var(--accent-strong);
+	}
+	.want-heart {
+		font-size: 1rem;
+		line-height: 1;
 	}
 	/* 受け取る（primary）と寄付（secondary）は、タイルの幅いっぱいに並べる。 */
 	:global(.tile-action) {

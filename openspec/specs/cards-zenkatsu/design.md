@@ -78,21 +78,34 @@ AppView の記念日カード定義は、受け取り候補と取得済みカー
 
 **理由と制約**：持っている種類に重ねると在庫が水増しされ、お休みの回転の設計がずれるので、自分のカードを優先する。集めるほどおためしが減ることが、自分のカードへの入れ替わりになる。SR以上は入れず、持つ楽しみとボードで受け取る意味を残す。期間はAppViewが知っている最初のドローの日（JST 4:00境界）で数える。チュートリアルの登録日は端末にしか無く、AppViewからは見えないためである。初週の案内は端末の日付で数えるので、1日ずれることがある。おためしを含む回答は、トロフィー・コンボの初発見・ハイライト・部長の候補・初登板の印を分けない（オーナー決定）。新しい人だけ別の遊びにしないためである。所持には書かないので、図鑑・おすそわけボード・名刺・所持数は変わらない。期間の終わりの日付は返さず、残り日数も見せない。文言はゼンカツの既存の調子に合わせ、敬語にそろえる方針の例外とする（オーナー決定、2026-12-17）。数字の根拠とAppView側の実装はAppViewの `docs/zenkatsu.md`（16章）にある（change [add-zenkatsu-trial-hand](../../changes/add-zenkatsu-trial-hand/proposal.md)）。
 
+### D10: おすそわけボードの見直し（自動で置く・ほしい宣言）
+
+**課題**：ボードは交換がほとんど起きていなかった（issue #421）。置くにはボードを開く必要があり、欲しいカードがあっても持っている人に伝わらなかった。
+
+**採用判断**：置けるのは4枚目からで、手元に3枚を残す。1枚ずつ・まとめて・引いたときの自動で同じ決まりにする。1枚ずつのボタンはほしい人がいるカードにだけ出す（CARD-07）。引いて所持が4枚以上になった1枚は、AppViewが引いた処理と同じトランザクションでボードに置き、引いた画面で案内する（CARD-14）。以前からの余りは自動で置かず、まとめて置くボタンが片付けの入口になる。ほしい宣言は真偽値だけを返し、通知は送らない（CARD-13）。持っているカードは受け取れないままにする。ボードは「おすそわけ屋さん」として、店番のbotたん（既存の `bot_assist_sitting.png`・`bot_assist_petted.png`）と日よけ・棚・値札でお店に見せる。botたんの吹き出しはくだけた口調にし、それ以外の文言は敬語にする。画面の説明は短くし、決まりはヘルプに置く。ほしいカードの入荷やほしい人がいることは、文言を並べずに絞り込みの「ほしい」の小さな印で示す（CARD-13）。
+
+4枚目からは自動で置かれるので、どのカードにも1枚ずつのボタンを出すとボードがボタンだらけになり、置く理由も伝わらない。1枚ずつのボタンを「ほしい人に応える」ときだけに絞ると、ボードが静かになり、ほしい宣言の印が行動につながる。AppViewの `donateCards` は1枚ずつの置き方をほしい人の有無で拒まない（4枚目以降ならどのカードでも置ける）。ボタンを出す・出さないはクライアントの表示の判断で、`canDonateOne`（`share-board.ts`）にまとめている。「おすそわけできる」の絞り込みは「ほしい」と同じものを指すようになったため外した。
+
+**理由と制約**：検討の途中で「1枚ずつなら2枚目から置ける」も試したが、2026-12-18 にオーナーの判断で4枚目からに統一した。「3枚は手元に残り、4枚目からおすそわけ」の一文で説明が済むことと、毎日ゼンカツに出せる在庫を崩さないためである。手元の枚数が自動で大きく減ると驚かせるので、自動で置くのは引いた1枚に限る。利用者が少ないため、ほしい人の人数は特定につながり出さない。持っているカードを受け取れるようにすると、置いて受け取るだけでƵを使わずに累計（CARD-15）を増やせる。ルールの数字と在庫の扱いはAppView（`suibari/bot-tan-core` の `docs/zenkatsu.md` 13.11〜13.12）が正で、クライアントの `KEEP_PER_CARD` はヘルプの説明用の写しである。自動の置き方で供給が増えるため、botたんのAAR（300Ƶ）までの日数の前提は変わる。
+
 ## 実装の入口
 
 現在のコードを調べるための入口。行番号は管理せず、ファイル内の処理名・責務で探す。ファイル移動時はこの一覧を更新する。
 
-| ファイル                                                                                          | 探す処理・責務                       |
-| ------------------------------------------------------------------------------------------------- | ------------------------------------ |
-| [src/lib/cards/collection.svelte.ts](../../../src/lib/cards/collection.svelte.ts)                 | コレクションと取得状態               |
-| [src/lib/cards/celebration.ts](../../../src/lib/cards/celebration.ts)                             | CARD_REVEAL_EFFECTS                  |
-| [src/lib/components/CardDetailDialog.svelte](../../../src/lib/components/CardDetailDialog.svelte) | 取得演出の段階（packPhase）          |
-| [src/lib/components/CardPack.svelte](../../../src/lib/components/CardPack.svelte)                 | パックの描画と破る操作               |
-| [src/lib/cards/pack-assets.ts](../../../src/lib/cards/pack-assets.ts)                             | 開封の閾値と画像の先読み             |
-| [src/lib/components/ZenkatsuPlay.svelte](../../../src/lib/components/ZenkatsuPlay.svelte)         | ゲームの進行、おためしカードの印     |
-| [src/lib/components/ZenkatsuBoard.svelte](../../../src/lib/components/ZenkatsuBoard.svelte)       | 手札の組み立てと並び                 |
-| [src/lib/components/CardNewsList.svelte](../../../src/lib/components/CardNewsList.svelte)         | カードニュースの表示対象とページ送り |
-| [src/lib/card/render.ts](../../../src/lib/card/render.ts)                                         | 名刺画像生成                         |
+| ファイル                                                                                                  | 探す処理・責務                       |
+| --------------------------------------------------------------------------------------------------------- | ------------------------------------ |
+| [src/lib/cards/collection.svelte.ts](../../../src/lib/cards/collection.svelte.ts)                         | コレクションと取得状態               |
+| [src/lib/cards/celebration.ts](../../../src/lib/cards/celebration.ts)                                     | CARD_REVEAL_EFFECTS                  |
+| [src/lib/components/CardDetailDialog.svelte](../../../src/lib/components/CardDetailDialog.svelte)         | 取得演出の段階（packPhase）          |
+| [src/lib/components/CardPack.svelte](../../../src/lib/components/CardPack.svelte)                         | パックの描画と破る操作               |
+| [src/lib/cards/pack-assets.ts](../../../src/lib/cards/pack-assets.ts)                                     | 開封の閾値と画像の先読み             |
+| [src/lib/components/ZenkatsuPlay.svelte](../../../src/lib/components/ZenkatsuPlay.svelte)                 | ゲームの進行、おためしカードの印     |
+| [src/lib/components/ZenkatsuBoard.svelte](../../../src/lib/components/ZenkatsuBoard.svelte)               | 手札の組み立てと並び                 |
+| [src/lib/components/CardNewsList.svelte](../../../src/lib/components/CardNewsList.svelte)                 | カードニュースの表示対象とページ送り |
+| [src/lib/components/CardShareBoard.svelte](../../../src/lib/components/CardShareBoard.svelte)             | おすそわけボード・ほしい宣言         |
+| [src/lib/cards/share-board.ts](../../../src/lib/cards/share-board.ts)                                     | 絞り込み・案内・ルールの写し         |
+| [src/lib/components/CardAutoDonateNotice.svelte](../../../src/lib/components/CardAutoDonateNotice.svelte) | 引いた1枚がボードに並んだ案内        |
+| [src/lib/card/render.ts](../../../src/lib/card/render.ts)                                                 | 名刺画像生成                         |
 
 ## 出典と変更時の扱い
 
