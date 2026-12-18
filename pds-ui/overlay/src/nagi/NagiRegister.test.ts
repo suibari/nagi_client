@@ -94,11 +94,14 @@ describe('AUTH-14 registration form', () => {
 	it('AUTH-15 adds the enabled services without removing the other ways', async () => {
 		vi.stubGlobal('PublicKeyCredential', function PublicKeyCredential() {});
 		providers = [
+			{ provider: 'gitlab', name: 'GitLab', icon: 'gitlab' },
 			{ provider: 'github', name: 'GitHub', icon: 'github' },
 			{ provider: 'google', name: 'Google', icon: 'google' },
 		];
 		await open('register');
-		expect(screen.getByText('ほかの方法（GitHub）').closest('details')).not.toHaveAttribute('open');
+		expect(screen.getByRole('button', { name: 'GitHubで続ける' }).closest('details')).toBeNull();
+		expect(screen.getByText('ほかの方法（GitLab）').closest('details')).not.toHaveAttribute('open');
+		expect(screen.queryByText(/下のボタンから作成できます/)).toBeNull();
 		expect(screen.getByRole('button', { name: 'パスキーで登録' })).toBeInTheDocument();
 		await fireEvent.click(screen.getByRole('button', { name: 'Googleで続ける' }));
 		await waitFor(() => expect(requests).toHaveLength(1));

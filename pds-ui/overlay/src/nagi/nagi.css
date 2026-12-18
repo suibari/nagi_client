@@ -223,6 +223,12 @@ p.nagi-problem {
 	margin-bottom: 24px;
 }
 
+.nagi-sso-lead {
+	margin: 0 0 12px;
+	color: var(--text-secondary);
+	font-size: 0.875rem;
+}
+
 .nagi-sso-button {
 	display: flex;
 	align-items: center;
@@ -264,6 +270,11 @@ p.nagi-problem {
 	flex: 1;
 	height: 1px;
 	background: var(--border-color);
+}
+
+/* 上流は縦書きの文字を180度回す。英字向けの指定で、立てて並ぶ日本語は逆さまになる。 */
+.method-divider span {
+	transform: none;
 }
 
 .nagi-consent-summary {

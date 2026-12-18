@@ -376,7 +376,7 @@ index eccb6b3..da045fe 100644
 +  {#if ssoProviders === null}
 +    <div class="loading"></div>
 +  {:else}
-+  <SsoButtons providers={ssoProviders} divider={$_('nagi.sso.orHandle')} disabled={submitting} />
++  <SsoButtons providers={ssoProviders} lead={$_('nagi.sso.canCreate')} divider={$_('nagi.sso.orHandle')} disabled={submitting} />
 +
    <form onsubmit={handleSubmit}>
      <div>

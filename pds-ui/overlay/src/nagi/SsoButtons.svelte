@@ -6,9 +6,10 @@
 	interface Props {
 		providers: SsoProvider[];
 		divider: string;
+		lead?: string;
 		disabled?: boolean;
 	}
-	let { providers, divider, disabled = false }: Props = $props();
+	let { providers, divider, lead, disabled = false }: Props = $props();
 
 	const arranged = $derived(arrangeProviders(providers));
 	let starting = $state<string | null>(null);
@@ -52,6 +53,7 @@
 
 {#if providers.length > 0}
 	<div class="nagi-sso">
+		{#if lead}<p class="nagi-sso-lead">{lead}</p>{/if}
 		{#each arranged.featured as provider (provider.provider)}{@render button(provider)}{/each}
 		{#if arranged.others.length > 0}
 			<details>
