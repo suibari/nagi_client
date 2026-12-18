@@ -305,10 +305,10 @@ index a9964e4..adca9d5 100644
                <h3 class="category-title">{$_('oauth.consent.unavailablePermissions')}</h3>
  
 diff --git a/frontend/src/routes/OAuthLogin.svelte b/frontend/src/routes/OAuthLogin.svelte
-index eccb6b3..65abe27 100644
+index eccb6b3..e0867ce 100644
 --- a/frontend/src/routes/OAuthLogin.svelte
 +++ b/frontend/src/routes/OAuthLogin.svelte
-@@ -7,16 +7,10 @@
+@@ -7,16 +7,11 @@
      serializeAssertionResponse,
      type WebAuthnRequestOptionsResponse,
    } from '../lib/webauthn'
@@ -326,10 +326,11 @@ index eccb6b3..65abe27 100644
 +  import { loadProviders, ssoErrorKey, type SsoProvider } from '../nagi/sso'
 +  import { api } from '../lib/api'
 +  import { loginIdentifier } from '../nagi/handle-name'
++  import { takeRegistered } from '../nagi/registered-note'
  
    const PENDING_VERIFICATION_KEY = 'tranquil_pds_pending_verification'
  
-@@ -31,8 +25,9 @@
+@@ -31,8 +26,9 @@
    }
  
    let username = $state('')
@@ -341,7 +342,26 @@ index eccb6b3..65abe27 100644
    let password = $state('')
    let rememberDevice = $state(false)
    let submitting = $state(false)
-@@ -60,10 +55,10 @@
+@@ -42,11 +38,18 @@
+   let userDid = $state<string | null>(null)
+   let passkeySupported = $state(false)
+   let clientName = $state<string | null>(null)
++  let registeredNotice = $state(false)
+ 
+   $effect(() => {
+     passkeySupported = window.PublicKeyCredential !== undefined
+   })
+ 
++  function registerUrl(): string {
++    const requestUri = getRequestUri()
++    const path = getFullUrl(routes.oauthRegister)
++    return requestUri ? `${path}?request_uri=${encodeURIComponent(requestUri)}` : path
++  }
++
+   function getRequestUri(): string | null {
+     const params = new URLSearchParams(window.location.search)
+     return params.get('request_uri')
+@@ -60,77 +63,28 @@
    $effect(() => {
      const urlError = getErrorFromUrl()
      if (urlError) {
@@ -354,9 +374,14 @@ index eccb6b3..65abe27 100644
        }
      }
    })
-@@ -71,66 +66,12 @@
+ 
    $effect(() => {
      ensureRequestUri('').catch(() => {})
++    const registeredHandle = takeRegistered(getRequestUri())
++    if (registeredHandle) {
++      username = registeredHandle
++      registeredNotice = true
++    }
      fetchAuthRequestInfo()
 -    fetchSsoProviders()
 +    void loadProviders().then((providers) => { ssoProviders = providers })
@@ -425,7 +450,7 @@ index eccb6b3..65abe27 100644
    async function fetchAuthRequestInfo() {
      const requestUri = getRequestUri()
      if (!requestUri) return
-@@ -162,16 +103,16 @@
+@@ -162,16 +116,16 @@
        clearTimeout(checkTimeout)
      }
      isDelegated = false
@@ -445,7 +470,7 @@ index eccb6b3..65abe27 100644
        if (response.ok) {
          const data = await response.json()
          isDelegated = data.isDelegated === true
-@@ -183,7 +124,7 @@
+@@ -183,7 +137,7 @@
              navigate(routes.oauthDelegation, { params: { request_uri: requestUri, delegated_did: data.did } })
              return
            } else {
@@ -454,7 +479,7 @@ index eccb6b3..65abe27 100644
              return
            }
          }
-@@ -209,8 +150,8 @@
+@@ -209,8 +163,8 @@
  
      try {
        const body: Record<string, string> = { request_uri: requestUri }
@@ -465,7 +490,7 @@ index eccb6b3..65abe27 100644
        }
  
        const startResponse = await fetch('/oauth/passkey/start', {
-@@ -325,7 +266,7 @@
+@@ -325,7 +279,7 @@
          },
          body: JSON.stringify({
            request_uri: requestUri,
@@ -474,19 +499,36 @@ index eccb6b3..65abe27 100644
            password,
            remember_device: rememberDevice
          })
-@@ -390,6 +331,11 @@
+@@ -381,6 +335,10 @@
+     {/if}
+   </header>
+ 
++  {#if registeredNotice}
++    <div class="message info nagi-registered">{$_('nagi.login.registered')}</div>
++  {/if}
++
+   {#if verificationResent}
+     <div class="message warning">
+       <p>{$_('oauth.login.verificationResent')}</p>
+@@ -390,6 +348,17 @@
      <div class="message error">{error}</div>
    {/if}
  
 +  {#if ssoProviders === null}
 +    <div class="loading"></div>
 +  {:else}
-+  <SsoButtons providers={ssoProviders} lead={$_('nagi.sso.canCreate')} divider={$_('nagi.sso.orHandle')} disabled={submitting} />
++  {#if !registeredNotice}
++    <div class="nagi-create-account">
++      <p>{$_('nagi.login.createLead')}{#if ssoProviders.length > 0}{$_('nagi.login.createLeadSso')}{/if}</p>
++      <a href={registerUrl()}>{$_('nagi.login.createLink')}</a>
++    </div>
++  {/if}
++  <SsoButtons providers={ssoProviders} divider={$_('nagi.sso.orHandle')} disabled={submitting} />
 +
    <form onsubmit={handleSubmit}>
      <div>
        <label for="username">{$_('register.handle')}</label>
-@@ -401,38 +347,19 @@
+@@ -401,38 +370,19 @@
          autocorrect="off"
          spellcheck="false"
          bind:value={username}
@@ -532,7 +574,7 @@ index eccb6b3..65abe27 100644
      {#if passkeySupported}
        <div class="auth-methods">
          <div class="passkey-method">
-@@ -519,6 +446,7 @@
+@@ -519,6 +469,7 @@
        </div>
      {/if}
    </form>

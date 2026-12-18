@@ -4,7 +4,6 @@ import { initI18n } from '../lib/i18n';
 import SsoButtons from './SsoButtons.svelte';
 
 const provider = (id: string, name: string) => ({ provider: id, name, icon: id });
-const lead = 'アカウントをお持ちでない方も、下のボタンから作成できます。';
 
 beforeEach(async () => {
 	localStorage.clear();
@@ -14,26 +13,26 @@ beforeEach(async () => {
 
 afterEach(() => cleanup());
 
-describe('AUTH-15 login guidance', () => {
-	it('shows the guidance above the buttons', () => {
+describe('AUTH-15 service buttons', () => {
+	it('shows the buttons in order with the divider', () => {
 		render(SsoButtons, {
 			providers: [
 				provider('google', 'Google'),
 				provider('discord', 'Discord'),
 				provider('github', 'GitHub'),
 			],
-			lead,
 			divider: 'または',
 		});
-		const guidance = screen.getByText(lead);
-		const first = screen.getByRole('button', { name: 'Googleで続ける' });
-		expect(guidance.compareDocumentPosition(first) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-		expect(screen.getAllByRole('button')).toHaveLength(3);
+		expect(screen.getAllByRole('button').map((button) => button.textContent?.trim())).toEqual([
+			'Googleで続ける',
+			'Discordで続ける',
+			'GitHubで続ける',
+		]);
+		expect(screen.getByText('または')).toBeInTheDocument();
 	});
 
 	it('shows nothing when no service is enabled', () => {
-		render(SsoButtons, { providers: [], lead, divider: 'または' });
-		expect(screen.queryByText(lead)).toBeNull();
+		render(SsoButtons, { providers: [], divider: 'または' });
 		expect(document.querySelector('.nagi-sso')).toBeNull();
 	});
 });

@@ -223,10 +223,26 @@ p.nagi-problem {
 	margin-bottom: 24px;
 }
 
-.nagi-sso-lead {
-	margin: 0 0 12px;
+.nagi-create-account {
+	margin-bottom: 20px;
 	color: var(--text-secondary);
 	font-size: 0.875rem;
+}
+
+.nagi-create-account p {
+	margin: 0 0 4px;
+}
+
+.nagi-create-account a {
+	display: inline-flex;
+	align-items: center;
+	min-height: 44px;
+	color: var(--secondary);
+	font-weight: 600;
+}
+
+.nagi-registered {
+	margin-bottom: 16px;
 }
 
 .nagi-sso-button {

@@ -38,7 +38,11 @@
 		},
 		"login": {
 			"handleHint": "Enter your full handle, e.g. {example}",
-			"handleHintPlain": "Enter your full handle."
+			"handleHintPlain": "Enter your full handle.",
+			"createLead": "Don’t have an account? Use the link below to sign up with a passkey or password.",
+			"createLeadSso": " You can also start with one of the services below.",
+			"createLink": "Create an account",
+			"registered": "Your account is ready. To continue, log in with the passkey or password you just created."
 		},
 		"sso": {
 			"continueWith": "Continue with {provider}",
@@ -47,7 +51,6 @@
 			"separator": ", ",
 			"orEmail": "or sign up with your email",
 			"orHandle": "or log in with your handle",
-			"canCreate": "Don’t have an account? You can create one with the buttons below.",
 			"lead": "{provider} confirmed it’s you. Choose a handle to finish signing up.",
 			"emailVerified": "Already verified by {provider}, so no code is needed. It helps you get back in if you can’t log in.",
 			"submit": "Sign up",

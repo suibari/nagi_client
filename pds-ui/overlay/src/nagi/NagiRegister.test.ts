@@ -6,6 +6,7 @@ import NagiRegister from './NagiRegister.svelte';
 let inviteCodeRequired = false;
 let providers: { provider: string; name: string; icon: string }[] = [];
 let requests: { url: string; body: Record<string, unknown> }[] = [];
+let completeResponse: () => Response = () => json({ error: 'InvalidEmail', message: 'bad' }, 400);
 
 const json = (body: unknown, status = 200) =>
 	new Response(JSON.stringify(body), {
@@ -28,6 +29,8 @@ beforeEach(async () => {
 	inviteCodeRequired = false;
 	providers = [];
 	requests = [];
+	sessionStorage.clear();
+	completeResponse = () => json({ error: 'InvalidEmail', message: 'bad' }, 400);
 	vi.stubGlobal(
 		'fetch',
 		vi.fn(async (input: RequestInfo | URL, request?: RequestInit) => {
@@ -38,6 +41,10 @@ beforeEach(async () => {
 			if (url.includes('/oauth/sso/providers')) return json({ providers });
 			if (url.includes('check-handle-available')) return json({ available: true });
 			requests.push({ url, body: JSON.parse(String(request?.body ?? '{}')) });
+			if (url === '/oauth/register/complete') return completeResponse();
+			if (url.includes('confirmSignup')) {
+				return json({ accessJwt: 'access', refreshJwt: 'refresh' });
+			}
 			return json({ error: 'InvalidEmail', message: 'bad' }, 400);
 		}),
 	);
@@ -123,5 +130,72 @@ describe('AUTH-14 registration form', () => {
 	it('AUTH-15 shows no divider when no service is enabled', async () => {
 		await open('register');
 		expect(document.querySelector('.nagi-sso')).toBeNull();
+	});
+});
+
+function finishedPasskeySignUp() {
+	localStorage.setItem(
+		'tranquil_registration_state',
+		JSON.stringify({
+			version: 1,
+			startedAt: new Date().toISOString(),
+			mode: 'passkey',
+			step: 'verify',
+			pdsHostname: 'pds.test',
+			info: { handle: 'alice', email: 'a@b', didType: 'plc', verificationChannel: 'email' },
+			externalDidWeb: { keyMode: 'reserved' },
+			account: { did: 'did:plc:alice', handle: 'alice.nagi.nexus', appPassword: 'app-pass' },
+			session: null,
+		}),
+	);
+}
+
+async function finish() {
+	vi.stubGlobal('PublicKeyCredential', function PublicKeyCredential() {});
+	window.location.pathname = '/app/oauth/register';
+	window.location.search = '?request_uri=urn%3Atest';
+	window.location.hostname = 'pds.test';
+	render(NagiRegister);
+	const code = await screen.findByLabelText('確認コード');
+	await fireEvent.input(code, { target: { value: '123456' } });
+	await fireEvent.submit(code.closest('form')!);
+	await waitFor(() =>
+		expect(requests.some(({ url }) => url === '/oauth/register/complete')).toBe(true),
+	);
+}
+
+describe('AUTH-17 signing up from the login screen', () => {
+	it('sends someone whose request began as a login back to log in', async () => {
+		const pushState = vi.spyOn(window.history, 'pushState');
+		completeResponse = () =>
+			json(
+				{
+					error: 'invalid_request',
+					error_description: 'This endpoint is only for registration flows.',
+				},
+				400,
+			);
+		finishedPasskeySignUp();
+		await finish();
+		await waitFor(() =>
+			expect(pushState).toHaveBeenCalledWith(null, '', '/app/oauth/login?request_uri=urn%3Atest'),
+		);
+		expect(JSON.parse(sessionStorage.getItem('nagi_registered') ?? '{}')).toEqual({
+			requestUri: 'urn:test',
+			handle: 'alice.nagi.nexus',
+		});
+		expect(screen.queryByText('アカウントはできています')).toBeNull();
+	});
+
+	it('still explains an expired request', async () => {
+		completeResponse = () =>
+			json(
+				{ error: 'invalid_request', error_description: 'Authorization request has expired.' },
+				400,
+			);
+		finishedPasskeySignUp();
+		await finish();
+		await waitFor(() => expect(screen.getByText('アカウントはできています')).toBeInTheDocument());
+		expect(sessionStorage.getItem('nagi_registered')).toBeNull();
 	});
 });
