@@ -14,7 +14,7 @@
 
 <aside class="announcement-bar" class:important aria-label={m.announcementsTitle()}>
 	<a href={`/settings/announcements#${announcement.id}`}>
-		<span class="badge"><Icon name="megaphone" size={18} /></span>
+		<span class="bar-badge"><Icon name="megaphone" size={18} /></span>
 		<span class="chip">{important ? m.announcementImportant() : m.announcementsTitle()}</span>
 		<span class="copy">
 			<span class="title">{announcement.title[i18n.locale]}</span>
@@ -58,7 +58,7 @@
 		color: inherit;
 		text-decoration: none;
 	}
-	.badge {
+	.bar-badge {
 		display: grid;
 		flex: 0 0 auto;
 		place-items: center;
@@ -122,7 +122,7 @@
 	}
 	/* バー全体がリンクなので、狭い画面では「内容を見る」を省いてタイトルに幅を回す。 */
 	@media (max-width: 480px) {
-		.badge {
+		.bar-badge {
 			inline-size: 20px;
 			block-size: 20px;
 		}

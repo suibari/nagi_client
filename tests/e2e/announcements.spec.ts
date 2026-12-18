@@ -212,6 +212,12 @@ for (const [label, width, height] of [
 				expect(box.y).toBe(0);
 				// 通常も重要も同じアクセントの面で、36pxの細バーにする（UI-19）。
 				expect(box.height).toBeLessThanOrEqual(width <= 480 ? 56 : 37);
+				// 共通の .badge などに引きずられず、印のアイコンが円の中央に収まる。
+				const badge = (await place.locator('.bar-badge').boundingBox())!;
+				const icon = (await place.locator('.bar-badge svg').boundingBox())!;
+				expect(badge.x).toBe(box.x + 6 + 12);
+				expect(Math.abs(icon.x + icon.width / 2 - (badge.x + badge.width / 2))).toBeLessThan(0.5);
+				expect(Math.abs(icon.y + icon.height / 2 - (badge.y + badge.height / 2))).toBeLessThan(0.5);
 			}
 			await noOverflow(page);
 			await shot(page, 'home-important');
