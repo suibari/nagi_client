@@ -2055,6 +2055,8 @@ export const ja = {
 	zenkatsuGuideSelectTitle: 'えらぶ',
 	zenkatsuGuideSelect1: (o: { max: number }) => `手持ちから1〜${o.max}枚。1枚だけでも大丈夫です`,
 	zenkatsuGuideSelect2: '同じカードは、1回のプレイに1枚まで',
+	zenkatsuGuideSelect3:
+		'はじめてカードを引いた日から9日間は、まだ持っていないNとRも「おためし」で出せます',
 	zenkatsuGuideSubmitTitle: '出す',
 	zenkatsuGuideSubmit1: 'プレイは1日1回。出したあとは変更できません',
 	zenkatsuGuideSubmit2: 'お題は毎日新しくなります',
@@ -2105,6 +2107,9 @@ export const ja = {
 	zenkatsuRestingShort: 'クールダウン中',
 	zenkatsuStock: (o: { n: number }) => `のこり${o.n}枚`,
 	zenkatsuNoCards: 'まだカードを持っていないよ。まずは1枚引いてみよう',
+	zenkatsuTrialBadge: 'おためし',
+	zenkatsuTrialNote:
+		'はじめてカードを引いた日から9日間は、NとRのおためしカードも使えるよ。同じカードを手に入れたら、自分のカードに入れ替わるよ',
 	zenkatsuRecordTitle: '今日の記録',
 	zenkatsuRecordEmpty: 'まだ誰も出していないよ。いちばん乗りになろう',
 	zenkatsuCommentPending: 'botたんが考えているよ…',

@@ -70,6 +70,14 @@ AppView の記念日カード定義は、受け取り候補と取得済みカー
 
 閲覧者付きの取得では、AppViewがミュートした作者の回答を除く。回答にタグは無いため、タグのミュートは見ない。盤面はお題を先に出すため公開の結果を先に表示し、閲覧者付きの結果が届くまでは手元のミュート一覧で仮に隠す（PROFILE-05、preferences-profileの設計D5）。
 
+### D9: 新しい人にはおためし手札を貸す
+
+**課題**：ゼンカツは手持ちの札を出して遊ぶが、出した札はお休みし、供給は1日1枚なので、カードが少ないうちは毎日続けて遊べない。初週の案内（PROFILE-21）が6〜7日目に本編を勧めても、手札は数枚しかない（issue #422）。
+
+**採用判断**：最初にカードを引いた日から9日間、持っていないvol.1のNとR（全21種）を1枚ずつ手札に足す（CARD-11）。AppViewが手札の一覧と提出の照合の両方で同じ在庫の計算を通すので、足すのもAppViewで行い、札ごとに `trial` を付けて返す。クライアントは図鑑が返す未所持カードの定義で描き、印と説明を出し、出せる札・自分のカード・おためしの順に並べる。
+
+**理由と制約**：持っている種類に重ねると在庫が水増しされ、お休みの回転の設計がずれるので、自分のカードを優先する。集めるほどおためしが減ることが、自分のカードへの入れ替わりになる。SR以上は入れず、持つ楽しみとボードで受け取る意味を残す。期間はAppViewが知っている最初のドローの日（JST 4:00境界）で数える。チュートリアルの登録日は端末にしか無く、AppViewからは見えないためである。初週の案内は端末の日付で数えるので、1日ずれることがある。おためしを含む回答は、トロフィー・コンボの初発見・ハイライト・部長の候補・初登板の印を分けない（オーナー決定）。新しい人だけ別の遊びにしないためである。所持には書かないので、図鑑・おすそわけボード・名刺・所持数は変わらない。期間の終わりの日付は返さず、残り日数も見せない。文言はゼンカツの既存の調子に合わせ、敬語にそろえる方針の例外とする（オーナー決定、2026-12-17）。数字の根拠とAppView側の実装はAppViewの `docs/zenkatsu.md`（16章）にある（change [add-zenkatsu-trial-hand](../../changes/add-zenkatsu-trial-hand/proposal.md)）。
+
 ### D10: おすそわけボードの見直し（自動で置く・ほしい宣言）
 
 **課題**：ボードは交換がほとんど起きていなかった（issue #421）。置くにはボードを開く必要があり、欲しいカードがあっても持っている人に伝わらなかった。
@@ -91,7 +99,8 @@ AppView の記念日カード定義は、受け取り候補と取得済みカー
 | [src/lib/components/CardDetailDialog.svelte](../../../src/lib/components/CardDetailDialog.svelte)         | 取得演出の段階（packPhase）          |
 | [src/lib/components/CardPack.svelte](../../../src/lib/components/CardPack.svelte)                         | パックの描画と破る操作               |
 | [src/lib/cards/pack-assets.ts](../../../src/lib/cards/pack-assets.ts)                                     | 開封の閾値と画像の先読み             |
-| [src/lib/components/ZenkatsuPlay.svelte](../../../src/lib/components/ZenkatsuPlay.svelte)                 | ゲームの進行                         |
+| [src/lib/components/ZenkatsuPlay.svelte](../../../src/lib/components/ZenkatsuPlay.svelte)                 | ゲームの進行、おためしカードの印     |
+| [src/lib/components/ZenkatsuBoard.svelte](../../../src/lib/components/ZenkatsuBoard.svelte)               | 手札の組み立てと並び                 |
 | [src/lib/components/CardNewsList.svelte](../../../src/lib/components/CardNewsList.svelte)                 | カードニュースの表示対象とページ送り |
 | [src/lib/components/CardShareBoard.svelte](../../../src/lib/components/CardShareBoard.svelte)             | おすそわけボード・ほしい宣言         |
 | [src/lib/cards/share-board.ts](../../../src/lib/cards/share-board.ts)                                     | 絞り込み・案内・ルールの写し         |
