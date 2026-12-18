@@ -22,8 +22,8 @@
 	"devDependencies": {
 		"@playwright/test": "^1.63.0",
 		"@sveltejs/adapter-auto": "^7.0.1",
-		"@sveltejs/adapter-static": "^3.0.10",
-		"@sveltejs/kit": "^2.70.3",
+		"@sveltejs/adapter-static": "^3.0.11",
+		"@sveltejs/kit": "^2.70.4",
 		"@sveltejs/vite-plugin-svelte": "^7.1.2",
 		"@tailwindcss/vite": "^4.3.0",
 		"@types/react": "^19.2.18",
@@ -34,7 +34,7 @@
 		"svelte-confetti": "^2.3.2",
 		"tailwindcss": "^4.3.0",
 		"typescript": "^6.0.3",
-		"vite": "^8.3.5",
+		"vite": "^8.4.4",
 		"vitest": "^4.1.12"
 	},
 	"dependencies": {
@@ -49,12 +49,15 @@
 		"@paulmillr/qr": "^0.3.0",
 		"@suibari/nagi-passport": "^0.1.0",
 		"@vercel/analytics": "^2.0.1",
-		"@vercel/og": "^1.0.1",
+		"@vercel/og": "^1.0.3",
 		"emoji-picker-element": "^1.29.1",
 		"emoji-picker-element-data": "^1.8.0",
 		"heic-to": "1.5.2",
 		"hls.js": "^1.7.3",
 		"modern-gif": "^2.1.0",
 		"react": "^19.2.8"
+	},
+	"overrides": {
+		"fflate": "0.7.5"
 	}
 }
