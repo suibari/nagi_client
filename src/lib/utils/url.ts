@@ -33,3 +33,15 @@ export function toInternalPath(urlStr: string | undefined | null): string | unde
 		return undefined;
 	}
 }
+
+/** OAuth と通知からの遷移では、ブラウザが解釈するオリジンを照合する。 */
+export function localReturnPath(path: string | null, origin: string): string | undefined {
+	if (!path?.startsWith('/') || path.startsWith('//')) return undefined;
+	try {
+		const url = new URL(path, origin);
+		if (url.origin !== origin || url.pathname.startsWith('//')) return undefined;
+		return `${url.pathname}${url.search}${url.hash}`;
+	} catch {
+		return undefined;
+	}
+}

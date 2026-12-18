@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isInternalUrl, toInternalPath } from './url';
+import { isInternalUrl, localReturnPath, toInternalPath } from './url';
 
 describe('url utils', () => {
 	it('should identify relative paths as internal', () => {
@@ -21,5 +21,21 @@ describe('url utils', () => {
 			'/profile/test?foo=bar#hash',
 		);
 		expect(toInternalPath('https://example.com/profile/test')).toBe(undefined);
+	});
+});
+
+describe('localReturnPath', () => {
+	const origin = 'https://nagi.example';
+
+	it('保留したアプリ内の経路を正規化し、クエリとフラグメントを保つ', () => {
+		expect(localReturnPath('/settings/../notifications?tab=nagi#latest', origin)).toBe(
+			'/notifications?tab=nagi#latest',
+		);
+	});
+
+	it('経路が無い場合と別オリジンのURLを拒否する', () => {
+		expect(localReturnPath(null, origin)).toBeUndefined();
+		expect(localReturnPath('https://other.example/notifications', origin)).toBeUndefined();
+		expect(localReturnPath('//other.example/notifications', origin)).toBeUndefined();
 	});
 });
