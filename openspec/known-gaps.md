@@ -543,6 +543,8 @@ change [add-announcements](changes/add-announcements/proposal.md)（2026-12-16�
 - 残した項目：しばらく送るものがないと、サーバーはメールの送信を最大30秒ほど待つ（上流の動作で、設定では変えられない）。確認コードの画面に、1分ほどかかることがあると書いた。
 - 確認した範囲：Tranquil v0.10.0 を使い捨ての環境で動かし、仮想のパスキー認証器で、登録・確認・許可・拒否・再ログイン・パスワードの設定までを確かめた。台帳（PLC）とメールはモックである。
 - 未確認：実機のパスキー（iPhone・Android・Windows）、実際のメールの到達、本番のサーバーでの動作、戻ったあとのトークンの交換。
+- 確認した範囲（2026-12-18、change `clarify-login-entrance`）：ログイン画面の上段を「アカウントをお持ちの方」にし、BlueskyとNagiのどちらのハンドルでもログインできると示した。登録受付中を模したChromiumのE2Eで、登録先がNagi（おすすめ）・Blueskyの順に出て、Nagiは `prompt=create` 付きでNagiのサーバーへ、BlueskyはBluesky Entrywayへ認可を始めることを確かめた。招待制・無応答・応答遅延ではBlueskyだけが出る。
+- 未確認：Nagiのサーバーのアカウントが、ログイン画面のハンドルの候補（公開のBluesky AppViewの検索）に出るか。Nagiのサーバーのアカウントでの本番のログイン。
 
 ## 外部サービスでの登録（AUTH-15）
 

@@ -172,8 +172,10 @@ test('shows both account paths above the mobile navigation in Japanese and Engli
 	}
 
 	await openLoginFromTop(page);
-	await expect(card.getByRole('heading', { name: 'Blueskyアカウントでログイン' })).toBeVisible();
-	await expect(card.getByText('新しい登録は不要です。', { exact: false })).toBeVisible();
+	await expect(card.getByRole('heading', { name: 'アカウントをお持ちの方' })).toBeVisible();
+	await expect(card.getByRole('textbox', { name: 'ハンドル' })).toHaveAccessibleDescription(
+		'Bluesky（name.bsky.social）でもNagi（name.nagi.nexus）でもログインできます。',
+	);
 	await expect(card.getByRole('heading', { name: 'アカウントを持っていない方' })).toBeVisible();
 	await expect(signup).toHaveAccessibleName('アカウント作成');
 	await expect(signupHost(page)).toHaveCount(0);
@@ -202,8 +204,10 @@ test('shows both account paths above the mobile navigation in Japanese and Engli
 
 	await page.evaluate(() => localStorage.setItem('nagi-locale', 'en'));
 	await page.goto(origin + '/login');
-	await expect(card.getByRole('heading', { name: 'Log in with a Bluesky account' })).toBeVisible();
-	await expect(card.getByText('No new account needed.', { exact: false })).toBeVisible();
+	await expect(card.getByRole('heading', { name: 'Already have an account?' })).toBeVisible();
+	await expect(card.getByRole('textbox', { name: 'Handle' })).toHaveAccessibleDescription(
+		'Log in with Bluesky (name.bsky.social) or Nagi (name.nagi.nexus).',
+	);
 	await expect(card.getByRole('heading', { name: "Don't have an account?" })).toBeVisible();
 	await expect(signup).toHaveAccessibleName('Create an account');
 	await expect(signupHost(page)).toHaveCount(0);

@@ -13,6 +13,7 @@
 		id,
 		placeholder,
 		ariaLabel,
+		describedby,
 		disabled = false,
 		onsubmit,
 	}: {
@@ -20,6 +21,7 @@
 		id?: string;
 		placeholder?: string;
 		ariaLabel?: string;
+		describedby?: string;
 		disabled?: boolean;
 		/** 候補非表示中に Enter を押したとき（フォーム送信）。 */
 		onsubmit?: () => void;
@@ -90,6 +92,7 @@
 		{placeholder}
 		{disabled}
 		aria-label={ariaLabel}
+		aria-describedby={describedby}
 		{value}
 		oninput={handleInput}
 		onkeydown={handleKeydown}
