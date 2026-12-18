@@ -14,6 +14,7 @@
 	import RichText from './RichText.svelte';
 	import Icon from './shell/Icon.svelte';
 	import { isTranslationCandidate, postTranslations } from '$lib/i18n/postTranslations.svelte';
+	import { reapplyTranslationFacets } from '$lib/i18n/translationFacets';
 
 	let {
 		uri,
@@ -88,6 +89,17 @@
 		translation?.status === 'loading' ? translation.english : undefined,
 	);
 	let failed = $derived(translation?.status === 'failed');
+	// 訳文には原文のバイト位置を使わず、絵文字とメンションだけを訳文の同じ文字列へ当て直す（I18N-05）。
+	let translatedFacets = $derived(
+		translated ? reapplyTranslationFacets(text, facets, translated) : undefined,
+	);
+	let englishFallbackFacets = $derived(
+		englishFallback
+			? englishFallback.original
+				? facets
+				: reapplyTranslationFacets(text, facets, englishFallback.text)
+			: undefined,
+	);
 	let targetLanguageName = $derived(
 		languageName(languagePreferences.translationLanguage, i18n.locale),
 	);
@@ -172,11 +184,7 @@
 					style={clampLines ? `--clamp-lines: ${clampLines};` : undefined}
 					bind:this={body}
 				>
-					{@render body_(
-						englishFallback.text,
-						englishFallback.original ? facets : undefined,
-						bodyMaxImages,
-					)}
+					{@render body_(englishFallback.text, englishFallbackFacets, bodyMaxImages)}
 				</div>
 			</div>
 		{:else}
@@ -191,7 +199,7 @@
 				style={clampLines ? `--clamp-lines: ${clampLines};` : undefined}
 				bind:this={body}
 			>
-				{@render body_(translated, undefined, bodyMaxImages)}
+				{@render body_(translated, translatedFacets, bodyMaxImages)}
 			</div>
 		</div>
 		{#if collapseToggle}{@render collapseToggle()}{/if}
