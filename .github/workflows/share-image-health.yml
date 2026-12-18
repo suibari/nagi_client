@@ -1,0 +1,25 @@
+name: 共有画像の監視
+
+# 本番の共有画像の関数（profile / post / advent / wrapped / omikuji × 日英）が、
+# 落ちたり既定の画像に逃げたりせず PNG を返しているかを確かめる（scripts/check-share-images.mjs、#445）。
+# 失敗したらこのワークフローが落ちる。
+on:
+  schedule:
+    - cron: '29 0 * * *' # 毎日 9:29 (JST)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/check-share-images.mjs

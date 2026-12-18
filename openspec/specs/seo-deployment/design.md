@@ -104,6 +104,14 @@ SEO-12では、シェアの操作を押した時点で `share_click` を送る�
 
 **理由と制約**：`/_app/immutable/` のファイル名には内容のハッシュが入り、内容が変わればURLも変わるため、長期キャッシュしても古い版が配信されることはない。ハッシュの無いファイルは同名で差し替えると古い版が残るので、キャッシュ期間を延ばす場合は別に判断する。Cloudflareの「Browser Cache TTL」はオリジンより短い値で上書きしないこと。
 
+### D9. 共有画像のライブラリは実描画で確かめてから上げる
+
+**課題**：依存の脆弱性修正（#434）で `@vercel/og` を 1.0.1 から 1.0.3 に上げたところ、本番の共有画像の関数がすべて、ハンドラに入る前に `FUNCTION_INVOCATION_FAILED` で落ちた（#445）。1.0.2・1.0.3 の Node 用ビルドは satori 0.33 系とともに harfbuzzjs を同梱するが、ESM のバンドル内で `require("fs")` を呼ぶため、読み込んだ時点で未処理の reject が起きてプロセスが終わる。既存のテストは `@vercel/og` をモックしていたため、この失敗に気づけなかった。
+
+**採用判断**：`@vercel/og` は動作を確かめた 1.0.1 に完全一致で固定する（`^` を付けない。付けると lockfile を作り直したときに 1.0.3 へ戻る）。共有画像の関数は本物の `ImageResponse` で描き、PNG 1200×630 が返ることをテストする（`api/_card-render.test.ts`）。本番は GitHub Actions で毎日、5種の関数を日英で点検する（`scripts/check-share-images.mjs`）。引数なしで既定の画像への 307 になること（読み込みで落ちていない）と、点検に使えるデータがある種類では 307 に逃げずに PNG を返すことを確かめる。
+
+**理由と制約**：1.0.1 が依存する satori 0.29.0 には、SVG のエスケープ不備（GHSA-wx4j-mvgx-mqwp、moderate）が残る。共有画像は SVG を外に出さず、resvg で PNG にしてから返す。1.1.0 以降（satori 0.65 以降）は読み込めるが、描画の変化を確かめていないので、上げるときは実描画テストと本番の点検に加え、各カードの見た目を確かめる。Vercel の関数は Node で動くため、点検は workerd ではなく Node の実行で行う。ふりかえりとおみくじは、期間外やデータが無い時期には読み込みの点検だけになる。
+
 ## 実装の入口
 
 現在のコードを調べるための入口。行番号は管理せず、ファイル内の処理名・責務で探す。ファイル移動時はこの一覧を更新する。
@@ -114,6 +122,8 @@ SEO-12では、シェアの操作を押した時点で `share_click` を送る�
 | [src/routes/sitemap.xml/+server.ts](../../../src/routes/sitemap.xml/+server.ts)                    | 公開URL集合                     |
 | [api/spa.ts](../../../api/spa.ts)                                                                  | shell取得と索引制御             |
 | [api/post-card.tsx](../../../api/post-card.tsx)                                                    | 投稿OGPの非公開境界と添付の選択 |
+| [api/\_card-render.test.ts](../../../api/_card-render.test.ts)                                     | 共有画像の実描画テスト          |
+| [scripts/check-share-images.mjs](../../../scripts/check-share-images.mjs)                          | 本番の共有画像の毎日の点検      |
 | [vite.config.ts](../../../vite.config.ts)                                                          | 静的生成とCSP                   |
 | [src/lib/analytics/umami.ts](../../../src/lib/analytics/umami.ts)                                  | Umamiの読み込み条件と送信属性   |
 | [src/app.html](../../../src/app.html)、[static/nagi-favicon.png](../../../static/nagi-favicon.png) | ブラウザ用 favicon の指定と画像 |
