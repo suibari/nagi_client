@@ -1875,6 +1875,7 @@ export const en: Messages = {
 	cardTierGold: 'Gold',
 	cardTierRed: 'Red',
 	cardTierPrism: 'Prism',
+	cardTierLevelUp: 'Level up!',
 	cardFaceFirst: 'First',
 	cardFaceDrawn: (p) => `Drawn ${p.total}`,
 	cardFaceTier: (p) => `Name and art color: ${p.tier}`,

@@ -38,7 +38,7 @@ function hexColors(source: string): [number, number, number][] {
 
 describe('詳細モーダルのカード面（CARD-16）', () => {
 	it('詳細モーダルだけが detail と累計の色を渡す', () => {
-		expect(detailDialog).toMatch(/<AffirmationCard[^>]*\sdetail\s[^>]*drawnTier=\{cardTier\}/);
+		expect(detailDialog).toMatch(/<AffirmationCard[^>]*\sdetail\s[^>]*drawnTier=\{shownTier\}/);
 		expect(detailDialog).toContain('drawnTier(card.rarity, card.drawnTotal)');
 		for (const place of OTHER_PLACES) {
 			const source = read(`../components/${place}.svelte`);

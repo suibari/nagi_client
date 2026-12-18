@@ -88,3 +88,71 @@ test('引いた1枚がボードに並んだら、引いた画面で Ƶ とボー
 		'/cards?tab=board',
 	);
 });
+
+test('動きを減らす設定では、あずけた案内と新しい色・レベルアップをすぐ示す（CARD-15）', async ({
+	page,
+}) => {
+	await mockBoard(page);
+	await page.emulateMedia({ reducedMotion: 'reduce' });
+	await page.goto('/dev/e2e/card-board?draw');
+	const dialog = page.getByRole('dialog');
+	await expect(dialog.getByRole('status').filter({ hasText: 'レベルアップ！' })).toHaveText(
+		/レベルアップ！\s*銀/,
+	);
+	await expect(dialog.locator('.card[data-drawn-tier="silver"]')).toHaveCount(1);
+	await expect(dialog.locator('.draw-spin.spinning')).toHaveCount(0);
+	await expect(dialog.getByText('4枚目だから、おすそわけ屋さんにあずけたよ')).toBeVisible();
+	// ボードの一覧のカードには色を付けない。
+	await expect(page.locator('.grid .card[data-drawn-tier]')).toHaveCount(0);
+});
+
+test('パックを開けると、表を見せ、あずけた案内の後に回って新しい色になる（CARD-14・CARD-15）', async ({
+	page,
+}) => {
+	test.setTimeout(40_000);
+	await mockBoard(page);
+	await page.goto('/dev/e2e/card-board?draw');
+	const dialog = page.getByRole('dialog');
+	// パックは揺れ続けて止まらないので、位置の安定を待たずに押す。
+	await dialog.getByRole('button', { name: 'パックを開ける' }).click({ force: true });
+	const notice = dialog.getByText('4枚目だから、おすそわけ屋さんにあずけたよ');
+	const spinning = dialog.locator('.draw-spin.spinning');
+	// 表になってすぐは、案内も回転もまだ。
+	await expect(dialog.locator('.draw-stage.revealed')).toHaveCount(1, { timeout: 15_000 });
+	await expect(notice).toHaveCount(0);
+	await expect(spinning).toHaveCount(0);
+	// 案内が先に出て、回っている間は前の色（N の4枚目なので色なし）のまま。
+	await expect(notice).toBeVisible({ timeout: 10_000 });
+	await expect(spinning).toHaveCount(0);
+	await expect(spinning).toHaveCount(1, { timeout: 10_000 });
+	await expect(notice).toBeVisible();
+	await expect(dialog.locator('.card[data-drawn-tier]')).toHaveCount(0);
+	await expect(dialog.getByText('レベルアップ！')).toHaveCount(0);
+	// 回り終えたら銀になり、見出しの場所でレベルアップを示す。
+	await expect(spinning).toHaveCount(0, { timeout: 5_000 });
+	await expect(dialog.locator('.card[data-drawn-tier="silver"]')).toHaveCount(1);
+	await expect(dialog.getByRole('status').filter({ hasText: 'レベルアップ！' })).toBeVisible();
+	const box = await dialog.locator('.card').boundingBox();
+	expect(box?.width ?? 0).toBeGreaterThan(200);
+});
+
+test('スキップすると、回さずに最後の状態を示す', async ({ page }) => {
+	await mockBoard(page);
+	await page.goto('/dev/e2e/card-board?draw');
+	const dialog = page.getByRole('dialog');
+	await dialog.getByRole('button', { name: 'スキップ' }).click();
+	await expect(dialog.locator('.card[data-drawn-tier="silver"]')).toHaveCount(1);
+	await expect(dialog.getByText('4枚目だから、おすそわけ屋さんにあずけたよ')).toBeVisible();
+	await expect(dialog.getByRole('status').filter({ hasText: 'レベルアップ！' })).toBeVisible();
+	await expect(dialog.locator('.draw-spin.spinning')).toHaveCount(0);
+});
+
+test('見返しではレベルアップを出さず、今の色だけを示す', async ({ page }) => {
+	await mockBoard(page);
+	await page.goto('/dev/e2e/card-board?tier=prism');
+	const dialog = page.getByRole('dialog');
+	await expect(dialog.locator('.card[data-drawn-tier="prism"]')).toHaveCount(1);
+	const box = await dialog.locator('.card').boundingBox();
+	expect(box?.width ?? 0).toBeGreaterThan(200);
+	await expect(dialog.getByText('レベルアップ！')).toHaveCount(0);
+});
