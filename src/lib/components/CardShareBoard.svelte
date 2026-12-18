@@ -148,7 +148,7 @@
 							?.getBoundingClientRect();
 						const from = source ?? target;
 						const chip = document.createElement('span');
-						chip.className = `flyer rarity-${step.rarity.toLowerCase()}`;
+						chip.className = `flyer card-paper rarity-${step.rarity.toLowerCase()}`;
 						chip.style.left = `${from.left + from.width / 2 - 18}px`;
 						chip.style.top = `${from.top + from.height / 2 - 26}px`;
 						layer!.append(chip);

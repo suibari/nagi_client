@@ -5,6 +5,8 @@
 	import CardDrawFab from '$lib/components/CardDrawFab.svelte';
 	import CardDrawBanner from '$lib/components/CardDrawBanner.svelte';
 	import CardMilestoneDialog from '$lib/components/CardMilestoneDialog.svelte';
+	import CardFaceLab from './CardFaceLab.svelte';
+	import DrawSequenceLab from './DrawSequenceLab.svelte';
 
 	/*
 	 * カードまわりの見た目をまとめて確認するための開発専用ページ（/dev/cards）。
@@ -248,7 +250,29 @@
 	}
 
 	function open(kind: DialogCase) {
+		labDialog = undefined;
 		dialogCase = kind;
+		replay += 1;
+	}
+
+	// 操作盤から開く詳細モーダル。fromPack なら抽選で引き直した扱いでパックから出す。
+	let labDialog = $state<{ card: CardView; draw?: DrawCardResult } | undefined>();
+	function openLab(card: CardView, fromPack: boolean) {
+		dialogCase = undefined;
+		labDialog = {
+			card,
+			draw: fromPack
+				? {
+						card,
+						source: 'my_nagi',
+						alreadyDrawn: false,
+						isNew: false,
+						commentPending: false,
+						drawDate: '2026-09-19',
+						drawStatus,
+					}
+				: undefined,
+		};
 		replay += 1;
 	}
 </script>
@@ -261,6 +285,21 @@
 			ゼンカツページでの実配置は <a href="/cards?cardfab=1">/cards?cardfab=1</a> で確認できる。
 		</p>
 	</header>
+
+	<h2 id="card-face">詳細モーダルのカード・裏面・パック開封</h2>
+	<p class="dev-note">
+		詳細モーダルの1枚（地紋・属性の札・ATK/DEFの札・レア度の印・記録の行・累計の色）、
+		カードの背、パック開封をその場で切り替えて触れる。一覧・手札は下の AffirmationCard のまま。
+	</p>
+	<CardFaceLab onopen={openLab} />
+
+	<h2 id="draw-sequence">パック開封から即おすそわけ・進化までの通し</h2>
+	<p class="dev-note">
+		パックから出て「どん」と見せ、4枚目なのでおすそわけ屋さんにあずけた案内と Ƶ を出し、
+		段階が上がるときはくるくる回って色が替わる。本番の詳細モーダルへ組み込む前の見本で、
+		#425（即おすそわけ）・#426（進化）の部品を入れる前の仮置き。「最初から再生」で何度でも見られる。
+	</p>
+	<DrawSequenceLab />
 
 	<h2 id="draw-banner">カードを引くバナー</h2>
 	<p>ゼンカツページと同じUI。クリックするとサンプルカードを表示します。</p>
@@ -382,7 +421,16 @@
 	</ul>
 </section>
 
-{#if dialogCase}
+{#if labDialog}
+	{#key replay}
+		<CardDetailDialog
+			initial={labDialog.card}
+			actor="did:plc:devpreview"
+			draw={labDialog.draw}
+			onclose={() => (labDialog = undefined)}
+		/>
+	{/key}
+{:else if dialogCase}
 	{#key replay}
 		<CardDetailDialog
 			initial={dialogCard(dialogCase)}
