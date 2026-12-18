@@ -245,7 +245,7 @@
 
 <PageHeader title={m.hatsunagiTitle()} />
 <div class="page">
-	<p class="lead">{m.hatsunagiDescription()}</p>
+	<p class="lead">{m.hatsunagiIntro()}</p>
 
 	<section class="status" aria-live="polite">
 		{#if notStarted}
