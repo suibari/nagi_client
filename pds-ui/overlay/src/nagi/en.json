@@ -36,6 +36,10 @@
 			"loadFailed": "Could not open sign-up. Please return to Nagi and try again.",
 			"backToNagi": "Return to Nagi"
 		},
+		"login": {
+			"handleHint": "Enter your full handle, e.g. {example}",
+			"handleHintPlain": "Enter your full handle."
+		},
 		"sso": {
 			"continueWith": "Continue with {provider}",
 			"opening": "Opening {provider}…",

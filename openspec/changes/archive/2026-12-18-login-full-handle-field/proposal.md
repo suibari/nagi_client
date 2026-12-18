@@ -2,7 +2,7 @@
 
 ## Why
 
-[handle-name-only-field](../archive/2026-12-18-handle-name-only-field/proposal.md) で、ログイン画面と登録画面の両方のハンドルの欄を、名前の部分だけの入力にした。オーナーは2026-12-18に再考し、次のように分けると決めた。 [Issue #430](https://github.com/suibari/nagi_client/issues/430)
+[handle-name-only-field](../2026-12-18-handle-name-only-field/proposal.md) で、ログイン画面と登録画面の両方のハンドルの欄を、名前の部分だけの入力にした。オーナーは2026-12-18に再考し、次のように分けると決めた。 [Issue #430](https://github.com/suibari/nagi_client/issues/430)
 
 - 登録画面：名前の部分だけを入力し、`.nagi.nexus` は欄の右に固定で出す（変更なし）。
 - ログイン画面：ハンドルを自分のドメインに変えた人もいるので、ハンドルをまるごと入力する形のままにする。例の表示などで分かりやすくする程度にとどめる。

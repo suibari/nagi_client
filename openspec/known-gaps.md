@@ -553,7 +553,7 @@ change [add-announcements](changes/add-announcements/proposal.md)（2026-12-16�
 - 残した項目：メールの差出人の名前は、本体の設定 `MAIL_FROM_NAME` の既定が「Tranquil PDS」である。本番の値はこのリポジトリから確認できない。
 - 残した項目：上流のアカウント管理画面がログインに使うクライアント名（`oauth-client-metadata.json` の `client_name`）は「Tranquil PDS Account Manager」のままである。Nagiのログインと登録の流れには出ない。
 - 対象外：上流の画面はWebアプリのmanifestを持たない。
-- 確認した範囲（change `handle-name-only-field`）：ハンドルの欄を名前だけの入力にした。組み立てた画面を偽の応答で開き、名前だけの入力、ハンドルをまるごと貼った場合、ほかのドメインのハンドルを確かめた。本物のサーバーでのログイン、パスワードの管理機能による入力は未確認である。
+- 確認した範囲（change `handle-name-only-field`・`login-full-handle-field`）：登録画面のハンドルの欄を名前だけの入力にし、ログイン画面はまるごと入力のまま例を示した。組み立てた画面を偽の応答で開き、登録画面での名前だけの入力とハンドルの貼り付け、ログイン画面でのハンドルの貼り付け、ほかのドメインのハンドル、名前だけの入力を確かめた。本物のサーバーでのログインと、パスワードの管理機能による入力は未確認である。
 
 ## 外部サービスでの登録（AUTH-15）
 

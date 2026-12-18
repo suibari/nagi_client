@@ -42,7 +42,11 @@ afterEach(() => {
 
 async function openLogin() {
 	render(OAuthLogin);
-	await waitFor(() => expect(screen.getByText('.nagi.nexus')).toBeInTheDocument());
+	await waitFor(() =>
+		expect(
+			screen.getByText('ハンドルをまるごと入力してください。例：yourname.nagi.nexus'),
+		).toBeInTheDocument(),
+	);
 	return screen.getByLabelText('ハンドル') as HTMLInputElement;
 }
 
@@ -54,25 +58,29 @@ async function logIn(field: HTMLInputElement, value: string) {
 }
 
 describe('AUTH-16 login handle field', () => {
-	it('asks only for the name and logs in with the full handle', async () => {
+	it('asks for the full handle with an example', async () => {
 		const field = await openLogin();
-		expect(field).toHaveAttribute('placeholder', 'yourname');
-		await logIn(field, 'Alice');
-		expect(authorizeBody).toMatchObject({ username: 'alice.nagi.nexus' });
+		expect(field).toHaveAttribute('placeholder', 'yourname.nagi.nexus');
+		expect(screen.queryByText('.nagi.nexus')).toBeNull();
 	});
 
-	it('accepts a pasted full handle', async () => {
+	it('accepts a pasted full handle as it is', async () => {
 		const field = await openLogin();
-		await fireEvent.input(field, { target: { value: 'alice' } });
 		await logIn(field, '@alice.nagi.nexus');
-		expect(field.value).toBe('alice');
+		expect(field.value).toBe('@alice.nagi.nexus');
 		expect(authorizeBody).toMatchObject({ username: 'alice.nagi.nexus' });
 	});
 
 	it('accepts a handle on another domain', async () => {
 		const field = await openLogin();
 		await logIn(field, 'alice.example.com');
-		expect(screen.queryByText('.nagi.nexus')).toBeNull();
 		expect(authorizeBody).toMatchObject({ username: 'alice.example.com' });
+	});
+
+	it('adds the domain when only the name is entered', async () => {
+		const field = await openLogin();
+		await logIn(field, 'Alice');
+		expect(field.value).toBe('Alice');
+		expect(authorizeBody).toMatchObject({ username: 'alice.nagi.nexus' });
 	});
 });

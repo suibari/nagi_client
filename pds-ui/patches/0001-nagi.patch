@@ -305,10 +305,10 @@ index a9964e4..adca9d5 100644
                <h3 class="category-title">{$_('oauth.consent.unavailablePermissions')}</h3>
  
 diff --git a/frontend/src/routes/OAuthLogin.svelte b/frontend/src/routes/OAuthLogin.svelte
-index eccb6b3..cf08ee6 100644
+index eccb6b3..65abe27 100644
 --- a/frontend/src/routes/OAuthLogin.svelte
 +++ b/frontend/src/routes/OAuthLogin.svelte
-@@ -7,16 +7,11 @@
+@@ -7,16 +7,10 @@
      serializeAssertionResponse,
      type WebAuthnRequestOptionsResponse,
    } from '../lib/webauthn'
@@ -324,13 +324,12 @@ index eccb6b3..cf08ee6 100644
 -  }
 +  import SsoButtons from '../nagi/SsoButtons.svelte'
 +  import { loadProviders, ssoErrorKey, type SsoProvider } from '../nagi/sso'
-+  import HandleInput from '../components/HandleInput.svelte'
 +  import { api } from '../lib/api'
-+  import { loginIdentifier, syncHandleField, toHandleName } from '../nagi/handle-name'
++  import { loginIdentifier } from '../nagi/handle-name'
  
    const PENDING_VERIFICATION_KEY = 'tranquil_pds_pending_verification'
  
-@@ -31,8 +26,14 @@
+@@ -31,8 +25,9 @@
    }
  
    let username = $state('')
@@ -338,16 +337,11 @@ index eccb6b3..cf08ee6 100644
 -  let ssoLoading = $state<string | null>(null)
 +  let userDomain = $state<string | undefined>(undefined)
 +  const identifier = $derived(loginIdentifier(username, userDomain))
-+
-+  function setUsername(value: string) {
-+    username = toHandleName(value, userDomain)
-+    syncHandleField('username', username)
-+  }
 +  let ssoProviders = $state<SsoProvider[] | null>(null)
    let password = $state('')
    let rememberDevice = $state(false)
    let submitting = $state(false)
-@@ -60,10 +61,10 @@
+@@ -60,10 +55,10 @@
    $effect(() => {
      const urlError = getErrorFromUrl()
      if (urlError) {
@@ -360,7 +354,7 @@ index eccb6b3..cf08ee6 100644
        }
      }
    })
-@@ -71,66 +72,13 @@
+@@ -71,66 +66,12 @@
    $effect(() => {
      ensureRequestUri('').catch(() => {})
      fetchAuthRequestInfo()
@@ -368,7 +362,6 @@ index eccb6b3..cf08ee6 100644
 +    void loadProviders().then((providers) => { ssoProviders = providers })
 +    void api.describeServer().then((server) => {
 +      userDomain = server.availableUserDomains[0]
-+      setUsername(username)
 +    }).catch(() => {})
    })
  
@@ -432,16 +425,7 @@ index eccb6b3..cf08ee6 100644
    async function fetchAuthRequestInfo() {
      const requestUri = getRequestUri()
      if (!requestUri) return
-@@ -142,7 +90,7 @@
-       if (response.ok) {
-         const data = await response.json()
-         if (data.login_hint && !username) {
--          username = data.login_hint
-+          setUsername(data.login_hint)
-         }
-         if (data.client_name) {
-           clientName = data.client_name
-@@ -162,16 +110,16 @@
+@@ -162,16 +103,16 @@
        clearTimeout(checkTimeout)
      }
      isDelegated = false
@@ -461,7 +445,7 @@ index eccb6b3..cf08ee6 100644
        if (response.ok) {
          const data = await response.json()
          isDelegated = data.isDelegated === true
-@@ -183,7 +131,7 @@
+@@ -183,7 +124,7 @@
              navigate(routes.oauthDelegation, { params: { request_uri: requestUri, delegated_did: data.did } })
              return
            } else {
@@ -470,7 +454,7 @@ index eccb6b3..cf08ee6 100644
              return
            }
          }
-@@ -209,8 +157,8 @@
+@@ -209,8 +150,8 @@
  
      try {
        const body: Record<string, string> = { request_uri: requestUri }
@@ -481,7 +465,7 @@ index eccb6b3..cf08ee6 100644
        }
  
        const startResponse = await fetch('/oauth/passkey/start', {
-@@ -325,7 +273,7 @@
+@@ -325,7 +266,7 @@
          },
          body: JSON.stringify({
            request_uri: requestUri,
@@ -490,7 +474,7 @@ index eccb6b3..cf08ee6 100644
            password,
            remember_device: rememberDevice
          })
-@@ -390,49 +338,27 @@
+@@ -390,6 +331,11 @@
      <div class="message error">{error}</div>
    {/if}
  
@@ -502,26 +486,22 @@ index eccb6b3..cf08ee6 100644
    <form onsubmit={handleSubmit}>
      <div>
        <label for="username">{$_('register.handle')}</label>
--      <input
-+      <HandleInput
-         id="username"
--        type="text"
--        inputmode="url"
--        autocapitalize="none"
--        autocorrect="off"
--        spellcheck="false"
--        bind:value={username}
+@@ -401,38 +347,19 @@
+         autocorrect="off"
+         spellcheck="false"
+         bind:value={username}
 -        placeholder={handlePlaceholder}
-+        value={username}
-+        domains={userDomain ? [userDomain] : []}
-+        selectedDomain={userDomain ?? ''}
-+        placeholder={$_('nagi.register.handlePlaceholder')}
++        placeholder={userDomain ? `yourname.${userDomain}` : ''}
          disabled={submitting}
--        required
+         required
          autocomplete="username"
-+        onInput={setUsername}
-+        onDomainChange={() => {}}
++        aria-describedby="username-hint"
        />
++      <p id="username-hint" class="nagi-note">
++        {userDomain
++          ? $_('nagi.login.handleHint', { values: { example: `yourname.${userDomain}` } })
++          : $_('nagi.login.handleHintPlain')}
++      </p>
      </div>
  
 -    {#if ssoProviders.length > 0}
@@ -552,7 +532,7 @@ index eccb6b3..cf08ee6 100644
      {#if passkeySupported}
        <div class="auth-methods">
          <div class="passkey-method">
-@@ -519,6 +445,7 @@
+@@ -519,6 +446,7 @@
        </div>
      {/if}
    </form>

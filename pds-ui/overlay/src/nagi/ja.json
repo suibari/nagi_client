@@ -36,6 +36,10 @@
 			"loadFailed": "登録画面を開けませんでした。Nagiに戻って、もう一度お試しください。",
 			"backToNagi": "Nagiに戻る"
 		},
+		"login": {
+			"handleHint": "ハンドルをまるごと入力してください。例：{example}",
+			"handleHintPlain": "ハンドルをまるごと入力してください。"
+		},
 		"sso": {
 			"continueWith": "{provider}で続ける",
 			"opening": "{provider}を開いています…",
