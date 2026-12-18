@@ -199,3 +199,31 @@ describe('AUTH-17 signing up from the login screen', () => {
 		expect(sessionStorage.getItem('nagi_registered')).toBeNull();
 	});
 });
+
+describe('AUTH-18 going to the login screen from sign-up', () => {
+	it('links to the login screen with the same request, above the form', async () => {
+		await open('register');
+		const login = screen.getByRole('link', { name: '既存のアカウントでログインする' });
+		expect(login).toHaveAttribute('href', '/app/oauth/login?request_uri=urn%3Atest');
+		expect(
+			screen.getByText('すでにアカウントをお持ちの方は、下のリンクからログインできます。'),
+		).toBeInTheDocument();
+		expect(
+			login.compareDocumentPosition(screen.getByLabelText('ハンドル')) &
+				Node.DOCUMENT_POSITION_FOLLOWING,
+		).toBeTruthy();
+	});
+});
+
+describe('AUTH-19 when the code does not arrive', () => {
+	it('suggests the spam folder, resending and the contact under the code field', async () => {
+		vi.stubGlobal('PublicKeyCredential', function PublicKeyCredential() {});
+		finishedPasskeySignUp();
+		window.location.pathname = '/app/oauth/register';
+		window.location.search = '?request_uri=urn%3Atest';
+		window.location.hostname = 'pds.test';
+		render(NagiRegister);
+		await screen.findByLabelText('確認コード');
+		expect(screen.getByText(/迷惑メールのフォルダもご確認ください/)).toBeInTheDocument();
+	});
+});

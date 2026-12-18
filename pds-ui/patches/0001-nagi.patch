@@ -22,7 +22,7 @@ index 52c287f..27ef225 100644
        }
      </style>
 diff --git a/frontend/src/App.svelte b/frontend/src/App.svelte
-index efbd4c8..0777bbc 100644
+index efbd4c8..9e4969a 100644
 --- a/frontend/src/App.svelte
 +++ b/frontend/src/App.svelte
 @@ -7,7 +7,6 @@
@@ -33,7 +33,7 @@ index efbd4c8..0777bbc 100644
    import Verify from './routes/Verify.svelte'
    import ResetPassword from './routes/ResetPassword.svelte'
    import RecoverPasskey from './routes/RecoverPasskey.svelte'
-@@ -19,9 +18,10 @@
+@@ -19,9 +18,11 @@
    import OAuthVerifyCode from './routes/OAuthVerifyCode.svelte'
    import OAuthPasskey from './routes/OAuthPasskey.svelte'
    import OAuthDelegation from './routes/OAuthDelegation.svelte'
@@ -44,10 +44,11 @@ index efbd4c8..0777bbc 100644
 +  import SsoRegisterComplete from './nagi/NagiSsoRegister.svelte'
 +  import Register from './nagi/NagiRegister.svelte'
 +  import NagiHeader from './nagi/NagiHeader.svelte'
++  import NagiFooter from './nagi/NagiFooter.svelte'
  
    import ActAs from './routes/ActAs.svelte'
    import { _ } from './lib/i18n'
-@@ -81,7 +81,7 @@
+@@ -81,7 +82,7 @@
      '/oauth/sso-register': { component: SsoRegisterComplete, requiresSessionRestore: false },
      '/oauth/register': { component: Register, requiresSessionRestore: false },
      '/oauth/register-password': { component: Register, requiresSessionRestore: false },
@@ -56,14 +57,16 @@ index efbd4c8..0777bbc 100644
    }
  
    const defaultRoute: RouteConfig = {
-@@ -147,6 +147,7 @@
+@@ -147,7 +148,9 @@
    {#if isLoading}
      <div class="loading"></div>
    {:else}
 +    {#if CurrentComponent !== Dashboard}<NagiHeader />{/if}
      <CurrentComponent />
++    {#if CurrentComponent !== Dashboard}<NagiFooter />{/if}
    {/if}
  </main>
+ <Toast />
 diff --git a/frontend/src/components/RandomHandle.svelte b/frontend/src/components/RandomHandle.svelte
 index 0487140..5f85bf7 100644
 --- a/frontend/src/components/RandomHandle.svelte
@@ -602,7 +605,7 @@ index f7645e4..a7d2182 100644
  
    function requestNewLink() {
 diff --git a/frontend/src/routes/Verify.svelte b/frontend/src/routes/Verify.svelte
-index 7bae908..73603fd 100644
+index 7bae908..0e8acbc 100644
 --- a/frontend/src/routes/Verify.svelte
 +++ b/frontend/src/routes/Verify.svelte
 @@ -1,4 +1,5 @@
@@ -623,6 +626,22 @@ index 7bae908..73603fd 100644
          </div>
        {:else}
          <p class="subtitle">
+@@ -419,6 +420,7 @@
+         </button>
+       {/if}
+     </form>
++    {#if didParam}<p class="nagi-note">{$_('nagi.verify.notArriving')}</p>{/if}
+ 
+     <p class="link-text">
+       <a href="/app/login">{$_('common.backToLogin')}</a>
+@@ -485,6 +487,7 @@
+           </button>
+         </div>
+       </form>
++      {#if pendingVerification.channel === 'email'}<p class="nagi-note">{$_('nagi.verify.notArriving')}</p>{/if}
+     {/if}
+ 
+     <p class="link-text">
 diff --git a/frontend/src/tests/OAuthConsentApp.test.ts b/frontend/src/tests/OAuthConsentApp.test.ts
 index 8ebe9af..5823026 100644
 --- a/frontend/src/tests/OAuthConsentApp.test.ts

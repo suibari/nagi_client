@@ -337,3 +337,27 @@ a.btn {
 		padding: 24px 16px;
 	}
 }
+
+.nagi-footer {
+	margin: 0 auto;
+	padding: 8px 16px 32px;
+	max-width: var(--width-md);
+	text-align: center;
+	font-size: 0.8125rem;
+	color: var(--text-secondary);
+	text-wrap: balance;
+}
+
+.nagi-footer p {
+	margin: 0;
+}
+
+form + .nagi-note {
+	margin-top: 16px;
+}
+
+.nagi-footer a {
+	color: inherit;
+	text-decoration: underline;
+	overflow-wrap: anywhere;
+}

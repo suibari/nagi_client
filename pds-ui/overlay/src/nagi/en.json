@@ -34,7 +34,9 @@
 			"returning": "Getting ready to return to Nagi…",
 			"startOver": "Start over",
 			"loadFailed": "Could not open sign-up. Please return to Nagi and try again.",
-			"backToNagi": "Return to Nagi"
+			"backToNagi": "Return to Nagi",
+			"haveAccount": "Already have an account? Use the link below to log in.",
+			"loginLink": "Log in with an existing account"
 		},
 		"login": {
 			"handleHint": "Enter your full handle, e.g. {example}",
@@ -55,8 +57,6 @@
 			"emailVerified": "Already verified by {provider}, so no code is needed. It helps you get back in if you can’t log in.",
 			"submit": "Sign up",
 			"private": "Your {provider} name and email address won’t be shown publicly on Nagi.",
-			"haveAccount": "Already have a Nagi account? ",
-			"haveAccountAction": "Log in the way you usually do",
 			"continuing": "Opening the next screen…",
 			"expiredTitle": "This took too long, so we couldn’t continue",
 			"expiredBody": "Please return to Nagi and try again. If your account was already created, the same method will log you in.",
@@ -89,7 +89,8 @@
 			"resending": "Sending…",
 			"resent": "We’ve sent the code again.",
 			"linkDone": "Return to the sign-up screen to continue. If you closed it, open Nagi and log in with your new handle.",
-			"openNagi": "Open Nagi"
+			"openNagi": "Open Nagi",
+			"notArriving": "Can’t find the email? Please check your spam or junk folder. If it still isn’t there, resend the code or contact us at the address below."
 		},
 		"expired": {
 			"title": "Your account is ready",
@@ -125,6 +126,10 @@
 			"password": "Your password and passkey are never shared with the Nagi app.",
 			"listPostsUnavailable": "List posts aren’t available yet.",
 			"details": "See the permissions in detail"
+		},
+		"contact": {
+			"lead": "Need help? Contact us at ",
+			"trail": "."
 		}
 	},
 	"oauth": {

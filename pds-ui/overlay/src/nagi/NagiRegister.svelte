@@ -15,6 +15,7 @@
 	import HandleField from './HandleField.svelte';
 	import { syncHandleField, toHandleName } from './handle-name';
 	import LegalNote from './LegalNote.svelte';
+	import LoginLink from './LoginLink.svelte';
 	import SsoButtons from './SsoButtons.svelte';
 	import VerifyEmail from './VerifyEmail.svelte';
 	import { NAGI_LOGIN_URL } from './links';
@@ -286,6 +287,7 @@
 	{:else if step === 'info'}
 		<h1>{$_('nagi.register.title')}</h1>
 		<p class="nagi-lead">{$_('nagi.register.lead')}</p>
+		<LoginLink requestUri={getRequestUriFromUrl()} />
 		<SsoButtons {providers} divider={$_('nagi.sso.orEmail')} disabled={busy} />
 		<form onsubmit={createAccount} novalidate>
 			<HandleField
