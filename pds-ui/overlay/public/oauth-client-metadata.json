@@ -1,0 +1,12 @@
+{
+	"client_id": "https://__FRONTEND_HOSTNAME__/oauth-client-metadata.json",
+	"client_name": "Nagi",
+	"client_uri": "https://__FRONTEND_HOSTNAME__",
+	"redirect_uris": ["https://__FRONTEND_HOSTNAME__/app/"],
+	"grant_types": ["authorization_code", "refresh_token"],
+	"response_types": ["code"],
+	"scope": "atproto repo:* blob:*/* account:*?action=manage identity:*",
+	"token_endpoint_auth_method": "none",
+	"application_type": "web",
+	"dpop_bound_access_tokens": true
+}
