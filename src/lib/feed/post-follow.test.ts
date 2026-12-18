@@ -1,5 +1,10 @@
-import { describe, expect, it } from 'vitest';
-import { postFollowNotice, postPageHref, threadRootUriFromPage } from './post-follow.svelte';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+	ERROR_NOTICE_COALESCE_MS,
+	postFollowNotice,
+	postPageHref,
+	threadRootUriFromPage,
+} from './post-follow.svelte';
 
 const uri = 'at://did:plc:author/com.suibari.nagi.post/3abc';
 
@@ -39,5 +44,39 @@ describe('postFollowNotice', () => {
 		postFollowNotice.show('/thread/a/c');
 		expect(postFollowNotice.current).toEqual({ href: '/thread/a/c' });
 		postFollowNotice.clear();
+	});
+});
+
+describe('postFollowNotice.notifyError（UI-25）', () => {
+	afterEach(() => {
+		postFollowNotice.clear();
+		vi.useRealTimers();
+	});
+
+	it('閉じるまで残し、同じ失敗は60秒まとめる', () => {
+		vi.useFakeTimers();
+		postFollowNotice.notifyError('reaction-add:unavailable', '失敗1');
+		expect(postFollowNotice.current).toEqual({ message: '失敗1', error: true });
+		vi.advanceTimersByTime(30_000);
+		expect(postFollowNotice.current).toEqual({ message: '失敗1', error: true });
+
+		postFollowNotice.clear();
+		postFollowNotice.notifyError('reaction-add:unavailable', '失敗2');
+		expect(postFollowNotice.current).toBeUndefined();
+
+		// 別の操作・別の分類は出す。
+		postFollowNotice.notifyError('reaction-remove:unavailable', '取り消し');
+		expect(postFollowNotice.current?.message).toBe('取り消し');
+		postFollowNotice.clear();
+
+		vi.advanceTimersByTime(ERROR_NOTICE_COALESCE_MS - 30_000);
+		postFollowNotice.notifyError('reaction-add:unavailable', '失敗3');
+		expect(postFollowNotice.current).toEqual({ message: '失敗3', error: true });
+	});
+
+	it('投稿への導線を出しているときは置き換えない', () => {
+		postFollowNotice.show('/thread/a/b');
+		postFollowNotice.notifyError('reaction-add:offline', '失敗');
+		expect(postFollowNotice.current).toEqual({ href: '/thread/a/b' });
 	});
 });

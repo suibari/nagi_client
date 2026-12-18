@@ -67,7 +67,7 @@ describe('interaction motion contracts', () => {
 	});
 
 	it('keeps the original bottom post-follow notice presentation', () => {
-		expect(notice).toContain('<aside class="post-follow-notice"');
+		expect(notice).toMatch(/<aside\s+class="post-follow-notice"/);
 		expect(notice).not.toContain('post-notice-avatar');
 		expect(postFollow).not.toContain('postFollowNotice.sending();');
 	});

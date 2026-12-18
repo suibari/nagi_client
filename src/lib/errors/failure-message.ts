@@ -13,9 +13,17 @@ export function failureMessage(
 	lead: string,
 	overrides: FailureOverrides = {},
 ): string {
+	return describeFailure(error, lead, overrides).message;
+}
+
+export function describeFailure(
+	error: unknown,
+	lead: string,
+	overrides: FailureOverrides = {},
+): { kind: FailureKind; message: string } {
 	const kind = classifyFailure(error);
 	console.error(`[failure] ${kind}`, error, (error as { cause?: unknown } | null)?.cause);
-	return failureMessageFor(kind, lead, overrides);
+	return { kind, message: failureMessageFor(kind, lead, overrides) };
 }
 
 export function failureMessageFor(

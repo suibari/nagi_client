@@ -25,6 +25,7 @@
 	import { reactionChoiceKey } from '$lib/emoji/reactionUsage';
 	import { visibleReactions } from '$lib/emoji/hiddenEmoji';
 	import { TRILINES_HEART, TRILINES_HEARTS } from '$lib/trilines/records';
+	import { notifyFailure } from '$lib/errors/failure-notice';
 	let {
 		uri,
 		cid,
@@ -272,6 +273,9 @@
 				: withoutViewer(local, key);
 			onchange?.(local);
 			if (error instanceof ReactionMigratingError) postFollowNotice.notify(m.reactionMigrating());
+			// FEED-27。失敗したのは want へ向かう操作。
+			else if (sync.want) notifyFailure('reaction-add', error, m.reactionAddLead());
+			else notifyFailure('reaction-remove', error, m.reactionRemoveLead());
 		} finally {
 			pending.delete(key);
 			if (syncs.get(key) === sync) syncs.delete(key);

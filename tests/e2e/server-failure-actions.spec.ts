@@ -12,22 +12,50 @@ const unreachable: Fail = (route) => route.abort('connectionrefused');
 const status400: Fail = (route) =>
 	route.fulfill({ status: 400, json: { error: 'InvalidRequest', message: 'Bad reply' } });
 
-async function setup(page: Page, fail: { create?: Fail } = {}, locale: 'ja' | 'en' = 'ja') {
+type Fails = { create?: Fail; reaction?: Fail; put?: Fail; remove?: Fail };
+
+async function setup(page: Page, fail: Fails = {}, locale: 'ja' | 'en' = 'ja') {
 	await page.addInitScript((value) => {
 		localStorage.setItem('nagi-locale', value);
 	}, locale);
 	await page.route('**/xrpc/**', (route) =>
 		route.fulfill({ json: { items: [], folders: [], uris: [], drafts: [], records: [] } }),
 	);
-	await page.route('**/xrpc/com.atproto.repo.getRecord**', (route) =>
-		route.fulfill({ json: { uri: `at://${did}/x/y`, cid, value: {} } }),
-	);
+	await page.route('**/xrpc/com.atproto.repo.getRecord**', (route) => {
+		const url = new URL(route.request().url());
+		const collection = url.searchParams.get('collection');
+		return route.fulfill({
+			json: {
+				uri: `at://${did}/${collection}/${url.searchParams.get('rkey')}`,
+				cid,
+				value: {
+					$type: collection,
+					text: 'Nagiだけのポスト',
+					createdAt: '2026-11-05T00:00:00.000Z',
+				},
+			},
+		});
+	});
 	await page.route('**/xrpc/com.atproto.repo.createRecord', async (route) => {
-		if (fail.create) return fail.create(route);
 		const body = route.request().postDataJSON();
+		const failure = body.collection === 'com.suibari.nagi.reaction' ? fail.reaction : fail.create;
+		if (failure) return failure(route);
 		await route.fulfill({ json: { uri: `at://${did}/${body.collection}/created`, cid } });
 	});
+	await page.route('**/xrpc/com.atproto.repo.putRecord', async (route) => {
+		if (fail.put) return fail.put(route);
+		const body = route.request().postDataJSON();
+		await route.fulfill({ json: { uri: `at://${did}/${body.collection}/${body.rkey}`, cid } });
+	});
+	await page.route('**/xrpc/com.atproto.repo.deleteRecord', async (route) => {
+		if (fail.remove) return fail.remove(route);
+		await route.fulfill({ json: {} });
+	});
 	await page.route('**/xrpc/com.suibari.nagi.**', (route) => route.fulfill({ json: {} }));
+	// リアクションの保存先は Nagi（公開 repo へ書く）とする（FEED-13）。
+	await page.route('**/xrpc/com.suibari.nagi.getPrivateSpaceStatus**', (route) =>
+		route.fulfill({ json: { enabled: false, storage: 'appview' } }),
+	);
 	await page.goto('/dev/e2e/crosspost');
 	await expect(page.getByTestId('local')).toBeVisible();
 }
@@ -88,5 +116,76 @@ test.describe('投稿（POST-09）', () => {
 		await expect(composer.getByRole('alert')).toHaveText(
 			'Could not save the post. The server could not be reached. Please wait a while and try again.',
 		);
+	});
+});
+
+/** 先頭の絵文字でリアクションし、その絵文字を返す（並びは毎回変わる）。 */
+async function react(page: Page, testId: string) {
+	await page.getByTestId(testId).getByRole('button', { name: 'リアクションする' }).click();
+	const item = page
+		.getByRole('dialog', { name: 'クイックリアクション' })
+		.locator('.reaction-quick-item')
+		.first();
+	const emoji = (await item.textContent())!.trim();
+	await item.click();
+	return emoji;
+}
+
+test.describe('リアクション（FEED-27）', () => {
+	test('503で表示を戻し、画面下に赤系で1回だけ知らせる', async ({ page }) => {
+		await setup(page, { reaction: status503 });
+		const notice = page.locator('.post-follow-notice');
+		const emoji = await react(page, 'local');
+		await expect(notice).toHaveAttribute('role', 'alert');
+		await expect(notice).toContainText(`リアクションできませんでした。${UNAVAILABLE}`);
+		// 楽観表示は確定している状態（付いていない）へ戻る。
+		await expect(
+			page.getByTestId('local').getByRole('button', { name: new RegExp(emoji) }),
+		).toHaveCount(0);
+		const [color, danger] = await notice
+			.locator('span')
+			.first()
+			.evaluate((node) => {
+				const probe = document.createElement('span');
+				probe.style.color = 'var(--danger)';
+				document.body.append(probe);
+				const expected = getComputedStyle(probe).color;
+				probe.remove();
+				return [getComputedStyle(node).color, expected];
+			});
+		expect(color).toBe(danger);
+
+		// 閉じたあと、続けて別の投稿で失敗しても、60秒は出し直さない。
+		await notice.getByRole('button', { name: '通知を閉じる' }).click();
+		await expect(notice).toHaveCount(0);
+		await react(page, 'other');
+		await page.waitForTimeout(500);
+		await expect(notice).toHaveCount(0);
+	});
+});
+
+test.describe('投稿の編集・削除（FEED-27）', () => {
+	test('編集の保存に失敗したら分類した文言を出し、本文を残す', async ({ page }) => {
+		await setup(page, { put: unreachable });
+		const bubble = page.getByTestId('local');
+		await bubble.getByRole('button', { name: 'その他の投稿操作' }).click();
+		await page.getByRole('menuitem', { name: '編集' }).click();
+		const editor = bubble.locator('.inline-edit');
+		await editor.locator('.cm-content').fill('直した本文');
+		await editor.getByRole('button', { name: '投稿する' }).click();
+		const alert = editor.getByRole('alert');
+		await expect(alert).toHaveText(`投稿を編集できませんでした。${UNAVAILABLE}`);
+		await expect(alert).not.toContainText(/Failed to fetch|fetch/i);
+		await expect(editor.locator('.cm-content')).toHaveText('直した本文');
+	});
+
+	test('削除に失敗したら確認の中に分類した文言を出す', async ({ page }) => {
+		await setup(page, { remove: status503 });
+		await page.getByTestId('local').getByRole('button', { name: 'その他の投稿操作' }).click();
+		await page.getByRole('menuitem', { name: '削除' }).click();
+		const dialog = page.getByRole('dialog', { name: '投稿を削除しますか？' });
+		await dialog.getByRole('button', { name: '削除する' }).click();
+		await expect(dialog).toContainText(`投稿を削除できませんでした。${UNAVAILABLE}`);
+		await expect(dialog).not.toContainText(/PDS down|503/);
 	});
 });
