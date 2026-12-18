@@ -1,3 +1,4 @@
+import { failureMessage } from '$lib/errors/failure-message';
 import { m } from '$lib/i18n/i18n.svelte';
 
 export type PostSubmissionStage = 'image-upload' | 'link-card-upload' | 'record-create';
@@ -13,29 +14,10 @@ export class PostSubmissionError extends Error {
 	}
 }
 
+/** POST-09: 段階ごとの1文目に、失敗の分類（UI-24）に合った理由と次の行動を続ける。 */
 export function postSubmissionErrorMessage(error: unknown): string {
-	// 画面には再試行の単位しか出さないので、PDS が返した理由はコンソールに残す。
-	console.error('[post] submission failed', error, (error as { cause?: unknown })?.cause);
-	if (!(error instanceof PostSubmissionError)) return m.postFailedRetry();
-	if (error.stage === 'image-upload') return m.postImageUploadFailed();
-	if (error.stage === 'link-card-upload') return m.postLinkCardUploadFailed();
-	if (isRejectedByServer(error.cause)) return m.postRecordRejected();
-	return m.postRecordCreateFailed();
-}
-
-/**
- * サーバが内容を見て断った失敗か。AppView の ApiRequestError も @atproto の XRPCError も
- * `status` を持つ。再送しても同じ結果になるので「通信状態を確認」とは出さない。
- * 401（セッション切れ）・408・429 は時間を置けば通りうるので、通信系の扱いに残す。
- */
-function isRejectedByServer(cause: unknown): boolean {
-	const status = (cause as { status?: unknown } | null)?.status;
-	return (
-		typeof status === 'number' &&
-		status >= 400 &&
-		status < 500 &&
-		status !== 401 &&
-		status !== 408 &&
-		status !== 429
-	);
+	if (!(error instanceof PostSubmissionError)) return failureMessage(error, m.postFailedLead());
+	if (error.stage === 'image-upload') return failureMessage(error, m.postImageUploadLead());
+	if (error.stage === 'link-card-upload') return failureMessage(error, m.postLinkCardUploadLead());
+	return failureMessage(error, m.postRecordCreateLead(), { rejected: m.postRecordRejected() });
 }

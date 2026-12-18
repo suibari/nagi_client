@@ -9,7 +9,14 @@ type PostFollowNotice = {
 	warning?: string;
 	/** Bluesky にだけ投稿したとき。導線は bsky.app を別タブで開き、文言も Bluesky 向けにする。 */
 	bluesky?: boolean;
+	/** 操作の失敗（UI-25）。赤系の文字で、読み上げる。 */
+	error?: boolean;
 };
+
+/** 同じ失敗の通知を出し直さない時間（UI-25）。 */
+export const ERROR_NOTICE_COALESCE_MS = 60_000;
+/** 失敗の種類ごとに、最後に通知した時刻。閉じても消さない。 */
+const errorShownAt = new Map<string, number>();
 
 /**
  * 投稿したあと、その投稿・返信へ画面を追従させるための状態。
@@ -75,6 +82,18 @@ export const postFollowNotice = {
 	/** 投稿以外の操作の結果（削除したが Bluesky のコピーが残った、など）を伝える。 */
 	notify(message: string) {
 		state.notice = { message };
+	},
+	/**
+	 * 操作の失敗を伝える（UI-25）。閉じるかページを移るまで残す。同じ key（操作と失敗の分類）は
+	 * 最初の通知から60秒は出し直さない。投稿した投稿への導線を出しているときは置き換えない。
+	 */
+	notifyError(key: string, message: string) {
+		const now = Date.now();
+		const last = errorShownAt.get(key);
+		if (last !== undefined && now - last < ERROR_NOTICE_COALESCE_MS) return;
+		if (state.notice?.href) return;
+		errorShownAt.set(key, now);
+		state.notice = { message, error: true };
 	},
 	/** 短い確認（URLをコピーした、など）。しばらくして、差し替わっていなければ消す。 */
 	flash(message: string, duration = 3_000) {

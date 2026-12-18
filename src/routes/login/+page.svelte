@@ -4,7 +4,15 @@
 	import { parseSignupCtaPageType, type SignupCtaPageType } from '$lib/analytics/signup-page-type';
 	import { trackSignupEvent } from '$lib/analytics/umami';
 	import Button from '$lib/components/Button.svelte';
-	import { oauthError, oauthReady, session, signIn, signUp } from '$lib/oauth/session.svelte';
+	import {
+		isAuthNavigationCancelled,
+		oauthError,
+		oauthReady,
+		session,
+		signIn,
+		signUp,
+	} from '$lib/oauth/session.svelte';
+	import { failureMessage } from '$lib/errors/failure-message';
 	import { isNagiSignupOpen, type SignupHost } from '$lib/oauth/signup-hosts';
 	import { m } from '$lib/i18n/i18n.svelte';
 	import { getCrosspostEnabled, markCrosspostPending } from '$lib/crosspost/preferences';
@@ -42,7 +50,7 @@
 	let openingSignupHosts = $state(false);
 	let nagiSignupOpen = $state(false);
 	let nagiSignupCheck: Promise<boolean> | undefined;
-	let signupStartFailed = $state(false);
+	let signupError = $state('');
 	let signupHeading = $state<HTMLHeadingElement>();
 	let createAccountButton = $state<HTMLElement>();
 	// standard.site は常に認可し、このスイッチは任意の Bluesky 連携（クロスポストとフィード閲覧）だけを扱う。
@@ -67,7 +75,7 @@
 			openingSignupHosts = false;
 		}
 		choosingSignupHost = show;
-		signupStartFailed = false;
+		signupError = '';
 		await tick();
 		(show ? signupHeading : createAccountButton)?.focus();
 	}
@@ -78,7 +86,7 @@
 		ctaPageType = undefined;
 		busy = action;
 		oauthError.set(null);
-		signupStartFailed = false;
+		signupError = '';
 		try {
 			const options = {
 				...(federateOptIn ? { crosspost: true } : {}),
@@ -100,9 +108,19 @@
 				await signUp(action, options, signupSource);
 			} else await signIn(handle, options, { ctaPageType: signupSource });
 		} catch (error) {
-			console.error('[oauth] failed to start authorization', error);
-			if (action !== 'login') signupStartFailed = true;
-			else oauthError.set(m.loginStartFailed());
+			// AUTH-20
+			const login = action === 'login';
+			const lead = login ? m.loginStartLead() : m.signupStartLead();
+			const checkHandle = m.loginStartCheckHandle();
+			const message = isAuthNavigationCancelled(error)
+				? m.failureRetry({ lead })
+				: failureMessage(
+						error,
+						lead,
+						login ? { rejected: checkHandle, auth: checkHandle, unknown: checkHandle } : {},
+					);
+			if (login) oauthError.set(message);
+			else signupError = message;
 		} finally {
 			busy = null;
 		}
@@ -155,6 +173,7 @@
 			onclick={() => void submit('login')}
 			>{busy === 'login' ? m.loginRedirecting() : m.loginSubmit()}</Button
 		>
+		{#if $oauthError}<p class="error auth-error" role="alert">{$oauthError}</p>{/if}
 	</section>
 	<section class="account-path signup-path" aria-labelledby="login-signup-title">
 		{#if choosingSignupHost}
@@ -200,7 +219,7 @@
 				{busy === 'bluesky' ? m.loginSignupRedirecting() : 'Bluesky'}
 				<span aria-hidden="true">→</span>
 			</Button>
-			{#if signupStartFailed}<p class="error" role="alert">{m.loginStartFailed()}</p>{/if}
+			{#if signupError}<p class="error auth-error" role="alert">{signupError}</p>{/if}
 			<Button
 				class="signup-back"
 				variant="ghost"
@@ -220,7 +239,6 @@
 			>
 		{/if}
 	</section>
-	{#if $oauthError}<p class="error">{$oauthError}</p>{/if}
 	<p class="legal-note">
 		{m.loginAgreeBefore()}<a href="/terms">{m.termsLink()}</a>{m.loginAgreeSeparator()}<a
 			href="/privacy">{m.privacyLink()}</a
@@ -300,6 +318,13 @@
 	.hint {
 		margin: 4px 0 0;
 		font-size: 13px;
+		line-height: 1.5;
+		text-wrap: pretty;
+	}
+	.auth-error {
+		margin: 0;
+		font-size: 14px;
+		font-weight: 600;
 		line-height: 1.5;
 		text-wrap: pretty;
 	}

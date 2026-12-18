@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { reauthFailureMessage } from '$lib/oauth/reauthorize-failure';
 	import { page } from '$app/state';
 	import { isAuthorizationError, setPostMood } from '$lib/api/appview';
 	import type { DiaryMoodView } from '$lib/api/types';
@@ -111,8 +112,8 @@
 		setOAuthReturnTo(`${page.url.pathname}${page.url.search}`);
 		try {
 			await signIn($session.did, { ...(await grantedOptIns()), refreshPermissions: true });
-		} catch {
-			error = m.moodEditFailed();
+		} catch (cause) {
+			error = reauthFailureMessage(cause);
 		} finally {
 			busy = false;
 		}

@@ -179,6 +179,14 @@ change [resume-feed-reading](../../changes/archive/2026-12-08-resume-feed-readin
 
 **理由と制約**：高さで切ると画像が途中で切れ、文字中心の記事が逆に伸びる。画像を出さないと、画像だけの記事がタイトルだけになる。隠す画像は要素を作らず、開くまで読み込まない。その画像の前の空行も出さず、余白が積み重なるのを避ける。通常投稿の溢れの判定は、表示を変えないため従来のまま残す。説明と画像が交互に並ぶ記事では、説明だけが残ることがある。
 
+### D18: リアクションの失敗は表示を戻したうえで通知する
+
+**課題**：リアクションの送信に失敗すると、保存先の移行中を除いて楽観表示が消えるだけで、何も伝えなかった。障害中は「押したのに消える」ように見えた。投稿の編集・削除は生の英語を出していた（issue #437、change [clarify-server-failure-errors](../../changes/clarify-server-failure-errors/proposal.md)）。
+
+**採用判断**：楽観表示を確定している状態へ戻し、付与と取り消しを別の操作として画面下の通知で伝える（[FEED-27](spec.md#feed-27)）。編集・削除は編集欄と削除の確認に分類した文言を出す。
+
+**理由と制約**：リアクションは押した場所にエラーの欄を持たず、欄を足すと投稿カードの見た目が変わる。障害中は押すたびに失敗するので、通知は同じ操作・同じ分類を60秒まとめる（UI-25）。
+
 ## 実装の入口
 
 現在のコードを調べるための入口。行番号は管理せず、ファイル内の処理名・責務で探す。ファイル移動時はこの一覧を更新する。
@@ -198,6 +206,7 @@ change [resume-feed-reading](../../changes/archive/2026-12-08-resume-feed-readin
 | [src/lib/components/shell/FeedTabBar.svelte](../../../src/lib/components/shell/FeedTabBar.svelte) | タブバーの描画・はみ出し判定・一覧メニュー    |
 | [src/lib/thread/bot-reply-collapse.ts](../../../src/lib/thread/bot-reply-collapse.ts)             | 折り畳み候補と確認キャッシュ                  |
 | [src/lib/components/ChatBubble.svelte](../../../src/lib/components/ChatBubble.svelte)             | 発言の表示と操作                              |
+| [src/lib/components/ReactionBar.svelte](../../../src/lib/components/ReactionBar.svelte)           | リアクションの送信と失敗の通知（flush）       |
 
 ## 出典と変更時の扱い
 

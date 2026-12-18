@@ -232,7 +232,10 @@ test('uses the shared Bluesky opt-in for both account paths and can retry author
 	const handle = card.getByRole('textbox', { name: 'ハンドル' });
 	const login = card.getByRole('button', { name: 'ログイン', exact: true });
 	const optIn = card.getByRole('switch', { name: 'Blueskyと連携する' });
-	const error = card.getByText('画面を開けませんでした。もう一度お試しください。');
+	// AUTH-20: サーバーに届いたが始められない失敗は、ハンドルの確認を促す。
+	const error = card.getByText(
+		'ログインを始められませんでした。ハンドルを確認して、もう一度お試しください。',
+	);
 
 	await expect(card.locator('a[href="/terms"]')).toBeVisible();
 	await expect(card.locator('a[href="/privacy"]')).toBeVisible();
@@ -246,7 +249,7 @@ test('uses the shared Bluesky opt-in for both account paths and can retry author
 
 	await startSignup(page);
 	await expect(card.getByRole('alert')).toHaveText(
-		'画面を開けませんでした。もう一度お試しください。',
+		'登録を始められませんでした。もう一度お試しください。',
 	);
 	const { inputs, scopes } = await page.evaluate(() => {
 		const { authorizationInputs, authorizationScopes } = window as unknown as AnalyticsWindow;

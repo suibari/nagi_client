@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { reauthFailureMessage } from '$lib/oauth/reauthorize-failure';
 	import Button from '$lib/components/Button.svelte';
 	import Spinner from '$lib/components/Spinner.svelte';
 	import { session } from '$lib/oauth/session.svelte';
@@ -68,7 +69,12 @@
 	}
 	async function reauthorize() {
 		if (!$session) return;
-		await signIn($session.did, { ...(await grantedOptIns()), refreshPermissions: true });
+		error = '';
+		try {
+			await signIn($session.did, { ...(await grantedOptIns()), refreshPermissions: true });
+		} catch (cause) {
+			error = reauthFailureMessage(cause);
+		}
 	}
 </script>
 

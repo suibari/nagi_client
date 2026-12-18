@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { reauthFailureMessage } from '$lib/oauth/reauthorize-failure';
 	import Button from '$lib/components/Button.svelte';
 	import { onDestroy } from 'svelte';
 	import { m } from '$lib/i18n/i18n.svelte';
@@ -77,9 +78,16 @@
 		event.returnValue = m.videoLeaveWarning();
 	}
 
+	let reauthError = $state('');
+
 	async function reauthorize() {
 		if (!$session) return;
-		await signIn($session.did, { ...(await grantedOptIns()), refreshPermissions: true });
+		reauthError = '';
+		try {
+			await signIn($session.did, { ...(await grantedOptIns()), refreshPermissions: true });
+		} catch (cause) {
+			reauthError = reauthFailureMessage(cause);
+		}
 	}
 </script>
 
@@ -114,7 +122,9 @@
 			{#if video.status === 'error' && video.error}
 				<div class="video-attachment-status failed" role="alert">
 					<span class="video-attachment-message"
-						><Icon name="warning" size={14} />{errorMessages[video.error]()}</span
+						><Icon name="warning" size={14} />{video.error === 'scope' && reauthError
+							? reauthError
+							: errorMessages[video.error]()}</span
 					>
 					{#if video.error === 'scope'}
 						<Button variant="secondary" size="sm" type="button" onclick={() => void reauthorize()}

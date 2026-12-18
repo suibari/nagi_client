@@ -61,6 +61,7 @@
 	import { automaticModerationReasons } from '$lib/moderation/reasons';
 	import { trackPostSeen } from '$lib/post/seen';
 	import PostUnavailableNotice from './PostUnavailableNotice.svelte';
+	import { failureMessage } from '$lib/errors/failure-message';
 	let {
 		post = $bindable(),
 		botActor,
@@ -473,7 +474,8 @@
 			editDismissedUrls = [];
 			editImageProcessing = false;
 		} catch (error) {
-			editError = error instanceof Error ? error.message : m.editPostFailed();
+			// FEED-27
+			editError = failureMessage(error, m.editPostLead());
 		} finally {
 			editBusy = false;
 		}
@@ -499,7 +501,7 @@
 			deleteOpen = false;
 			ondeleted?.(post.uri);
 		} catch (error) {
-			deleteError = error instanceof Error ? error.message : m.deletePostFailed();
+			deleteError = failureMessage(error, m.deletePostLead());
 		} finally {
 			deleting = false;
 		}

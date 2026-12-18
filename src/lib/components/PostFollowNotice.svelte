@@ -13,37 +13,45 @@
 </script>
 
 {#if postFollowNotice.current}
-	<aside class="post-follow-notice" role="status" aria-live="polite">
-		<span
-			>{postFollowNotice.current.message
-				? postFollowNotice.current.message
-				: postFollowNotice.current.warning
-					? m.postedWithWarning({ reason: postFollowNotice.current.warning })
-					: postFollowNotice.current.bluesky
-						? m.bskyPosted()
-						: m.postCreated()}</span
+	<!-- 失敗は読み上げで割り込む（UI-25）。role を後から変えても読み上げられないので、通知ごとに作り直す。 -->
+	{#key postFollowNotice.current}
+		<aside
+			class="post-follow-notice"
+			class:error={postFollowNotice.current.error}
+			role={postFollowNotice.current.error ? 'alert' : 'status'}
+			aria-live={postFollowNotice.current.error ? 'assertive' : 'polite'}
 		>
-		{#if !postFollowNotice.current.href}
-			<!-- 導線の無いお知らせ。 -->
-		{:else if postFollowNotice.current.bluesky}
-			<a
-				href={postFollowNotice.current.href}
-				target="_blank"
-				rel="noopener noreferrer"
-				onclick={() => postFollowNotice.clear()}>{m.bskyOpenInBluesky()}</a
+			<span
+				>{postFollowNotice.current.message
+					? postFollowNotice.current.message
+					: postFollowNotice.current.warning
+						? m.postedWithWarning({ reason: postFollowNotice.current.warning })
+						: postFollowNotice.current.bluesky
+							? m.bskyPosted()
+							: m.postCreated()}</span
 			>
-		{:else}
-			<a href={postFollowNotice.current.href} onclick={() => postFollowNotice.clear()}
-				>{m.viewCreatedPost()}</a
+			{#if !postFollowNotice.current.href}
+				<!-- 導線の無いお知らせ。 -->
+			{:else if postFollowNotice.current.bluesky}
+				<a
+					href={postFollowNotice.current.href}
+					target="_blank"
+					rel="noopener noreferrer"
+					onclick={() => postFollowNotice.clear()}>{m.bskyOpenInBluesky()}</a
+				>
+			{:else}
+				<a href={postFollowNotice.current.href} onclick={() => postFollowNotice.clear()}
+					>{m.viewCreatedPost()}</a
+				>
+			{/if}
+			<button
+				type="button"
+				aria-label={m.dismissNotice()}
+				title={m.dismissNotice()}
+				onclick={() => postFollowNotice.clear()}><Icon name="cancel" size={17} /></button
 			>
-		{/if}
-		<button
-			type="button"
-			aria-label={m.dismissNotice()}
-			title={m.dismissNotice()}
-			onclick={() => postFollowNotice.clear()}><Icon name="cancel" size={17} /></button
-		>
-	</aside>
+		</aside>
+	{/key}
 {/if}
 
 <style>
@@ -68,6 +76,13 @@
 	}
 	.post-follow-notice > span {
 		margin-right: auto;
+	}
+	.post-follow-notice.error {
+		border-color: var(--danger);
+	}
+	.post-follow-notice.error > span {
+		color: var(--danger);
+		font-weight: 600;
 	}
 	.post-follow-notice a {
 		margin-left: auto;

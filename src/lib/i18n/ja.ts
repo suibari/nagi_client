@@ -418,13 +418,11 @@ export const ja = {
 	markdownStrikePlaceholder: '打ち消す文字',
 	postSending: '送信中…',
 	postFailed: '投稿できませんでした',
-	postFailedRetry: '投稿できませんでした。通信状態を確認して、もう一度投稿してください。',
-	postImageUploadFailed:
-		'画像をアップロードできませんでした。通信状態を確認して、もう一度投稿してください。',
-	postLinkCardUploadFailed:
-		'リンクカードの画像をアップロードできませんでした。通信状態を確認して、もう一度投稿してください。',
-	postRecordCreateFailed:
-		'投稿を保存できませんでした。通信状態を確認して、もう一度投稿してください。',
+	// 理由と次の行動は failure* が分類に合わせて続ける（POST-09・UI-24）。
+	postFailedLead: '投稿できませんでした。',
+	postImageUploadLead: '画像をアップロードできませんでした。',
+	postLinkCardUploadLead: 'リンクカードの画像をアップロードできませんでした。',
+	postRecordCreateLead: '投稿を保存できませんでした。',
 	postRecordRejected: '投稿を受け付けてもらえませんでした。投稿範囲や返信先を確認してください。',
 	postImageAdd: '画像を追加',
 	postMediaAdd: '画像・動画を追加',
@@ -713,15 +711,18 @@ export const ja = {
 	deletePostConfirmation: '削除した投稿は元に戻せません。',
 	deletePostConfirm: '削除する',
 	deletingPost: '削除中…',
-	deletePostFailed: '投稿を削除できませんでした',
+	deletePostLead: '投稿を削除できませんでした。',
 	kossoriBadge: 'こっそり',
 	reactionMigrating: 'データの保存先を移行している間は、リアクションできません。',
+	reactionAddLead: 'リアクションできませんでした。',
+	reactionRemoveLead: 'リアクションを取り消せませんでした。',
 	reactionKossoriHidden: 'こっそり投稿へのリアクションです。内容は表示できません。',
 	kossoriBadgeAria: 'こっそり投稿（自分とbotたんだけが読めます）',
 	editPost: '編集',
 	editPostAria: 'この投稿を編集',
 	editPlaceholder: '投稿を編集',
 	editPostFailed: '投稿を編集できませんでした',
+	editPostLead: '投稿を編集できませんでした。',
 	editedBadge: '編集済み',
 	editedBadgeAria: '編集済みの投稿',
 	translating: '翻訳中…',
@@ -1185,7 +1186,20 @@ export const ja = {
 	joinFinaleCta: 'Nagiをはじめる',
 	loginOrStart: 'ログイン / Nagiをはじめる',
 	loginSignupRedirecting: '登録画面へ移動しています…',
-	loginStartFailed: '画面を開けませんでした。もう一度お試しください。',
+	reauthLead: '権限を更新できませんでした。',
+	// 失敗の文言（UI-24）。lead は「何ができなかったか」の1文目。
+	failureUnavailable: (p: { lead: string }) =>
+		`${p.lead}サーバーに接続できないため、時間をおいて、もう一度お試しください。`,
+	failureOffline: (p: { lead: string }) =>
+		`${p.lead}インターネットに接続されていないようです。接続を確認して、もう一度お試しください。`,
+	failureAuth: (p: { lead: string }) => `${p.lead}もう一度ログインしてから、お試しください。`,
+	failureRetry: (p: { lead: string }) => `${p.lead}もう一度お試しください。`,
+	loginStartLead: 'ログインを始められませんでした。',
+	loginStartCheckHandle:
+		'ログインを始められませんでした。ハンドルを確認して、もう一度お試しください。',
+	signupStartLead: '登録を始められませんでした。',
+	oauthCompleteLead: 'ログインを完了できませんでした。',
+	oauthRestoreLead: 'ログイン状態を確認できませんでした。',
 	loginBrowse: 'ログインせずに見る',
 	// クロスポストとブログ公開の権限は入口でまとめて渡し、どちらを実際に使うかは
 	// 設定画面で切り替える。入口でスイッチを2つ並べない。

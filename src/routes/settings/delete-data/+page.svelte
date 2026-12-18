@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { reauthFailureMessage } from '$lib/oauth/reauthorize-failure';
 	import Button from '$lib/components/Button.svelte';
 	import { goto } from '$app/navigation';
 	import { deleteAccountData, prepareDeleteAccountData } from '$lib/api/appview';
@@ -97,6 +98,8 @@
 			setOAuthReturnTo(location.pathname);
 			// 保存先を Nagi に戻した人では grantedOptIns が space を含めないので、明示する。
 			await signIn(current.did, { ...options, privateSpace: true, refreshPermissions: true });
+		} catch (cause) {
+			error = reauthFailureMessage(cause);
 		} finally {
 			reauthorizing = false;
 		}

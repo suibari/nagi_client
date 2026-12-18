@@ -140,6 +140,14 @@ Misskeyと同じく、別のタブや別のアプリを見ている間も鳴ら�
 
 **理由と制約**：使う書き方は「記号を外しても意味が通じるか」と「右サイドバーの狭い幅で読めるか」で選んだ。見出しや画像は縦に伸び、1件だけ出す形に合わない。リンクカードは、リンク先の題や画像が承認（UI-22）の後に変わりうるので使わない。解析は2つのリポジトリに分かれるが、AppViewの検査は、画面と確実に同じ意味になる書き方だけを通すよう、画面の解析より厳しくする。書ける範囲を広げるときは、両方を合わせて直す。
 
+### D14: 失敗は分類して、原因を断定しない文言で伝える
+
+**課題**：2026-12-18にBlueskyのサーバーの計画メンテナンスでNagiの操作が失敗したとき、エラーは返っていたのに利用者へ伝わらなかった。投稿は「通信状態を確認して」と利用者の回線のせいに読め、リアクションは何も出ず、編集・削除・権限の更新は `Failed to fetch` などの生の英語を出していた（issue #437、change [clarify-server-failure-errors](../../changes/clarify-server-failure-errors/proposal.md)）。
+
+**採用判断**：失敗の分類を `classifyFailure()` の1か所にまとめ、操作ごとの1文目（何ができなかったか）に分類ごとの2文目（理由と次の行動）を続ける（[UI-24](spec.md#ui-24)）。判定はオフライン（`navigator.onLine === false`）→ 応答なし・打ち切り → トークンの拒否 → ステータス（401は認証、408・429・5xxは障害、それ以外の4xxは内容の拒否）の順に見る。エラーの欄がある操作はその欄に、無い操作は画面下の通知に出す。通知のエラーは自動で消さず、同じ操作・同じ分類は60秒まとめる（[UI-25](spec.md#ui-25)）。
+
+**理由と制約**：応答が無い失敗は利用者の回線が原因のこともあるので、5xxと同じ「サーバーに接続できないため、時間をおいて」にして断定しない。取るべき行動はどちらも同じである。「接続を確認」は、ほぼ確実にオフラインと分かるときだけにする（`onLine` の true は当てにならない）。ライブラリのクラスを `instanceof` で見ないのは、E2EでOAuthクライアントを差し替えるとクラスが無くなり、本番の圧縮ではクラス名も当てにならないためで、`status`・`statusCode`・OAuthの `error`・トークンエラーの `sub` で見分ける。`XRPCError` は未知の4xxを400に丸めるので、PDSが返した408は内容の拒否に分類される。分類できない失敗も操作ごとの汎用の文言になり、無表示にはならない。画面下の通知は1件しか出ないので、投稿した投稿への導線を出しているときはエラーで置き換えない。通知はモーダル（z-indexが140以上）の裏に隠れるため、ダイアログの中の操作はダイアログ内の欄に出す。障害中に連打しても通知は1回で、閉じたあとも60秒は出し直さない。
+
 ## 実装の入口
 
 現在のコードを調べるための入口。行番号は管理せず、ファイル内の処理名・責務で探す。ファイル移動時はこの一覧を更新する。
@@ -171,6 +179,10 @@ Misskeyと同じく、別のタブや別のアプリを見ている間も鳴ら�
 | [src/lib/announcements/announcements.ts](../../../src/lib/announcements/announcements.ts)               | お知らせの型、出す1件と過去分の選び方         |
 | [src/lib/announcements/center.svelte.ts](../../../src/lib/announcements/center.svelte.ts)               | お知らせの取得・閉じた記録・出し分け          |
 | [src/lib/announcements/body.ts](../../../src/lib/announcements/body.ts)                                 | お知らせの本文の解析                          |
+| [src/lib/errors/failure-kind.ts](../../../src/lib/errors/failure-kind.ts)                               | 失敗の分類（classifyFailure）                 |
+| [src/lib/errors/failure-message.ts](../../../src/lib/errors/failure-message.ts)                         | 分類に合った文言の組み立て                    |
+| [src/lib/errors/failure-notice.ts](../../../src/lib/errors/failure-notice.ts)                           | エラーの欄が無い操作の失敗を通知へ            |
+| [src/lib/feed/post-follow.svelte.ts](../../../src/lib/feed/post-follow.svelte.ts)                       | 画面下の通知とエラーのまとめ（notifyError）   |
 
 ## 出典と変更時の扱い
 
