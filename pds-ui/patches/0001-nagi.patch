@@ -129,6 +129,56 @@ index 2806bfd..75ef7ba 100644
  }
  
  export async function setLocale(newLocale: SupportedLocale): Promise<void> {
+diff --git a/frontend/src/lib/serverConfig.svelte.ts b/frontend/src/lib/serverConfig.svelte.ts
+index 17af067..cbeeab4 100644
+--- a/frontend/src/lib/serverConfig.svelte.ts
++++ b/frontend/src/lib/serverConfig.svelte.ts
+@@ -56,20 +56,6 @@ function applyColors() {
+   }
+ }
+ 
+-function setFavicon(hasLogo: boolean) {
+-  let link = document.querySelector<HTMLLinkElement>("link[rel~='icon']");
+-  if (hasLogo) {
+-    if (!link) {
+-      link = document.createElement("link");
+-      link.rel = "icon";
+-      document.head.appendChild(link);
+-    }
+-    link.href = "/favicon.ico";
+-  } else if (link) {
+-    link.remove();
+-  }
+-}
+-
+ export async function initServerConfig(): Promise<void> {
+   if (initialized) return;
+   initialized = true;
+@@ -85,9 +71,8 @@ export async function initServerConfig(): Promise<void> {
+     state.secondaryColor = config.secondaryColor;
+     state.secondaryColorDark = config.secondaryColorDark;
+     state.hasLogo = !!config.logoCid;
+-    document.title = config.serverName;
++    // 題名とアイコンは index.html のNagiのものを使う（AUTH-14）。
+     applyColors();
+-    setFavicon(state.hasLogo);
+   } catch {
+     state.serverName = null;
+   } finally {
+@@ -101,7 +86,6 @@ export function getServerConfigState() {
+ 
+ export function setServerName(name: string) {
+   state.serverName = name;
+-  document.title = name;
+ }
+ 
+ export function setColors(colors: {
+@@ -127,5 +111,4 @@ export function setColors(colors: {
+ 
+ export function setHasLogo(hasLogo: boolean) {
+   state.hasLogo = hasLogo;
+-  setFavicon(hasLogo);
+ }
 diff --git a/frontend/src/main.ts b/frontend/src/main.ts
 index 51f0169..e718c00 100644
 --- a/frontend/src/main.ts
@@ -255,7 +305,7 @@ index a9964e4..adca9d5 100644
                <h3 class="category-title">{$_('oauth.consent.unavailablePermissions')}</h3>
  
 diff --git a/frontend/src/routes/OAuthLogin.svelte b/frontend/src/routes/OAuthLogin.svelte
-index eccb6b3..da045fe 100644
+index eccb6b3..946bcba 100644
 --- a/frontend/src/routes/OAuthLogin.svelte
 +++ b/frontend/src/routes/OAuthLogin.svelte
 @@ -7,17 +7,12 @@

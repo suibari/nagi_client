@@ -544,6 +544,16 @@ change [add-announcements](changes/add-announcements/proposal.md)（2026-12-16�
 - 確認した範囲：Tranquil v0.10.0 を使い捨ての環境で動かし、仮想のパスキー認証器で、登録・確認・許可・拒否・再ログイン・パスワードの設定までを確かめた。台帳（PLC）とメールはモックである。
 - 未確認：実機のパスキー（iPhone・Android・Windows）、実際のメールの到達、本番のサーバーでの動作、戻ったあとのトークンの交換。
 
+## Nagiのサーバーに残る上流の名前（AUTH-14）
+
+確認：2026-12-18、change `name-nagi-server-tab`
+
+- 解消：タブの題名が、サーバーの名前を設定していないと「Tranquil PDS」になり、アイコンも消えていた。画面の差分で、常に「Nagi」とNagiのアイコンにした。
+- 残した項目：パスキーの作成画面に出るサービス名（`Tranquil PDS`）は、本体を直さないと変えられない（D11）。
+- 残した項目：メールの差出人の名前は、本体の設定 `MAIL_FROM_NAME` の既定が「Tranquil PDS」である。本番の値はこのリポジトリから確認できない。
+- 残した項目：上流のアカウント管理画面がログインに使うクライアント名（`oauth-client-metadata.json` の `client_name`）は「Tranquil PDS Account Manager」のままである。Nagiのログインと登録の流れには出ない。
+- 対象外：上流の画面はWebアプリのmanifestを持たない。
+
 ## 外部サービスでの登録（AUTH-15）
 
 確認：2026-12-17、change `add-signup-external-services`
