@@ -2002,6 +2002,8 @@ export const en: Messages = {
 	zenkatsuGuideSelect1: (o: { max: number }) =>
 		`Pick 1 to ${o.max} cards from your hand. One is fine!`,
 	zenkatsuGuideSelect2: 'The same card can only be used once per play',
+	zenkatsuGuideSelect3:
+		"For 9 days from your first card draw, you can also play N and R cards you don't have yet as trial cards",
 	zenkatsuGuideSubmitTitle: 'Play them',
 	zenkatsuGuideSubmit1: "One play per day, and you can't change it afterwards",
 	zenkatsuGuideSubmit2: 'A new theme arrives every day',
@@ -2056,6 +2058,9 @@ export const en: Messages = {
 	zenkatsuRestingShort: 'On cooldown',
 	zenkatsuStock: (o: { n: number }) => `${o.n} left`,
 	zenkatsuNoCards: "You don't have any cards yet. Draw one first!",
+	zenkatsuTrialBadge: 'Trial',
+	zenkatsuTrialNote:
+		'For 9 days from your first card draw, you can also play trial copies of N and R cards. Once you get the same card, your own copy takes its place.',
 	zenkatsuRecordTitle: "Today's plays",
 	zenkatsuRecordEmpty: 'Nobody has played yet. Be the first!',
 	zenkatsuCommentPending: 'Bot-tan is thinking...',

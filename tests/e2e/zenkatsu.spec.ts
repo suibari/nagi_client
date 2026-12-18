@@ -1006,3 +1006,102 @@ for (const emptyFirstPage of [false, true]) {
 		expect(cursors).toEqual([null, 'next-page']);
 	});
 }
+
+test('trial cards follow own cards in the hand and can be played (CARD-11)', async ({ page }) => {
+	await page.setViewportSize({ width: 375, height: 812 });
+	await page.addInitScript(() => localStorage.setItem('nagi-locale', 'ja'));
+	const cid = 'bafyreidnq5e4j7qaw5l4dpa4g5vjt4y5dpjywqrnit23nkrnnjwf5f24xi';
+	let written: unknown;
+	await page.route('**/xrpc/**', (route) =>
+		route.fulfill({ json: { items: [], folders: [], uris: [], drafts: [] } }),
+	);
+	await page.route('**/xrpc/com.suibari.nagi.getCards**', (route) =>
+		route.fulfill({
+			json: {
+				// 図鑑は持っていないカードの定義も返す。おためしカードはそれで描く。
+				cards: [1, 2, 3, 4].map((id) => ({
+					volume: 1,
+					id,
+					rarity: 'N',
+					attribute: 'wind',
+					atk: 1200,
+					def: 900,
+					owned: id === 1 || id === 4,
+					nameJa: `きみの味方 ${id}`,
+					nameEn: `Your ally ${id}`,
+					raceJa: 'もふもふ族',
+					raceEn: 'Fluffy',
+					textJa: '今日のきみもすてきだよ。',
+					textEn: 'You are wonderful today, too.',
+				})),
+				ownedCount: 2,
+				totalCount: 4,
+			},
+		}),
+	);
+	await page.route('**/xrpc/com.atproto.repo.putRecord', async (route) => {
+		written = route.request().postDataJSON()?.record?.cards;
+		await route.fulfill({
+			json: { uri: 'at://did:plc:zenkatsu-preview/com.suibari.nagi.zenkatsu/2026-09-19', cid },
+		});
+	});
+	await page.route('**/xrpc/com.suibari.nagi.ensureRecord', (route) => route.fulfill({ json: {} }));
+	await page.route('**/xrpc/com.suibari.nagi.getZenkatsu**', (route) =>
+		route.fulfill({
+			json: {
+				theme: {
+					volume: 1,
+					id: 1,
+					themeDate: '2026-09-19',
+					attribute: 'wind',
+					tone: 'sunao',
+					textJa: '今日のきみに、追い風を。',
+					textEn: 'A tailwind for you today.',
+				},
+				viewer: {
+					submitted: false,
+					maxCards: 3,
+					playable: [
+						{ volume: 1, id: 3, available: 0, restingDays: 1, trial: true },
+						{ volume: 1, id: 4, available: 0, restingDays: 2 },
+						{ volume: 1, id: 2, available: 1, trial: true },
+						{ volume: 1, id: 1, available: 1 },
+					],
+				},
+				submissions: [],
+			},
+		}),
+	);
+	await page.goto('/dev/e2e/zenkatsu?board&cards-through-network');
+	await page.getByRole('button', { name: 'プレイする', exact: true }).click();
+	const hand = page.locator('.hand-card');
+	await expect(hand).toHaveCount(4);
+	// 出せる札、自分のカード、おためしの順。
+	await expect(hand.nth(0)).toContainText('きみの味方 1');
+	await expect(hand.nth(1)).toContainText('きみの味方 2');
+	await expect(hand.nth(2)).toContainText('きみの味方 4');
+	await expect(hand.nth(3)).toContainText('きみの味方 3');
+	await expect(hand.nth(0).locator('.trial-tag')).toHaveCount(0);
+	await expect(hand.nth(1).locator('.trial-tag')).toHaveText('おためし');
+	await expect(hand.nth(2).locator('.trial-tag')).toHaveCount(0);
+	await expect(hand.nth(3).locator('.trial-tag')).toHaveText('おためし');
+	await expect(hand.nth(3)).toBeDisabled();
+	await expect(page.locator('.trial-note')).toContainText('はじめてカードを引いた日から9日間');
+	const dialog = page.getByRole('dialog', { name: /今日のきみに/ });
+	expect(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+	await hand.nth(1).click();
+	await page.getByRole('button', { name: 'これで出す' }).click();
+	await expect.poll(() => written).toEqual([{ volume: 1, id: 2 }]);
+});
+
+test('hand without trial cards shows no trial note', async ({ page }) => {
+	await page.addInitScript(() => localStorage.setItem('nagi-locale', 'ja'));
+	await page.route('**/xrpc/com.suibari.nagi.getZenkatsu**', (route) =>
+		route.fulfill({ json: { submissions: [] } }),
+	);
+	await page.goto('/dev/e2e/zenkatsu');
+	await page.getByText('Open game', { exact: true }).click();
+	await expect(page.locator('.hand-card').first()).toBeVisible();
+	await expect(page.locator('.trial-note')).toHaveCount(0);
+	await expect(page.locator('.trial-tag')).toHaveCount(0);
+});

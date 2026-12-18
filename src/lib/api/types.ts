@@ -1125,6 +1125,8 @@ export type ZenkatsuPlayableCard = {
 	available: number;
 	/** available が 0 のとき、いちばん早く戻る1枚があと何日でおきるか。 */
 	restingDays?: number;
+	/** おためしカード（CARD-11）。持っていないが、おためし手札の期間だけ出せる。 */
+	trial?: true;
 };
 export type ZenkatsuViewerState = {
 	submitted: boolean;
