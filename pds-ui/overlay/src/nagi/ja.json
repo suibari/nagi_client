@@ -34,7 +34,17 @@
 			"returning": "Nagiに戻る準備をしています…",
 			"startOver": "はじめからやり直す",
 			"loadFailed": "登録画面を開けませんでした。Nagiに戻って、もう一度お試しください。",
-			"backToNagi": "Nagiに戻る"
+			"backToNagi": "Nagiに戻る",
+			"haveAccount": "すでにアカウントをお持ちの方は、下のリンクからログインできます。",
+			"loginLink": "既存のアカウントでログインする"
+		},
+		"login": {
+			"handleHint": "ハンドルをまるごと入力してください。例：{example}",
+			"handleHintPlain": "ハンドルをまるごと入力してください。",
+			"createLead": "アカウントをお持ちでない方は、下のリンクから、パスキーかパスワードでの登録に進めます。",
+			"createLeadSso": "外部サービスのボタンからも始められます。",
+			"createLink": "アカウントを作成する",
+			"registered": "アカウントができました。続けるには、作ったパスキーかパスワードでログインしてください。"
 		},
 		"sso": {
 			"continueWith": "{provider}で続ける",
@@ -47,8 +57,6 @@
 			"emailVerified": "{provider}で確認済みのため、確認コードは不要です。ログインできなくなったときに使います。",
 			"submit": "登録する",
 			"private": "{provider}の名前とメールアドレスは、Nagiで公開されません。",
-			"haveAccount": "すでにNagiのアカウントをお持ちの方は、",
-			"haveAccountAction": "いつもの方法でログイン",
 			"continuing": "続きの画面を開いています…",
 			"expiredTitle": "時間がたったため、続けられませんでした",
 			"expiredBody": "Nagiに戻って、もう一度お試しください。アカウントができている場合は、同じ方法でそのまま続けられます。",
@@ -81,7 +89,8 @@
 			"resending": "送っています…",
 			"resent": "確認コードを送り直しました。",
 			"linkDone": "登録の画面に戻ると、続きへ進みます。登録の画面を閉じてしまったときは、Nagiを開いて、作ったハンドルでログインしてください。",
-			"openNagi": "Nagiを開く"
+			"openNagi": "Nagiを開く",
+			"notArriving": "メールが届かないときは、迷惑メールのフォルダもご確認ください。それでも見つからないときは、コードを送り直すか、下の連絡先までご連絡ください。"
 		},
 		"expired": {
 			"title": "アカウントはできています",
@@ -117,6 +126,10 @@
 			"password": "パスワードやパスキーが、Nagiのアプリに渡ることはありません。",
 			"listPostsUnavailable": "リスト投稿は、いまはご利用いただけません。",
 			"details": "許可の詳しい内容を見る"
+		},
+		"contact": {
+			"lead": "お困りのときは、",
+			"trail": " までご連絡ください。"
 		}
 	},
 	"oauth": {
