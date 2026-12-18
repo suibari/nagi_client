@@ -41,7 +41,7 @@ function round(v: number): number {
 }
 
 /**
- * 傾きに合わせて動かす層の transform（CARD-11）。指の位置を光源とみなし、
+ * 傾きに合わせて動かす層の transform（CARD-19）。指の位置を光源とみなし、
  * 光・縁の光・箔の光る場所は指の側へ、落ち影と板の厚みは反対側へずらす。
  * どれも transform だけで動かし、毎フレームの描き直しを避ける。
  */
@@ -89,7 +89,7 @@ export function cardSwayAt(t: number): CardTilt {
 }
 
 /**
- * レア度ごとの箔の強さ（CARD-11）。
+ * レア度ごとの箔の強さ（CARD-19）。
  * 光・縁の光・厚み・影は全レア度。箔（縁のホロと指の側の光）ときらめきの数は、SR以上で上がるほど強く多い。
  */
 export type CardSheen = { holo: 'none' | 'soft' | 'strong' | 'prism'; sparkle: number };

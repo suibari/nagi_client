@@ -66,17 +66,26 @@ PDS レコードは v0 と v1 を読む。既存の APNG と Lottie のインラ
 
 **理由と制約**：並べ替えのドラッグは閾値以上動かしたときだけ始まるので、動かさない長押しとは競合しない。iOSでは本文のタグの長押しメニューと同じく独自タイマーで開き、長押し後のclickで選択・送信しない。Unicodeタブ（emoji-picker-element）の中の絵文字はshadow DOMの内側にあり、メニューの対象にしていない。
 
+### D9: 絵文字を選ぶときの大きさ
+
+**課題**：老眼の利用者が、PCでカスタム絵文字を見分けられず、ブラウザの表示倍率を200%にして選んでいた（issue #420、2026-12-17）。困りごとは「いつも小さい」ことで、毎回の切り替え操作は負担を増やす。
+
+**採用判断**：設定の「外観」で小・中・大を選ぶ（[EMOJI-08](spec.md#emoji-08)、change `add-emoji-size-setting`）。スライダーにしないのは、細かい選択肢が選ぶ負担を増やすためである。中は約1.5倍（倍率1.44）、大は2倍とし、選ぶUIのすべて（クイックパレット・全件ピッカーの全タブ・`:` 候補・お気に入り編集）とUnicode絵文字に効かせる。付いたリアクションの表示は一段控えめにし（中1.22倍・大1.44倍、大で選ぶUIの中に相当）、投稿本文中の絵文字は変えない。表示の大きさの最終判断はオーナーがスクリーンショットで行う。
+
+**理由と制約**：PCとスマホでは見え方が違うので、アカウント同期せず端末ごとにlocalStorage（`nagi-emoji-size`）へ保存する。リアクションの表示はページを開いた直後から見えるため、テーマと同じ `theme-init.js` で初回描画前に `<html data-emoji-size>` を立てる（I18N-02）。小では属性を付けず、中・大の寸法は `:root[data-emoji-size]` の下の上書きだけで足す。既存の規則に変数を挟むと計算や指定の順番で小の見え方が変わるおそれがあり、小を1px単位で変えないためである。倍率はCSS（`--emoji-pick-scale`）とTS（`EMOJI_PICK_SCALE`）の2か所にあり、JS側はクイックパレットの幅・列数・高さの見積もりと、全件ピッカーの幅・高さに使う。両者が一致することは単体テストで確かめる。クイックパレットは6列が入る幅まで画面の範囲で広げ、入らなければ列を減らす（最低3列）。Unicodeタブ（emoji-picker-element）はshadow DOMの中で、`--emoji-size` と `--num-columns` でしか変えられないため、幅から列数を計算して渡す。カテゴリの行は列数が固定で、大きくするとはみ出して後ろのカテゴリへ移れなくなるため、`--category-emoji-size` で元の大きさに据え置く。
+
 ## 実装の入口
 
 現在のコードを調べるための入口。行番号は管理せず、ファイル内の処理名・責務で探す。ファイル移動時はこの一覧を更新する。
 
-| ファイル                                                                                              | 探す処理・責務          |
-| ----------------------------------------------------------------------------------------------------- | ----------------------- |
-| [src/lib/emoji/unicodeSearch.ts](../../../src/lib/emoji/unicodeSearch.ts)                             | Unicodeの検索索引       |
-| [src/lib/emoji/emojiSearch.ts](../../../src/lib/emoji/emojiSearch.ts)                                 | カスタムとUnicodeの統合 |
-| [src/lib/components/EmojiGeneratePanel.svelte](../../../src/lib/components/EmojiGeneratePanel.svelte) | 生成結果と登録フォーム  |
-| [src/lib/atproto/bluemoji.ts](../../../src/lib/atproto/bluemoji.ts)                                   | Bluemoji保存            |
-| [src/lib/tag-favorites/tag-menu.svelte.ts](../../../src/lib/tag-favorites/tag-menu.svelte.ts)         | タグの文脈メニュー      |
+| ファイル                                                                                              | 探す処理・責務           |
+| ----------------------------------------------------------------------------------------------------- | ------------------------ |
+| [src/lib/emoji/unicodeSearch.ts](../../../src/lib/emoji/unicodeSearch.ts)                             | Unicodeの検索索引        |
+| [src/lib/emoji/emojiSearch.ts](../../../src/lib/emoji/emojiSearch.ts)                                 | カスタムとUnicodeの統合  |
+| [src/lib/components/EmojiGeneratePanel.svelte](../../../src/lib/components/EmojiGeneratePanel.svelte) | 生成結果と登録フォーム   |
+| [src/lib/atproto/bluemoji.ts](../../../src/lib/atproto/bluemoji.ts)                                   | Bluemoji保存             |
+| [src/lib/tag-favorites/tag-menu.svelte.ts](../../../src/lib/tag-favorites/tag-menu.svelte.ts)         | タグの文脈メニュー       |
+| [src/lib/emoji/emojiSize.svelte.ts](../../../src/lib/emoji/emojiSize.svelte.ts)                       | 絵文字を選ぶときの大きさ |
 
 ## 出典と変更時の扱い
 

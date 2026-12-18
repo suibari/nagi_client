@@ -21,7 +21,7 @@ const tokens = read('../../routes/styles/tokens.css');
 
 const rect = { left: 100, top: 200, width: 200, height: 300 };
 
-describe('card tilt angle (CARD-11)', () => {
+describe('card tilt angle (CARD-19)', () => {
 	it('中央では傾かない', () => {
 		expect(cardTiltAt(rect, 200, 350)).toEqual(CARD_TILT_REST);
 	});
@@ -54,7 +54,7 @@ describe('card tilt angle (CARD-11)', () => {
 	});
 });
 
-describe('card sheen by rarity (CARD-11)', () => {
+describe('card sheen by rarity (CARD-19)', () => {
 	it('ホロはSR以上で、レア度が上がるほど強い。きらめきはAARだけ', () => {
 		expect(cardSheen('N')).toEqual({ holo: 'none', sparkle: 0 });
 		expect(cardSheen('R')).toEqual({ holo: 'none', sparkle: 0 });
@@ -69,7 +69,7 @@ describe('card sheen by rarity (CARD-11)', () => {
 	});
 });
 
-describe('card tilt placement (CARD-11)', () => {
+describe('card tilt placement (CARD-19)', () => {
 	it('詳細・ドローのダイアログでは表を見せてから傾けられる', () => {
 		expect(dialog).toContain('<CardTilt');
 		expect(dialog).toContain('interactive={revealed}');
@@ -101,7 +101,7 @@ const translate = (t: string) => {
 	return { x: Number(m[1]), y: Number(m[2] ?? 0) };
 };
 
-describe('card lighting follows the tilt (CARD-11)', () => {
+describe('card lighting follows the tilt (CARD-19)', () => {
 	it('正面では影は真下、光は中央', () => {
 		const light = cardLighting(CARD_TILT_REST);
 		expect(translate(light.shadow).x).toBe(0);
@@ -156,7 +156,7 @@ describe('card lighting follows the tilt (CARD-11)', () => {
 	});
 });
 
-describe('foil is partial, not a full-face rainbow (CARD-11)', () => {
+describe('foil is partial, not a full-face rainbow (CARD-19)', () => {
 	it('箔は指の側の一部分だけを残すマスクの中で光る', () => {
 		expect(tiltComponent).toMatch(/\.foil-spot \{[^}]*mask-image: radial-gradient\(closest-side/);
 		expect(tiltComponent).toMatch(/\.foil-soft \{[^}]*--foil-rest: 0;/);

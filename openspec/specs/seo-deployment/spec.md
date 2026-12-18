@@ -239,7 +239,7 @@ Umamiで参加CTAと新規作成ボタンのクリック、登録先の選択、
 #### Scenario: 登録先の選択
 
 - **WHEN** 未ログインが確定した利用者の登録先の選択を受け付ける
-- **THEN** `signup_hosting_provider_select` を `auth_path=create_account` と許可値の `hosting_provider` 付きで1回送る。現時点の許可値は `bluesky` とする。認可URL取得の成否にかかわらず選択を計上する
+- **THEN** `signup_hosting_provider_select` を `auth_path=create_account` と許可値の `hosting_provider` 付きで1回送る。許可値は `nagi` と `bluesky` とする。認可URL取得の成否にかかわらず選択を計上する
 
 #### Scenario: 認証操作の受付
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { drawnTier, drawnTierLevelUp, nextDrawnTier } from './drawn-tier';
 
-describe('drawnTier（CARD-17）', () => {
+describe('drawnTier（CARD-15）', () => {
 	it('N・R は 4・8・16・32 枚で銀・金・赤・プリズム', () => {
 		expect(drawnTier('N', 3)).toBeUndefined();
 		expect(drawnTier('N', 4)).toBe('silver');

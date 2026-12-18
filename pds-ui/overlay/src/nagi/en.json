@@ -1,0 +1,155 @@
+{
+	"nagi": {
+		"languageLabel": "Language",
+		"register": {
+			"title": "Create your Nagi account",
+			"lead": "You’ll return to Nagi when you’re done.",
+			"handleLabel": "Handle",
+			"handleHint": "This is your name on Nagi. Use letters, numbers and hyphens.",
+			"handlePreview": "You’ll be @{handle}.",
+			"handleAvailable": "@{handle} is available.",
+			"handleTaken": "This handle is taken. Please try another one.",
+			"handleUnavailable": "This handle can’t be used. Please try another one.",
+			"handleChecking": "Checking…",
+			"handlePlaceholder": "yourname",
+			"emailLabel": "Email",
+			"emailHint": "We’ll send a verification code here. It also helps you get back in if you can’t log in.",
+			"passwordLabel": "Password",
+			"passwordHint": "Use at least 8 characters.",
+			"passwordAgainLabel": "Confirm password",
+			"inviteLabel": "Invite code",
+			"submitPasskey": "Sign up with a passkey",
+			"submitPasskeyHint": "Use your fingerprint, face or screen lock.",
+			"submitPassword": "Sign up with a password",
+			"usePassword": "Sign up with a password instead",
+			"usePasskey": "Sign up with a passkey instead",
+			"passkeyUnsupported": "This browser can’t create passkeys, so you’ll sign up with a password.",
+			"agreeBefore": "By continuing, you agree to the ",
+			"terms": "Terms",
+			"agreeSeparator": " and the ",
+			"privacy": "Privacy Policy",
+			"agreeAfter": ".",
+			"cancel": "Cancel and return to Nagi",
+			"creating": "Creating your account…",
+			"returning": "Getting ready to return to Nagi…",
+			"startOver": "Start over",
+			"loadFailed": "Could not open sign-up. Please return to Nagi and try again.",
+			"backToNagi": "Return to Nagi"
+		},
+		"sso": {
+			"continueWith": "Continue with {provider}",
+			"opening": "Opening {provider}…",
+			"others": "Other ways ({names})",
+			"separator": ", ",
+			"orEmail": "or sign up with your email",
+			"orHandle": "or log in with your handle",
+			"lead": "{provider} confirmed it’s you. Choose a handle to finish signing up.",
+			"emailVerified": "Already verified by {provider}, so no code is needed. It helps you get back in if you can’t log in.",
+			"submit": "Sign up",
+			"private": "Your {provider} name and email address won’t be shown publicly on Nagi.",
+			"haveAccount": "Already have a Nagi account? ",
+			"haveAccountAction": "Log in the way you usually do",
+			"continuing": "Opening the next screen…",
+			"expiredTitle": "This took too long, so we couldn’t continue",
+			"expiredBody": "Please return to Nagi and try again. If your account was already created, the same method will log you in.",
+			"deniedTitle": "Cancelled",
+			"chooseAgain": "Choose another way",
+			"errors": {
+				"denied": "You cancelled the check with the other service. You can also continue another way.",
+				"expired": "This took too long, so we couldn’t continue. Please return to Nagi and try again.",
+				"failed": "Could not connect to the other service. Please try again or choose another way."
+			}
+		},
+		"passkey": {
+			"title": "Create your passkey",
+			"lead": "Create a passkey for @{handle}. On the next screen, confirm with your fingerprint, face or screen lock.",
+			"create": "Create passkey",
+			"creating": "Waiting for confirmation…",
+			"fallback": "If you can’t create a passkey, you can set a password instead. First verify your email with the code, then we’ll send you a link.",
+			"fallbackAction": "Set a password instead",
+			"fallbackSent": "We’ve sent you an email. After setting a password from the link, return to Nagi and log in as @{handle}.",
+			"fallbackTitle": "Set your password"
+		},
+		"verify": {
+			"title": "Check your email",
+			"lead": "We sent a verification code to {email}. Please enter it within 10 minutes.",
+			"codeLabel": "Verification code",
+			"codeHint": "The email can take about a minute to arrive. Paste the whole code, including the hyphens.",
+			"submit": "Verify",
+			"submitting": "Verifying…",
+			"resend": "Resend code",
+			"resending": "Sending…",
+			"resent": "We’ve sent the code again.",
+			"linkDone": "Return to the sign-up screen to continue. If you closed it, open Nagi and log in with your new handle.",
+			"openNagi": "Open Nagi"
+		},
+		"expired": {
+			"title": "Your account is ready",
+			"body": "The connection to Nagi timed out. Please return to Nagi and log in as @{handle}.",
+			"action": "Log in on Nagi"
+		},
+		"errors": {
+			"handleRequired": "Enter a handle.",
+			"handleFormat": "Use at least 3 characters: letters, numbers and hyphens. It can’t start or end with a hyphen.",
+			"emailRequired": "Enter your email address.",
+			"emailInvalid": "Please check your email address.",
+			"emailTaken": "This email address is already registered.",
+			"passwordLength": "Use at least 8 characters for your password.",
+			"passwordWeak": "Please choose a password that is harder to guess.",
+			"passwordMismatch": "The passwords don’t match.",
+			"inviteRequired": "An invite code is needed right now.",
+			"inviteInvalid": "Please check your invite code.",
+			"codeInvalid": "The code is wrong or has expired. Please resend the code and try again.",
+			"passkeyCancelled": "Could not create a passkey. Please try again.",
+			"rateLimited": "Too many attempts. Please wait a little and try again.",
+			"generic": "Something went wrong. Please try again."
+		},
+		"consent": {
+			"lead": "Nagi will be able to",
+			"records": "Save what you make on Nagi, such as posts, reactions and your profile, to your account",
+			"media": "Upload files such as images",
+			"features": "Use Nagi features such as notifications as you",
+			"bluesky": "Read Bluesky, post and like on Bluesky as you",
+			"blog": "Save blogs and diaries in a form that other supported services can read",
+			"emoji": "Save custom emoji",
+			"report": "Report posts or people to Bluesky’s moderators",
+			"other": "Other permissions (see the details below)",
+			"password": "Your password and passkey are never shared with the Nagi app.",
+			"listPostsUnavailable": "List posts aren’t available yet.",
+			"details": "See the permissions in detail"
+		}
+	},
+	"oauth": {
+		"login": {
+			"title": "Log in",
+			"signInWithPasskey": "Passkey",
+			"usePasskey": "Log in with a passkey"
+		},
+		"consent": {
+			"appWantsAccess": "{app} wants to use your account",
+			"authorize": "Allow",
+			"deny": "Don’t allow",
+			"rememberChoiceLabel": "Skip this next time"
+		}
+	},
+	"recoverPasskey": {
+		"title": "Set a password",
+		"subtitle": "Set a new password to log in to your account.",
+		"successTitle": "Your password is set",
+		"successMessage": "Return to Nagi and log in with this password.",
+		"successNextSteps": "Use the handle you signed up with.",
+		"signIn": "Log in on Nagi",
+		"whatHappensNext": "Next",
+		"whatHappensNextDetail": "Return to Nagi and log in with this password."
+	},
+	"requestPasskeyRecovery": {
+		"title": "Can’t log in?",
+		"subtitle": "Enter your handle or email. We’ll send you a link to set a password.",
+		"successTitle": "Check your email",
+		"successMessage": "If you have an account with a passkey, we’ve sent a link to its email address.",
+		"successInfo": "The link works for one hour.",
+		"howItWorks": "How it works",
+		"howItWorksDetail": "Set a password from the link in the email, then log in on Nagi.",
+		"sendRecoveryLink": "Send email"
+	}
+}

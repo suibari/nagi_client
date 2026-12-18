@@ -8,6 +8,7 @@
 	import { dateLocale, i18n, m } from '$lib/i18n/i18n.svelte';
 	import AvatarLink from './AvatarLink.svelte';
 	import AffirmationCard from './AffirmationCard.svelte';
+	import CardAutoDonateNotice from './CardAutoDonateNotice.svelte';
 	import CardBack from './CardBack.svelte';
 	import CardDrawEffects from './CardDrawEffects.svelte';
 	import CardPack from './CardPack.svelte';
@@ -326,6 +327,9 @@
 						{parts[0]}<AvatarLink actor={card.receivedFrom} size="small" showName />{parts[1]}
 					{:else}{receivedFromText}{/if}
 				</p>
+			{/if}
+			{#if draw?.autoDonated && !draw.alreadyDrawn}
+				<CardAutoDonateNotice donated={draw.autoDonated} onnavigate={close} />
 			{/if}
 			<div class="draw-actions">
 				<Button variant="secondary" bind:ref={closeButton} type="button" onclick={close}>

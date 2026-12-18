@@ -1,0 +1,13 @@
+連絡先を確認するためのコードです。
+Here is your code to verify your contact.
+
+    {{code}}{{#if verify_link}}
+
+このリンクからも確認できます。
+You can also verify with this link:
+{{{verify_link}}}{{/if}}
+
+----------
+
+お心当たりがない場合は、このメールを破棄してください。
+If you did not request this, please ignore this email.

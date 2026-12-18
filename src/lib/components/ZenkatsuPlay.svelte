@@ -319,6 +319,9 @@
 					<p>{m.zenkatsuPickPrompt({ max: maxCards })}</p>
 				</div>
 				{#if !hand.length}<p class="note">{m.zenkatsuNoCards()}</p>{/if}
+				{#if hand.some((entry) => entry.p.trial)}<p class="trial-note">
+						<span class="trial-tag">{m.zenkatsuTrialBadge()}</span>{m.zenkatsuTrialNote()}
+					</p>{/if}
 				<ul class="hand">
 					{#each hand as entry (key(entry.p))}
 						{@const chosen = picked.some((c) => key(c) === key(entry.card))}
@@ -336,6 +339,8 @@
 									revealUnowned
 									attributeGlow={entry.card.attribute === theme.attribute && entry.p.available > 0}
 								/>
+								{#if entry.p.trial}<span class="trial-tag on-card">{m.zenkatsuTrialBadge()}</span
+									>{/if}
 								{#if chosen}<span class="badge">✓ {m.zenkatsuSelectedCards()}</span>
 								{:else if entry.p.available < 1}<span class="badge"
 										>{entry.p.restingDays
@@ -839,6 +844,34 @@
 		color: white;
 		font-size: 0.65rem;
 		white-space: nowrap;
+	}
+	.trial-note {
+		display: flex;
+		align-items: baseline;
+		gap: 0.5rem;
+		margin: 0 0 0.85rem;
+		font-size: 0.8rem;
+		line-height: 1.6;
+		color: var(--text-sub);
+	}
+	.trial-tag {
+		flex: none;
+		border: 1px solid color-mix(in srgb, var(--accent-strong) 55%, var(--line));
+		border-radius: 999px;
+		padding: 0.05rem 0.45rem;
+		background: color-mix(in srgb, var(--accent-strong) 14%, var(--bg));
+		color: var(--text);
+		font-size: 0.65rem;
+		font-weight: 700;
+		white-space: nowrap;
+	}
+	/* カード名（左上）と属性（右上）を隠さないよう、上辺の中央に枠をまたいで載せる。 */
+	.trial-tag.on-card {
+		position: absolute;
+		top: 0;
+		left: 50%;
+		transform: translate(-50%, -50%);
+		pointer-events: none;
 	}
 	.game-actions {
 		position: sticky;

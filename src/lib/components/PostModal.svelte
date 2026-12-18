@@ -96,6 +96,8 @@
 			assistMode = 'affirm';
 			composing = false;
 			mode = getComposerMode();
+			if (composerHost.seedMode) mode = composerHost.seedMode;
+			composerHost.seedMode = undefined;
 			if (composerHost.trilinesEditTarget) mode = 'diary';
 			if (composerHost.shared) mode = 'simple';
 			publishingPreferencesVersion += 1;

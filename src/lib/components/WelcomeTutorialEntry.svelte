@@ -1,15 +1,77 @@
 <script lang="ts">
+	import { goto } from '$app/navigation';
+	import { onMount } from 'svelte';
 	import { m } from '$lib/i18n/i18n.svelte';
-	import { TUTORIAL_TASKS, welcomeTutorial } from '$lib/onboarding/tutorial.svelte';
+	import {
+		localDay,
+		TUTORIAL_TASKS,
+		welcomeTutorial,
+		type FirstWeekHint,
+	} from '$lib/onboarding/tutorial.svelte';
 	import { session } from '$lib/oauth/session.svelte';
+	import { startVisiblePolling } from '$lib/polling';
+	import { composerHost } from '$lib/post/composer-host.svelte';
+	import { pwaInstall } from '$lib/pwa/install.svelte';
 	import Icon from './shell/Icon.svelte';
 
-	/** モーダルを閉じたあとも、済むまではフィードの上から開き直せるようにしておく控えめな入口。 */
+	/**
+	 * フィードの上の控えめな入口。初週の案内（PROFILE-21）がある日はその案内を、
+	 * 無い日は、済むまでチュートリアルを開き直せる入口を出す。枠は1つだけ。
+	 */
 	const done = $derived(welcomeTutorial.done.length);
 	const total = TUTORIAL_TASKS.length;
+	const hint = $derived($session ? welcomeTutorial.hint : undefined);
+
+	const hints: Record<FirstWeekHint, { icon: string; title: () => string; body: () => string }> = {
+		trilines: {
+			icon: 'edit',
+			title: m.firstWeekTrilinesTitle,
+			body: m.firstWeekTrilinesBody,
+		},
+		mood: { icon: 'chart', title: m.firstWeekMoodTitle, body: m.firstWeekMoodBody },
+		zenkatsu: { icon: 'cards', title: m.firstWeekZenkatsuTitle, body: m.firstWeekZenkatsuBody },
+		install: { icon: 'download', title: m.firstWeekInstallTitle, body: m.firstWeekInstallBody },
+	};
+
+	// 開きっぱなしで日付をまたいでも、その日の案内に替える。
+	onMount(() =>
+		startVisiblePolling(() => (welcomeTutorial.today = localDay()), 5 * 60_000, {
+			onReturn: true,
+		}),
+	);
+
+	function useHint(value: FirstWeekHint) {
+		welcomeTutorial.markHintUsed(value);
+		if (value === 'trilines') composerHost.showDiary();
+		else if (value === 'mood') void goto('/diary');
+		// /cards の既定のタブがゼンカツ！の本編。
+		else if (value === 'zenkatsu') void goto('/cards');
+		else void pwaInstall.prompt();
+	}
 </script>
 
-{#if $session && welcomeTutorial.showEntry}
+{#if hint}
+	{@const item = hints[hint]}
+	<div class="entry">
+		<button type="button" class="open" onclick={() => useHint(hint)}>
+			<span class="icon" aria-hidden="true"><Icon name={item.icon} size={18} /></span>
+			<span class="text">
+				<span class="label">{item.title()}</span>
+				<span class="body">{item.body()}</span>
+			</span>
+			<span class="chevron" aria-hidden="true"><Icon name="chevron" size={16} /></span>
+		</button>
+		<button
+			type="button"
+			class="dismiss"
+			aria-label={m.firstWeekHintClose()}
+			title={m.firstWeekHintClose()}
+			onclick={() => welcomeTutorial.closeHintToday()}
+		>
+			<Icon name="close" size={16} />
+		</button>
+	</div>
+{:else if $session && welcomeTutorial.showEntry}
 	<div class="entry">
 		<button
 			type="button"
@@ -81,6 +143,27 @@
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
+	}
+	.text {
+		display: grid;
+		flex: 1 1 auto;
+		gap: 2px;
+		min-inline-size: 0;
+		padding-block: 6px;
+	}
+	.text .label {
+		white-space: normal;
+	}
+	.body {
+		color: var(--text-faint);
+		font-size: 0.78rem;
+		font-weight: 400;
+		line-height: 1.5;
+	}
+	.chevron {
+		display: inline-flex;
+		flex: 0 0 auto;
+		color: var(--text-faint);
 	}
 	.progress {
 		display: grid;

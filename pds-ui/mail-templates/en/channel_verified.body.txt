@@ -1,0 +1,9 @@
+{{#if handle}}@{{handle}} さん
+
+{{/if}}お知らせの届け先として、{{channel}}を確認しました。
+{{channel}} is now verified for your account notifications.
+
+----------
+
+お心当たりがない場合は、このメールを破棄してください。
+If you did not request this, please ignore this email.

@@ -1,6 +1,6 @@
 import type { CardRarity } from '$lib/api/types';
 
-/** 累計枚数による色の段階（CARD-17）。レア度の光（カード全体）とは別に、名前と絵柄の色を変える。 */
+/** 累計枚数による色の段階（CARD-15）。レア度の光（カード全体）とは別に、名前と絵柄の色を変える。 */
 export type DrawnTier = 'silver' | 'gold' | 'red' | 'prism';
 
 export const DRAWN_TIERS: readonly DrawnTier[] = ['silver', 'gold', 'red', 'prism'];

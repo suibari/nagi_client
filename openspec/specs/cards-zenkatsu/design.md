@@ -70,7 +70,25 @@ AppView の記念日カード定義は、受け取り候補と取得済みカー
 
 閲覧者付きの取得では、AppViewがミュートした作者の回答を除く。回答にタグは無いため、タグのミュートは見ない。盤面はお題を先に出すため公開の結果を先に表示し、閲覧者付きの結果が届くまでは手元のミュート一覧で仮に隠す（PROFILE-05、preferences-profileの設計D5）。
 
-### D9: カードは傾けるだけにし、厚み・影・箔で物として見せる
+### D9: 新しい人にはおためし手札を貸す
+
+**課題**：ゼンカツは手持ちの札を出して遊ぶが、出した札はお休みし、供給は1日1枚なので、カードが少ないうちは毎日続けて遊べない。初週の案内（PROFILE-21）が6〜7日目に本編を勧めても、手札は数枚しかない（issue #422）。
+
+**採用判断**：最初にカードを引いた日から9日間、持っていないvol.1のNとR（全21種）を1枚ずつ手札に足す（CARD-11）。AppViewが手札の一覧と提出の照合の両方で同じ在庫の計算を通すので、足すのもAppViewで行い、札ごとに `trial` を付けて返す。クライアントは図鑑が返す未所持カードの定義で描き、印と説明を出し、出せる札・自分のカード・おためしの順に並べる。
+
+**理由と制約**：持っている種類に重ねると在庫が水増しされ、お休みの回転の設計がずれるので、自分のカードを優先する。集めるほどおためしが減ることが、自分のカードへの入れ替わりになる。SR以上は入れず、持つ楽しみとボードで受け取る意味を残す。期間はAppViewが知っている最初のドローの日（JST 4:00境界）で数える。チュートリアルの登録日は端末にしか無く、AppViewからは見えないためである。初週の案内は端末の日付で数えるので、1日ずれることがある。おためしを含む回答は、トロフィー・コンボの初発見・ハイライト・部長の候補・初登板の印を分けない（オーナー決定）。新しい人だけ別の遊びにしないためである。所持には書かないので、図鑑・おすそわけボード・名刺・所持数は変わらない。期間の終わりの日付は返さず、残り日数も見せない。文言はゼンカツの既存の調子に合わせ、敬語にそろえる方針の例外とする（オーナー決定、2026-12-17）。数字の根拠とAppView側の実装はAppViewの `docs/zenkatsu.md`（16章）にある（change [add-zenkatsu-trial-hand](../../changes/add-zenkatsu-trial-hand/proposal.md)）。
+
+### D10: おすそわけボードの見直し（自動で置く・ほしい宣言）
+
+**課題**：ボードは交換がほとんど起きていなかった（issue #421）。置くにはボードを開く必要があり、欲しいカードがあっても持っている人に伝わらなかった。
+
+**採用判断**：置けるのは4枚目からで、手元に3枚を残す。1枚ずつ・まとめて・引いたときの自動で同じ決まりにする。1枚ずつのボタンはほしい人がいるカードにだけ出す（CARD-07）。引いて所持が4枚以上になった1枚は、AppViewが引いた処理と同じトランザクションでボードに置き、引いた画面で案内する（CARD-14）。以前からの余りは自動で置かず、まとめて置くボタンが片付けの入口になる。ほしい宣言は真偽値だけを返し、通知は送らない（CARD-13）。持っているカードは受け取れないままにする。ボードは「おすそわけ屋さん」として、店番のbotたん（既存の `bot_assist_sitting.png`・`bot_assist_petted.png`）と日よけ・棚・値札でお店に見せる。botたんの吹き出しはくだけた口調にし、それ以外の文言は敬語にする。画面の説明は短くし、決まりはヘルプに置く。ほしいカードの入荷やほしい人がいることは、文言を並べずに絞り込みの「ほしい」の小さな印で示す（CARD-13）。
+
+4枚目からは自動で置かれるので、どのカードにも1枚ずつのボタンを出すとボードがボタンだらけになり、置く理由も伝わらない。1枚ずつのボタンを「ほしい人に応える」ときだけに絞ると、ボードが静かになり、ほしい宣言の印が行動につながる。AppViewの `donateCards` は1枚ずつの置き方をほしい人の有無で拒まない（4枚目以降ならどのカードでも置ける）。ボタンを出す・出さないはクライアントの表示の判断で、`canDonateOne`（`share-board.ts`）にまとめている。「おすそわけできる」の絞り込みは「ほしい」と同じものを指すようになったため外した。
+
+**理由と制約**：検討の途中で「1枚ずつなら2枚目から置ける」も試したが、2026-12-18 にオーナーの判断で4枚目からに統一した。「3枚は手元に残り、4枚目からおすそわけ」の一文で説明が済むことと、毎日ゼンカツに出せる在庫を崩さないためである。手元の枚数が自動で大きく減ると驚かせるので、自動で置くのは引いた1枚に限る。利用者が少ないため、ほしい人の人数は特定につながり出さない。持っているカードを受け取れるようにすると、置いて受け取るだけでƵを使わずに累計（CARD-15）を増やせる。ルールの数字と在庫の扱いはAppView（`suibari/bot-tan-core` の `docs/zenkatsu.md` 13.11〜13.12）が正で、クライアントの `KEEP_PER_CARD` はヘルプの説明用の写しである。自動の置き方で供給が増えるため、botたんのAAR（300Ƶ）までの日数の前提は変わる。
+
+### D11: カードは傾けるだけにし、厚み・影・箔で物として見せる
 
 **課題**：平面のCSSのカードは、引いた瞬間や見返すときの手触りが薄い（issue #415）。カードのデザインは変えずに質感だけを上げたい。最初の実装（傾きと全面のホロ）はオーナーから「Gotchaにくらべてチープ」と評価された。
 
@@ -78,7 +96,7 @@ AppView の記念日カード定義は、受け取り候補と取得済みカー
 
 **理由と制約**：スクロールと動きを減らす設定はオーナーから推奨案に任された。Gotcha!の `touch-action: none` はダイアログや総評の縦スクロールを止めるので、`pan-y` にして縦に払えばスクロールし傾きは戻す。動きを減らす設定では視差と回転をやめ、影と厚みは正面の位置、縁の箔ときらめきは止めたまま残す。白い面には足し合わせる合成が効かないため、箔は `multiply` で色を乗せる。スマホの描画負荷を抑えるため、毎フレーム変えるのは transform だけにし、各層の位置は `cardLighting` が傾きから求めて style で直に渡す（継承するCSS変数はカードの中身まで再計算させる）。光の層は大きめの板を移動させ、影のぼかしは固定する。カットインの揺れも同じ計算で動かすため `requestAnimationFrame` で回す。表になる前のフリップ中は傾けない。ジャイロでの傾きは iOS の許可が要るため使わない。経緯は change [add-card-tilt](../../changes/add-card-tilt/proposal.md)。
 
-### D10: カードの面はテーマによらず白い紙にする
+### D12: カードの面はテーマによらず白い紙にする
 
 **課題**：カードの面をテーマに合わせて暗くすると、ダークテーマやゼンカツの暗い画面でカードが背景に沈み、手に取る物に見えない。
 
@@ -86,11 +104,11 @@ AppView の記念日カード定義は、受け取り候補と取得済みカー
 
 **理由と制約**：カード部品の共通側に入れるので、3Dにしない一覧・手札・ニュース・年表・記録・おすそわけのボードでも面が揃う。未所持の空き枠、カードの背、ドローの入口、図鑑の進捗、記録の属性の色などカードの面でないものはテーマのまま。`:root` のライトの値と `.card-paper` の値は同じものを二重に持つので、片方だけを変えないよう単体テストで一致を確かめる。重ねた回数のバッジはテーマのアクセント面ではなく、白い面の上で読める色にした。2026-12-17にオーナーが承認した。
 
-### D12: 詳細のカード面は細部の密度で埋める
+### D13: 詳細のカード面は細部の密度で埋める
 
 **課題**：白い面・影・部分的な箔を入れても見栄えの評価は上がらず、主因はカード面の余白だった。一方、カードは既存の利用者の持ち物で、絵柄やレイアウトの骨格は大きく変えられない。
 
-**採用判断**：CARD-16・CARD-17に従い、詳細でだけ面を名前の札と属性の丸印・効果欄（種族とATKとDEFと番号を収める）・属性の色の枠と縁で組み、地紋・飾り紋・記録の行を足す。累計の段階に届いたカードは名前と札の縁・印を銀・金・赤・プリズムに塗る。`AffirmationCard` の `detail` と `drawnTier` を渡すのは `CardDetailDialog` だけにする。3案（表に記録欄・裏返して記録・細部の密度）を同じカードで比べ、2026-12-18にオーナーが細部の密度を選んだ。
+**採用判断**：CARD-16・CARD-15に従い、詳細でだけ面を名前の札と属性の丸印・効果欄（種族とATKとDEFと番号を収める）・属性の色の枠と縁で組み、地紋・飾り紋・記録の行を足す。累計の段階に届いたカードは名前と札の縁・印を銀・金・赤・プリズムに塗る。`AffirmationCard` の `detail` と `drawnTier` を渡すのは `CardDetailDialog` だけにする。3案（表に記録欄・裏返して記録・細部の密度）を同じカードで比べ、2026-12-18にオーナーが細部の密度を選んだ。
 
 **理由と制約**：組み立てを変えるのは詳細の1枚だけで、載せる情報は一覧と同じにし、一覧・手札などの面（既存の利用者の持ち物）は変えない。累計の色は比較を生まないよう本人の詳細でだけ見せ、AppViewも本人にだけ `drawnTotal` を返す。プリズムは虹色にせず、銀の地に縦の光の筋とする。最初の実装は、名前の字に明るい筋と白っぽい照りを流してぼかしの影を重ね、プリズムのときは地紋を面全体の縦縞に替えていた。そのため面に膜がかかり、字がにじんで読めないとオーナーから指摘された（2026-12-18）。そこで、名前の塗りは白い面で読める濃さの色だけで組み（濃い縁取りを付け、ぼかしは使わない）、明るい箔は罫線・フレーバー欄の縁・印にだけ使い、面には何も重ねないことにした。横に走る罫線は、縦縞だと点線に見えるので、横へ流れる銀の照りにする。あわせて、傾けたときにレア度で乗る `CardTilt` の箔も、光る円を小さくして濃さを下げた。読める濃さは単体テストでコントラスト比を確かめる。地紋は `container-type` がスタッキングコンテキストを作るため `z-index:-1` で敷けない。段階表は #426 と同じファイルを使い、二重に持たない。
 
@@ -108,34 +126,38 @@ AppView の記念日カード定義は、受け取り候補と取得済みカー
 
 最後に、N・Rの縁がSR以上より細く見える点を直した（2026-12-18オーナー指摘）。SR以上は `CardTilt` が縁に幅3.6%の箔の輪を重ねるので太く見える。箔の無いN・Rは縁そのものを10px（300px幅で同じくらい）にし、増えたぶん内側の余白を詰めて中身の大きさを保つ。太くしたことで、暗い画面でもNの縁は明暗の照りで背景から浮き、Rの青い縁は水属性の淡い枠と見分けられる。
 
-### D13: カードの背はTCGへのオマージュにする
+### D14: カードの背はTCGへのオマージュにする
 
 **課題**：面を作り込むと、ブランド色にbotたんを置いただけの裏面が見劣りした。
 
 **採用判断**：CARD-18に従い、ブランド色の地に控えめな放射の模様、細い内枠、中央の細い輪とbotたんで描く。地色はテーマのブランド色を引き継ぐ。
 
-**理由と制約**：最初は遊戯王の裏面の構図（地いっぱいの渦、楕円の紋章、四隅の飾り）に寄せたが、オーナーからやりすぎで写しに見えると指摘された（2026-12-18）。敬意を込めるのは表面の組み立てとし（D12）、裏面は特定の作品を思わせる意匠を使わない。FAB・バナー・フリップが同じ絵であることに意味があるので、`CardBack` 一つを差し替える。小さく描くバナーでは線が潰れるので内枠と輪を落とす。
+**理由と制約**：最初は遊戯王の裏面の構図（地いっぱいの渦、楕円の紋章、四隅の飾り）に寄せたが、オーナーからやりすぎで写しに見えると指摘された（2026-12-18）。敬意を込めるのは表面の組み立てとし（D13）、裏面は特定の作品を思わせる意匠を使わない。FAB・バナー・フリップが同じ絵であることに意味があるので、`CardBack` 一つを差し替える。小さく描くバナーでは線が潰れるので内枠と輪を落とす。
 
 ## 実装の入口
 
 現在のコードを調べるための入口。行番号は管理せず、ファイル内の処理名・責務で探す。ファイル移動時はこの一覧を更新する。
 
-| ファイル                                                                                          | 探す処理・責務                       |
-| ------------------------------------------------------------------------------------------------- | ------------------------------------ |
-| [src/lib/cards/collection.svelte.ts](../../../src/lib/cards/collection.svelte.ts)                 | コレクションと取得状態               |
-| [src/lib/cards/celebration.ts](../../../src/lib/cards/celebration.ts)                             | CARD_REVEAL_EFFECTS                  |
-| [src/lib/components/CardDetailDialog.svelte](../../../src/lib/components/CardDetailDialog.svelte) | 取得演出の段階（packPhase）          |
-| [src/lib/components/CardPack.svelte](../../../src/lib/components/CardPack.svelte)                 | パックの描画と破る操作               |
-| [src/lib/components/CardTilt.svelte](../../../src/lib/components/CardTilt.svelte)                 | カードの傾きと光の層                 |
-| [src/lib/cards/tilt.ts](../../../src/lib/cards/tilt.ts)                                           | 傾き・光と影の位置・レア度ごとの箔   |
-| [src/routes/styles/tokens.css](../../../src/routes/styles/tokens.css)                             | `.card-paper`（白い紙のカード面）    |
-| [src/lib/components/AffirmationCard.svelte](../../../src/lib/components/AffirmationCard.svelte)   | 詳細の面（detail）と累計の色         |
-| [src/lib/cards/drawn-tier.ts](../../../src/lib/cards/drawn-tier.ts)                               | 累計の段階表                         |
-| [src/lib/components/CardBack.svelte](../../../src/lib/components/CardBack.svelte)                 | カードの背                           |
-| [src/lib/cards/pack-assets.ts](../../../src/lib/cards/pack-assets.ts)                             | 開封の閾値と画像の先読み             |
-| [src/lib/components/ZenkatsuPlay.svelte](../../../src/lib/components/ZenkatsuPlay.svelte)         | ゲームの進行                         |
-| [src/lib/components/CardNewsList.svelte](../../../src/lib/components/CardNewsList.svelte)         | カードニュースの表示対象とページ送り |
-| [src/lib/card/render.ts](../../../src/lib/card/render.ts)                                         | 名刺画像生成                         |
+| ファイル                                                                                                  | 探す処理・責務                       |
+| --------------------------------------------------------------------------------------------------------- | ------------------------------------ |
+| [src/lib/cards/collection.svelte.ts](../../../src/lib/cards/collection.svelte.ts)                         | コレクションと取得状態               |
+| [src/lib/cards/celebration.ts](../../../src/lib/cards/celebration.ts)                                     | CARD_REVEAL_EFFECTS                  |
+| [src/lib/components/CardDetailDialog.svelte](../../../src/lib/components/CardDetailDialog.svelte)         | 取得演出の段階（packPhase）          |
+| [src/lib/components/CardPack.svelte](../../../src/lib/components/CardPack.svelte)                         | パックの描画と破る操作               |
+| [src/lib/components/CardTilt.svelte](../../../src/lib/components/CardTilt.svelte)                         | カードの傾きと光の層                 |
+| [src/lib/cards/tilt.ts](../../../src/lib/cards/tilt.ts)                                                   | 傾き・光と影の位置・レア度ごとの箔   |
+| [src/routes/styles/tokens.css](../../../src/routes/styles/tokens.css)                                     | `.card-paper`（白い紙のカード面）    |
+| [src/lib/components/AffirmationCard.svelte](../../../src/lib/components/AffirmationCard.svelte)           | 詳細の面（detail）と累計の色         |
+| [src/lib/cards/drawn-tier.ts](../../../src/lib/cards/drawn-tier.ts)                                       | 累計の段階表                         |
+| [src/lib/components/CardBack.svelte](../../../src/lib/components/CardBack.svelte)                         | カードの背                           |
+| [src/lib/cards/pack-assets.ts](../../../src/lib/cards/pack-assets.ts)                                     | 開封の閾値と画像の先読み             |
+| [src/lib/components/ZenkatsuPlay.svelte](../../../src/lib/components/ZenkatsuPlay.svelte)                 | ゲームの進行、おためしカードの印     |
+| [src/lib/components/ZenkatsuBoard.svelte](../../../src/lib/components/ZenkatsuBoard.svelte)               | 手札の組み立てと並び                 |
+| [src/lib/components/CardNewsList.svelte](../../../src/lib/components/CardNewsList.svelte)                 | カードニュースの表示対象とページ送り |
+| [src/lib/components/CardShareBoard.svelte](../../../src/lib/components/CardShareBoard.svelte)             | おすそわけボード・ほしい宣言         |
+| [src/lib/cards/share-board.ts](../../../src/lib/cards/share-board.ts)                                     | 絞り込み・案内・ルールの写し         |
+| [src/lib/components/CardAutoDonateNotice.svelte](../../../src/lib/components/CardAutoDonateNotice.svelte) | 引いた1枚がボードに並んだ案内        |
+| [src/lib/card/render.ts](../../../src/lib/card/render.ts)                                                 | 名刺画像生成                         |
 
 ## 出典と変更時の扱い
 

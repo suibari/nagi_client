@@ -1,0 +1,21 @@
+@{{handle}} さん
+
+新しいメールアドレスを確認するためのコードです。
+Here is your code to confirm your new email address.
+
+    {{code}}
+
+有効期限 / Expires in: {{valid_for}}
+
+次の画面で入力してください。
+Enter the code here:
+{{verify_page}}{{#if verify_link}}
+
+このリンクからも確認できます。
+You can also verify with this link:
+{{{verify_link}}}{{/if}}
+
+----------
+
+お心当たりがない場合は、このメールを破棄してください。
+If you did not request this, please ignore this email.

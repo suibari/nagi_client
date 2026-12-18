@@ -1,0 +1,13 @@
+@{{handle}} さん
+
+パスキーを使えないときのために、パスワードを設定するリンクをお送りします。
+Use this link to set a password if you can’t use your passkey.
+
+{{{url}}}
+
+有効期限 / Expires in: {{valid_for}}
+
+----------
+
+お心当たりがない場合は、このメールを破棄してください。
+If you did not request this, please ignore this email.

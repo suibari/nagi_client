@@ -147,7 +147,7 @@ describe('詳細モーダルのカード面（CARD-16）', () => {
 	});
 });
 
-describe('累計の色の読みやすさ（CARD-17）', () => {
+describe('累計の色の読みやすさ（CARD-15）', () => {
 	const luminance = ([r, g, b]: [number, number, number]) => {
 		const [lr, lg, lb] = [r, g, b].map((c) => {
 			const v = c / 255;
