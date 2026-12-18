@@ -118,7 +118,7 @@ NagiのサーバーへのOAuthは `prompt=create` を付ける。付けないと
 
 **課題**：パスキーと確認コードの手順を省き、ふだん使うサービスのアカウントで始められるようにしたい。上流は外部サービスに対応しているが、登録の画面は連絡手段の選択やアプリパスワードの控えを含み、失敗したときの文は英語のまま出る。 [AUTH-15](spec.md#auth-15)
 
-**採用判断**：本体は無改造のまま（D11）、ボタンと戻ったあとの画面を差し替える。サーバーが返す一覧からボタンを作るので、有効・無効はサーバーの設定だけで決まる。無料で使えるGoogle・Discord・GitHub・GitLabを対象とし、有料のAppleは加えない。有効にする手順は [pds-ui/external-services.md](../../../pds-ui/external-services.md) に置く。
+**採用判断**：本体は無改造のまま（D11）、ボタンと戻ったあとの画面を差し替える。サーバーが返す一覧からボタンを作るので、有効・無効はサーバーの設定だけで決まる。無料で使えるGoogle・Discord・GitHubを対象とし、有料のAppleは加えない。GitLabも当初は対象にしていたが、プライバシーポリシーに書く外部サービスを3つに絞ったため有効にしない（オーナーの決定、2026-12-17、[MOD-10](../moderation-privacy/spec.md#mod-10)）。有効にする手順は [pds-ui/external-services.md](../../../pds-ui/external-services.md) に置く。
 
 最初から見せるのはGoogle・Discord・GitHubとし、順番は画面側の一覧で固定する。ほかのサービスは「ほかの方法」にまとめる。当初はGoogleとDiscordだけを前に出していたが、3つを設定したあとの画面で、GitHubが隠れて選べる方法が一目で分からなかった（2026-12-18、オーナー決定）。登録画面とログイン画面は同じ部品で並べる。ログイン画面だけ、ボタンの上に、アカウントがなくてもボタンから作れることを一文で示す。見出しの「ログイン」は送信ボタンと同じ訳語なので変えない。 [show-github-on-pds-login](../../changes/archive/2026-12-18-show-github-on-pds-login/design.md) [Issue #430](https://github.com/suibari/nagi_client/issues/430)
 

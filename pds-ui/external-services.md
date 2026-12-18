@@ -1,6 +1,6 @@
 # 外部サービスでの登録を有効にする手順
 
-Google・Discord・GitHub・GitLabのアカウントで、Nagiのサーバーに登録・ログインできるようにする手順。どれも無料で使える。Appleは年99ドルの加入が必要なため、対象にしていない。仕様は [AUTH-15](../openspec/specs/auth-session/spec.md#auth-15)、理由は [D12](../openspec/specs/auth-session/design.md) にある。
+Google・Discord・GitHubのアカウントで、Nagiのサーバーに登録・ログインできるようにする手順。どれも無料で使える。Appleは年99ドルの加入が必要なため、対象にしていない。GitLabはプライバシーポリシーに書いていないため、有効にしない（[MOD-10](../openspec/specs/moderation-privacy/spec.md#mod-10)）。仕様は [AUTH-15](../openspec/specs/auth-session/spec.md#auth-15)、理由は [D12](../openspec/specs/auth-session/design.md) にある。
 
 管理画面の項目は、2026-12-17に各社の公式資料で確かめた。実際の管理画面では試していないため、名前が少し違うことがある。「★」は公式資料で名前を確かめられなかった項目。
 
@@ -79,16 +79,7 @@ Google・Discord・GitHub・GitLabのアカウントで、Nagiのサーバーに
 
 「GitHub Apps」は別のものなので、選ばない。
 
-## 4. GitLab
-
-1. [GitLab.com](https://gitlab.com/) で、右上のアイコン → **Edit profile** → 左の **Access** → **Applications** を開く。
-2. **Add new application** を押す。
-3. **Name** に `Nagi`、**Redirect URI** に戻り先を入れる。
-4. 「Confidential」の欄★があれば、選んだままにする。
-5. **Scopes** は `openid`、`profile`、`email` の3つだけを選ぶ。細かい権限（fine-grained permissions）は空にする。
-6. **Save application** を押し、**Application ID** と **Secret** を控える。**シークレットは、このときしか表示されない。** 控え損ねたら **Renew secret** で作り直す。
-
-## 5. サーバーに設定する
+## 4. サーバーに設定する
 
 サーバーの環境変数に次を加える。使わないサービスの行は書かない。
 
@@ -104,14 +95,9 @@ SSO_DISCORD_CLIENT_SECRET=（DiscordのClient Secret）
 SSO_GITHUB_ENABLED=true
 SSO_GITHUB_CLIENT_ID=（GitHubのClient ID）
 SSO_GITHUB_CLIENT_SECRET=（GitHubのClient secret）
-
-SSO_GITLAB_ENABLED=true
-SSO_GITLAB_ISSUER=https://gitlab.com
-SSO_GITLAB_CLIENT_ID=（GitLabのApplication ID）
-SSO_GITLAB_CLIENT_SECRET=（GitLabのSecret）
 ```
 
-`SSO_GITLAB_ISSUER` は末尾に `/` を付けない。`PDS_HOSTNAME` は `pds.nagi.nexus` のままにする。この値から戻り先が決まる。
+`PDS_HOSTNAME` は `pds.nagi.nexus` のままにする。この値から戻り先が決まる。
 
 サーバーを再起動し、設定した数だけサービスが返ることを確かめる。
 
@@ -119,7 +105,7 @@ SSO_GITLAB_CLIENT_SECRET=（GitLabのSecret）
 curl https://pds.nagi.nexus/oauth/sso/providers
 ```
 
-## 6. 公開の前に確かめる
+## 5. 公開の前に確かめる
 
 招待制のまま、サービスごとに次を確かめる。
 
@@ -130,13 +116,13 @@ curl https://pds.nagi.nexus/oauth/sso/providers
 
 iPhone・Android・PCのほか、ホーム画面に加えたNagiからも試す。
 
-**プライバシーポリシーの改定が先になる。** 外部サービスから受け取る情報を加えた[改定案](../openspec/changes/archive/2026-12-17-add-signup-external-services/legal-draft.md)は、まだ承認されていない。Googleなどの登録にもこのページを使うため、公開の前に改定する。
+**プライバシーポリシーの改定が先になる。** 外部サービスから受け取る情報を加えた改定（[MOD-10](../openspec/specs/moderation-privacy/spec.md#mod-10)）が公開されてから有効にする。Googleなどの登録にもこのページを使う。
 
 ## うまくいかないとき
 
 | 症状                                               | 確かめること                                                                  |
 | -------------------------------------------------- | ----------------------------------------------------------------------------- |
-| ボタンが出ない                                     | `SSO_…_ENABLED=true` の行と再起動。GitLabは `SSO_GITLAB_ISSUER`               |
+| ボタンが出ない                                     | `SSO_…_ENABLED=true` の行と再起動                                             |
 | サーバーが起動しない                               | 有効にしたサービスのIDとシークレットが、両方そろっているか                    |
 | 外部サービスの画面で「redirect_uri」のエラーになる | 登録した戻り先が、上の表と1文字も違わないか。Googleは反映まで待つ             |
 | 戻ったあと「接続がうまくいきませんでした」と出る   | シークレットの写し間違い。サーバーのログの `SSO token exchange failed` を見る |

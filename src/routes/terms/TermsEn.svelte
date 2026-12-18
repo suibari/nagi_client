@@ -62,7 +62,8 @@
 	</li>
 	<li>
 		<strong>PDS</strong>: Where your account and records live on the AT Protocol - a provider you
-		chose, or a server you run yourself.
+		chose, or a server you run yourself. If you choose “Nagi” when you sign up, it is a server run
+		by the operator (“Nagi’s server”).
 	</li>
 	<li>
 		<strong>AppView</strong>: A system that collects public records from PDSes to display and search
@@ -92,7 +93,17 @@
 <ul>
 	<li>
 		You sign in through AT Protocol OAuth.
-		<strong>The operator never receives your password and never stores it.</strong>
+		<strong>The Nagi app never receives your password.</strong> If you choose “Nagi” when you sign up,
+		Nagi’s server receives your password when you sign up and log in, and stores it in an irreversible
+		form.
+	</li>
+	<li>
+		Please register an email address you can receive mail at, so that you can get back into your
+		account on Nagi’s server.
+	</li>
+	<li>
+		To delete an account on Nagi’s server, please contact us at the address in
+		<a href="#t17">Section 17</a>. “Delete data” in Settings does not delete the account.
 	</li>
 	<li>When you sign in, you are shown the scope of what the Service may do with your PDS.</li>
 	<li>
@@ -309,6 +320,10 @@
 	<li>Suspending display of the account on the Service</li>
 	<li>Reporting to law enforcement where required by law</li>
 </ol>
+<p>
+	As a rule, these actions are taken on the Service (the AppView). We suspend an account on Nagi’s
+	server only in serious cases, such as illegal activity or attacks on the server.
+</p>
 <div class="callout warn">
 	<p>
 		<strong
@@ -378,6 +393,11 @@
 	the AT Protocol: in principle, your data is not lost when the Service ends.
 	<strong>"Kossori" posts and diaries are the one exception</strong> - they are never stored in a PDS,
 	so they are lost when the Service ends.
+</p>
+<p>
+	If we shut down Nagi’s server, we will announce it at least three months in advance and explain
+	how to move to another server. If you do not move, posts and other data on that server will be
+	lost.
 </p>
 
 <h2 id="t12">12. Disclaimer</h2>
