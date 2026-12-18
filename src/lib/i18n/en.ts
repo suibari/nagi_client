@@ -1157,7 +1157,7 @@ export const en: Messages = {
 	joinFinaleCta: 'Start using Nagi',
 	loginOrStart: 'Sign in / Start using Nagi',
 	loginSignupRedirecting: 'Opening registration…',
-	loginStartFailed: 'Could not open the next screen. Please try again.',
+	reauthLead: 'Could not update permissions.',
 	failureUnavailable: (p: { lead: string }) =>
 		`${p.lead} The server could not be reached. Please wait a while and try again.`,
 	failureOffline: (p: { lead: string }) =>

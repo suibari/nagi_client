@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { notifyReauthFailure } from '$lib/oauth/reauthorize-failure';
 	import Button from '$lib/components/Button.svelte';
 	import Spinner from '$lib/components/Spinner.svelte';
 	import { m } from '$lib/i18n/i18n.svelte';
@@ -18,6 +19,8 @@
 			if ($session !== current) return;
 			setOAuthReturnTo(location.pathname + location.search + location.hash);
 			await signIn(current.did, { ...options, refreshPermissions: true });
+		} catch (cause) {
+			notifyReauthFailure(cause);
 		} finally {
 			busy = false;
 		}

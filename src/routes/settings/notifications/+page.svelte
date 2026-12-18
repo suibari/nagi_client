@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { notifyReauthFailure } from '$lib/oauth/reauthorize-failure';
 	import Button from '$lib/components/Button.svelte';
 	import Spinner from '$lib/components/Spinner.svelte';
 	import { onMount } from 'svelte';
@@ -167,6 +168,8 @@
 		try {
 			// 権限の取り直しでオプトイン済みの機能を落とさないよう、現状を含めて要求する。
 			await signIn($session.did, { ...(await grantedOptIns()), refreshPermissions: true });
+		} catch (cause) {
+			notifyReauthFailure(cause);
 		} finally {
 			reauthBusy = false;
 		}

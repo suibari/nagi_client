@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { notifyReauthFailure } from '$lib/oauth/reauthorize-failure';
 	import { page } from '$app/state';
 	import { replaceState } from '$app/navigation';
 	import Button from '$lib/components/Button.svelte';
@@ -118,7 +119,7 @@
 				privateSpace: true,
 				privateSpaceMigration: true,
 				refreshPermissions: true,
-			});
+			}).catch(notifyReauthFailure);
 			return;
 		}
 		await migrate(current);

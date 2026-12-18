@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { notifyReauthFailure } from '$lib/oauth/reauthorize-failure';
 	import Button from '$lib/components/Button.svelte';
 	import { m } from '$lib/i18n/i18n.svelte';
 	import { grantedOptIns } from '$lib/optin/scope-optin';
@@ -20,6 +21,8 @@
 		busy = true;
 		try {
 			await signIn($session.did, { ...(await grantedOptIns()), refreshPermissions: true });
+		} catch (cause) {
+			notifyReauthFailure(cause);
 		} finally {
 			busy = false;
 		}

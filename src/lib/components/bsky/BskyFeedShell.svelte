@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { notifyReauthFailure } from '$lib/oauth/reauthorize-failure';
 	import type { BskyFeed } from '$lib/bsky/feed.svelte';
 	import type { BskyFeedRef } from '$lib/bsky/agent';
 	import { bskyFeedFor as feedFor, bskyFeeds as cache } from '$lib/feed/feed-caches';
@@ -95,6 +96,8 @@
 		markCrosspostPending();
 		try {
 			await signIn($session.did, { ...(await grantedOptIns()), crosspost: true });
+		} catch (cause) {
+			notifyReauthFailure(cause);
 		} finally {
 			reauthorizing = false;
 		}

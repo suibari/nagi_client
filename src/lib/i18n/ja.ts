@@ -1186,7 +1186,7 @@ export const ja = {
 	joinFinaleCta: 'Nagiをはじめる',
 	loginOrStart: 'ログイン / Nagiをはじめる',
 	loginSignupRedirecting: '登録画面へ移動しています…',
-	loginStartFailed: '画面を開けませんでした。もう一度お試しください。',
+	reauthLead: '権限を更新できませんでした。',
 	// 失敗の文言（UI-24）。lead は「何ができなかったか」の1文目。
 	failureUnavailable: (p: { lead: string }) =>
 		`${p.lead}サーバーに接続できないため、時間をおいて、もう一度お試しください。`,

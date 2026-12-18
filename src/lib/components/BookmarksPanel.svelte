@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { notifyReauthFailure } from '$lib/oauth/reauthorize-failure';
 	import Button from '$lib/components/Button.svelte';
 	import Spinner from '$lib/components/Spinner.svelte';
 	import { getBookmarks } from '$lib/api/appview';
@@ -150,7 +151,9 @@
 	}
 	async function reauthorize() {
 		if (!$session) return;
-		await signIn($session.did, { ...(await grantedOptIns()), refreshPermissions: true });
+		await signIn($session.did, { ...(await grantedOptIns()), refreshPermissions: true }).catch(
+			notifyReauthFailure,
+		);
 	}
 </script>
 

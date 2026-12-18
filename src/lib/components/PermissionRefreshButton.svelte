@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { reauthFailureMessage } from '$lib/oauth/reauthorize-failure';
 	import Button from '$lib/components/Button.svelte';
 	import { m } from '$lib/i18n/i18n.svelte';
 	import { session, setOAuthReturnTo, signIn } from '$lib/oauth/session.svelte';
@@ -15,7 +16,7 @@
 			setOAuthReturnTo(location.pathname + location.search + location.hash);
 			await signIn($session.did, { ...(await grantedOptIns()), refreshPermissions: true });
 		} catch (cause) {
-			error = cause instanceof Error ? cause.message : m.loginStartFailed();
+			error = reauthFailureMessage(cause);
 		} finally {
 			busy = false;
 		}

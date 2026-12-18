@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { reauthFailureMessage } from '$lib/oauth/reauthorize-failure';
 	import { page } from '$app/state';
 	import { onMount } from 'svelte';
 	import { get } from 'svelte/store';
@@ -208,8 +209,8 @@
 		try {
 			const optIns = await grantedOptIns();
 			if (isCurrent()) await signIn(owner.did, { ...optIns, refreshPermissions: true });
-		} catch {
-			if (isCurrent()) error = m.reportFailed();
+		} catch (cause) {
+			if (isCurrent()) error = reauthFailureMessage(cause);
 		} finally {
 			if (isCurrent()) busy = false;
 		}

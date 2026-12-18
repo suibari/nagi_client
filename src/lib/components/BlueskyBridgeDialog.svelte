@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { reauthFailureMessage } from '$lib/oauth/reauthorize-failure';
 	import { page } from '$app/state';
 	import { onMount } from 'svelte';
 	import { getProfiles, getBlueskyMoodImport, startBlueskyMoodImport } from '$lib/api/appview';
@@ -106,8 +107,8 @@
 		busy = true;
 		try {
 			await reauthorizeBridge(`${page.url.pathname}${page.url.search}`);
-		} catch {
-			error = m.bridgeStartFailed();
+		} catch (cause) {
+			error = reauthFailureMessage(cause);
 		} finally {
 			busy = false;
 		}

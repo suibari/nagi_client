@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { reauthFailureMessage } from '$lib/oauth/reauthorize-failure';
 	import Button from '$lib/components/Button.svelte';
 	import Spinner from '$lib/components/Spinner.svelte';
 	import { portal } from '$lib/actions/portal';
@@ -24,7 +25,7 @@
 			// クロスポストの保留フラグは立てない。権限を足すだけで「Blueskyにも」を勝手に有効にしない。
 			await signIn($session.did, { ...(await grantedOptIns()), crosspost: true });
 		} catch (cause) {
-			error = cause instanceof Error ? cause.message : m.loginStartFailed();
+			error = reauthFailureMessage(cause);
 			busy = false;
 		}
 	}

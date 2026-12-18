@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { reauthFailureMessage } from '$lib/oauth/reauthorize-failure';
 	import Button from '$lib/components/Button.svelte';
 	import { onDestroy, onMount } from 'svelte';
 	import {
@@ -216,6 +217,9 @@
 		setOAuthReturnTo('/news');
 		try {
 			await signIn($session.did, { ...(await grantedOptIns()), refreshPermissions: true });
+		} catch (cause) {
+			// 権限の更新のボタンは permissionError の間、同じ欄に残る。
+			error = reauthFailureMessage(cause);
 		} finally {
 			busy = false;
 		}

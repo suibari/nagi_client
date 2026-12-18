@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { notifyReauthFailure } from '$lib/oauth/reauthorize-failure';
 	import Button from '$lib/components/Button.svelte';
 	import { m } from '$lib/i18n/i18n.svelte';
 	import { oauthReady, session, signIn } from '$lib/oauth/session.svelte';
@@ -46,6 +47,8 @@
 		markCrosspostPending();
 		try {
 			await signIn($session.did, { ...(await grantedOptIns()), crosspost: true });
+		} catch (cause) {
+			notifyReauthFailure(cause);
 		} finally {
 			blueskyBusy = false;
 		}
