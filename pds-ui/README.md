@@ -67,4 +67,4 @@ pds-ui/build.sh /tmp/nagi-pds-ui
 1. `build.sh` の `TAG` と `COMMIT` を変えて実行する。
 2. 差分が当たらなければ、上流の変更を読んで `patches/0001-nagi.patch` を作り直す。
 3. 新しい版を使い捨ての環境で動かし、登録から戻るまで、外部サービス、許可の画面、メールを確かめる。**台帳（`PLC_DIRECTORY_URL`）とリレー（`CRAWLERS`）は必ずモックに向ける。** 既定のままだと、試したアカウントが公開の台帳に残る。
-4. リスト投稿の許可（`space:`）に対応したら、`isListPostScope` とログイン画面の一言を外す。
+4. リスト投稿の許可（`space:`）に対応したら、`isListPostScope` と許可の画面の一言を外す。
