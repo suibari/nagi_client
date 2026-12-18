@@ -191,6 +191,10 @@
 	<footer>
 		<div class="notes">
 			<p class="profile-note">
+				{m.tutorialScopeNote()}
+				<a href="/settings/crosspost" onclick={close}>{m.tutorialScopeLink()}</a>
+			</p>
+			<p class="profile-note">
 				{m.tutorialFollowsNote()}
 				<a href="/settings/bluesky-bridge?follows=1" onclick={close}>{m.tutorialFollowsLink()}</a>
 			</p>

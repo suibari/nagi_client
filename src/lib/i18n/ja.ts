@@ -2188,7 +2188,7 @@ export const ja = {
 	tutorialDoneAria: '完了',
 	tutorialPostTitle: '思ったことをポストしてみましょう',
 	tutorialPostBody:
-		'何気ないひとことで大丈夫です。botたんが受けとめます。3行日記で書くこともできます',
+		'何気ないひとことで大丈夫です。botたんが受けとめます。3行日記で書くこともできます。公開範囲は投稿ごとに選べ、自分とbotたんだけが読める「こっそり」や、Blueskyへの同時投稿もできます',
 	tutorialReactionTitle: '誰かに絵文字を送ってみましょう',
 	tutorialReactionBody: '言葉にしなくても、絵文字ひとつで気持ちが届きます',
 	tutorialCardTitle: '今日のカードを引いてみましょう',
@@ -2201,14 +2201,17 @@ export const ja = {
 	firstWeekTrilinesBody: '今日のことを3行で残せます。botたんに相談しながら書くこともできます',
 	firstWeekMoodTitle: '感情グラフを見てみませんか',
 	firstWeekMoodBody: 'これまでのポストから読み取った気持ちを、振り返れます',
+	firstWeekTabsTitle: 'Blueskyのフィードをタブに並べてみませんか',
+	firstWeekTabsBody:
+		'Blueskyのフォロー中やお気に入りのフィードを、Nagiのタブで読めます。Blueskyの通知もNagiで見られます',
 	firstWeekZenkatsuTitle: '引いたカードで、ゼンカツ！に参加してみませんか',
 	firstWeekZenkatsuBody:
 		'今日のお題に、手持ちのカードで答える遊びです。書かなくても参加でき、botたんがひとこと返します',
-	firstWeekInstallTitle: 'Nagiをホーム画面に追加しませんか',
-	firstWeekInstallBody: 'アプリのように、ホーム画面からすぐに開けます',
 	firstWeekHintClose: '今日は表示しない',
 	tutorialProfileNote: 'プロフィールはBlueskyからコピーしました。',
 	tutorialProfileLink: '設定で変える',
+	tutorialScopeNote: 'Blueskyにも投稿するには、先に設定が必要です。',
+	tutorialScopeLink: 'クロスポストを設定する',
 	tutorialFollowsNote: 'Blueskyでフォローしている人を、ホームに追加できます。',
 	tutorialFollowsLink: 'フォローを取り込む',
 	tutorialDismiss: 'もう表示しない',

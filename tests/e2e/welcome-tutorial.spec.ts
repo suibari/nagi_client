@@ -60,6 +60,20 @@ test('tasks start with the ones that need no writing, and the mood graph is gone
 	await expect(dialog.getByText('感情グラフ')).toHaveCount(0);
 });
 
+test('the post task explains who can see a post and links to crosspost settings', async ({
+	page,
+}) => {
+	await page.goto('/dev/e2e/welcome-tutorial');
+	const dialog = page.getByRole('dialog', { name: 'Nagiのはじめかた' });
+	await expect(dialog.locator('.task')).toHaveCount(3);
+	const post = dialog.getByRole('button', { name: /思ったことをポストしてみましょう/ });
+	await expect(post).toContainText('「こっそり」');
+	await expect(post).toContainText('Blueskyへの同時投稿');
+	await dialog.getByRole('link', { name: 'クロスポストを設定する' }).click();
+	await expect(page).toHaveURL(/\/settings\/crosspost$/);
+	await expect(dialog).toBeHidden();
+});
+
 const sampleDraw = {
 	card: {
 		id: 1,
@@ -154,39 +168,47 @@ test.describe('first week hints (PROFILE-21)', () => {
 		await expect(page.getByText('3行日記を書いてみませんか')).toHaveCount(0);
 	});
 
-	test('day 6 offers Zenkatsu even to someone who has not posted, and opens it', async ({
+	test('day 6 offers custom tabs even to someone who has not posted, and opens the tab settings', async ({
 		page,
 	}) => {
 		await page.goto('/dev/e2e/welcome-tutorial?day=6&done=reaction,card&closed');
+		const hint = page.getByRole('button', { name: /Blueskyのフィードをタブに並べてみませんか/ });
+		await expect(hint).toBeVisible();
+		await expect(hint).toContainText('Blueskyの通知もNagiで見られます');
+		await hint.click();
+		await expect(page).toHaveURL(
+			/\/settings\/feed-tabs\?returnTo=%2F$|\/settings\/feed-tabs\?returnTo=\/$/,
+		);
+	});
+
+	test('the custom tabs hint stays away from someone who already has a Bluesky tab', async ({
+		page,
+	}) => {
+		await page.goto('/dev/e2e/welcome-tutorial?day=7&done=post&closed&bskytab');
+		await expect(page.getByRole('button', { name: 'Nagiのはじめかたを開く' })).toBeVisible();
+		await expect(page.getByText('Blueskyのフィードをタブに並べてみませんか')).toHaveCount(0);
+	});
+
+	test('day 8 offers Zenkatsu even to someone who has not posted, and opens it', async ({
+		page,
+	}) => {
+		await page.goto('/dev/e2e/welcome-tutorial?day=6&done=reaction,card&closed');
+		await expect(page.getByText('ゼンカツ！に参加してみませんか')).toHaveCount(0);
+		await page.goto('/dev/e2e/welcome-tutorial?day=8&done=reaction,card&closed');
 		const hint = page.getByRole('button', { name: /ゼンカツ！に参加してみませんか/ });
 		await expect(hint).toBeVisible();
 		await hint.click();
 		await expect(page).toHaveURL(/\/cards$/);
 	});
 
-	test('day 8 offers adding to the home screen only where the browser can install', async ({
-		page,
-	}) => {
-		await page.goto('/dev/e2e/welcome-tutorial?day=8&done=post&closed&installable');
-		const hint = page.getByRole('button', { name: /ホーム画面に追加しませんか/ });
-		await expect(hint).toBeVisible();
-		await hint.click();
-		await expect(hint).toBeHidden();
-		await expect(page.getByRole('button', { name: 'Nagiのはじめかたを開く' })).toBeVisible();
-
-		await page.goto('/dev/e2e/welcome-tutorial?day=9&done=post&closed');
-		await expect(page.getByRole('button', { name: 'Nagiのはじめかたを開く' })).toBeVisible();
-		await expect(page.getByText('ホーム画面に追加しませんか')).toHaveCount(0);
-	});
-
 	test('nothing shows from day 10', async ({ page }) => {
-		await page.goto('/dev/e2e/welcome-tutorial?day=10&done=post&closed&installable');
+		await page.goto('/dev/e2e/welcome-tutorial?day=10&done=post&closed');
 		await expect(page.getByRole('button', { name: 'Nagiのはじめかたを開く' })).toBeVisible();
 		for (const text of [
 			'3行日記を書いてみませんか',
 			'感情グラフを見てみませんか',
+			'Blueskyのフィードをタブに並べてみませんか',
 			'ゼンカツ！に参加してみませんか',
-			'ホーム画面に追加しませんか',
 		])
 			await expect(page.getByText(text)).toHaveCount(0);
 	});

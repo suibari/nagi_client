@@ -2164,7 +2164,7 @@ export const en: Messages = {
 	tutorialDoneAria: 'Done',
 	tutorialPostTitle: "Post what's on your mind",
 	tutorialPostBody:
-		'Anything small is fine. Bot-tan will take it in. You can also write a three-line diary',
+		'Anything small is fine. Bot-tan will take it in. You can also write a three-line diary. You choose who can see each post, from “Limited” (only you and Bot-tan) to posting on Bluesky too',
 	tutorialReactionTitle: 'Send someone an emoji',
 	tutorialReactionBody: 'One emoji can say what words don’t',
 	tutorialCardTitle: "Draw today's card",
@@ -2177,14 +2177,17 @@ export const en: Messages = {
 	firstWeekTrilinesBody: 'Keep today in three lines. You can ask Bot-tan for help while you write',
 	firstWeekMoodTitle: 'Take a look at your mood graph',
 	firstWeekMoodBody: 'Look back on the feelings read from your posts so far',
+	firstWeekTabsTitle: 'Put your Bluesky feeds in your tabs',
+	firstWeekTabsBody:
+		'Read your Bluesky Following and favorite feeds in Nagi tabs. You can also see your Bluesky notifications in Nagi',
 	firstWeekZenkatsuTitle: 'Play Zenkatsu! with the cards you drew',
 	firstWeekZenkatsuBody:
 		"Answer today's theme with cards from your hand. No writing needed, and Bot-tan replies with a few words",
-	firstWeekInstallTitle: 'Add Nagi to your home screen',
-	firstWeekInstallBody: 'Open it straight from your home screen, just like an app',
 	firstWeekHintClose: 'Hide for today',
 	tutorialProfileNote: 'We copied your profile from Bluesky.',
 	tutorialProfileLink: 'Change it in settings',
+	tutorialScopeNote: 'To post on Bluesky too, turn it on in settings first.',
+	tutorialScopeLink: 'Set up crossposting',
 	tutorialFollowsNote: 'You can add people you follow on Bluesky to Home.',
 	tutorialFollowsLink: 'Import follows',
 	tutorialDismiss: "Don't show again",
