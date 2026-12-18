@@ -208,6 +208,13 @@ for (const [label, width, height] of [
 				expect(box.y).toBeGreaterThanOrEqual(search.y + search.height);
 				if (await botNow.count())
 					expect((await botNow.first().boundingBox())!.y).toBeGreaterThan(box.y);
+				// ヘッダーだけ枠の端までアクセントの面にし、本文はほかの枠と同じにする（UI-19）。
+				const head = (await place.locator('.heading').boundingBox())!;
+				expect(head.x).toBe(box.x + 1);
+				expect(head.width).toBe(box.width - 2);
+				const icon = (await place.locator('.card-badge svg').boundingBox())!;
+				const badge = (await place.locator('.card-badge').boundingBox())!;
+				expect(Math.abs(icon.x + icon.width / 2 - (badge.x + badge.width / 2))).toBeLessThan(0.5);
 			} else {
 				expect(box.y).toBe(0);
 				// 通常も重要も同じアクセントの面で、36pxの細バーにする（UI-19）。
