@@ -111,6 +111,15 @@ describe('AUTH-14 registration form', () => {
 		});
 	});
 
+	it('AUTH-16 keeps only the name when a whole handle is pasted', async () => {
+		await open('register');
+		const field = screen.getByLabelText('ハンドル') as HTMLInputElement;
+		await fireEvent.input(field, { target: { value: 'alice' } });
+		await fireEvent.input(field, { target: { value: '@alice.nagi.nexus' } });
+		expect(field.value).toBe('alice');
+		expect(screen.getByText('.nagi.nexus')).toBeInTheDocument();
+	});
+
 	it('AUTH-15 shows no divider when no service is enabled', async () => {
 		await open('register');
 		expect(document.querySelector('.nagi-sso')).toBeNull();

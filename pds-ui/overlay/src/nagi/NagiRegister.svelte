@@ -13,6 +13,7 @@
 	import { performPasskeyRegistration } from '../lib/flows/perform-passkey-registration';
 	import { unsafeAsEmail } from '../lib/types/branded';
 	import HandleField from './HandleField.svelte';
+	import { syncHandleField, toHandleName } from './handle-name';
 	import LegalNote from './LegalNote.svelte';
 	import SsoButtons from './SsoButtons.svelte';
 	import VerifyEmail from './VerifyEmail.svelte';
@@ -289,7 +290,9 @@
 				available={flow.state.handleAvailable}
 				disabled={busy}
 				onInput={(value) => {
-					if (flow) flow.info.handle = value;
+					const name = toHandleName(value, domains[0]);
+					if (flow) flow.info.handle = name;
+					syncHandleField('handle', name);
 				}}
 			/>
 			<div class="nagi-field">
