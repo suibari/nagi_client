@@ -133,6 +133,19 @@ button:not(.link, .sm, .icon, .tertiary),
 	line-height: 1.7;
 }
 
+/* 登録の画面は、PCの幅ではログイン画面（上流の .page-sm）と同じ広さ・枠なしにする。 */
+@media (min-width: 481px) {
+	.nagi-page {
+		width: auto;
+		max-width: var(--width-md);
+		margin: 0 auto;
+		padding: var(--space-7);
+		border: none;
+		border-radius: 0;
+		background: none;
+	}
+}
+
 .nagi-card h1 {
 	margin-bottom: 8px;
 }

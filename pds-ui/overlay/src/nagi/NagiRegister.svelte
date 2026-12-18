@@ -272,7 +272,7 @@
 	}
 </script>
 
-<div class="nagi-card">
+<div class="nagi-card nagi-page">
 	{#if loadFailed}
 		<h1>{$_('oauth.error.title')}</h1>
 		<p role="alert">{$_('nagi.register.loadFailed')}</p>

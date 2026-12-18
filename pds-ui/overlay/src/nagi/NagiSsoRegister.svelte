@@ -212,7 +212,7 @@
 	);
 </script>
 
-<div class="nagi-card">
+<div class="nagi-card nagi-page">
 	{#if view === 'loading'}
 		<div class="loading"></div>
 	{:else if view === 'failed'}
