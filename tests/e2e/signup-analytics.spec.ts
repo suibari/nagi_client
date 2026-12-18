@@ -404,9 +404,8 @@ test('offers the Nagi server first while it accepts registrations (AUTH-07)', as
 	await openSignupHosts(page);
 	const hosts = card.locator('.signup-provider');
 	await expect(hosts).toHaveText([/Nagi\s+おすすめ/, /Bluesky/]);
-	await expect(hosts.first()).toHaveAccessibleDescription(
-		/Nagiが運営するサーバーに登録します。.*リスト投稿は、いまはご利用いただけません。/,
-	);
+	await expect(hosts.first()).toHaveAccessibleDescription(/Nagiが運営するサーバーに登録します。/);
+	await expect(hosts.first()).not.toHaveAccessibleDescription(/リスト投稿/);
 	expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 
 	await hosts.first().click();
@@ -428,7 +427,10 @@ test('offers the Nagi server first while it accepts registrations (AUTH-07)', as
 	await page.goto(origin + '/login');
 	await card.locator('button.signup-create').click();
 	await expect(hosts.first()).toHaveText(/Nagi\s+Recommended/);
-	await expect(hosts.first()).toHaveAccessibleDescription(/List posts aren’t available yet\./);
+	await expect(hosts.first()).toHaveAccessibleDescription(
+		/Creates your account on a server run by Nagi\./,
+	);
+	await expect(hosts.first()).not.toHaveAccessibleDescription(/List posts/);
 });
 
 for (const state of ['invite only', 'unreachable', 'slow'] as const) {
