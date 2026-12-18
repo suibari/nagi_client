@@ -27,7 +27,6 @@ export function createMockBoardFetch(initial: CardBoardView, realFetch: Fetch): 
 	};
 	const give = (entry: CardBoardEntry, quantity: number): DonatedCard => {
 		entry.donatable = Math.max(0, entry.donatable - quantity);
-		entry.bulkDonatable = Math.max(0, (entry.bulkDonatable ?? 0) - quantity);
 		entry.card.duplicateCount = Math.max(1, (entry.card.duplicateCount ?? 1) - quantity);
 		board.balance += entry.zenny * quantity;
 		return {
@@ -55,9 +54,7 @@ export function createMockBoardFetch(initial: CardBoardView, realFetch: Fetch): 
 			const donated =
 				body.mode === 'single'
 					? board.cards.filter((e) => same(e, body.card) && e.donatable > 0).map((e) => give(e, 1))
-					: board.cards
-							.filter((e) => (e.bulkDonatable ?? 0) > 0)
-							.map((e) => give(e, e.bulkDonatable ?? 0));
+					: board.cards.filter((e) => e.donatable > 0).map((e) => give(e, e.donatable));
 			const result: DonateCardsResult = {
 				donated,
 				earned: donated.reduce((sum, d) => sum + d.zenny, 0),

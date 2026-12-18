@@ -79,10 +79,8 @@ export const ZENNY_RATES: { rarity: CardRarity; zenny: number }[] = [
 	{ rarity: 'AAR', zenny: 100 },
 ];
 export const BOT_AAR_PRICE = 300;
-/** 1枚ずつ置くときに残す枚数（CARD-07）。 */
-export const KEEP_PER_CARD = 1;
-/** まとめて置くときに残す枚数。引いてこれを超えた1枚は自動でボードに並ぶ（CARD-14）。 */
-export const ROTATION_KEEP = 3;
+/** 手元に残す枚数。1枚ずつ・まとめて・引いたときの自動で共通（CARD-07、CARD-14）。 */
+export const KEEP_PER_CARD = 3;
 export const WELCOME_ZENNY = 30;
 
 export type BoardFilter = 'all' | 'take' | 'want';
@@ -111,10 +109,8 @@ export function boardSummary(cards: CardBoardEntry[]) {
 	let wantedInStock = false;
 	let wantedByOthers = false;
 	for (const entry of cards) {
-		// 旧 AppView は bulkDonatable を返さない。その間は1枚ずつの数を使う（旧ルールでは同じ値）。
-		const bulk = entry.bulkDonatable ?? entry.donatable;
-		bulkCount += bulk;
-		bulkZenny += bulk * entry.zenny;
+		bulkCount += entry.donatable;
+		bulkZenny += entry.donatable * entry.zenny;
 		if (entry.wanted && entry.available && !entry.card.owned) wantedInStock = true;
 		if (canDonateOne(entry)) wantedByOthers = true;
 	}

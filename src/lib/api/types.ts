@@ -966,10 +966,8 @@ export type CardBoardEntry = {
 	price: number;
 	/** 置いたときにもらえる Ƶ（1枚あたり）。 */
 	zenny: number;
-	/** 1枚ずつなら今置ける枚数（手元に1枚を残し、ゼンカツでお休み中の在庫は除く）。 */
+	/** 今置ける枚数（手元に3枚を残し、ゼンカツでお休み中の在庫は除く）。 */
 	donatable: number;
-	/** まとめて置くときの枚数（ローテーションの3枚を残す）。旧 AppView では無い。 */
-	bulkDonatable?: number;
 	/** 未所持で在庫があり、残高が足りる。 */
 	canTake: boolean;
 	/** 自分が「ほしい」を付けている（CARD-13）。 */

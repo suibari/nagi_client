@@ -1942,7 +1942,7 @@ export const en: Messages = {
 	cardsTabBoard: 'Share Shop',
 	boardShopName: 'Share Shop',
 	boardShopGreeting:
-		"Hi! I'll take your doubles. From your 4th copy, I'll shelve new draws for you!",
+		"Hi! You keep 3 of each, and I'll take the 4th copy on. I'll shelve new 4th copies for you!",
 	boardShopThanksDonate: "Thanks! I'll pass it on to someone!",
 	boardShopThanksTake: 'Thanks! Take good care of it!',
 	boardBalanceLabel: 'Wallet',
@@ -1977,11 +1977,12 @@ export const en: Messages = {
 	boardHelpTitle: 'How sharing works',
 	boardHelpDonateTitle: 'Share',
 	boardHelpDonate1: (p) =>
-		`If someone wants a card, you can share it yourself, one at a time, from your second copy. Your last ${p.keep} always stays with you.`,
-	boardHelpDonateBulk: (p) =>
-		`“Share all” keeps ${p.keep} of each card so you can play Zenkatsu every day, and shares the rest.`,
+		`You keep ${p.keep} of each card, and copies from the ${p.keep + 1}th on are shared. That way you can play Zenkatsu every day.`,
 	boardHelpDonateAuto: (p) =>
-		`When a draw brings you to ${p.keep + 1} copies, that card goes to the shop automatically and you get Zenny. ${p.keep} stay with you for the Zenkatsu rotation.`,
+		`When a draw brings you a ${p.keep + 1}th copy, it goes to the shop automatically and you get Zenny.`,
+	boardHelpDonateOne: 'If someone wants a card, you can also share it yourself, one at a time.',
+	boardHelpDonateBulk: (p) =>
+		`Older extras (from the ${p.keep + 1}th copy on) can be put in the shop at once with “Share extras”.`,
 	boardHelpDonate2: 'Cards resting after a Zenkatsu play can be shared once their rest ends.',
 	boardHelpDonate3: "Sharing can't be undone. Anniversary cards can't be shared.",
 	boardHelpGetTitle: 'Get',

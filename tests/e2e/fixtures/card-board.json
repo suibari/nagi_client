@@ -20,8 +20,7 @@
 			"available": false,
 			"price": 1,
 			"zenny": 1,
-			"donatable": 4,
-			"bulkDonatable": 2,
+			"donatable": 2,
 			"canTake": false,
 			"wanted": false,
 			"wantedByOthers": true
@@ -45,8 +44,7 @@
 			"available": false,
 			"price": 1,
 			"zenny": 1,
-			"donatable": 1,
-			"bulkDonatable": 0,
+			"donatable": 0,
 			"canTake": false,
 			"wanted": false,
 			"wantedByOthers": false
@@ -71,7 +69,6 @@
 			"price": 1,
 			"zenny": 1,
 			"donatable": 0,
-			"bulkDonatable": 0,
 			"canTake": true,
 			"wanted": true,
 			"wantedByOthers": false
@@ -96,7 +93,6 @@
 			"price": 1,
 			"zenny": 1,
 			"donatable": 0,
-			"bulkDonatable": 0,
 			"canTake": false,
 			"wanted": true,
 			"wantedByOthers": false
@@ -121,7 +117,6 @@
 			"price": 1,
 			"zenny": 1,
 			"donatable": 0,
-			"bulkDonatable": 0,
 			"canTake": false,
 			"wanted": false,
 			"wantedByOthers": false
@@ -146,7 +141,6 @@
 			"price": 1,
 			"zenny": 1,
 			"donatable": 0,
-			"bulkDonatable": 0,
 			"canTake": false,
 			"wanted": false,
 			"wantedByOthers": false
@@ -171,7 +165,6 @@
 			"price": 1,
 			"zenny": 1,
 			"donatable": 0,
-			"bulkDonatable": 0,
 			"canTake": true,
 			"wanted": false,
 			"wantedByOthers": false
@@ -195,8 +188,7 @@
 			"available": false,
 			"price": 1,
 			"zenny": 1,
-			"donatable": 2,
-			"bulkDonatable": 0,
+			"donatable": 1,
 			"canTake": false,
 			"wanted": false,
 			"wantedByOthers": false
@@ -221,7 +213,6 @@
 			"price": 1,
 			"zenny": 1,
 			"donatable": 0,
-			"bulkDonatable": 0,
 			"canTake": false,
 			"wanted": false,
 			"wantedByOthers": false
@@ -246,7 +237,6 @@
 			"price": 1,
 			"zenny": 1,
 			"donatable": 0,
-			"bulkDonatable": 0,
 			"canTake": false,
 			"wanted": false,
 			"wantedByOthers": false
@@ -271,7 +261,6 @@
 			"price": 1,
 			"zenny": 1,
 			"donatable": 0,
-			"bulkDonatable": 0,
 			"canTake": true,
 			"wanted": false,
 			"wantedByOthers": false
@@ -296,7 +285,6 @@
 			"price": 1,
 			"zenny": 1,
 			"donatable": 0,
-			"bulkDonatable": 0,
 			"canTake": false,
 			"wanted": false,
 			"wantedByOthers": false
@@ -321,7 +309,6 @@
 			"price": 3,
 			"zenny": 3,
 			"donatable": 0,
-			"bulkDonatable": 0,
 			"canTake": true,
 			"wanted": false,
 			"wantedByOthers": false
@@ -345,8 +332,7 @@
 			"available": false,
 			"price": 3,
 			"zenny": 3,
-			"donatable": 2,
-			"bulkDonatable": 0,
+			"donatable": 0,
 			"canTake": false,
 			"wanted": false,
 			"wantedByOthers": true
@@ -371,7 +357,6 @@
 			"price": 3,
 			"zenny": 3,
 			"donatable": 0,
-			"bulkDonatable": 0,
 			"canTake": false,
 			"wanted": false,
 			"wantedByOthers": false
@@ -396,7 +381,6 @@
 			"price": 3,
 			"zenny": 3,
 			"donatable": 0,
-			"bulkDonatable": 0,
 			"canTake": false,
 			"wanted": false,
 			"wantedByOthers": false
@@ -421,7 +405,6 @@
 			"price": 3,
 			"zenny": 3,
 			"donatable": 0,
-			"bulkDonatable": 0,
 			"canTake": false,
 			"wanted": false,
 			"wantedByOthers": false
@@ -446,7 +429,6 @@
 			"price": 3,
 			"zenny": 3,
 			"donatable": 0,
-			"bulkDonatable": 0,
 			"canTake": true,
 			"wanted": false,
 			"wantedByOthers": false
@@ -471,7 +453,6 @@
 			"price": 3,
 			"zenny": 3,
 			"donatable": 0,
-			"bulkDonatable": 0,
 			"canTake": false,
 			"wanted": false,
 			"wantedByOthers": false
@@ -496,7 +477,6 @@
 			"price": 3,
 			"zenny": 3,
 			"donatable": 0,
-			"bulkDonatable": 0,
 			"canTake": false,
 			"wanted": false,
 			"wantedByOthers": false
@@ -521,7 +501,6 @@
 			"price": 3,
 			"zenny": 3,
 			"donatable": 0,
-			"bulkDonatable": 0,
 			"canTake": false,
 			"wanted": false,
 			"wantedByOthers": false
@@ -546,7 +525,6 @@
 			"price": 10,
 			"zenny": 10,
 			"donatable": 0,
-			"bulkDonatable": 0,
 			"canTake": false,
 			"wanted": true,
 			"wantedByOthers": false
@@ -571,7 +549,6 @@
 			"price": 10,
 			"zenny": 10,
 			"donatable": 0,
-			"bulkDonatable": 0,
 			"canTake": false,
 			"wanted": false,
 			"wantedByOthers": false
@@ -596,7 +573,6 @@
 			"price": 10,
 			"zenny": 10,
 			"donatable": 0,
-			"bulkDonatable": 0,
 			"canTake": true,
 			"wanted": false,
 			"wantedByOthers": false
@@ -621,7 +597,6 @@
 			"price": 10,
 			"zenny": 10,
 			"donatable": 0,
-			"bulkDonatable": 0,
 			"canTake": false,
 			"wanted": false,
 			"wantedByOthers": false
@@ -646,7 +621,6 @@
 			"price": 10,
 			"zenny": 10,
 			"donatable": 0,
-			"bulkDonatable": 0,
 			"canTake": false,
 			"wanted": false,
 			"wantedByOthers": false
@@ -671,7 +645,6 @@
 			"price": 10,
 			"zenny": 10,
 			"donatable": 0,
-			"bulkDonatable": 0,
 			"canTake": false,
 			"wanted": false,
 			"wantedByOthers": false
@@ -696,7 +669,6 @@
 			"price": 30,
 			"zenny": 30,
 			"donatable": 0,
-			"bulkDonatable": 0,
 			"canTake": false,
 			"wanted": false,
 			"wantedByOthers": false
@@ -721,7 +693,6 @@
 			"price": 30,
 			"zenny": 30,
 			"donatable": 0,
-			"bulkDonatable": 0,
 			"canTake": false,
 			"wanted": false,
 			"wantedByOthers": false
@@ -746,7 +717,6 @@
 			"price": 300,
 			"zenny": 100,
 			"donatable": 0,
-			"bulkDonatable": 0,
 			"canTake": false,
 			"wanted": false,
 			"wantedByOthers": false
