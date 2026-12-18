@@ -111,11 +111,15 @@ describe('registration OAuth', () => {
 			'alice.example',
 			expect.objectContaining({ state: 'nagi-auth:existing_account:home' }),
 		);
+		// 認可の開始は打ち切りの signal を渡す（AUTH-20）。
 		expect(oauth.signIn.mock.calls[2]).toEqual([
 			'alice.example',
-			{ scope: expect.any(String), prompt: 'consent' },
+			{ scope: expect.any(String), prompt: 'consent', signal: expect.any(AbortSignal) },
 		]);
-		expect(oauth.signIn.mock.calls[3]).toEqual(['alice.example', { scope: expect.any(String) }]);
+		expect(oauth.signIn.mock.calls[3]).toEqual([
+			'alice.example',
+			{ scope: expect.any(String), signal: expect.any(AbortSignal) },
+		]);
 		expect(vi.mocked(trackSignupEvent).mock.calls).toEqual([
 			['signup_auth_submit', '/login', undefined, 'create_account'],
 			['signup_auth_submit', '/login', 'home', 'existing_account'],
@@ -128,7 +132,7 @@ describe('registration OAuth', () => {
 		await signUp('bluesky', { crosspost: true }, 'home');
 		const [[nagiUrl, nagi], [blueskyUrl, bluesky]] = oauth.signIn.mock.calls;
 		expect(nagiUrl).toBe(NAGI_SIGNUP_URL);
-		expect(nagi).toEqual({ ...bluesky, prompt: 'create' });
+		expect(nagi).toEqual({ ...bluesky, prompt: 'create', signal: expect.any(AbortSignal) });
 		expect(blueskyUrl).toBe(BLUESKY_ENTRYWAY_URL);
 		expect(bluesky).not.toHaveProperty('prompt');
 	});

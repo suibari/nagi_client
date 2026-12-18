@@ -330,7 +330,8 @@ img.mark {
 .auth-card h1 {
 	color: var(--text-strong);
 }
-:is(.auth-card, .emoji-page) p {
+/* .error は状態の色を使う（UI-25）。p の詳細度で .error の色を上書きしない。 */
+:is(.auth-card, .emoji-page) p:where(:not(.error)) {
 	color: var(--text-muted);
 	line-height: 1.7;
 }

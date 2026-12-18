@@ -1186,6 +1186,19 @@ export const ja = {
 	loginOrStart: 'ログイン / Nagiをはじめる',
 	loginSignupRedirecting: '登録画面へ移動しています…',
 	loginStartFailed: '画面を開けませんでした。もう一度お試しください。',
+	// 失敗の文言（UI-24）。lead は「何ができなかったか」の1文目。
+	failureUnavailable: (p: { lead: string }) =>
+		`${p.lead}サーバーに接続できないため、時間をおいて、もう一度お試しください。`,
+	failureOffline: (p: { lead: string }) =>
+		`${p.lead}インターネットに接続されていないようです。接続を確認して、もう一度お試しください。`,
+	failureAuth: (p: { lead: string }) => `${p.lead}もう一度ログインしてから、お試しください。`,
+	failureRetry: (p: { lead: string }) => `${p.lead}もう一度お試しください。`,
+	loginStartLead: 'ログインを始められませんでした。',
+	loginStartCheckHandle:
+		'ログインを始められませんでした。ハンドルを確認して、もう一度お試しください。',
+	signupStartLead: '登録を始められませんでした。',
+	oauthCompleteLead: 'ログインを完了できませんでした。',
+	oauthRestoreLead: 'ログイン状態を確認できませんでした。',
 	loginBrowse: 'ログインせずに見る',
 	// クロスポストとブログ公開の権限は入口でまとめて渡し、どちらを実際に使うかは
 	// 設定画面で切り替える。入口でスイッチを2つ並べない。

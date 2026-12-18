@@ -1156,6 +1156,17 @@ export const en: Messages = {
 	loginOrStart: 'Sign in / Start using Nagi',
 	loginSignupRedirecting: 'Opening registration…',
 	loginStartFailed: 'Could not open the next screen. Please try again.',
+	failureUnavailable: (p: { lead: string }) =>
+		`${p.lead} The server could not be reached. Please wait a while and try again.`,
+	failureOffline: (p: { lead: string }) =>
+		`${p.lead} You appear to be offline. Check your connection and try again.`,
+	failureAuth: (p: { lead: string }) => `${p.lead} Please log in again and try again.`,
+	failureRetry: (p: { lead: string }) => `${p.lead} Please try again.`,
+	loginStartLead: 'Could not start login.',
+	loginStartCheckHandle: 'Could not start login. Check your handle and try again.',
+	signupStartLead: 'Could not start sign-up.',
+	oauthCompleteLead: 'Could not complete login.',
+	oauthRestoreLead: 'Could not check your login status.',
 	loginFederateLabel: 'Link with Bluesky',
 	loginFederateNote:
 		'For login and signup. Allows crossposting and reading Bluesky feeds. Change anytime in settings.',

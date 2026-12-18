@@ -16,7 +16,8 @@ import { normalizeHandle } from '$lib/atproto/handle';
 import { BLUESKY_ENTRYWAY_URL, NAGI_SIGNUP_URL, type SignupHost } from './signup-hosts';
 import { rememberedPrivateSpaceAccounts } from '$lib/private-space/remembered';
 import { registeredAccounts } from './accounts.svelte';
-import { i18n } from '$lib/i18n/i18n.svelte';
+import { i18n, m } from '$lib/i18n/i18n.svelte';
+import { failureMessage } from '$lib/errors/failure-message';
 import {
 	isTransientOAuthFailure,
 	rememberOAuthSuccess,
@@ -159,13 +160,54 @@ export async function initOAuth() {
 			}
 		}
 		if (!recovered) {
-			oauthError.set(e instanceof Error ? e.message : 'OAuth initialization failed');
+			const lead = globalThis.location?.pathname.startsWith('/oauth/callback')
+				? m.oauthCompleteLead()
+				: m.oauthRestoreLead();
+			oauthError.set(failureMessage(e, lead));
 			reportOAuthDiagnostic('restore-failed', e);
 		}
 	} finally {
 		oauthReady.set(true);
 	}
 }
+/** 認可の開始（AUTH-20・AUTH-21）を打ち切るまでの時間。 */
+export const AUTH_START_TIMEOUT_MS = 20_000;
+
+/**
+ * 認可の開始を打ち切り付きで走らせる。PAR の送信は signal を見ないため、
+ * signal を渡すだけでなく待つ側も打ち切る。打ち切った後に PAR が通ると
+ * ライブラリがそのまま認可画面へ移ることがあるが、利用者の意図に沿うので止めない。
+ */
+async function withAuthStartTimeout<T>(start: (signal: AbortSignal) => Promise<T>): Promise<T> {
+	const controller = new AbortController();
+	let timer: ReturnType<typeof setTimeout> | undefined;
+	// 認可画面へ移ったら打ち切らない。戻る操作で bfcache から復帰したときに、
+	// 移動の前に始めた打ち切りで「接続できない」と出さないため。
+	const stop = () => clearTimeout(timer);
+	const timeout = new Promise<never>((_, reject) => {
+		timer = setTimeout(() => {
+			const reason = new DOMException('Authorization start timed out', 'TimeoutError');
+			controller.abort(reason);
+			reject(reason);
+		}, AUTH_START_TIMEOUT_MS);
+	});
+	globalThis.addEventListener?.('pagehide', stop, { once: true });
+	try {
+		return await Promise.race([start(controller.signal), timeout]);
+	} finally {
+		stop();
+		globalThis.removeEventListener?.('pagehide', stop);
+	}
+}
+
+/**
+ * 認可画面へ移ったあと、戻る操作でこの画面に戻った。ライブラリは数秒後に
+ * `User navigated back` で reject する。利用者の操作なので、ハンドルや接続を疑わせない。
+ */
+export function isAuthNavigationCancelled(error: unknown): boolean {
+	return error instanceof Error && error.message === 'User navigated back';
+}
+
 export async function signIn(
 	handle: string,
 	options: ScopeOptIns & { refreshPermissions?: boolean; privateSpaceMigration?: boolean } = {},
@@ -178,21 +220,26 @@ export async function signIn(
 	// standard.site は常に要求し、Bluesky クロスポストだけを有効化時に追加する。
 	// 先頭 @ や大文字・前後空白を落として handle 解決の失敗を防ぐ。
 	const client = getOAuthClient();
-	let identifier = handle.startsWith('did:') ? handle : normalizeHandle(handle);
-	const accounts = loginPage ? rememberedPrivateSpaceAccounts() : [];
-	let privateSpace = options.privateSpace;
-	if (accounts.length) {
-		const identity = await client.oauthResolver.resolveIdentity(identifier).catch(() => undefined);
-		if (identity && accounts.includes(identity.did)) {
-			privateSpace = true;
-			identifier = identity.did;
+	await withAuthStartTimeout(async (signal) => {
+		let identifier = handle.startsWith('did:') ? handle : normalizeHandle(handle);
+		const accounts = loginPage ? rememberedPrivateSpaceAccounts() : [];
+		let privateSpace = options.privateSpace;
+		if (accounts.length) {
+			const identity = await client.oauthResolver
+				.resolveIdentity(identifier, { signal })
+				.catch(() => undefined);
+			if (identity && accounts.includes(identity.did)) {
+				privateSpace = true;
+				identifier = identity.did;
+			}
 		}
-	}
-	await client.signIn(identifier, {
-		scope: buildScope({ ...options, privateSpace }),
-		...(options.refreshPermissions ? { prompt: 'consent' as const } : {}),
-		...analytics,
-		...(options.privateSpaceMigration ? { state: privateSpaceMigrationState(identifier) } : {}),
+		await client.signIn(identifier, {
+			scope: buildScope({ ...options, privateSpace }),
+			...(options.refreshPermissions ? { prompt: 'consent' as const } : {}),
+			...analytics,
+			...(options.privateSpaceMigration ? { state: privateSpaceMigrationState(identifier) } : {}),
+			signal,
+		});
 	});
 }
 
@@ -212,14 +259,17 @@ export async function signUp(
 	ctaPageType?: SignupCtaPageType,
 ) {
 	const analytics = signupOAuthOptions('create_account', ctaPageType);
-	await getOAuthClient().signIn(host === 'nagi' ? NAGI_SIGNUP_URL : BLUESKY_ENTRYWAY_URL, {
-		scope: buildScope(options),
-		// Nagi の登録先は、create を指定しないとログイン画面を開く。
-		...(host === 'nagi' ? { prompt: 'create' as const } : {}),
-		...analytics,
-		// PDS が対応していれば、現在の Nagi 表示言語を登録画面にも引き継ぐ。
-		ui_locales: i18n.locale,
-	});
+	await withAuthStartTimeout((signal) =>
+		getOAuthClient().signIn(host === 'nagi' ? NAGI_SIGNUP_URL : BLUESKY_ENTRYWAY_URL, {
+			scope: buildScope(options),
+			// Nagi の登録先は、create を指定しないとログイン画面を開く。
+			...(host === 'nagi' ? { prompt: 'create' as const } : {}),
+			...analytics,
+			// PDS が対応していれば、現在の Nagi 表示言語を登録画面にも引き継ぐ。
+			ui_locales: i18n.locale,
+			signal,
+		}),
+	);
 }
 
 export async function signOut(reason: SignOutReason = 'manual') {
