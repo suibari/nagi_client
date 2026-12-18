@@ -45,4 +45,13 @@
 	} catch (_) {
 		/* keep the static lang fallback */
 	}
+	try {
+		// 絵文字を選ぶときの大きさ（EMOJI-08）。小は属性を付けず、既存の寸法のまま描く。
+		var emojiSize = localStorage.getItem('nagi-emoji-size');
+		if (emojiSize === 'medium' || emojiSize === 'large') {
+			document.documentElement.setAttribute('data-emoji-size', emojiSize);
+		}
+	} catch (_) {
+		/* keep the default size */
+	}
 })();

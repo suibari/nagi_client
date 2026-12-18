@@ -13,11 +13,14 @@
 	import { performPasskeyRegistration } from '../lib/flows/perform-passkey-registration';
 	import { unsafeAsEmail } from '../lib/types/branded';
 	import HandleField from './HandleField.svelte';
+	import { syncHandleField, toHandleName } from './handle-name';
 	import LegalNote from './LegalNote.svelte';
+	import LoginLink from './LoginLink.svelte';
 	import SsoButtons from './SsoButtons.svelte';
 	import VerifyEmail from './VerifyEmail.svelte';
 	import { NAGI_LOGIN_URL } from './links';
 	import { isHandleName, registrationErrorKey } from './registration-errors';
+	import { isLoginFlowRefusal, rememberRegistered } from './registered-note';
 	import { cancelRequest } from './request';
 	import { loadProviders, type SsoProvider } from './sso';
 
@@ -217,7 +220,7 @@
 		}
 		if (!credential) {
 			clearRegistrationState();
-			navigate(routes.oauthLogin, { params: { request_uri: requestUri } });
+			goToLogin(requestUri, account.handle);
 			return;
 		}
 		try {
@@ -236,15 +239,21 @@
 				return;
 			}
 			console.error('OAuth registration was not completed', data.error);
-			// 途中で開き直した登録は別の認可要求に結び付いている。作ったアカウントでログインすれば続けられる。
-			if (data.error === 'login_required') {
-				navigate(routes.oauthLogin, { params: { request_uri: requestUri } });
+			// 途中で開き直した登録は別の認可要求に結び付いている。ログインから始まった認可要求は、
+			// サーバーが登録として完了させない。どちらも作ったアカウントでログインすれば続けられる。
+			if (data.error === 'login_required' || isLoginFlowRefusal(data)) {
+				goToLogin(requestUri, account.handle);
 				return;
 			}
 		} catch (error) {
 			console.error('OAuth registration completion failed', error);
 		}
 		expired = true;
+	}
+
+	function goToLogin(requestUri: string, handle: string) {
+		rememberRegistered(requestUri, handle);
+		navigate(routes.oauthLogin, { params: { request_uri: requestUri } });
 	}
 
 	function switchMode(event: MouseEvent, next: RegistrationMode) {
@@ -264,7 +273,7 @@
 	}
 </script>
 
-<div class="nagi-card">
+<div class="nagi-card nagi-page">
 	{#if loadFailed}
 		<h1>{$_('oauth.error.title')}</h1>
 		<p role="alert">{$_('nagi.register.loadFailed')}</p>
@@ -278,6 +287,7 @@
 	{:else if step === 'info'}
 		<h1>{$_('nagi.register.title')}</h1>
 		<p class="nagi-lead">{$_('nagi.register.lead')}</p>
+		<LoginLink requestUri={getRequestUriFromUrl()} />
 		<SsoButtons {providers} divider={$_('nagi.sso.orEmail')} disabled={busy} />
 		<form onsubmit={createAccount} novalidate>
 			<HandleField
@@ -289,7 +299,9 @@
 				available={flow.state.handleAvailable}
 				disabled={busy}
 				onInput={(value) => {
-					if (flow) flow.info.handle = value;
+					const name = toHandleName(value, domains[0]);
+					if (flow) flow.info.handle = name;
+					syncHandleField('handle', name);
 				}}
 			/>
 			<div class="nagi-field">

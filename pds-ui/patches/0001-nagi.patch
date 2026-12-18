@@ -22,7 +22,7 @@ index 52c287f..27ef225 100644
        }
      </style>
 diff --git a/frontend/src/App.svelte b/frontend/src/App.svelte
-index efbd4c8..0777bbc 100644
+index efbd4c8..9e4969a 100644
 --- a/frontend/src/App.svelte
 +++ b/frontend/src/App.svelte
 @@ -7,7 +7,6 @@
@@ -33,7 +33,7 @@ index efbd4c8..0777bbc 100644
    import Verify from './routes/Verify.svelte'
    import ResetPassword from './routes/ResetPassword.svelte'
    import RecoverPasskey from './routes/RecoverPasskey.svelte'
-@@ -19,9 +18,10 @@
+@@ -19,9 +18,11 @@
    import OAuthVerifyCode from './routes/OAuthVerifyCode.svelte'
    import OAuthPasskey from './routes/OAuthPasskey.svelte'
    import OAuthDelegation from './routes/OAuthDelegation.svelte'
@@ -44,10 +44,11 @@ index efbd4c8..0777bbc 100644
 +  import SsoRegisterComplete from './nagi/NagiSsoRegister.svelte'
 +  import Register from './nagi/NagiRegister.svelte'
 +  import NagiHeader from './nagi/NagiHeader.svelte'
++  import NagiFooter from './nagi/NagiFooter.svelte'
  
    import ActAs from './routes/ActAs.svelte'
    import { _ } from './lib/i18n'
-@@ -81,7 +81,7 @@
+@@ -81,7 +82,7 @@
      '/oauth/sso-register': { component: SsoRegisterComplete, requiresSessionRestore: false },
      '/oauth/register': { component: Register, requiresSessionRestore: false },
      '/oauth/register-password': { component: Register, requiresSessionRestore: false },
@@ -56,14 +57,16 @@ index efbd4c8..0777bbc 100644
    }
  
    const defaultRoute: RouteConfig = {
-@@ -147,6 +147,7 @@
+@@ -147,7 +148,9 @@
    {#if isLoading}
      <div class="loading"></div>
    {:else}
 +    {#if CurrentComponent !== Dashboard}<NagiHeader />{/if}
      <CurrentComponent />
++    {#if CurrentComponent !== Dashboard}<NagiFooter />{/if}
    {/if}
  </main>
+ <Toast />
 diff --git a/frontend/src/components/RandomHandle.svelte b/frontend/src/components/RandomHandle.svelte
 index 0487140..5f85bf7 100644
 --- a/frontend/src/components/RandomHandle.svelte
@@ -129,6 +132,56 @@ index 2806bfd..75ef7ba 100644
  }
  
  export async function setLocale(newLocale: SupportedLocale): Promise<void> {
+diff --git a/frontend/src/lib/serverConfig.svelte.ts b/frontend/src/lib/serverConfig.svelte.ts
+index 17af067..b8f4942 100644
+--- a/frontend/src/lib/serverConfig.svelte.ts
++++ b/frontend/src/lib/serverConfig.svelte.ts
+@@ -56,20 +56,6 @@ function applyColors() {
+   }
+ }
+ 
+-function setFavicon(hasLogo: boolean) {
+-  let link = document.querySelector<HTMLLinkElement>("link[rel~='icon']");
+-  if (hasLogo) {
+-    if (!link) {
+-      link = document.createElement("link");
+-      link.rel = "icon";
+-      document.head.appendChild(link);
+-    }
+-    link.href = "/favicon.ico";
+-  } else if (link) {
+-    link.remove();
+-  }
+-}
+-
+ export async function initServerConfig(): Promise<void> {
+   if (initialized) return;
+   initialized = true;
+@@ -85,9 +71,8 @@ export async function initServerConfig(): Promise<void> {
+     state.secondaryColor = config.secondaryColor;
+     state.secondaryColorDark = config.secondaryColorDark;
+     state.hasLogo = !!config.logoCid;
+-    document.title = config.serverName;
++    // 題名とアイコンは index.html のNagiのものを使う（AUTH-16）。
+     applyColors();
+-    setFavicon(state.hasLogo);
+   } catch {
+     state.serverName = null;
+   } finally {
+@@ -101,7 +86,6 @@ export function getServerConfigState() {
+ 
+ export function setServerName(name: string) {
+   state.serverName = name;
+-  document.title = name;
+ }
+ 
+ export function setColors(colors: {
+@@ -127,5 +111,4 @@ export function setColors(colors: {
+ 
+ export function setHasLogo(hasLogo: boolean) {
+   state.hasLogo = hasLogo;
+-  setFavicon(hasLogo);
+ }
 diff --git a/frontend/src/main.ts b/frontend/src/main.ts
 index 51f0169..e718c00 100644
 --- a/frontend/src/main.ts
@@ -255,40 +308,63 @@ index a9964e4..adca9d5 100644
                <h3 class="category-title">{$_('oauth.consent.unavailablePermissions')}</h3>
  
 diff --git a/frontend/src/routes/OAuthLogin.svelte b/frontend/src/routes/OAuthLogin.svelte
-index eccb6b3..da045fe 100644
+index eccb6b3..e0867ce 100644
 --- a/frontend/src/routes/OAuthLogin.svelte
 +++ b/frontend/src/routes/OAuthLogin.svelte
-@@ -7,17 +7,12 @@
+@@ -7,16 +7,11 @@
      serializeAssertionResponse,
      type WebAuthnRequestOptionsResponse,
    } from '../lib/webauthn'
 -  import SsoIcon from '../components/SsoIcon.svelte'
-+  import SsoButtons from '../nagi/SsoButtons.svelte'
-+  import { loadProviders, ssoErrorKey, type SsoProvider } from '../nagi/sso'
-   import { getRandomHandle } from '../components/RandomHandle.svelte'
- 
-   const handlePlaceholder = getRandomHandle()
- 
+-  import { getRandomHandle } from '../components/RandomHandle.svelte'
+-
+-  const handlePlaceholder = getRandomHandle()
+-
 -  interface SsoProvider {
 -    provider: string
 -    name: string
 -    icon: string
 -  }
--
++  import SsoButtons from '../nagi/SsoButtons.svelte'
++  import { loadProviders, ssoErrorKey, type SsoProvider } from '../nagi/sso'
++  import { api } from '../lib/api'
++  import { loginIdentifier } from '../nagi/handle-name'
++  import { takeRegistered } from '../nagi/registered-note'
+ 
    const PENDING_VERIFICATION_KEY = 'tranquil_pds_pending_verification'
  
-   function storePendingVerification(data: { did?: string; handle?: string; channel?: string }) {
-@@ -31,8 +26,7 @@
+@@ -31,8 +26,9 @@
    }
  
    let username = $state('')
 -  let ssoProviders = $state<SsoProvider[]>([])
 -  let ssoLoading = $state<string | null>(null)
++  let userDomain = $state<string | undefined>(undefined)
++  const identifier = $derived(loginIdentifier(username, userDomain))
 +  let ssoProviders = $state<SsoProvider[] | null>(null)
    let password = $state('')
    let rememberDevice = $state(false)
    let submitting = $state(false)
-@@ -60,10 +54,10 @@
+@@ -42,11 +38,18 @@
+   let userDid = $state<string | null>(null)
+   let passkeySupported = $state(false)
+   let clientName = $state<string | null>(null)
++  let registeredNotice = $state(false)
+ 
+   $effect(() => {
+     passkeySupported = window.PublicKeyCredential !== undefined
+   })
+ 
++  function registerUrl(): string {
++    const requestUri = getRequestUri()
++    const path = getFullUrl(routes.oauthRegister)
++    return requestUri ? `${path}?request_uri=${encodeURIComponent(requestUri)}` : path
++  }
++
+   function getRequestUri(): string | null {
+     const params = new URLSearchParams(window.location.search)
+     return params.get('request_uri')
+@@ -60,77 +63,28 @@
    $effect(() => {
      const urlError = getErrorFromUrl()
      if (urlError) {
@@ -301,12 +377,20 @@ index eccb6b3..da045fe 100644
        }
      }
    })
-@@ -71,66 +65,9 @@
+ 
    $effect(() => {
      ensureRequestUri('').catch(() => {})
++    const registeredHandle = takeRegistered(getRequestUri())
++    if (registeredHandle) {
++      username = registeredHandle
++      registeredNotice = true
++    }
      fetchAuthRequestInfo()
 -    fetchSsoProviders()
 +    void loadProviders().then((providers) => { ssoProviders = providers })
++    void api.describeServer().then((server) => {
++      userDomain = server.availableUserDomains[0]
++    }).catch(() => {})
    })
  
 -  async function fetchSsoProviders() {
@@ -369,20 +453,100 @@ index eccb6b3..da045fe 100644
    async function fetchAuthRequestInfo() {
      const requestUri = getRequestUri()
      if (!requestUri) return
-@@ -390,6 +327,11 @@
+@@ -162,16 +116,16 @@
+       clearTimeout(checkTimeout)
+     }
+     isDelegated = false
+-    if (username.length >= 3) {
++    if (identifier.length >= 3) {
+       checkTimeout = setTimeout(() => checkDelegationStatus(), 500)
+     }
+   })
+ 
+   async function checkDelegationStatus() {
+-    if (!username || checkingDelegation) return
++    if (!identifier || checkingDelegation) return
+     checkingDelegation = true
+     try {
+-      const response = await fetch(`/oauth/security-status?identifier=${encodeURIComponent(username)}`)
++      const response = await fetch(`/oauth/security-status?identifier=${encodeURIComponent(identifier)}`)
+       if (response.ok) {
+         const data = await response.json()
+         isDelegated = data.isDelegated === true
+@@ -183,7 +137,7 @@
+             navigate(routes.oauthDelegation, { params: { request_uri: requestUri, delegated_did: data.did } })
+             return
+           } else {
+-            await startOAuthLogin(username)
++            await startOAuthLogin(identifier)
+             return
+           }
+         }
+@@ -209,8 +163,8 @@
+ 
+     try {
+       const body: Record<string, string> = { request_uri: requestUri }
+-      if (username.trim()) {
+-        body.identifier = username
++      if (identifier) {
++        body.identifier = identifier
+       }
+ 
+       const startResponse = await fetch('/oauth/passkey/start', {
+@@ -325,7 +279,7 @@
+         },
+         body: JSON.stringify({
+           request_uri: requestUri,
+-          username,
++          username: identifier,
+           password,
+           remember_device: rememberDevice
+         })
+@@ -381,6 +335,10 @@
+     {/if}
+   </header>
+ 
++  {#if registeredNotice}
++    <div class="message info nagi-registered">{$_('nagi.login.registered')}</div>
++  {/if}
++
+   {#if verificationResent}
+     <div class="message warning">
+       <p>{$_('oauth.login.verificationResent')}</p>
+@@ -390,6 +348,17 @@
      <div class="message error">{error}</div>
    {/if}
  
 +  {#if ssoProviders === null}
 +    <div class="loading"></div>
 +  {:else}
++  {#if !registeredNotice}
++    <div class="nagi-create-account">
++      <p>{$_('nagi.login.createLead')}{#if ssoProviders.length > 0}{$_('nagi.login.createLeadSso')}{/if}</p>
++      <a href={registerUrl()}>{$_('nagi.login.createLink')}</a>
++    </div>
++  {/if}
 +  <SsoButtons providers={ssoProviders} divider={$_('nagi.sso.orHandle')} disabled={submitting} />
 +
    <form onsubmit={handleSubmit}>
      <div>
        <label for="username">{$_('register.handle')}</label>
-@@ -408,31 +350,6 @@
+@@ -401,38 +370,19 @@
+         autocorrect="off"
+         spellcheck="false"
+         bind:value={username}
+-        placeholder={handlePlaceholder}
++        placeholder={userDomain ? `yourname.${userDomain}` : ''}
+         disabled={submitting}
+         required
+         autocomplete="username"
++        aria-describedby="username-hint"
        />
++      <p id="username-hint" class="nagi-note">
++        {userDomain
++          ? $_('nagi.login.handleHint', { values: { example: `yourname.${userDomain}` } })
++          : $_('nagi.login.handleHintPlain')}
++      </p>
      </div>
  
 -    {#if ssoProviders.length > 0}
@@ -413,7 +577,7 @@ index eccb6b3..da045fe 100644
      {#if passkeySupported}
        <div class="auth-methods">
          <div class="passkey-method">
-@@ -519,6 +436,7 @@
+@@ -519,6 +469,7 @@
        </div>
      {/if}
    </form>
@@ -441,7 +605,7 @@ index f7645e4..a7d2182 100644
  
    function requestNewLink() {
 diff --git a/frontend/src/routes/Verify.svelte b/frontend/src/routes/Verify.svelte
-index 7bae908..73603fd 100644
+index 7bae908..0e8acbc 100644
 --- a/frontend/src/routes/Verify.svelte
 +++ b/frontend/src/routes/Verify.svelte
 @@ -1,4 +1,5 @@
@@ -462,6 +626,22 @@ index 7bae908..73603fd 100644
          </div>
        {:else}
          <p class="subtitle">
+@@ -419,6 +420,7 @@
+         </button>
+       {/if}
+     </form>
++    {#if didParam}<p class="nagi-note">{$_('nagi.verify.notArriving')}</p>{/if}
+ 
+     <p class="link-text">
+       <a href="/app/login">{$_('common.backToLogin')}</a>
+@@ -485,6 +487,7 @@
+           </button>
+         </div>
+       </form>
++      {#if pendingVerification.channel === 'email'}<p class="nagi-note">{$_('nagi.verify.notArriving')}</p>{/if}
+     {/if}
+ 
+     <p class="link-text">
 diff --git a/frontend/src/tests/OAuthConsentApp.test.ts b/frontend/src/tests/OAuthConsentApp.test.ts
 index 8ebe9af..5823026 100644
 --- a/frontend/src/tests/OAuthConsentApp.test.ts

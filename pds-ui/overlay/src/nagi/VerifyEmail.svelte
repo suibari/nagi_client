@@ -83,4 +83,5 @@
 	disabled={busy || resend === 'sending'}
 	>{$_(resend === 'sending' ? 'nagi.verify.resending' : 'nagi.verify.resend')}</button
 >
+<p class="nagi-note">{$_('nagi.verify.notArriving')}</p>
 {@render children?.()}

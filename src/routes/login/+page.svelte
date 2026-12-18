@@ -122,14 +122,14 @@
 	<section class="account-path" aria-labelledby="login-existing-title">
 		<header class="path-heading">
 			<h2 id="login-existing-title">{m.loginExistingTitle()}</h2>
-			<p class="path-note">{m.loginExistingNote()}</p>
+			<p class="path-note" id="login-existing-note">{m.loginExistingNote()}</p>
 		</header>
 		<div class="handle-field">
 			<label for="login-handle">{m.loginHandleLabel()}</label>
 			<HandleInput
 				id="login-handle"
 				bind:value={handle}
-				placeholder="yourname.bsky.social"
+				describedby="login-existing-note"
 				disabled={busy !== null}
 				onsubmit={() => void submit('login')}
 			/>

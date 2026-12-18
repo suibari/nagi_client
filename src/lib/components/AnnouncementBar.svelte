@@ -9,25 +9,18 @@
 	 * 固定しない。固定すると、--mobile-header-h を前提にしたタブなどの位置がずれる。
 	 */
 	let { announcement }: { announcement: Announcement } = $props();
+	const important = $derived(announcement.importance === 'important');
 </script>
 
-<aside
-	class="announcement-bar"
-	class:important={announcement.importance === 'important'}
-	aria-label={m.announcementsTitle()}
->
+<aside class="announcement-bar" class:important aria-label={m.announcementsTitle()}>
 	<a href={`/settings/announcements#${announcement.id}`}>
-		<Icon name="megaphone" size={18} />
+		<span class="bar-badge"><Icon name="megaphone" size={18} /></span>
+		<span class="chip">{important ? m.announcementImportant() : m.announcementsTitle()}</span>
 		<span class="copy">
 			<span class="title">{announcement.title[i18n.locale]}</span>
-			<span class="note"
-				>{#if announcement.importance === 'important'}<span class="important-label"
-						>{m.announcementImportant()}</span
-					>{/if}{#if i18n.locale !== 'ja'}<span>{m.translationLabel()}</span>{/if}<span class="open"
-					>{m.announcementOpen()}</span
-				></span
-			>
+			{#if i18n.locale !== 'ja'}<span class="translation">{m.translationLabel()}</span>{/if}
 		</span>
+		<span class="open">{m.announcementOpen()}</span>
 	</a>
 	<button
 		type="button"
@@ -35,7 +28,7 @@
 		aria-label={m.announcementSeen()}
 		title={m.announcementSeen()}
 		onclick={() => announcementCenter.close(announcement.id)}
-		><Icon name="close" size={18} /></button
+		><Icon name="close" size={16} /></button
 	>
 </aside>
 
@@ -44,62 +37,104 @@
 		display: flex;
 		align-items: center;
 		gap: 4px;
-		padding-block: 6px;
-		padding-inline: 14px 6px;
-		border-block-end: 1px solid var(--line);
-		background: var(--surface-1);
+		min-block-size: 36px;
+		padding-inline: 12px 4px;
+		border-inline-start: 6px solid var(--accent-strong);
+		border-block-end: 1px solid var(--accent-border);
+		background: var(--accent-soft);
+		color: var(--text-strong);
 		font-size: 13px;
 	}
 	.important {
-		border-color: var(--accent-strong);
-		background: var(--accent-softer);
+		border-block-end-color: var(--accent-strong);
 	}
 	a {
 		display: flex;
 		flex: 1 1 auto;
 		align-items: center;
-		gap: 10px;
+		gap: 6px;
 		min-inline-size: 0;
-		min-block-size: 44px;
-		color: var(--text);
+		min-block-size: 36px;
+		color: inherit;
 		text-decoration: none;
 	}
-	a > :global(svg) {
+	.bar-badge {
+		display: grid;
 		flex: 0 0 auto;
+		place-items: center;
+		inline-size: 24px;
+		block-size: 24px;
+		border-radius: 50%;
+		background: var(--accent-strong);
+		color: var(--surface-1);
+	}
+	.chip {
+		flex: 0 0 auto;
+		padding: 0 7px;
+		border: 1px solid var(--accent-strong);
+		border-radius: 999px;
+		background: var(--surface-1);
 		color: var(--accent-strong);
+		font-size: 11px;
+		font-weight: 700;
+		line-height: 1.5;
+	}
+	.important .chip {
+		background: var(--accent-strong);
+		color: var(--surface-1);
 	}
 	.copy {
 		display: grid;
 		min-inline-size: 0;
-		line-height: 1.45;
+		line-height: 1.3;
 	}
 	.title {
 		font-weight: 700;
 		overflow-wrap: anywhere;
 	}
-	.note {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0 10px;
+	.translation {
 		color: var(--text-muted);
-		font-size: 12px;
+		font-size: 11px;
 	}
-	.important-label {
+	.open {
+		flex: 0 0 auto;
+		margin-inline-start: auto;
 		color: var(--accent-strong);
-		font-weight: 700;
+		font-size: 12px;
 	}
 	a:hover .open {
 		text-decoration: underline;
 	}
 	button {
 		flex: 0 0 auto;
-		inline-size: 44px;
-		block-size: 44px;
-		color: var(--text);
+		inline-size: 32px;
+		block-size: 32px;
+		border-radius: 50%;
+		color: inherit;
+	}
+	button:hover {
+		background: var(--accent-weak);
 	}
 	a:focus-visible,
 	button:focus-visible {
 		outline: 2px solid var(--focus-ring);
 		outline-offset: 2px;
+	}
+	/* バー全体がリンクなので、狭い画面では「内容を見る」を省いてタイトルに幅を回す。 */
+	@media (max-width: 480px) {
+		.bar-badge {
+			inline-size: 20px;
+			block-size: 20px;
+		}
+		.chip {
+			padding: 0 5px;
+			font-size: 10px;
+		}
+		.title {
+			font-size: 12px;
+		}
+		.open {
+			display: none;
+		}
 	}
 </style>

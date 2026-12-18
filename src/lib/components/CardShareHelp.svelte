@@ -48,6 +48,9 @@
 			<h3>{m.boardHelpDonateTitle()}</h3>
 			<ul>
 				<li>{m.boardHelpDonate1({ keep: KEEP_PER_CARD })}</li>
+				<li>{m.boardHelpDonateAuto({ keep: KEEP_PER_CARD })}</li>
+				<li>{m.boardHelpDonateOne()}</li>
+				<li>{m.boardHelpDonateBulk({ keep: KEEP_PER_CARD })}</li>
 				<li>{m.boardHelpDonate2()}</li>
 				<li>{m.boardHelpDonate3()}</li>
 			</ul>
@@ -59,6 +62,14 @@
 				<li>{m.boardHelpGet2()}</li>
 				<li>{m.boardHelpGet3()}</li>
 				<li>{m.boardHelpGet4()}</li>
+			</ul>
+		</section>
+		<section>
+			<h3>{m.boardHelpWantTitle()}</h3>
+			<ul>
+				<li>{m.boardHelpWant1()}</li>
+				<li>{m.boardHelpWant2()}</li>
+				<li>{m.boardHelpWant3()}</li>
 			</ul>
 		</section>
 		<section>

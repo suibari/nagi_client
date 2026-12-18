@@ -208,7 +208,24 @@ for (const [label, width, height] of [
 				expect(box.y).toBeGreaterThanOrEqual(search.y + search.height);
 				if (await botNow.count())
 					expect((await botNow.first().boundingBox())!.y).toBeGreaterThan(box.y);
-			} else expect(box.y).toBe(0);
+				// ヘッダーだけ枠の端までアクセントの面にし、本文はほかの枠と同じにする（UI-19）。
+				const head = (await place.locator('.heading').boundingBox())!;
+				expect(head.x).toBe(box.x + 1);
+				expect(head.width).toBe(box.width - 2);
+				const icon = (await place.locator('.card-badge svg').boundingBox())!;
+				const badge = (await place.locator('.card-badge').boundingBox())!;
+				expect(Math.abs(icon.x + icon.width / 2 - (badge.x + badge.width / 2))).toBeLessThan(0.5);
+			} else {
+				expect(box.y).toBe(0);
+				// 通常も重要も同じアクセントの面で、36pxの細バーにする（UI-19）。
+				expect(box.height).toBeLessThanOrEqual(width <= 480 ? 56 : 37);
+				// 共通の .badge などに引きずられず、印のアイコンが円の中央に収まる。
+				const badge = (await place.locator('.bar-badge').boundingBox())!;
+				const icon = (await place.locator('.bar-badge svg').boundingBox())!;
+				expect(badge.x).toBe(box.x + 6 + 12);
+				expect(Math.abs(icon.x + icon.width / 2 - (badge.x + badge.width / 2))).toBeLessThan(0.5);
+				expect(Math.abs(icon.y + icon.height / 2 - (badge.y + badge.height / 2))).toBeLessThan(0.5);
+			}
 			await noOverflow(page);
 			await shot(page, 'home-important');
 
@@ -223,7 +240,7 @@ for (const [label, width, height] of [
 						.evaluateAll((all) => all.every((el) => getComputedStyle(el).borderTopWidth === '0px')),
 				).toBe(true);
 				const target = (await seen.boundingBox())!;
-				expect([target.width, target.height]).toEqual([44, 44]);
+				expect([target.width, target.height]).toEqual([32, 32]);
 			}
 			await seen.click();
 			await expectOpen(1);

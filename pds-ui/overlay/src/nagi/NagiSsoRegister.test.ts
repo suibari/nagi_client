@@ -75,10 +75,13 @@ describe('AUTH-15 sign-up after an external service', () => {
 		expect(screen.getAllByRole('textbox')).toHaveLength(2);
 		expect(document.querySelector('input[type=radio], select')).toBeNull();
 		expect(document.body.textContent).not.toContain('Yamada Taro');
-		expect(screen.getByRole('link', { name: 'いつもの方法でログイン' })).toHaveAttribute(
-			'href',
-			expect.stringContaining('/oauth/login?request_uri=urn%3Atest'),
-		);
+		const login = screen.getByRole('link', { name: '既存のアカウントでログインする' });
+		expect(login).toHaveAttribute('href', '/app/oauth/login?request_uri=urn%3Atest');
+		// AUTH-18：登録画面と同じく、入力欄より前に置く。
+		expect(
+			login.compareDocumentPosition(screen.getByLabelText('ハンドル')) &
+				Node.DOCUMENT_POSITION_FOLLOWING,
+		).toBeTruthy();
 	});
 
 	it('skips the code when the verified email is kept as it is', async () => {

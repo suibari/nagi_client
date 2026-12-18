@@ -40,7 +40,7 @@ describe('guest card day boundary', () => {
 describe('guest card reveal', () => {
 	it('reveals only the drawn guest card without changing its ownership state', () => {
 		expect(drawEntry).toContain('revealUnowned={!myDid}');
-		expect(detailDialog).toContain('<AffirmationCard {card} size="full" {revealUnowned} />');
+		expect(detailDialog).toMatch(/<AffirmationCard\s+\{card\}\s+size="full"\s+\{revealUnowned\}/);
 		expect(affirmationCard).toContain('const revealed = $derived(card.owned || revealUnowned);');
 		expect(affirmationCard).toContain('{#if revealed}');
 		expect(affirmationCard).toContain('class:locked={!revealed}');

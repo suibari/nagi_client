@@ -1,4 +1,4 @@
-import type { CardRarity, DonatedCard } from '$lib/api/types';
+import type { CardBoardEntry, CardRarity, DonatedCard } from '$lib/api/types';
 
 /** 吸い込み演出の1枚ぶん。 */
 export type FlightStep = {
@@ -79,5 +79,40 @@ export const ZENNY_RATES: { rarity: CardRarity; zenny: number }[] = [
 	{ rarity: 'AAR', zenny: 100 },
 ];
 export const BOT_AAR_PRICE = 300;
+/** 手元に残す枚数。1枚ずつ・まとめて・引いたときの自動で共通（CARD-07、CARD-14）。 */
 export const KEEP_PER_CARD = 3;
 export const WELCOME_ZENNY = 30;
+
+export type BoardFilter = 'all' | 'take' | 'want';
+
+/** 絞り込みに合うカードか。「ほしい」は自分が付けたものと、ほしい人がいる手持ちの両方を含める。 */
+export function matchesBoardFilter(entry: CardBoardEntry, filter: BoardFilter): boolean {
+	switch (filter) {
+		case 'all':
+			return true;
+		case 'take':
+			return !entry.card.owned && entry.available;
+		case 'want':
+			return !!entry.wanted || canDonateOne(entry);
+	}
+}
+
+/** 1枚ずつおすそわけするボタンを出すか（CARD-07）。 */
+export function canDonateOne(entry: CardBoardEntry): boolean {
+	return !!entry.wantedByOthers && entry.donatable > 0;
+}
+
+/** 絞り込みの「ほしい」に付ける印と、まとめて置く枚数。 */
+export function boardSummary(cards: CardBoardEntry[]) {
+	let bulkCount = 0;
+	let bulkZenny = 0;
+	let wantedInStock = false;
+	let wantedByOthers = false;
+	for (const entry of cards) {
+		bulkCount += entry.donatable;
+		bulkZenny += entry.donatable * entry.zenny;
+		if (entry.wanted && entry.available && !entry.card.owned) wantedInStock = true;
+		if (canDonateOne(entry)) wantedByOthers = true;
+	}
+	return { bulkCount, bulkZenny, wantedInStock, wantedByOthers };
+}

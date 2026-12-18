@@ -5,6 +5,8 @@
 	import CardDrawFab from '$lib/components/CardDrawFab.svelte';
 	import CardDrawBanner from '$lib/components/CardDrawBanner.svelte';
 	import CardMilestoneDialog from '$lib/components/CardMilestoneDialog.svelte';
+	import CardFaceLab from './CardFaceLab.svelte';
+	import DrawSequenceLab from './DrawSequenceLab.svelte';
 
 	/*
 	 * カードまわりの見た目をまとめて確認するための開発専用ページ（/dev/cards）。
@@ -248,7 +250,82 @@
 	}
 
 	function open(kind: DialogCase) {
+		labDialog = undefined;
 		dialogCase = kind;
+		replay += 1;
+	}
+
+	// 操作盤から開く詳細モーダル。fromPack なら抽選で引き直した扱いでパックから出す。
+	let labDialog = $state<{ card: CardView; draw?: DrawCardResult } | undefined>();
+	/*
+	 * 本番の詳細モーダルで、パック開封 → おすそわけ屋さんの案内 → 回転と進化を通して再生する（CARD-14・CARD-15）。
+	 * Ƶ はボードの値（N1・R3・SR10・UR30・AAR100）。手元が3枚のときに引いた4枚目は自動で置かれる。
+	 */
+	const SEQUENCE_CASES: Array<{
+		label: string;
+		rarity: CardRarity;
+		attribute: CardAttribute;
+		total: number;
+		zenny?: number;
+	}> = [
+		{ label: 'N 4枚目（あずけた＋銀）', rarity: 'N', attribute: 'earth', total: 4, zenny: 1 },
+		{ label: 'N 5枚目（あずけただけ）', rarity: 'N', attribute: 'earth', total: 5, zenny: 1 },
+		{ label: 'SR 4枚目（金だけ・手元2枚）', rarity: 'SR', attribute: 'wind', total: 4 },
+		{ label: 'R 16枚目（あずけた＋赤）', rarity: 'R', attribute: 'water', total: 16, zenny: 3 },
+		{
+			label: 'UR 16枚目（あずけた＋プリズム）',
+			rarity: 'UR',
+			attribute: 'fire',
+			total: 16,
+			zenny: 30,
+		},
+		{
+			label: 'AAR 5枚目（あずけた＋プリズム）',
+			rarity: 'AAR',
+			attribute: 'light',
+			total: 5,
+			zenny: 100,
+		},
+	];
+	function openSequence(c: (typeof SEQUENCE_CASES)[number]) {
+		const card = mock(c.rarity, c.attribute, {
+			duplicateCount: c.zenny ? 3 : 2,
+			drawnTotal: c.total,
+			commentJa: 'また会えたね。きみの「続けてる」は、ちゃんと形になってるよ。',
+		});
+		dialogCase = undefined;
+		labDialog = {
+			card,
+			draw: {
+				card,
+				source: 'my_nagi',
+				alreadyDrawn: false,
+				isNew: false,
+				commentPending: false,
+				drawDate: '2026-09-19',
+				drawStatus,
+				...(c.zenny ? { autoDonated: { zenny: c.zenny, balance: 42 + c.zenny } } : {}),
+			},
+		};
+		replay += 1;
+	}
+
+	function openLab(card: CardView, fromPack: boolean) {
+		dialogCase = undefined;
+		labDialog = {
+			card,
+			draw: fromPack
+				? {
+						card,
+						source: 'my_nagi',
+						alreadyDrawn: false,
+						isNew: false,
+						commentPending: false,
+						drawDate: '2026-09-19',
+						drawStatus,
+					}
+				: undefined,
+		};
 		replay += 1;
 	}
 </script>
@@ -261,6 +338,33 @@
 			ゼンカツページでの実配置は <a href="/cards?cardfab=1">/cards?cardfab=1</a> で確認できる。
 		</p>
 	</header>
+
+	<h2 id="card-face">詳細モーダルのカード・裏面・パック開封</h2>
+	<p class="dev-note">
+		詳細モーダルの1枚（地紋・属性の札・ATK/DEFの札・レア度の印・記録の行・累計の色）、
+		カードの背、パック開封をその場で切り替えて触れる。一覧・手札は下の AffirmationCard のまま。
+	</p>
+	<CardFaceLab onopen={openLab} />
+
+	<h2 id="draw-sequence">パック開封から即おすそわけ・進化までの通し</h2>
+	<p class="dev-note">
+		パックから出て「どん」と見せ、4枚目なのでおすそわけ屋さんにあずけた案内と Ƶ を出し、
+		段階が上がるときはくるくる回って色が替わる。尺と順番を決めるための見本で、本番の詳細モーダルは
+		この尺と順番に合わせてある（下の「本番の詳細モーダルで通し」で確かめられる）。「最初から再生」で何度でも見られる。
+	</p>
+	<DrawSequenceLab />
+
+	<h2 id="drawn-tier">本番の詳細モーダルで通し（CARD-14・CARD-15）</h2>
+	<p class="dev-note">
+		本番の CardDetailDialog をそのまま開く。パックをなぞって開けると、表を見せてから
+		おすそわけ屋さんの案内と Ƶ が出て、段階が上がるときはカードが2回転して新しい色になり、
+		見出しの場所に「レベルアップ！」が出る。スキップ・動きを減らす設定では回さず、最後の状態をすぐ見せる。
+	</p>
+	<div class="dev-controls">
+		{#each SEQUENCE_CASES as c (c.label)}
+			<button type="button" class="ghost" onclick={() => openSequence(c)}>{c.label}</button>
+		{/each}
+	</div>
 
 	<h2 id="draw-banner">カードを引くバナー</h2>
 	<p>ゼンカツページと同じUI。クリックするとサンプルカードを表示します。</p>
@@ -382,7 +486,16 @@
 	</ul>
 </section>
 
-{#if dialogCase}
+{#if labDialog}
+	{#key replay}
+		<CardDetailDialog
+			initial={labDialog.card}
+			actor="did:plc:devpreview"
+			draw={labDialog.draw}
+			onclose={() => (labDialog = undefined)}
+		/>
+	{/key}
+{:else if dialogCase}
 	{#key replay}
 		<CardDetailDialog
 			initial={dialogCard(dialogCase)}

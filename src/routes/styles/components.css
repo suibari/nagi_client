@@ -6833,3 +6833,109 @@ a.about-feature:focus-visible {
 		scroll-behavior: auto;
 	}
 }
+
+/*
+	--- 絵文字を選ぶときの大きさ（EMOJI-08） ---
+	小は <html> に属性を付けず、上の既存の寸法だけで描く（小の見え方を変えないため）。
+	--emoji-pick-scale は emojiSize.svelte.ts の EMOJI_PICK_SCALE と同じ値にする。
+*/
+:root[data-emoji-size='medium'] {
+	--emoji-pick-scale: 1.44;
+	--emoji-show-scale: 1.22;
+}
+:root[data-emoji-size='large'] {
+	--emoji-pick-scale: 2;
+	--emoji-show-scale: 1.44;
+}
+/* クイックパレット */
+:root[data-emoji-size] .reaction-quick-item {
+	height: calc(38px * var(--emoji-pick-scale));
+	font-size: calc(22px * var(--emoji-pick-scale));
+}
+:root[data-emoji-size] .reaction-quick-item .bluemoji-media {
+	width: calc(25px * var(--emoji-pick-scale));
+	height: calc(25px * var(--emoji-pick-scale));
+}
+:root[data-emoji-size] .reaction-quick-results {
+	max-height: calc((38px * var(--emoji-pick-scale) + 4px) * 3);
+}
+:root[data-emoji-size] .reaction-quick-loading {
+	height: calc(38px * var(--emoji-pick-scale));
+}
+/* 全件ピッカー（お気に入り・カスタム・検索結果・Unicode） */
+:root[data-emoji-size] .emoji-custom-grid,
+:root[data-emoji-size] .emoji-sort-grid {
+	grid-template-columns: repeat(auto-fill, minmax(calc(40px * var(--emoji-pick-scale)), 1fr));
+	grid-auto-rows: calc(40px * var(--emoji-pick-scale));
+}
+:root[data-emoji-size] .emoji-custom-item .bluemoji-media {
+	width: calc(28px * var(--emoji-pick-scale));
+	height: calc(28px * var(--emoji-pick-scale));
+}
+:root[data-emoji-size] .emoji-custom-item img,
+:root[data-emoji-size] .emoji-sort-item img,
+:root[data-emoji-size] .emoji-sort-item canvas {
+	max-height: calc(28px * var(--emoji-pick-scale));
+}
+:root[data-emoji-size] .emoji-sort-item,
+:root[data-emoji-size] .emoji-unicode-item {
+	font-size: calc(24px * var(--emoji-pick-scale));
+}
+/* カテゴリの行は列数が固定なので、大きくするとはみ出して後ろのカテゴリへ移れなくなる。元の大きさに据え置く。 */
+:root[data-emoji-size] .emoji-picker emoji-picker {
+	--emoji-size: calc(1.375rem * var(--emoji-pick-scale));
+	--category-emoji-size: 1.375rem;
+}
+@media (max-width: 767px) {
+	:root[data-emoji-size] .emoji-picker {
+		height: min(calc(520px * var(--emoji-pick-scale)), calc(100dvh - 96px));
+	}
+	:root[data-emoji-size] .emoji-picker emoji-picker {
+		--emoji-size: calc(1.5rem * var(--emoji-pick-scale));
+		--category-emoji-size: 1.5rem;
+	}
+}
+/* 絵文字ページのお気に入り編集（クイックパレットと同じ寸法） */
+:root[data-emoji-size] .emoji-favorites-palette {
+	width: min(max(336px, calc(38px + 204px * var(--emoji-pick-scale))), 100%);
+}
+:root[data-emoji-size] .emoji-favorites-palette .emoji-sort-grid {
+	grid-template-columns: repeat(auto-fill, minmax(calc(34px * var(--emoji-pick-scale)), 1fr));
+	grid-auto-rows: calc(38px * var(--emoji-pick-scale));
+}
+:root[data-emoji-size] .emoji-favorites-palette .emoji-sort-item {
+	font-size: calc(22px * var(--emoji-pick-scale));
+}
+:root[data-emoji-size] .emoji-favorites-palette .emoji-sort-item .bluemoji-media {
+	width: calc(25px * var(--emoji-pick-scale));
+	height: calc(25px * var(--emoji-pick-scale));
+}
+:root[data-emoji-size] .emoji-favorites-palette .emoji-sort-item img,
+:root[data-emoji-size] .emoji-favorites-palette .emoji-sort-item canvas {
+	max-height: 100%;
+}
+/* 本文入力中の : 候補 */
+:root[data-emoji-size] .emoji-suggestions .emoji-suggestion-media {
+	flex-basis: calc(32px * var(--emoji-pick-scale));
+	width: calc(32px * var(--emoji-pick-scale));
+	height: calc(32px * var(--emoji-pick-scale));
+}
+:root[data-emoji-size] .emoji-suggestions .emoji-suggestion-media .bluemoji-media,
+:root[data-emoji-size] .emoji-suggestions .emoji-suggestion-media img,
+:root[data-emoji-size] .emoji-suggestions .emoji-suggestion-media canvas {
+	width: calc(30px * var(--emoji-pick-scale));
+	height: calc(30px * var(--emoji-pick-scale));
+}
+:root[data-emoji-size] .emoji-suggestions .emoji-suggestion-unicode {
+	font-size: calc(24px * var(--emoji-pick-scale));
+}
+/* 付いたリアクションの表示は、選ぶUIより一段控えめにする */
+:root[data-emoji-size] .reaction-emoji {
+	min-width: calc(42px * var(--emoji-show-scale));
+	height: calc(42px * var(--emoji-show-scale));
+	font-size: calc(28px * var(--emoji-show-scale));
+}
+:root[data-emoji-size] .reaction-image {
+	height: calc(32px * var(--emoji-show-scale));
+	min-width: calc(32px * var(--emoji-show-scale));
+}

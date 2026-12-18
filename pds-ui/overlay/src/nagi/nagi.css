@@ -133,6 +133,19 @@ button:not(.link, .sm, .icon, .tertiary),
 	line-height: 1.7;
 }
 
+/* 登録の画面は、PCの幅ではログイン画面（上流の .page-sm）と同じ広さ・枠なしにする。 */
+@media (min-width: 481px) {
+	.nagi-page {
+		width: auto;
+		max-width: var(--width-md);
+		margin: 0 auto;
+		padding: var(--space-7);
+		border: none;
+		border-radius: 0;
+		background: none;
+	}
+}
+
 .nagi-card h1 {
 	margin-bottom: 8px;
 }
@@ -223,6 +236,28 @@ p.nagi-problem {
 	margin-bottom: 24px;
 }
 
+.nagi-create-account {
+	margin-bottom: 20px;
+	color: var(--text-secondary);
+	font-size: 0.875rem;
+}
+
+.nagi-create-account p {
+	margin: 0 0 4px;
+}
+
+.nagi-create-account a {
+	display: inline-flex;
+	align-items: center;
+	min-height: 44px;
+	color: var(--secondary);
+	font-weight: 600;
+}
+
+.nagi-registered {
+	margin-bottom: 16px;
+}
+
 .nagi-sso-button {
 	display: flex;
 	align-items: center;
@@ -266,6 +301,11 @@ p.nagi-problem {
 	background: var(--border-color);
 }
 
+/* 上流は縦書きの文字を180度回す。英字向けの指定で、立てて並ぶ日本語は逆さまになる。 */
+.method-divider span {
+	transform: none;
+}
+
 .nagi-consent-summary {
 	margin: 16px 0;
 	padding-left: 1.25em;
@@ -296,4 +336,28 @@ a.btn {
 	.nagi-card {
 		padding: 24px 16px;
 	}
+}
+
+.nagi-footer {
+	margin: 0 auto;
+	padding: 8px 16px 32px;
+	max-width: var(--width-md);
+	text-align: center;
+	font-size: 0.8125rem;
+	color: var(--text-secondary);
+	text-wrap: balance;
+}
+
+.nagi-footer p {
+	margin: 0;
+}
+
+form + .nagi-note {
+	margin-top: 16px;
+}
+
+.nagi-footer a {
+	color: inherit;
+	text-decoration: underline;
+	overflow-wrap: anywhere;
 }

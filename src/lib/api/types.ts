@@ -932,6 +932,11 @@ export type CardView = {
 	commentEn?: string;
 	/** 同じカードを引いた回数（初回=1）。 */
 	duplicateCount?: number;
+	/**
+	 * 累計枚数（CARD-15）。導入後に自分で引いた枚数と、ボードで初めて受け取った1枚。
+	 * 本人の図鑑・引いた結果・受け取った結果にだけ入る。
+	 */
+	drawnTotal?: number;
 	acquiredAt?: string;
 	firstOwnerDid?: string;
 	/** おすそわけボードから受け取ったカードのとき、「〜からもらった」の相手。 */
@@ -961,10 +966,14 @@ export type CardBoardEntry = {
 	price: number;
 	/** 置いたときにもらえる Ƶ（1枚あたり）。 */
 	zenny: number;
-	/** 自分が今置ける枚数（手元に3枚を残し、ゼンカツでお休み中の在庫は除く）。 */
+	/** 今置ける枚数（手元に3枚を残し、ゼンカツでお休み中の在庫は除く）。 */
 	donatable: number;
 	/** 未所持で在庫があり、残高が足りる。 */
 	canTake: boolean;
+	/** 自分が「ほしい」を付けている（CARD-13）。 */
+	wanted?: boolean;
+	/** 持っているカードで、自分以外にほしい人がいる。人数と名前は返らない。 */
+	wantedByOthers?: boolean;
 };
 export type CardBoardView = {
 	balance: number;
@@ -982,6 +991,9 @@ export type DonatedCard = {
 };
 export type DonateCardsResult = { donated: DonatedCard[]; earned: number; balance: number };
 export type TakeBoardCardResult = { card: CardView; paid: number; balance: number };
+export type PutCardWantResult = { wanted: boolean };
+/** 引いて所持が4枚以上になり、引いた1枚をボードに置いたとき（CARD-14）。 */
+export type AutoDonatedCard = { zenny: number; balance: number };
 
 /** my_nagi は1日1回の抽選枠、anniversary は記念日に配られる特別枠。reaction は廃止した枠で、過去のデータにだけ現れる。 */
 export type CardDrawSource = 'my_nagi' | 'reaction' | 'anniversary';
@@ -1054,6 +1066,8 @@ export type DrawCardResult = {
 	 * ぶんを全部返す。card はこの先頭と同じ。
 	 */
 	cards?: CardView[];
+	/** 引いた1枚をおすそわけボードに置いたときだけ入る（CARD-14）。同じ日の再応答では入らない。 */
+	autoDonated?: AutoDonatedCard;
 };
 export type GuestCardDrawResult = DrawCardResult & {
 	/** 通常カードと同じ JST 4:00 境界。これを越えたローカル結果は破棄する。 */
@@ -1125,6 +1139,8 @@ export type ZenkatsuPlayableCard = {
 	available: number;
 	/** available が 0 のとき、いちばん早く戻る1枚があと何日でおきるか。 */
 	restingDays?: number;
+	/** おためしカード（CARD-11）。持っていないが、おためし手札の期間だけ出せる。 */
+	trial?: true;
 };
 export type ZenkatsuViewerState = {
 	submitted: boolean;

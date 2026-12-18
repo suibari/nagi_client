@@ -6,7 +6,7 @@ export interface SsoProvider {
 	icon: string;
 }
 
-const FEATURED: readonly string[] = ['google', 'discord'];
+const FEATURED: readonly string[] = ['google', 'discord', 'github'];
 const PROVIDERS_TIMEOUT_MS = 2500;
 const ATTEMPT_KEY = 'nagi_sso_attempt';
 

@@ -12,9 +12,11 @@
 		type ThemePreference,
 	} from '$lib/theme';
 	import { m } from '$lib/i18n/i18n.svelte';
+	import { emojiSize, readEmojiSize, type EmojiSize } from '$lib/emoji/emojiSize.svelte';
 	import { onMount } from 'svelte';
 	let theme = $state<ThemePreference>('system');
 	let palette = $state<ThemePalette>('bot-mint');
+	let size = $state<EmojiSize>('small');
 	const palettes = $derived([
 		{ value: 'bot-mint' as const, label: m.themePaletteBotMint() },
 		{ value: 'latte-pink' as const, label: m.themePaletteLattePink() },
@@ -27,13 +29,23 @@
 		{ value: 'light' as const, label: m.themeLight() },
 		{ value: 'dark' as const, label: m.themeDark() },
 	]);
+	const emojiSizes = $derived([
+		{ value: 'small' as const, label: m.emojiSizeSmall() },
+		{ value: 'medium' as const, label: m.emojiSizeMedium() },
+		{ value: 'large' as const, label: m.emojiSizeLarge() },
+	]);
 	onMount(() => {
 		theme = getThemePreference();
 		palette = getThemePalette();
+		size = readEmojiSize();
 	});
 	function changeTheme(preference: ThemePreference) {
 		theme = preference;
 		setThemePreference(preference);
+	}
+	function changeEmojiSize(value: EmojiSize) {
+		size = value;
+		emojiSize.set(value);
 	}
 	function changePalette(value: ThemePalette) {
 		palette = value;
@@ -86,6 +98,17 @@
 					</label>
 				{/each}
 			</div>
+		</SettingRow>
+		<SettingRow label={m.emojiSizeLegend()} description={m.emojiSizeHelp()}>
+			{#snippet control({ labelId, descriptionId })}
+				<SegmentedControl
+					options={emojiSizes}
+					value={size}
+					onchange={changeEmojiSize}
+					labelledby={labelId}
+					describedby={descriptionId}
+				/>
+			{/snippet}
 		</SettingRow>
 	</SettingsSection>
 </SettingsPage>

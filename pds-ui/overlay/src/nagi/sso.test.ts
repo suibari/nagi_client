@@ -6,15 +6,15 @@ const provider = (id: string, name: string) => ({ provider: id, name, icon: id }
 afterEach(() => vi.unstubAllGlobals());
 
 describe('AUTH-15 external services', () => {
-	it('puts Google and Discord first and groups the rest', () => {
+	it('puts Google, Discord and GitHub first and groups the rest', () => {
 		const { featured, others } = arrangeProviders([
 			provider('gitlab', 'GitLab'),
 			provider('discord', 'Discord'),
 			provider('github', 'GitHub'),
 			provider('google', 'Google'),
 		]);
-		expect(featured.map(({ name }) => name)).toEqual(['Google', 'Discord']);
-		expect(others.map(({ name }) => name)).toEqual(['GitHub', 'GitLab']);
+		expect(featured.map(({ name }) => name)).toEqual(['Google', 'Discord', 'GitHub']);
+		expect(others.map(({ name }) => name)).toEqual(['GitLab']);
 	});
 
 	it('treats a failed list as no services', async () => {

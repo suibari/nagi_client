@@ -220,12 +220,13 @@
 		),
 	);
 	let playable = $derived(feed?.viewer?.playable ?? []);
-	// 出せるものを先に、クールダウン中は後ろへ。図鑑の順は崩さない。
+	// 出せるもの、自分のカード、おためしの順。同じ組の中は図鑑の順を崩さない。
+	const handRank = (p: ZenkatsuPlayableCard) => (p.available > 0 ? 0 : 2) + (p.trial ? 1 : 0);
 	let hand = $derived(
 		playable
 			.map((p) => ({ p, card: cardByKey.get(keyOf(p)) }))
 			.filter((e): e is { p: ZenkatsuPlayableCard; card: CardView } => !!e.card)
-			.sort((a, b) => (b.p.available > 0 ? 1 : 0) - (a.p.available > 0 ? 1 : 0)),
+			.sort((a, b) => handRank(a.p) - handRank(b.p)),
 	);
 	let maxCards = $derived(feed?.viewer?.maxCards ?? 3);
 	let canPlay = $derived(

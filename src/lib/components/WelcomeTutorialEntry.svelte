@@ -11,7 +11,7 @@
 	import { session } from '$lib/oauth/session.svelte';
 	import { startVisiblePolling } from '$lib/polling';
 	import { composerHost } from '$lib/post/composer-host.svelte';
-	import { pwaInstall } from '$lib/pwa/install.svelte';
+	import { preferencesReady } from '$lib/preferences/sync.svelte';
 	import Icon from './shell/Icon.svelte';
 
 	/**
@@ -29,9 +29,18 @@
 			body: m.firstWeekTrilinesBody,
 		},
 		mood: { icon: 'chart', title: m.firstWeekMoodTitle, body: m.firstWeekMoodBody },
+		tabs: { icon: 'bluesky', title: m.firstWeekTabsTitle, body: m.firstWeekTabsBody },
 		zenkatsu: { icon: 'cards', title: m.firstWeekZenkatsuTitle, body: m.firstWeekZenkatsuBody },
-		install: { icon: 'download', title: m.firstWeekInstallTitle, body: m.firstWeekInstallBody },
 	};
+
+	// タブカスタムの案内は、同期したタブ構成でBlueskyのタブの有無を見てから出す。
+	$effect(() => {
+		const did = $session?.did;
+		if (!did) return;
+		void preferencesReady().then(() => {
+			if ($session?.did === did) welcomeTutorial.tabsKnown = true;
+		});
+	});
 
 	// 開きっぱなしで日付をまたいでも、その日の案内に替える。
 	onMount(() =>
@@ -44,9 +53,9 @@
 		welcomeTutorial.markHintUsed(value);
 		if (value === 'trilines') composerHost.showDiary();
 		else if (value === 'mood') void goto('/diary');
+		else if (value === 'tabs') void goto('/settings/feed-tabs?returnTo=/');
 		// /cards の既定のタブがゼンカツ！の本編。
-		else if (value === 'zenkatsu') void goto('/cards');
-		else void pwaInstall.prompt();
+		else void goto('/cards');
 	}
 </script>
 

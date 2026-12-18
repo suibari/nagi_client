@@ -1,11 +1,12 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { navigate, routes, getFullUrl } from '../lib/router.svelte';
+	import { navigate, routes } from '../lib/router.svelte';
 	import { api } from '../lib/api';
 	import { _ } from '../lib/i18n';
 	import { unsafeAsDid, type Did } from '../lib/types/branded';
 	import HandleField from './HandleField.svelte';
 	import LegalNote from './LegalNote.svelte';
+	import LoginLink from './LoginLink.svelte';
 	import VerifyEmail from './VerifyEmail.svelte';
 	import { NAGI_LOGIN_URL } from './links';
 	import { isHandleName, registrationErrorKey } from './registration-errors';
@@ -206,13 +207,9 @@
 		sessionStorage.removeItem(CREATED_KEY);
 		navigate(routes.oauthConsent, { params: { request_uri: created.requestUri }, replace: true });
 	}
-
-	const loginUrl = $derived(
-		`${getFullUrl(routes.oauthLogin)}?request_uri=${encodeURIComponent(pending?.request_uri ?? '')}`,
-	);
 </script>
 
-<div class="nagi-card">
+<div class="nagi-card nagi-page">
 	{#if view === 'loading'}
 		<div class="loading"></div>
 	{:else if view === 'failed'}
@@ -236,6 +233,7 @@
 	{:else if view === 'info' && pending}
 		<h1>{$_('nagi.register.title')}</h1>
 		<p class="nagi-lead">{$_('nagi.sso.lead', { values: { provider: service } })}</p>
+		<LoginLink requestUri={pending.request_uri} />
 		<form onsubmit={createAccount} novalidate>
 			<HandleField
 				value={handle}
@@ -276,9 +274,6 @@
 		</form>
 		<p class="nagi-note">{$_('nagi.sso.private', { values: { provider: service } })}</p>
 		<LegalNote />
-		<p class="nagi-note">
-			{$_('nagi.sso.haveAccount')}<a href={loginUrl}>{$_('nagi.sso.haveAccountAction')}</a>
-		</p>
 		<button
 			type="button"
 			class="link nagi-cancel"
