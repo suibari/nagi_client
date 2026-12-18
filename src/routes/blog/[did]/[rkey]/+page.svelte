@@ -4,7 +4,7 @@
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { getThread, APPVIEW_URL } from '$lib/api/appview';
-	import type { ReactionView, ThreadView } from '$lib/api/types';
+	import type { Facet, ReactionView, ThreadView } from '$lib/api/types';
 	import RichText from '$lib/components/RichText.svelte';
 	import AvatarLink from '$lib/components/AvatarLink.svelte';
 	import ReactionBar from '$lib/components/ReactionBar.svelte';
@@ -18,6 +18,7 @@
 	import { splitArticleText } from '$lib/blog/articleText';
 	import { articleMedia } from '$lib/blog/articleMedia';
 	import { isTranslationCandidate, postTranslations } from '$lib/i18n/postTranslations.svelte';
+	import { reapplyTranslationFacets } from '$lib/i18n/translationFacets';
 	import { languageName, languagePreferences } from '$lib/i18n/languagePreferences.svelte';
 	import { session } from '$lib/oauth/session.svelte';
 	import { composerHost } from '$lib/post/composer-host.svelte';
@@ -145,22 +146,24 @@
 	let title = $derived(showingTranslation && translated ? translated.title : original.title);
 	let titlePrefix = $derived(original.prefix);
 	let body = $derived(showingTranslation && translated ? translated.body : original.body);
+	// 見出しの部分を除いた本文の範囲へずらす。見出しの中にある facet は本文には当てない。
+	const shiftFacets = (facets: Facet[] | undefined, prefix: string) => {
+		const offset = new TextEncoder().encode(prefix).length;
+		return facets
+			?.filter((facet) => facet.index.byteStart >= offset)
+			.map((facet) => ({
+				...facet,
+				index: {
+					byteStart: facet.index.byteStart - offset,
+					byteEnd: facet.index.byteEnd - offset,
+				},
+			}));
+	};
 	let bodyFacets = $derived(
-		// facet のバイト位置は原文のもの。訳文には当てない。
-		showingTranslation
-			? undefined
-			: post?.facets
-					?.filter((facet) => facet.index.byteStart >= new TextEncoder().encode(titlePrefix).length)
-					.map((facet) => {
-						const offset = new TextEncoder().encode(titlePrefix).length;
-						return {
-							...facet,
-							index: {
-								byteStart: facet.index.byteStart - offset,
-								byteEnd: facet.index.byteEnd - offset,
-							},
-						};
-					}),
+		// 訳文には原文のバイト位置を使わず、絵文字とメンションだけを訳文へ当て直す（I18N-05・BLOG-06）。
+		showingTranslation && translated
+			? shiftFacets(reapplyTranslationFacets(text, post?.facets, translatedText), translated.prefix)
+			: shiftFacets(post?.facets, titlePrefix),
 	);
 	let author = $derived(post?.author ?? data.post.author);
 	// 本文に `![alt](url)` で置いた画像・URL だけの行に置いたリンクカードはその位置に出す。
