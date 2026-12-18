@@ -208,7 +208,11 @@ for (const [label, width, height] of [
 				expect(box.y).toBeGreaterThanOrEqual(search.y + search.height);
 				if (await botNow.count())
 					expect((await botNow.first().boundingBox())!.y).toBeGreaterThan(box.y);
-			} else expect(box.y).toBe(0);
+			} else {
+				expect(box.y).toBe(0);
+				// 通常も重要も同じアクセントの面で、36pxの細バーにする（UI-19）。
+				expect(box.height).toBeLessThanOrEqual(width <= 480 ? 56 : 37);
+			}
 			await noOverflow(page);
 			await shot(page, 'home-important');
 
@@ -223,7 +227,7 @@ for (const [label, width, height] of [
 						.evaluateAll((all) => all.every((el) => getComputedStyle(el).borderTopWidth === '0px')),
 				).toBe(true);
 				const target = (await seen.boundingBox())!;
-				expect([target.width, target.height]).toEqual([44, 44]);
+				expect([target.width, target.height]).toEqual([32, 32]);
 			}
 			await seen.click();
 			await expectOpen(1);
