@@ -133,6 +133,89 @@ describe('通報して非表示にした絵文字の端末の控え（MOD-06）'
 		expect(mutes.hidesEmoji(URI)).toBe(false);
 	});
 
+	it.each(['list', 'save'] as const)(
+		'保存前の一覧を受け取ってもミュートと端末の控えが残る（先に完了: %s）',
+		async (first) => {
+			const listResult = Promise.withResolvers<MutesView>();
+			const saveResult = Promise.withResolvers<Awaited<ReturnType<typeof appview.setMute>>>();
+			vi.spyOn(appview, 'getMutes').mockReturnValue(listResult.promise);
+			vi.spyOn(appview, 'setMute').mockReturnValue(saveResult.promise);
+			session.set({ did: DID } as never);
+			const emoji = {
+				uri: URI,
+				cid: 'c',
+				did: 'did:plc:a',
+				name: 'okotta',
+				url: 'u',
+				mediaType: 'image/png',
+			} as const;
+			const loading = mutes.load();
+			const saving = mutes.muteEmoji(emoji);
+			const finishList = () => listResult.resolve({ actors: [], tags: [], contents: [] });
+			const finishSave = () => saveResult.resolve(undefined as never);
+
+			if (first === 'list') {
+				finishList();
+				await loading;
+				expect(mutes.hidesEmoji(URI)).toBe(true);
+				finishSave();
+			} else {
+				finishSave();
+				await saving;
+				finishList();
+			}
+			await Promise.all([loading, saving]);
+
+			expect(mutes.hidesEmoji(URI)).toBe(true);
+			expect(mutes.contents).toEqual([expect.objectContaining({ subject: URI })]);
+			expect(localStorage.getItem(hiddenEmojiCacheKey(DID))).toBe(JSON.stringify([URI]));
+		},
+	);
+
+	it('片方の保存が失敗しても別の絵文字のミュートと端末の控えは残る', async () => {
+		const otherUri = 'at://did:plc:a/blue.moji.collection.item/other';
+		const failure = Promise.withResolvers<Awaited<ReturnType<typeof appview.setMute>>>();
+		vi.spyOn(appview, 'setMute')
+			.mockReturnValueOnce(failure.promise)
+			.mockResolvedValueOnce(undefined as never);
+		session.set({ did: DID } as never);
+		const emoji = {
+			uri: URI,
+			cid: 'c',
+			did: 'did:plc:a',
+			name: 'okotta',
+			url: 'u',
+			mediaType: 'image/png',
+		} as const;
+		const rejected = expect(mutes.muteEmoji(emoji)).rejects.toThrow('offline');
+		await mutes.muteEmoji({ ...emoji, uri: otherUri });
+		expect(localStorage.getItem(hiddenEmojiCacheKey(DID))).toBe(JSON.stringify([otherUri]));
+		failure.reject(new Error('offline'));
+		await rejected;
+
+		expect(mutes.hidesEmoji(URI)).toBe(false);
+		expect(mutes.hidesEmoji(otherUri)).toBe(true);
+	});
+
+	it('解除が完了してから古い一覧が届いても同じ絵文字を再びミュートしない', async () => {
+		const item = { subjectType: 'emoji', subject: URI, createdAt: '2026-12-04T00:00:00Z' } as const;
+		const staleView = { actors: [], tags: [], contents: [item] };
+		const listResult = Promise.withResolvers<MutesView>();
+		vi.spyOn(appview, 'getMutes')
+			.mockResolvedValueOnce(staleView)
+			.mockReturnValueOnce(listResult.promise);
+		vi.spyOn(appview, 'setMute').mockResolvedValue(undefined as never);
+		session.set({ did: DID } as never);
+		await mutes.load();
+		const loading = mutes.load();
+		await mutes.unmuteContent(item);
+		listResult.resolve(staleView);
+		await loading;
+
+		expect(mutes.hidesEmoji(URI)).toBe(false);
+		expect(localStorage.getItem(hiddenEmojiCacheKey(DID))).toBeNull();
+	});
+
 	it.each(['fulfilled', 'rejected'] as const)(
 		'uses the latest list when the earlier read is %s',
 		async (outcome) => {
