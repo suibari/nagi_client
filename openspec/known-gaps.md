@@ -594,3 +594,13 @@ change [add-announcements](changes/add-announcements/proposal.md)（2026-12-16�
 - 確認した範囲：AppViewの在庫の計算と提出の照合は単体テスト、最初にカードを引いた日の取得はローカルのPostgresで確かめた。クライアントの並び・印・説明・おためしカードでの提出は、AppViewの応答をモックしたChromiumのE2Eで確かめた。
 - 未確認：本番のAppViewでの、おためしカードを含むPDSレコードの取り込み。SafariとFirefoxでの見た目。
 - 未反映：AppView（[bot-tan-core#324](https://github.com/suibari/bot-tan-core/pull/324)）の公開。公開までは `trial` が返らず、手札は今までどおり持っているカードだけになる。
+
+## サーバー障害時の失敗表示（UI-24・UI-25・AUTH-20・AUTH-21・POST-09・FEED-27）
+
+確認：2026-12-18、change `clarify-server-failure-errors`（issue #437）
+
+- 残した項目：`@atproto/xrpc` の `XRPCError` は未知の4xxを400に丸めるので、PDSが408を返すと内容の拒否（「もう一度お試しください」など）に分類される。AppViewの `ApiRequestError` とOAuthの応答はステータスをそのまま持つので、408を障害に分類できる。
+- 残した項目：保存は成功して応答だけが届かなかった投稿を再送すると、同じ投稿が2件になりうる（別issueで扱う）。
+- 残した項目：この変更で扱わない画面（カードを引く、日記・気分のグラフ、年表、アバターの切り抜き、絵文字の生成、standard.siteの警告）は、生のエラー文を出すことがある（別issueで扱う）。
+- 確認した範囲：分類は `@atproto/xrpc`・`@atproto/oauth-client` の実際のエラーの形で単体テストした。ログイン（503・応答なし・打ち切り・スマホ幅・英語・起動時の復元）、投稿（503・応答なし・400・オフライン・英語）、リアクション、編集・削除、権限の更新は、通信をモックしたChromiumのE2Eで確かめた。
+- 未確認：2026-12-18のメンテナンス中に実際に返っていたステータス（502・503・504か、接続の拒否か）。トークンの更新が通信だけで落ちたときに、障害の復旧後も再ログインせずに使えるか。iOS Safari・Android Chromeの実機と、読み上げソフトでの読み上げ。
