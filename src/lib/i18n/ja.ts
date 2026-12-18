@@ -418,13 +418,11 @@ export const ja = {
 	markdownStrikePlaceholder: '打ち消す文字',
 	postSending: '送信中…',
 	postFailed: '投稿できませんでした',
-	postFailedRetry: '投稿できませんでした。通信状態を確認して、もう一度投稿してください。',
-	postImageUploadFailed:
-		'画像をアップロードできませんでした。通信状態を確認して、もう一度投稿してください。',
-	postLinkCardUploadFailed:
-		'リンクカードの画像をアップロードできませんでした。通信状態を確認して、もう一度投稿してください。',
-	postRecordCreateFailed:
-		'投稿を保存できませんでした。通信状態を確認して、もう一度投稿してください。',
+	// 理由と次の行動は failure* が分類に合わせて続ける（POST-09・UI-24）。
+	postFailedLead: '投稿できませんでした。',
+	postImageUploadLead: '画像をアップロードできませんでした。',
+	postLinkCardUploadLead: 'リンクカードの画像をアップロードできませんでした。',
+	postRecordCreateLead: '投稿を保存できませんでした。',
 	postRecordRejected: '投稿を受け付けてもらえませんでした。投稿範囲や返信先を確認してください。',
 	postImageAdd: '画像を追加',
 	postMediaAdd: '画像・動画を追加',
