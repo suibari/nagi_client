@@ -553,7 +553,7 @@ change [add-announcements](changes/add-announcements/proposal.md)（2026-12-16�
 - 解消：タブの題名が、サーバーの名前を設定していないと「Tranquil PDS」になり、アイコンも消えていた。画面の差分で、常に「Nagi」とNagiのアイコンにした。
 - 残した項目：パスキーの作成画面に出るサービス名（`Tranquil PDS`）は、本体を直さないと変えられない（D11）。
 - 残した項目：メールの差出人の名前は、本体の設定 `MAIL_FROM_NAME` の既定が「Tranquil PDS」である。本番の値はこのリポジトリから確認できない。
-- 残した項目：上流のアカウント管理画面がログインに使うクライアント名（`oauth-client-metadata.json` の `client_name`）は「Tranquil PDS Account Manager」のままである。Nagiのログインと登録の流れには出ない。
+- 解消（2026-12-18、change `name-nagi-account-manager`）：上流のアカウント管理画面がログインに使うクライアント名（`oauth-client-metadata.json` の `client_name`）が「Tranquil PDS Account Manager」のままで、サーバーの画面を直接開いたときのログイン画面に「ログイン先：Tranquil PDS Account Manager」と出ていた。画面のファイルの上書きで「Nagi」にした。組み立てた結果のファイルと、組み立てた画面を偽の応答で開いたログイン画面で確かめた。本番のサーバーでの表示と、本番が配るクライアント情報は未確認である。
 - 対象外：上流の画面はWebアプリのmanifestを持たない。
 - 確認した範囲（change `handle-name-only-field`・`login-full-handle-field`）：登録画面のハンドルの欄を名前だけの入力にし、ログイン画面はまるごと入力のまま例を示した。組み立てた画面を偽の応答で開き、登録画面での名前だけの入力とハンドルの貼り付け、ログイン画面でのハンドルの貼り付け、ほかのドメインのハンドル、名前だけの入力を確かめた。本物のサーバーでのログインと、パスワードの管理機能による入力は未確認である。
 

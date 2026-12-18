@@ -27,6 +27,18 @@ if [ "$actual" != "$COMMIT" ]; then
 fi
 
 git -C "$work/tranquil" apply "$here"/patches/*.patch
+# 上書きする前に、client_name 以外が上流と同じかを確かめる。上流が項目を変えたら、ここで止まる。
+node -e '
+const fs = require("fs");
+const util = require("util");
+const [upstream, ours] = process.argv.slice(1).map((f) => JSON.parse(fs.readFileSync(f, "utf8")));
+delete upstream.client_name;
+delete ours.client_name;
+if (!util.isDeepStrictEqual(upstream, ours)) {
+	console.error("oauth-client-metadata.json の client_name 以外が上流と違います");
+	process.exit(1);
+}
+' "$work/tranquil/frontend/public/oauth-client-metadata.json" "$here/overlay/public/oauth-client-metadata.json"
 cp -R "$here/overlay/." "$work/tranquil/frontend/"
 cp "$here/../static/nagi_icon.png" "$work/tranquil/frontend/public/nagi_icon.png"
 # 無ければ、サーバーはトップページにもアプリの画面を返す。
