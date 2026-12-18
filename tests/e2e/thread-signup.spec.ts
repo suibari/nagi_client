@@ -109,9 +109,12 @@ for (const { button, message } of guestActions) {
 		await page.getByRole('link', { name: '参加する', exact: true }).click();
 		await expect(page).toHaveURL(/\/login$/);
 		await expect(
-			page.getByText('新しい登録は不要です。他のAT Protocolアカウントも使えます。', {
-				exact: true,
-			}),
+			page.getByText(
+				'Bluesky（name.bsky.social）でもNagi（name.nagi.nexus）でもログインできます。',
+				{
+					exact: true,
+				},
+			),
 		).toBeVisible();
 		await expect(page.getByText(message, { exact: true })).toHaveCount(0);
 	});

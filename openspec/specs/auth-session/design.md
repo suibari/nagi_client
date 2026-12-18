@@ -56,6 +56,8 @@ Blueskyを登録先に選んだときに、既存のBluesky EntrywayへのOAuth�
 
 2026-12-17からは、登録先の先頭にNagiのサーバー（`https://pds.nagi.nexus`）を加えた。詳しくはD11に記す。
 
+上段の見出しは「Blueskyアカウントでログイン」だったが、Nagiのサーバーのアカウントを持つ人に、自分のアカウントで入れるかが伝わらなかった（Issue #430）。2026-12-18から、見出しをアカウントの種類を言わない「アカウントをお持ちの方」にし、下段の「アカウントを持っていない方」と対にした。種類は見出し下の説明に `name.bsky.social` と `name.nagi.nexus` の例で示し、入力欄の説明にも結ぶ。Bluesky固有の例だったプレースホルダーは外した。入力欄の下に例の行を足す案は、320×568で両ボタンが下部ナビにかかるため採らなかった。「AT Protocol」は初見向けの語ではないため画面から外したが、ほかのサーバーのアカウントでのログインは変わらない。ハンドルの候補は公開のBluesky AppViewから引くので、Nagiのサーバーのアカウントが候補に出るかはその索引に依存する。 [clarify-login-entrance](../../changes/clarify-login-entrance/design.md) [Issue #430](https://github.com/suibari/nagi_client/issues/430)
+
 ### D7: Blueskyの操作権限は、操作しようとしたときに求める
 
 **課題**：既存のBluesky連携の利用者は閲覧と作成の権限しか持たない。起動時に一斉に再認可を求めると、閲覧まで止まって見える。
