@@ -11,11 +11,13 @@
 	 * おすそわけボード（CARD-07・CARD-13）と、引いた1枚がボードに並んだ画面（CARD-14）の確認用。
 	 * AppView への呼び出しはそのまま fetch に流すので、E2E 側で route を差し替える。
 	 * ?mock を付けると AppView なしでページ内のボードを触れる（E2E は付けずに route で差し替える）。
-	 * ?draw で引いた画面を開く。
+	 * ?draw で引いた画面（4枚目をあずけ、銀に上がる）、?tier=none|silver|gold|red|prism で見返しの詳細を開く（CARD-15）。
 	 */
 	const did = 'did:plc:card-board-preview';
 	let ready = $state(false);
 	let showDraw = $state(false);
+	let detailTotal = $state<number | undefined>();
+	const TIER_TOTALS: Record<string, number> = { none: 2, silver: 4, gold: 8, red: 16, prism: 32 };
 
 	onMount(() => {
 		// ローカル開発（PUBLIC_APPVIEW_DIRECT）では API が session を通らず fetch を直接呼ぶので、
@@ -36,7 +38,9 @@
 				mockFetch ? mockFetch(url, init) : fetch(url, init),
 			getTokenInfo: async () => ({ scope: '' }),
 		} as unknown as OAuthSession);
-		showDraw = new URLSearchParams(location.search).has('draw');
+		const params = new URLSearchParams(location.search);
+		showDraw = params.has('draw');
+		detailTotal = TIER_TOTALS[params.get('tier') ?? ''];
 		ready = true;
 		return () => {
 			if (mockFetch) window.fetch = realFetch;
@@ -83,5 +87,10 @@
 	<CardShareBoard {did} />
 	{#if showDraw}
 		<CardDetailDialog initial={card} {draw} onclose={() => (showDraw = false)} />
+	{:else if detailTotal !== undefined}
+		<CardDetailDialog
+			initial={{ ...card, drawnTotal: detailTotal }}
+			onclose={() => (detailTotal = undefined)}
+		/>
 	{/if}
 {/if}

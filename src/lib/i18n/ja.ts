@@ -1906,6 +1906,7 @@ export const ja = {
 	cardTierGold: '金',
 	cardTierRed: '赤',
 	cardTierPrism: 'プリズム',
+	cardTierLevelUp: 'レベルアップ！',
 	cardFaceFirst: 'はじめて',
 	cardFaceDrawn: (p: { total: number }) => `引いた枚数 ${p.total}`,
 	cardFaceTier: (p: { tier: string }) => `名前と絵柄の色：${p.tier}`,

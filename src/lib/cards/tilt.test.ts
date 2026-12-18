@@ -72,7 +72,8 @@ describe('card sheen by rarity (CARD-19)', () => {
 describe('card tilt placement (CARD-19)', () => {
 	it('詳細・ドローのダイアログでは表を見せてから傾けられる', () => {
 		expect(dialog).toContain('<CardTilt');
-		expect(dialog).toContain('interactive={revealed}');
+		// 段階が上がるときの回転中（CARD-15）は傾けない。
+		expect(dialog).toContain("interactive={revealed && afterPhase !== 'spin'}");
 		expect(dialog).toContain('rarity={card.owned || revealUnowned ? card.rarity : undefined}');
 	});
 

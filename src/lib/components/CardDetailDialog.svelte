@@ -4,7 +4,7 @@
 	import { getCards } from '$lib/api/appview';
 	import type { CardView, DrawCardResult } from '$lib/api/types';
 	import { cardRevealEffect, rarityConfettiLevel } from '$lib/cards/celebration';
-	import { drawnTier } from '$lib/cards/drawn-tier';
+	import { drawnTier, drawnTierLevelUp, type DrawnTier } from '$lib/cards/drawn-tier';
 	import { dateLocale, i18n, m } from '$lib/i18n/i18n.svelte';
 	import AvatarLink from './AvatarLink.svelte';
 	import AffirmationCard from './AffirmationCard.svelte';
@@ -98,6 +98,58 @@
 	const revealEffect = $derived(cardRevealEffect(card.rarity));
 	// AppView は本人のカードにだけ drawnTotal を返すので、他人の図鑑から開いたときは色が付かない。
 	const cardTier = $derived(drawnTier(card.rarity, card.drawnTotal));
+	const autoDonated = $derived(isFreshDraw ? draw?.autoDonated : undefined);
+	const tierLevelUp = $derived(
+		isFreshDraw ? drawnTierLevelUp(card.rarity, card.drawnTotal) : undefined,
+	);
+	const TIER_LABEL: Record<DrawnTier, () => string> = {
+		silver: m.cardTierSilver,
+		gold: m.cardTierGold,
+		red: m.cardTierRed,
+		prism: m.cardTierPrism,
+	};
+	/*
+	 * 表になった後の通し（CARD-14・CARD-15）。尺と順番は /dev/cards の DrawSequenceLab に合わせる。
+	 * shown: 表を見せている、notice: おすそわけ屋さんの案内、spin: 回転、raised: 新しい色、done: 終わり。
+	 * スキップ・動きを減らす設定・見返しでは、最初から done にする。
+	 */
+	type AfterPhase = 'shown' | 'notice' | 'spin' | 'raised' | 'done';
+	// svelte-ignore state_referenced_locally
+	let afterPhase = $state<AfterPhase>(
+		shouldAnimate && !reduceMotion && (draw?.autoDonated || tierLevelUp) ? 'shown' : 'done',
+	);
+	const SHOW_HOLD_MS = 650 + 650 + 550;
+	const NOTICE_HOLD_MS = 1700;
+	const TIER_SPIN_MS = 1100;
+	const TIER_SWEEP_MS = 900;
+	let afterTimers: ReturnType<typeof setTimeout>[] = [];
+	const noticeShown = $derived(!!autoDonated && afterPhase !== 'shown');
+	const tierRaised = $derived(afterPhase === 'raised' || afterPhase === 'done');
+	const shownTier = $derived(tierLevelUp && !tierRaised ? tierLevelUp.from : cardTier);
+	const showLevelUp = $derived(revealed && !!tierLevelUp && tierRaised);
+
+	function playAfterReveal() {
+		if (afterPhase !== 'shown') return;
+		const at = (ms: number, next: () => void) => afterTimers.push(setTimeout(next, ms));
+		let t = SHOW_HOLD_MS;
+		if (autoDonated) {
+			at(t, () => (afterPhase = 'notice'));
+			t += NOTICE_HOLD_MS;
+		}
+		if (!tierLevelUp) {
+			at(t, () => (afterPhase = 'done'));
+			return;
+		}
+		at(t, () => (afterPhase = 'spin'));
+		t += TIER_SPIN_MS;
+		at(t, () => (afterPhase = 'raised'));
+		at(t + TIER_SWEEP_MS, () => (afterPhase = 'done'));
+	}
+	function finishAfterReveal() {
+		for (const timer of afterTimers) clearTimeout(timer);
+		afterTimers = [];
+		afterPhase = 'done';
+	}
 	/*
 	 * 「NEW CARD」の演出は図鑑を1枠埋めたことのお祝い。記念日カードは図鑑の外にあり、
 	 * 見出しも「記念日おめでとう」のほうが伝えたいことなので、こちらは出さずに見出しを見せる。
@@ -145,6 +197,7 @@
 			clearTimeout(revealTimer);
 			clearTimeout(emergeTimer);
 			clearTimeout(timer);
+			for (const afterTimer of afterTimers) clearTimeout(afterTimer);
 			if (typeof navigator.vibrate === 'function') navigator.vibrate(0);
 		};
 	});
@@ -177,6 +230,8 @@
 			navigator.vibrate(0);
 		}
 		revealed = true;
+		if (skipped) finishAfterReveal();
+		else playAfterReveal();
 		void tick().then(() => closeButton?.focus());
 	}
 
@@ -223,7 +278,7 @@
 				{m.cardDrawSkip()}
 			</Button>
 		{/if}
-		<h2 id="draw-title" class="draw-title" class:visually-hidden={showNewCardArt}>
+		<h2 id="draw-title" class="draw-title" class:visually-hidden={showNewCardArt || showLevelUp}>
 			{#if packPhase !== 'none'}
 				{m.cardPackTitle()}
 			{:else if shouldAnimate && !revealed}
@@ -240,6 +295,12 @@
 				{m.cardDrawAgainTitle()}
 			{/if}
 		</h2>
+		{#if showLevelUp && tierLevelUp}
+			<!-- 段階が上がったら、見出しの場所で知らせる（カードに重ねない）。 -->
+			<p class="draw-title level-up" data-tier={tierLevelUp.to} role="status">
+				<span>{m.cardTierLevelUp()}</span><b>{TIER_LABEL[tierLevelUp.to]()}</b>
+			</p>
+		{/if}
 		{#if showNewCardArt}
 			<!-- フォントファイルは再配布せず、指定文言だけを描画したマスクで字形を使う。 -->
 			<div class="new-card-wrap" aria-hidden="true">
@@ -262,24 +323,43 @@
 				style={`--mid-delay: ${Math.floor(revealEffect.chargeMs * 0.34)}ms; --hard-delay: ${Math.floor(revealEffect.chargeMs * 0.67)}ms`}
 			>
 				<div class="draw-shake">
-					<div class="draw-flip">
-						<div class="draw-back" aria-hidden={revealed}>
-							<CardBack />
-						</div>
-						<div class="draw-front" aria-hidden={!revealed}>
-							<CardTilt
-								size="full"
-								interactive={revealed}
-								rarity={card.owned || revealUnowned ? card.rarity : undefined}
-							>
-								<AffirmationCard {card} size="full" {revealUnowned} detail drawnTier={cardTier} />
-							</CardTilt>
+					<div
+						class="draw-spin"
+						class:spinning={afterPhase === 'spin'}
+						style={`--tier-spin-ms: ${TIER_SPIN_MS}ms`}
+					>
+						<div class="draw-flip">
+							<div class="draw-back" aria-hidden={revealed}>
+								<CardBack />
+							</div>
+							<div class="draw-front" aria-hidden={!revealed}>
+								<CardTilt
+									size="full"
+									interactive={revealed && afterPhase !== 'spin'}
+									rarity={card.owned || revealUnowned ? card.rarity : undefined}
+								>
+									<AffirmationCard
+										{card}
+										size="full"
+										{revealUnowned}
+										detail
+										drawnTier={shownTier}
+									/>
+								</CardTilt>
+							</div>
 						</div>
 					</div>
 				</div>
 			</div>
 			{#if packPhase === 'emerging'}
 				<div class="emerge-beam" aria-hidden="true"></div>
+			{/if}
+			{#if afterPhase === 'raised'}
+				<div
+					class="tier-sweep"
+					aria-hidden="true"
+					style={`--tier-sweep-ms: ${TIER_SWEEP_MS}ms`}
+				></div>
 			{/if}
 			{#if packPhase !== 'none'}
 				<CardPack bind:ref={packButton} opened={packPhase === 'emerging'} onopen={openPack} />
@@ -328,8 +408,8 @@
 					{:else}{receivedFromText}{/if}
 				</p>
 			{/if}
-			{#if draw?.autoDonated && !draw.alreadyDrawn}
-				<CardAutoDonateNotice donated={draw.autoDonated} onnavigate={close} />
+			{#if autoDonated && noticeShown}
+				<CardAutoDonateNotice donated={autoDonated} onnavigate={close} />
 			{/if}
 			<div class="draw-actions">
 				<Button variant="secondary" bind:ref={closeButton} type="button" onclick={close}>
@@ -632,6 +712,93 @@
 		position: relative;
 		aspect-ratio: 59 / 86;
 		transform-style: preserve-3d;
+	}
+	/* 段階が上がるときは、カードごと2回転してから新しい色になる（CARD-15）。回っている間は裏も見える。 */
+	.draw-spin {
+		transform-style: preserve-3d;
+	}
+	.draw-spin.spinning {
+		animation: tier-spin var(--tier-spin-ms) cubic-bezier(0.45, 0, 0.2, 1);
+	}
+	@keyframes tier-spin {
+		from {
+			transform: perspective(1200px) rotateY(0deg) scale(1);
+		}
+		50% {
+			transform: perspective(1200px) rotateY(360deg) scale(1.04);
+		}
+		to {
+			transform: perspective(1200px) rotateY(720deg) scale(1);
+		}
+	}
+	/* 新しい色になった瞬間に、カードの上を光が横切る。 */
+	.tier-sweep {
+		position: absolute;
+		inset: 0;
+		z-index: 3;
+		background: linear-gradient(
+			105deg,
+			transparent 35%,
+			rgb(255 255 255 / 0.85) 50%,
+			transparent 65%
+		);
+		background-size: 260% 100%;
+		mix-blend-mode: screen;
+		pointer-events: none;
+		animation: tier-sweep var(--tier-sweep-ms) ease-out forwards;
+	}
+	@keyframes tier-sweep {
+		from {
+			background-position: 130% 0;
+			opacity: 1;
+		}
+		to {
+			background-position: -130% 0;
+			opacity: 0;
+		}
+	}
+	.level-up {
+		display: flex;
+		align-items: baseline;
+		justify-content: center;
+		gap: 0.4rem;
+		animation: level-up 0.7s cubic-bezier(0.2, 0.9, 0.3, 1.3) both;
+	}
+	/* 段階名は段階の色の札にする。テーマの地の色によらず読めるよう、札の上の字の色を決めておく。 */
+	.level-up b {
+		padding: 0.05em 0.55em;
+		border-radius: 999px;
+		font-size: 1.2rem;
+		box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.18);
+	}
+	.level-up[data-tier='silver'] b {
+		background: linear-gradient(100deg, #9aa4ae, #e3e8ec 45%, #aab4be);
+		color: #1f262d;
+	}
+	.level-up[data-tier='gold'] b {
+		background: linear-gradient(100deg, #c98f1a, #f6d46a 45%, #d29d27);
+		color: #3a2603;
+	}
+	.level-up[data-tier='red'] b {
+		background: linear-gradient(100deg, #9c1528, #e2475c 45%, #a81a2e);
+		color: #fff;
+	}
+	.level-up[data-tier='prism'] b {
+		background: linear-gradient(100deg, #ffd6ec, #fff1c2 25%, #c9f5e2 50%, #cfe6ff 75%, #e6d6ff);
+		color: #26303b;
+	}
+	@keyframes level-up {
+		from {
+			opacity: 0;
+			transform: translateY(8px) scale(0.6);
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.draw-spin.spinning,
+		.tier-sweep,
+		.level-up {
+			animation: none;
+		}
 	}
 	.draw-stage.flip .draw-flip {
 		transition: transform 0.65s cubic-bezier(0.2, 0.8, 0.25, 1);

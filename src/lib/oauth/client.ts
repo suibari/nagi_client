@@ -341,7 +341,9 @@ export function getOAuthClient(): NagiOAuthClient {
 	const localDevelopment =
 		location.protocol === 'http:' &&
 		['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
-	if (!localDevelopment && origin !== __NAGI_OAUTH_DEPLOYMENT__.clientOrigin) {
+	// 開発サーバーを Tailscale Serve などの HTTPS（crypto.subtle が要る）で開いたときは、
+	// 本番の origin へ飛ばさずに /dev のページを見られるようにする。dev は本番ビルドで false に畳まれる。
+	if (!localDevelopment && !dev && origin !== __NAGI_OAUTH_DEPLOYMENT__.clientOrigin) {
 		location.replace(
 			`${__NAGI_OAUTH_DEPLOYMENT__.clientOrigin}${location.pathname}${location.search}${location.hash}`,
 		);
