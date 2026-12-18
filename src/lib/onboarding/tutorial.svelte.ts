@@ -1,4 +1,4 @@
-import { pwaInstall } from '$lib/pwa/install.svelte';
+import { feedTabs } from '$lib/feed-tabs/feed-tabs.svelte';
 
 /**
  * 「Nagiのはじめかた」チェックリストと初週の案内（PROFILE-03・PROFILE-21）。
@@ -8,8 +8,8 @@ import { pwaInstall } from '$lib/pwa/install.svelte';
 export type TutorialTask = 'reaction' | 'card' | 'post';
 export const TUTORIAL_TASKS: TutorialTask[] = ['reaction', 'card', 'post'];
 
-export type FirstWeekHint = 'trilines' | 'mood' | 'zenkatsu' | 'install';
-const FIRST_WEEK_HINTS: FirstWeekHint[] = ['trilines', 'mood', 'zenkatsu', 'install'];
+export type FirstWeekHint = 'trilines' | 'mood' | 'tabs' | 'zenkatsu';
+const FIRST_WEEK_HINTS: FirstWeekHint[] = ['trilines', 'mood', 'tabs', 'zenkatsu'];
 
 /** 登録からの日ごとの案内（PROFILE-21）。載っていない日は出さない。 */
 const SCHEDULE: Partial<Record<number, FirstWeekHint>> = {
@@ -17,15 +17,18 @@ const SCHEDULE: Partial<Record<number, FirstWeekHint>> = {
 	3: 'trilines',
 	4: 'mood',
 	5: 'mood',
-	6: 'zenkatsu',
-	7: 'zenkatsu',
-	8: 'install',
-	9: 'install',
+	6: 'tabs',
+	7: 'tabs',
+	8: 'zenkatsu',
+	9: 'zenkatsu',
 };
 /** 書いたことのある人にだけ出す案内。 */
 const NEEDS_POST: FirstWeekHint[] = ['trilines', 'mood'];
 
-export type HintEnvironment = { installable?: boolean };
+export type HintEnvironment = {
+	/** Blueskyのフィードのタブを持っているか。設定の同期を待つまでは undefined（分からない）。 */
+	hasBskyTab?: boolean;
+};
 
 type Saved = {
 	done: TutorialTask[];
@@ -71,7 +74,7 @@ export function firstWeekHintFor(
 	if (!hint || saved.used?.includes(hint)) return undefined;
 	// 書いていない人に、書くことを前提にした案内は出さない。
 	if (NEEDS_POST.includes(hint) && !saved.done.includes('post')) return undefined;
-	if (hint === 'install' && !env.installable) return undefined;
+	if (hint === 'tabs' && env.hasBskyTab !== false) return undefined;
 	return hint;
 }
 
@@ -116,6 +119,8 @@ class WelcomeTutorial {
 	celebrating = $state(false);
 	/** 日付をまたいだら案内を選び直す。FeedHome の表示中に更新する。 */
 	today = $state(localDay());
+	/** 設定の同期を待ってタブ構成が分かったか。待たずに判定すると、別の端末で足したBlueskyのタブを見落とす。 */
+	tabsKnown = $state(false);
 
 	get done(): TutorialTask[] {
 		return this.saved?.done ?? [];
@@ -132,7 +137,10 @@ class WelcomeTutorial {
 	}
 	/** 今日の初週の案内。入口の枠をチュートリアルより優先して使う。 */
 	get hint(): FirstWeekHint | undefined {
-		return firstWeekHintFor(this.saved, this.today, { installable: pwaInstall.installable });
+		const hasBskyTab = this.tabsKnown
+			? feedTabs.tabs.some((tab) => tab.kind === 'bsky')
+			: undefined;
+		return firstWeekHintFor(this.saved, this.today, { hasBskyTab });
 	}
 
 	/** サインイン中の DID に切り替える。記録が無ければ対象外。 */
@@ -140,6 +148,7 @@ class WelcomeTutorial {
 		if (did === this.#did) return;
 		this.#did = did;
 		this.saved = did ? read(did) : null;
+		this.tabsKnown = false;
 		this.open = false;
 		this.celebrating = false;
 	}

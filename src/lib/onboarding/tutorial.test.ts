@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { feedTabs } from '$lib/feed-tabs/feed-tabs.svelte';
 import { markZenkatsuPlayed } from '$lib/zenkatsu/notice';
 import { dayNumber, firstWeekHintFor, TUTORIAL_TASKS, welcomeTutorial } from './tutorial.svelte';
 
@@ -10,6 +11,7 @@ beforeEach(() => {
 		setItem: (key: string, value: string) => storage.set(key, value),
 	});
 	welcomeTutorial.load(undefined);
+	feedTabs.hydrate();
 });
 
 describe('設定からの開き直し（PROFILE-03）', () => {
@@ -76,9 +78,11 @@ describe('初週の案内（PROFILE-21）', () => {
 		expect(dayNumber('bad', start)).toBeUndefined();
 	});
 
-	it('書いた人には2〜3日目に3行日記、4〜5日目に感情グラフ、6〜7日目にゼンカツ、8〜9日目にホーム画面への追加。1日目と10日目からは出さない', () => {
+	const noTab = { hasBskyTab: false };
+
+	it('書いた人には2〜3日目に3行日記、4〜5日目に感情グラフ、6〜7日目にタブカスタム、8〜9日目にゼンカツ。1日目と10日目からは出さない', () => {
 		const hints = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((day) =>
-			firstWeekHintFor(posted, on(day), { installable: true }),
+			firstWeekHintFor(posted, on(day), noTab),
 		);
 		expect(hints).toEqual([
 			undefined,
@@ -86,49 +90,47 @@ describe('初週の案内（PROFILE-21）', () => {
 			'trilines',
 			'mood',
 			'mood',
+			'tabs',
+			'tabs',
 			'zenkatsu',
 			'zenkatsu',
-			'install',
-			'install',
 			undefined,
 			undefined,
 		]);
 	});
 
-	it('ホーム画面への追加は、インストールできる環境でだけ出す', () => {
-		expect(firstWeekHintFor(posted, on(8))).toBeUndefined();
-		expect(firstWeekHintFor(posted, on(9), { installable: false })).toBeUndefined();
-		expect(firstWeekHintFor(posted, on(9), { installable: true })).toBe('install');
+	it('タブカスタムは、Blueskyのタブを持っている人と、タブ構成がまだ分からないうちは出さない', () => {
+		expect(firstWeekHintFor(posted, on(6), { hasBskyTab: true })).toBeUndefined();
+		expect(firstWeekHintFor(posted, on(7))).toBeUndefined();
+		expect(firstWeekHintFor(posted, on(7), noTab)).toBe('tabs');
 	});
 
 	it('使わなかった案内や閉じた案内を、後ろの日へ繰り越さない', () => {
-		// 3行日記を使わなかった人も、4日目は感情グラフ、6日目はゼンカツになる。
+		// 3行日記を使わなかった人も、4日目は感情グラフ、6日目はタブ、8日目はゼンカツになる。
 		expect(firstWeekHintFor({ ...posted, closedOn: on(3) }, on(4))).toBe('mood');
-		expect(firstWeekHintFor({ ...posted, closedOn: on(5) }, on(6))).toBe('zenkatsu');
-		expect(firstWeekHintFor({ ...posted, closedOn: on(7) }, on(8))).toBeUndefined();
-		expect(firstWeekHintFor({ ...posted, closedOn: on(9) }, on(10), { installable: true })).toBe(
-			undefined,
-		);
+		expect(firstWeekHintFor({ ...posted, closedOn: on(5) }, on(6), noTab)).toBe('tabs');
+		expect(firstWeekHintFor({ ...posted, closedOn: on(7) }, on(8), noTab)).toBe('zenkatsu');
+		expect(firstWeekHintFor({ ...posted, closedOn: on(9) }, on(10), noTab)).toBeUndefined();
 	});
 
 	it('まだ書いていない人には出さない', () => {
 		const saved = { done: ['reaction' as const, 'card' as const], startedOn: start };
-		for (const day of [2, 3, 4, 5]) expect(firstWeekHintFor(saved, on(day))).toBeUndefined();
+		for (const day of [2, 3, 4, 5]) expect(firstWeekHintFor(saved, on(day), noTab)).toBeUndefined();
 	});
 
-	it('ゼンカツとホーム画面への追加は、まだ書いていない人にも出す', () => {
+	it('タブカスタムとゼンカツは、まだ書いていない人にも出す', () => {
 		const saved = { done: [], startedOn: start };
-		expect(firstWeekHintFor(saved, on(6))).toBe('zenkatsu');
-		expect(firstWeekHintFor(saved, on(7))).toBe('zenkatsu');
-		expect(firstWeekHintFor(saved, on(8), { installable: true })).toBe('install');
+		expect(firstWeekHintFor(saved, on(6), noTab)).toBe('tabs');
+		expect(firstWeekHintFor(saved, on(7), noTab)).toBe('tabs');
+		expect(firstWeekHintFor(saved, on(8), noTab)).toBe('zenkatsu');
+		expect(firstWeekHintFor(saved, on(9), noTab)).toBe('zenkatsu');
 	});
 
 	it('登録日の無い記録（以前から使っている人）と、もう表示しないを選んだ人には出さない', () => {
 		for (const day of [2, 4, 6, 8]) {
-			const env = { installable: true };
-			expect(firstWeekHintFor({ done: ['post'] }, on(day), env)).toBeUndefined();
-			expect(firstWeekHintFor({ ...posted, dismissed: true }, on(day), env)).toBeUndefined();
-			expect(firstWeekHintFor(null, on(day), env)).toBeUndefined();
+			expect(firstWeekHintFor({ done: ['post'] }, on(day), noTab)).toBeUndefined();
+			expect(firstWeekHintFor({ ...posted, dismissed: true }, on(day), noTab)).toBeUndefined();
+			expect(firstWeekHintFor(null, on(day), noTab)).toBeUndefined();
 		}
 	});
 
@@ -138,12 +140,32 @@ describe('初週の案内（PROFILE-21）', () => {
 		expect(firstWeekHintFor({ ...posted, used: ['trilines'] }, on(3))).toBeUndefined();
 		expect(firstWeekHintFor({ ...posted, closedOn: on(4) }, on(5))).toBe('mood');
 		expect(firstWeekHintFor({ ...posted, used: ['mood'] }, on(5))).toBeUndefined();
-		expect(firstWeekHintFor({ ...posted, closedOn: on(6) }, on(7))).toBe('zenkatsu');
-		expect(firstWeekHintFor({ ...posted, used: ['zenkatsu'] }, on(7))).toBeUndefined();
-		const env = { installable: true };
-		expect(firstWeekHintFor({ ...posted, closedOn: on(8) }, on(8), env)).toBeUndefined();
-		expect(firstWeekHintFor({ ...posted, closedOn: on(8) }, on(9), env)).toBe('install');
-		expect(firstWeekHintFor({ ...posted, used: ['install'] }, on(9), env)).toBeUndefined();
+		expect(firstWeekHintFor({ ...posted, closedOn: on(6) }, on(6), noTab)).toBeUndefined();
+		expect(firstWeekHintFor({ ...posted, closedOn: on(6) }, on(7), noTab)).toBe('tabs');
+		expect(firstWeekHintFor({ ...posted, used: ['tabs'] }, on(7), noTab)).toBeUndefined();
+		expect(firstWeekHintFor({ ...posted, closedOn: on(8) }, on(9))).toBe('zenkatsu');
+		expect(firstWeekHintFor({ ...posted, used: ['zenkatsu'] }, on(9))).toBeUndefined();
+	});
+
+	it('以前のホーム画面への追加の使用記録は捨てて読む', () => {
+		storage.set(
+			'nagi-welcome-tutorial:did:plc:installed',
+			JSON.stringify({ done: ['post'], startedOn: start, used: ['install', 'trilines'] }),
+		);
+		welcomeTutorial.load('did:plc:installed');
+		expect(welcomeTutorial.saved?.used).toEqual(['trilines']);
+	});
+
+	it('タブ構成が分かってから、持っているタブでタブカスタムの案内を決める', () => {
+		welcomeTutorial.start('did:plc:tabs', start);
+		welcomeTutorial.today = on(6);
+		expect(welcomeTutorial.hint).toBeUndefined();
+		welcomeTutorial.tabsKnown = true;
+		expect(welcomeTutorial.hint).toBe('tabs');
+		feedTabs.tabs = [...feedTabs.tabs, { id: 'bsky-1', kind: 'bsky', source: 'following' }];
+		expect(welcomeTutorial.hint).toBeUndefined();
+		welcomeTutorial.load('did:plc:other');
+		expect(welcomeTutorial.tabsKnown).toBe(false);
 	});
 
 	it('始めた日を記録に残し、閉じた日と使った案内を保存する', () => {
@@ -163,7 +185,7 @@ describe('初週の案内（PROFILE-21）', () => {
 
 	it('この端末でゼンカツを遊んだ人には、ゼンカツの案内を出さない', () => {
 		welcomeTutorial.start('did:plc:player', start);
-		welcomeTutorial.today = on(6);
+		welcomeTutorial.today = on(8);
 		expect(welcomeTutorial.hint).toBe('zenkatsu');
 		markZenkatsuPlayed('2026-12-02');
 		expect(welcomeTutorial.hint).toBeUndefined();
