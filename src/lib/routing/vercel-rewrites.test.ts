@@ -141,6 +141,29 @@ describe('vercel SPA rewrites', () => {
 	});
 });
 
+describe('immutable asset cache', () => {
+	it('sends every long-cached path that has no file to a no-store 404 (#457)', () => {
+		// vercel.json の headers は Vercel 自身の404にも付く。長期キャッシュを付けるパスに
+		// ファイルが無いと、その404を前段の CDN が1年間配り続ける。Vercel はファイルを
+		// rewrites より先に返すので、最初に当たる rewrite が missing-asset なら、
+		// 欠けたファイルだけがそこへ回る（api/_missing-asset.test.ts）。
+		const longLived = (value: string) => /max-age=[1-9]/.test(value) || /immutable/.test(value);
+		const cached = vercel.headers.filter((rule) =>
+			rule.headers.some(
+				(header) => header.key.toLowerCase() === 'cache-control' && longLived(header.value),
+			),
+		);
+		expect(cached.map((rule) => rule.source)).toContain('/_app/immutable/(.*)');
+		for (const rule of cached) {
+			const sample = rule.source.replace('(.*)', 'chunks/Missing.js').replace(':path*', 'x');
+			const first = vercel.rewrites.find((rewrite) => matcher(rewrite.source).test(sample));
+			expect(first?.destination, `${rule.source} must fall back to a no-store 404`).toBe(
+				'/api/missing-asset',
+			);
+		}
+	});
+});
+
 describe('sitemap', () => {
 	it('only lists paths that are actually prerendered with seo', () => {
 		const indexable = new Set(
