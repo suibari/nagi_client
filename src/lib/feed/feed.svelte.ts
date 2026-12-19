@@ -286,8 +286,9 @@ export class Feed {
 	 * あいだを読み込む（FEED-14）。newer は移った区間の上へ、older は先頭の区間の下へ足す。
 	 * 区間が重なったら重複を除いてつなぎ、あいだを消す。カードが増えなくても続きの位置が
 	 * 進めば続けて取る。何か変わったら true。失敗したら例外を投げ、あいだに失敗を残す。
+	 * beforeChange は、取得が返って一覧とあいだを書き換える直前に呼ぶ。
 	 */
-	async fillGap(direction: GapDirection): Promise<boolean> {
+	async fillGap(direction: GapDirection, beforeChange: () => void = () => {}): Promise<boolean> {
 		const gap = this.gap;
 		if (!gap || gap.loading) return false;
 		gap.loading = true;
@@ -295,7 +296,9 @@ export class Feed {
 		try {
 			for (;;) {
 				const result =
-					direction === 'newer' ? await this.#fillNewer(gap) : await this.#fillOlder(gap);
+					direction === 'newer'
+						? await this.#fillNewer(gap, beforeChange)
+						: await this.#fillOlder(gap, beforeChange);
 				if (result === 'added' || result === 'joined') return true;
 				if (result === 'stuck' || this.gap !== gap) return false;
 			}
@@ -306,18 +309,19 @@ export class Feed {
 			gap.loading = false;
 		}
 	}
-	async #fillNewer(gap: FeedGap): Promise<FillResult> {
-		if (!gap.newerCursor || !this.#fetchSince) return this.#join(gap);
+	async #fillNewer(gap: FeedGap, beforeChange: () => void): Promise<FillResult> {
+		if (!gap.newerCursor || !this.#fetchSince) return this.#join(gap, beforeChange);
 		const page = await this.#fetchSince(gap.newerCursor, 0);
 		assertSincePage(page);
 		if (this.gap !== gap) return 'stuck';
 		this.#accept(page.items, page.botActor);
+		beforeChange();
 		const { head, resume } = this.#segments(gap);
 		const known = keysOf([...head, ...resume]);
 		const newer = [...page.items].reverse();
 		const insert = newer.filter((item) => !known.has(feedKey(item)));
 		this.items = [...head, ...insert, ...resume];
-		if (!page.hasNewer || this.#touchesHead(head, newer)) return this.#join(gap);
+		if (!page.hasNewer || this.#touchesHead(head, newer)) return this.#join(gap, beforeChange);
 		const moved = page.newerCursor !== gap.newerCursor;
 		gap.newerCursor = page.newerCursor;
 		if (insert.length) {
@@ -326,11 +330,12 @@ export class Feed {
 		}
 		return moved ? 'empty' : 'stuck';
 	}
-	async #fillOlder(gap: FeedGap): Promise<FillResult> {
-		if (!gap.headCursor) return this.#join(gap);
+	async #fillOlder(gap: FeedGap, beforeChange: () => void): Promise<FillResult> {
+		if (!gap.headCursor) return this.#join(gap, beforeChange);
 		const page = await this.#fetcher(gap.headCursor);
 		if (this.gap !== gap) return 'stuck';
 		this.#accept(page.items, page.botActor);
+		beforeChange();
 		const { head, resume } = this.#segments(gap);
 		const known = keysOf([...head, ...resume]);
 		const resumeKeys = keysOf(resume);
@@ -341,14 +346,15 @@ export class Feed {
 			page.items.some((item) => resumeKeys.has(feedKey(item))) ||
 			atOrBefore(page.items.at(-1), resume[0])
 		)
-			return this.#join(gap);
+			return this.#join(gap, beforeChange);
 		const moved = page.cursor !== gap.headCursor;
 		gap.headCursor = page.cursor;
 		if (insert.length) return 'added';
 		return moved ? 'empty' : 'stuck';
 	}
 	/** 区間がつながった。あいだを消し、すでに見たカードで1点を進め直す（FEED-13）。 */
-	#join(gap: FeedGap): FillResult {
+	#join(gap: FeedGap, beforeChange: () => void): FillResult {
+		beforeChange();
 		if (this.gap === gap) this.gap = undefined;
 		this.#advanceFromSeen();
 		return 'joined';

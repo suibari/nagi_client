@@ -8,7 +8,7 @@
 	import { onMount, tick, untrack } from 'svelte';
 	import type { Attachment } from 'svelte/attachments';
 	import { followPostedScroll } from '$lib/feed/post-follow.svelte';
-	import { revealLow } from '$lib/feed/resume-scroll';
+	import { revealLow, visibleBand } from '$lib/feed/resume-scroll';
 	import { postedSignal } from '$lib/feed/posted-signal.svelte';
 	import { startVisiblePolling } from '$lib/polling';
 	import { announceArrivals } from '$lib/sound/sound.svelte';
@@ -191,19 +191,29 @@
 		const direction = gapDirection(gapNode());
 		// 上へ読むときは、あいだのすぐ下のカードの画面上の位置を保つ。iOSのSafariは
 		// overflow-anchor に頼れないので、足した後に測り直して戻す。
-		const anchor = direction === 'newer' ? entryOf(gap.belowKey) : undefined;
-		const before = anchor?.getBoundingClientRect().top;
+		// 測るのは取得を始めたときではなく書き換える直前。待つあいだに利用者が先頭などへ
+		// スクロールしていれば、そこから戻さない。カードが見えている範囲より下にあれば、
+		// 足しても見ている範囲は動かないので合わせない。
+		let anchor: HTMLElement | undefined;
+		let before = 0;
+		const measure = () => {
+			anchor = direction === 'newer' ? entryOf(gap.belowKey) : undefined;
+			const rect = anchor?.getBoundingClientRect();
+			if (!rect) return;
+			before = rect.top;
+			if (before >= visibleBand(rect.left + rect.width / 2).bottom) anchor = undefined;
+		};
 		gapError = '';
 		let changed = false;
 		try {
-			changed = await current.fillGap(direction);
+			changed = await current.fillGap(direction, measure);
 		} catch (error) {
 			if (feed === current) gapError = describeFailure(error, m.feedGapLead()).message;
 			return;
 		}
 		if (feed !== current) return;
 		await tick();
-		if (anchor?.isConnected && before !== undefined) {
+		if (anchor?.isConnected) {
 			const delta = anchor.getBoundingClientRect().top - before;
 			if (Math.abs(delta) >= 1) window.scrollBy({ top: delta, behavior: 'instant' });
 		}

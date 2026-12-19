@@ -302,6 +302,31 @@ describe('feed reading (FEED-13/14)', () => {
 			expect(numbersOf(feed).slice(0, 35)).toEqual(pagesOf(50, 16, 100)[0]);
 		});
 
+		it('tells the caller right before it changes the list, after the response arrives', async () => {
+			// 画面の位置合わせは、取得を始めたときではなく書き換える直前の位置で測る（FEED-29）。
+			for (const direction of ['newer', 'older'] as const) {
+				const { feed } = await openOn(20, server(50, 1));
+				await feed.continueToReadPoint();
+				const seen: { items: number[]; gap: string | undefined }[] = [];
+				const filling = feed.fillGap(direction, () =>
+					seen.push({ items: numbersOf(feed), gap: feed.gap?.belowKey }),
+				);
+				expect(seen).toEqual([]);
+				const before = { items: numbersOf(feed), gap: feed.gap?.belowKey };
+				await filling;
+				expect(seen[0]).toEqual(before);
+				// つなぐとき（あいだを消すとき）も、書き換える前に知らせる。
+				const last = { items: numbersOf(feed), gap: feed.gap?.belowKey };
+				seen.length = 0;
+				await feed.fillGap(direction, () =>
+					seen.push({ items: numbersOf(feed), gap: feed.gap?.belowKey }),
+				);
+				expect(feed.gap).toBeUndefined();
+				expect(seen[0]).toEqual(last);
+				expect(seen.every((entry) => entry.gap === last.gap)).toBe(true);
+			}
+		});
+
 		it('joins at once when the jumped section reaches the head', async () => {
 			const { feed } = await openOn(20, server(35, 1));
 			await feed.continueToReadPoint();
