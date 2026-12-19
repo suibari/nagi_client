@@ -257,6 +257,15 @@ export type FeedItem = PostView & {
 };
 export type Page<T> = { items: T[]; cursor?: string; hasMore: boolean; botActor?: ActorView };
 export type TimelinePage = Page<FeedItem>;
+/**
+ * 位置（since）から取得した時系列（API-30）。items は位置より新しいカードの古い順、
+ * trailing は位置以前のカードの新しい順。cursor と hasMore は trailing より古い続き。
+ */
+export type SincePage = Page<FeedItem> & {
+	newerCursor?: string;
+	hasNewer: boolean;
+	trailing: FeedItem[];
+};
 /** 本人だけが取得できる、ホームに表示するユーザーの非公開一覧。 */
 export type PrivateListView = { members: ActorView[]; limit: 200 };
 /** Bluesky の過去投稿から作った感情グラフの点（API-23）。本文は無い。 */

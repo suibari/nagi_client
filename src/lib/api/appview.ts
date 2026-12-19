@@ -55,6 +55,7 @@ import type {
 	SearchTagsResult,
 	ThreadView,
 	TimelinePage,
+	SincePage,
 	ZenkatsuDeckView,
 	ZenkatsuFeed,
 	ChroniclePage,
@@ -239,6 +240,26 @@ async function withPublicFallback<T>(
 		throw error;
 	}
 }
+/** 位置（since）からの取得の引数。limit は通常のページと同じ枚数。 */
+const sinceQuery = (since: string, trailing: number) =>
+	`limit=${POST_PAGE_LIMIT}&since=${encodeURIComponent(since)}&trailing=${trailing}`;
+export const getTimelineSince = (since: string, trailing: number) =>
+	call<SincePage>(
+		'com.suibari.nagi.getTimeline',
+		`/xrpc/com.suibari.nagi.getTimeline?${sinceQuery(since, trailing)}`,
+	);
+export const getHomeTimelineSince = (since: string, trailing: number) =>
+	call<SincePage>(
+		'com.suibari.nagi.getHomeTimeline',
+		`/xrpc/com.suibari.nagi.getHomeTimeline?${sinceQuery(since, trailing)}`,
+		{},
+		'required',
+	);
+export const searchPostsSince = (tag: string, since: string, trailing: number) =>
+	withPublicFallback<SincePage>(
+		'com.suibari.nagi.searchPosts',
+		`/xrpc/com.suibari.nagi.searchPosts?tag=${encodeURIComponent(tag)}&${sinceQuery(since, trailing)}`,
+	);
 export const getTimeline = (cursor?: string) =>
 	call<TimelinePage>(
 		'com.suibari.nagi.getTimeline',

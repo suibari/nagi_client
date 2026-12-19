@@ -1,14 +1,18 @@
 import {
 	ApiRequestError,
 	getHomeTimeline,
+	getHomeTimelineSince,
 	getRecommended,
 	getTimeline,
+	getTimelineSince,
 	searchPosts,
 	searchPostsByQuery,
+	searchPostsSince,
 } from '$lib/api/appview';
 import type { FeedItem, TimelinePage } from '$lib/api/types';
 import { feedRead, feedReadPoint } from '$lib/feed/unread.svelte';
 import type { FeedReadPoint } from '$lib/feed/read-point.svelte';
+import type { SinceFetcher } from '$lib/feed/feed.svelte';
 import { m } from '$lib/i18n/i18n.svelte';
 import type { ReadWatermark } from '$lib/unread/watermark.svelte';
 import type { BskyFeedRef } from '$lib/bsky/agent';
@@ -28,6 +32,8 @@ export type FeedTabSpec = {
 	watermark?: ReadWatermark;
 	/** 表示で進める最新の既読の1点（FEED-13：ホーム・グローバル・タグ）。 */
 	readPoint?: FeedReadPoint;
+	/** 1点の位置から境目の前後を取る（FEED-14・API-30）。readPoint を持つタブだけ。 */
+	fetchSince?: SinceFetcher;
 	empty: () => string;
 	/** 未ログイン向けの案内を出すタブ（従来の `/feed`）。 */
 	showGuestHero?: boolean;
@@ -102,6 +108,7 @@ export function resolveFeedTab(
 					fetcher: getTimeline,
 					optimisticFilter: (item) => !(item.threadKossori ?? item.kossori),
 					readPoint: feedReadPoint('global'),
+					fetchSince: getTimelineSince,
 					empty: m.feedEmpty,
 					showGuestHero: true,
 				};
@@ -110,6 +117,7 @@ export function resolveFeedTab(
 				fetcher: homeFetcher(ctx.onAuthError ?? noop),
 				optimisticFilter: (item) => !item.reply && !(item.threadKossori ?? item.kossori),
 				readPoint: feedReadPoint('home', ctx.did),
+				fetchSince: getHomeTimelineSince,
 				empty: m.homeFeedEmpty,
 				handleHomeAuthError: true,
 				showHomeListGuide: true,
@@ -121,6 +129,7 @@ export function resolveFeedTab(
 				fetcher: getTimeline,
 				optimisticFilter: (item) => !(item.threadKossori ?? item.kossori),
 				readPoint: feedReadPoint('global', ctx.did),
+				fetchSince: getTimelineSince,
 				empty: m.feedEmpty,
 				showGuestHero: true,
 			};
@@ -145,6 +154,7 @@ export function resolveFeedTab(
 				optimisticFilter: () => false,
 				// タグの投稿は時系列で並ぶので、未読を持てる。
 				readPoint: feedReadPoint(`hashtag.${encodeURIComponent(tag)}`, ctx.did),
+				fetchSince: (since, trailing) => searchPostsSince(tag, since, trailing),
 				empty: m.searchTagEmpty,
 				tag,
 			};

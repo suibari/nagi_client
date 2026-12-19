@@ -28,7 +28,13 @@ export function nagiFeedFor(spec: FeedTabSpec) {
 		for (const key of [...nagiFeeds.keys()]) if (key.endsWith(':home')) nagiFeeds.delete(key);
 	}
 	return nagiFeeds.get(spec.key, () => {
-		const feed = new Feed(spec.fetcher, spec.optimisticFilter, spec.watermark, spec.readPoint);
+		const feed = new Feed(
+			spec.fetcher,
+			spec.optimisticFilter,
+			spec.watermark,
+			spec.readPoint,
+			spec.fetchSince,
+		);
 		void feed.load();
 		return feed;
 	});
