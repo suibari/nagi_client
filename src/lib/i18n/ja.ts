@@ -373,6 +373,9 @@ export const ja = {
 	accountSwitching: 'アカウントを切り替えています',
 	accountSwitchFailed: 'アカウントを切り替えられませんでした',
 	accountSwitchError: '切り替えられませんでした。通信状況を確かめて、もう一度お試しください。',
+	accountForget: 'この端末から削除',
+	accountForgetAria: (p: { name: string }) => `${p.name}をこの端末の一覧から削除します`,
+	accountForgetNote: 'この端末の一覧から外します。アカウント自体は削除されません。',
 	loginHint: 'Blueskyをお使いの方',
 	profileLink: 'プロフィール',
 
@@ -672,6 +675,7 @@ export const ja = {
 	titleBadge: (p: { title: string }) => p.title,
 	titleBadgeAria: (p: { title: string }) => `日記でもらった称号「${p.title}」`,
 	postDeleted: 'この投稿は削除されました',
+	postAccountInactive: 'この投稿は表示できません',
 	postOperatorHidden: '運営の判断により表示していません',
 	postOperatorHiddenForAuthor: 'この投稿は、運営の判断により他の人には表示されていません',
 	reactionOperatorHidden: 'このリアクションは、運営の判断により他の人には表示されていません',

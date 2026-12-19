@@ -7,7 +7,7 @@
 	import Icon from '$lib/components/shell/Icon.svelte';
 	import { registeredAccounts } from '$lib/oauth/accounts.svelte';
 	import { addAccount, chooseAccount, logOutCurrent } from '$lib/oauth/account-actions';
-	import { session } from '$lib/oauth/session.svelte';
+	import { forgetAccount, session } from '$lib/oauth/session.svelte';
 	import { welcomeTutorial } from '$lib/onboarding/tutorial.svelte';
 
 	// AUTH-11。左メニューのアカウント欄が出ないスマホ・狭い画面でも切り替えられるようにする。
@@ -17,6 +17,7 @@
 		...registeredAccounts.list.filter((account) => account.did !== currentDid),
 	]);
 	let switchFailed = $state(false);
+	const removable = $derived(accounts.some((account) => account.did !== currentDid));
 
 	async function choose(did: string) {
 		switchFailed = false;
@@ -186,25 +187,36 @@
 			<div class="settings-categories">
 				{#each accounts as account (account.did)}
 					{@const current = account.did === currentDid}
-					<button
-						type="button"
-						class="settings-category settings-account-choice"
-						aria-current={current ? 'true' : undefined}
-						onclick={() => void choose(account.did)}
-					>
-						<Avatar actor={account} size="small" />
-						<span class="settings-category-copy"
-							><strong>{account.displayName || account.handle || m.meFallback()}</strong><small
-								>@{account.handle ?? account.did}</small
-							></span
+					{@const name = account.displayName || account.handle || m.meFallback()}
+					<div class="settings-account-row">
+						<button
+							type="button"
+							class="settings-category settings-account-choice"
+							aria-current={current ? 'true' : undefined}
+							onclick={() => void choose(account.did)}
 						>
-						{#if current}<span class="settings-account-current"
-								><Icon name="check" size={18} /><span class="visually-hidden"
-									>{m.accountCurrent()}</span
-								></span
+							<Avatar actor={account} size="small" />
+							<span class="settings-category-copy"
+								><strong>{name}</strong><small>@{account.handle ?? account.did}</small></span
+							>
+							{#if current}<span class="settings-account-current"
+									><Icon name="check" size={18} /><span class="visually-hidden"
+										>{m.accountCurrent()}</span
+									></span
+								>{/if}
+						</button>
+						{#if !current}<button
+								type="button"
+								class="settings-account-forget"
+								aria-label={m.accountForgetAria({ name })}
+								aria-describedby="settings-account-forget-note"
+								onclick={() => void forgetAccount(account.did)}>{m.accountForget()}</button
 							>{/if}
-					</button>
+					</div>
 				{/each}
+				{#if removable}<p id="settings-account-forget-note" class="settings-account-note">
+						{m.accountForgetNote()}
+					</p>{/if}
 				{#if switchFailed}<p class="settings-account-error" role="alert">
 						{m.accountSwitchError()}
 					</p>{/if}
@@ -236,8 +248,44 @@
 </section>
 
 <style>
+	/* 行全体が選ぶボタンなので、削除は入れ子にせず横に並べる（AUTH-11）。 */
+	.settings-account-row {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		align-items: stretch;
+	}
+	.settings-account-row + .settings-account-row,
+	.settings-account-row + :global(.settings-category),
+	.settings-account-note + :global(.settings-category) {
+		border-top: 1px solid var(--line);
+	}
 	.settings-account-choice {
 		grid-template-columns: 28px minmax(0, 1fr) auto;
+	}
+	.settings-account-forget {
+		padding: 0 16px;
+		color: var(--text-muted);
+		background: transparent;
+		border: 0;
+		font: inherit;
+		font-size: 0.8rem;
+		white-space: nowrap;
+		cursor: pointer;
+	}
+	.settings-account-forget:hover {
+		color: var(--text);
+		background: var(--bg-inset);
+	}
+	.settings-account-forget:focus-visible {
+		outline: 2px solid var(--focus-ring);
+		outline-offset: -2px;
+	}
+	.settings-account-note {
+		margin: 0;
+		padding: 0 16px 10px;
+		color: var(--text-muted);
+		font-size: 0.75rem;
+		line-height: 1.5;
 	}
 	.settings-account-choice .settings-account-current {
 		display: grid;

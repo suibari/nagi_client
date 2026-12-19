@@ -321,3 +321,39 @@ export async function switchAccount(did: string, next = '/'): Promise<void> {
 	}
 	location.assign(target);
 }
+
+/** 一覧から外したアカウントの後始末（Push登録の解除・セッションの取り消し）を待つ上限。 */
+export const FORGET_ACCOUNT_STEP_TIMEOUT_MS = 10_000;
+
+/**
+ * 使用中でないアカウントをこの端末から外す（AUTH-11）。一覧からは先に外し、後始末は失敗や
+ * 打ち切りにかかわらず端末の保存分を消して終える。使用中のアカウントはログアウトで外す。
+ */
+export async function forgetAccount(did: string): Promise<void> {
+	if (get(session)?.did === did) return;
+	registeredAccounts.forget(did);
+	try {
+		if (localStorage.getItem(OAUTH_DID_KEY) === did) localStorage.removeItem(OAUTH_DID_KEY);
+	} catch {
+		// AUTH-02
+	}
+	try {
+		const { unsubscribeAccount } = await import('$lib/notifications/push.svelte');
+		await withStepTimeout(unsubscribeAccount(did));
+	} catch {
+		// NOTIFY-10。解除できなくても端末からは外す。
+	}
+	try {
+		await getOAuthClient().forgetSession(did, FORGET_ACCOUNT_STEP_TIMEOUT_MS);
+	} catch {
+		// 取り消しの失敗でも、ライブラリか forgetSession が保存分を消している。
+	}
+}
+
+function withStepTimeout(step: Promise<void>): Promise<void> {
+	let timer: ReturnType<typeof setTimeout> | undefined;
+	const timeout = new Promise<void>((resolve) => {
+		timer = setTimeout(resolve, FORGET_ACCOUNT_STEP_TIMEOUT_MS);
+	});
+	return Promise.race([step, timeout]).finally(() => clearTimeout(timer));
+}

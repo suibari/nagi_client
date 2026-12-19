@@ -317,19 +317,24 @@ export async function refreshPushWithCapability(): Promise<boolean> {
 }
 
 /**
- * ログアウトするアカウントの登録だけを解除する（AUTH-05・NOTIFY-10）。ほかのアカウントの登録が
- * 残っていればブラウザの購読は外さない。pushState を触らない下請けで、失敗しても致命的でないので握りつぶす。
+ * ログアウトするか一覧から外すアカウントの登録だけを解除する（AUTH-05・AUTH-11・NOTIFY-10）。
+ * ほかのアカウントの登録が残っていればブラウザの購読は外さない。pushState を触らない下請けで、
+ * 失敗しても致命的でないので握りつぶす。
  */
 export async function unsubscribeAccount(did: string): Promise<void> {
 	try {
 		if (!('serviceWorker' in navigator) || !('PushManager' in window)) return;
+		const current = get(session)?.did;
 		const installation = await loadPushInstallation(did).catch(() => null);
 		const reg = await navigator.serviceWorker.ready;
 		const sub = await reg.pushManager.getSubscription();
 		if (installation) await forgetInstallations([installation]);
-		else if (sub) await deletePushSubscription(sub.endpoint).catch(() => undefined);
+		// 旧クライアントの登録は使用中のアカウントの認証で消すので、ほかのアカウントには使えない。
+		else if (sub && current === did)
+			await deletePushSubscription(sub.endpoint).catch(() => undefined);
 		const remaining = await listPushInstallations().catch(() => []);
-		if (sub && !remaining.length) await sub.unsubscribe();
+		// 使用中のアカウントが旧クライアントの登録だけを持つことがあるので、ログイン中は外さない。
+		if (sub && !remaining.length && (!current || current === did)) await sub.unsubscribe();
 	} catch {
 		// 未ログイン・SW未登録などは無視。
 	}

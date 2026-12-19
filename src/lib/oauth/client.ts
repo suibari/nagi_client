@@ -48,7 +48,57 @@ export function parseSignupOAuthState(state?: string | null): SignupOAuthData | 
 	}
 }
 
-export type SignOutReason = 'manual' | 'data-deletion';
+/** forget は使用中でないアカウントをこの端末の一覧から外すとき（AUTH-11）。 */
+export type SignOutReason = 'manual' | 'data-deletion' | 'forget';
+
+/**
+ * 保存したセッションの削除を、計測のどのイベントとして数えるか（SEO-11）。
+ * Nagiが理由を登録した取り消しは、手動のログアウトだけを数える。
+ */
+export function sessionDeletionDiagnostic(
+	cause: unknown,
+	signOutReason: SignOutReason | undefined,
+): 'sign-out' | 'session-refresh-rejected' | 'session-lost-other' | undefined {
+	if (cause instanceof TokenRevokedError && signOutReason) {
+		return signOutReason === 'manual' ? 'sign-out' : undefined;
+	}
+	if (
+		cause instanceof TokenRefreshError &&
+		cause.cause instanceof OAuthResponseError &&
+		cause.cause.status === 400 &&
+		cause.cause.error === 'invalid_grant'
+	) {
+		return 'session-refresh-rejected';
+	}
+	return 'session-lost-other';
+}
+
+/**
+ * 取り消しを打ち切り付きで待つ。ライブラリの revoke は通信の成否にかかわらず保存したセッションを
+ * 消すが、認可サーバーの情報の取得で止まったり、保存分を読む前に失敗したりすると消すところまで
+ * 進まない。打ち切ったときと失敗したときは保存分だけを消す。後から revoke が消しに来ても、
+ * 保存分はもう無いので計測されない。
+ */
+export async function revokeOrDropStored(options: {
+	revoke: () => Promise<void>;
+	dropStored: () => Promise<void>;
+	timeoutMs: number;
+}): Promise<void> {
+	let timer: ReturnType<typeof setTimeout> | undefined;
+	const timedOut = new Promise<'timeout'>((resolve) => {
+		timer = setTimeout(() => resolve('timeout'), options.timeoutMs);
+	});
+	let revoked = false;
+	try {
+		revoked =
+			(await Promise.race([Promise.resolve().then(options.revoke), timedOut])) !== 'timeout';
+	} catch {
+		// 下で保存分を消す。
+	} finally {
+		clearTimeout(timer);
+	}
+	if (!revoked) await options.dropStored();
+}
 
 type SessionObjectStore = {
 	getKey(key: IDBValidKey | IDBKeyRange): Promise<IDBValidKey | undefined>;
@@ -80,6 +130,28 @@ class NagiOAuthClient extends BrowserOAuthClient {
 			.finally(() => this.signOuts.delete(did));
 		this.signOuts.set(did, { reason, done });
 		return done;
+	}
+
+	/** 使用中でないアカウントの保存したセッションを取り消す（AUTH-11）。 */
+	forgetSession(did: string, timeoutMs: number): Promise<void> {
+		const pending = this.signOuts.get(did);
+		if (pending) return pending.done;
+		const entry: { reason: SignOutReason; done: Promise<void> } = {
+			reason: 'forget',
+			done: revokeOrDropStored({
+				revoke: () => this.revoke(did),
+				dropStored: () =>
+					this.sessionGetter.delStored(
+						did as Parameters<typeof this.sessionGetter.delStored>[0],
+						new TokenRevokedError(did),
+					),
+				timeoutMs,
+			}).finally(() => {
+				if (this.signOuts.get(did) === entry) this.signOuts.delete(did);
+			}),
+		};
+		this.signOuts.set(did, entry);
+		return entry.done;
 	}
 
 	private observeLocalSessionDeletion(): void {
@@ -145,19 +217,9 @@ class NagiOAuthClient extends BrowserOAuthClient {
 	}
 
 	private reportSessionDeletion(sub: string, cause: unknown): void {
-		const signOut = this.signOuts.get(sub);
-		if (cause instanceof TokenRevokedError && signOut) {
-			if (signOut.reason === 'manual') reportOAuthDiagnostic('sign-out');
-		} else if (
-			cause instanceof TokenRefreshError &&
-			cause.cause instanceof OAuthResponseError &&
-			cause.cause.status === 400 &&
-			cause.cause.error === 'invalid_grant'
-		) {
-			reportOAuthDiagnostic('session-refresh-rejected');
-		} else {
-			reportOAuthDiagnostic('session-lost-other', cause);
-		}
+		const event = sessionDeletionDiagnostic(cause, this.signOuts.get(sub)?.reason);
+		if (event === 'session-lost-other') reportOAuthDiagnostic(event, cause);
+		else if (event) reportOAuthDiagnostic(event);
 	}
 
 	override async authorize(...args: Parameters<BrowserOAuthClient['authorize']>): Promise<URL> {

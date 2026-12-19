@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { PostView } from '$lib/api/types';
 	import { m } from '$lib/i18n/i18n.svelte';
 	import { session } from '$lib/oauth/session.svelte';
 	import Icon from './shell/Icon.svelte';
@@ -7,7 +8,7 @@
 		reason,
 		authorDid,
 	}: {
-		reason?: 'moderation-policy' | 'processing-failed' | 'operator-hidden';
+		reason?: PostView['unavailableReason'];
 		authorDid?: string;
 	} = $props();
 
@@ -18,21 +19,28 @@
 				? m.postOperatorHidden()
 				: reason === 'processing-failed'
 					? m.postProcessingFailed()
-					: m.postDeleted(),
+					: reason === 'account-inactive'
+						? m.postAccountInactive()
+						: m.postDeleted(),
+	);
+	// FEED-28。知らない理由は削除と同じ見た目にする。
+	let warning = $derived(
+		reason === 'moderation-policy' ||
+			reason === 'processing-failed' ||
+			reason === 'operator-hidden',
 	);
 
 	// 「あなたのPDS」は投稿者本人にしか成り立たない。スレッド内の他人の返信や引用先でも
 	// 出てしまわないよう、ここで絞る。ゲスト投稿には PDS が無いので mine 相当は使わない。
 	let showPdsNote = $derived(
-		Boolean(reason) &&
-			reason !== 'operator-hidden' &&
+		(reason === 'moderation-policy' || reason === 'processing-failed') &&
 			Boolean(authorDid) &&
 			$session?.did === authorDid,
 	);
 </script>
 
-<div class="post-unavailable" class:warning={Boolean(reason)} role="status">
-	<Icon name={reason ? 'warning' : 'trash'} size={18} />
+<div class="post-unavailable" class:warning role="status">
+	<Icon name={warning ? 'warning' : 'trash'} size={18} />
 	<div>
 		<strong>{title}</strong>
 		{#if showPdsNote}<p>{m.postModerationPdsNote()}</p>{/if}
