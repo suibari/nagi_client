@@ -187,26 +187,35 @@ change [resume-feed-reading](../../changes/archive/2026-12-08-resume-feed-readin
 
 **理由と制約**：リアクションは押した場所にエラーの欄を持たず、欄を足すと投稿カードの見た目が変わる。障害中は押すたびに失敗するので、通知は同じ操作・同じ分類を60秒まとめる（UI-25）。
 
+### D19: 表示できない投稿の印は理由ごとに文言と見た目を決める
+
+**課題**：表示できない投稿の印は、知らない理由を「この投稿は削除されました」と出し、理由があれば警告のアイコンにし、本人が見ると「投稿の正本はあなたのPDSに残っています。」を出していた。AppViewが停止・凍結中のアカウントの投稿を `account-inactive` として返すようになると（[bot-tan-core#331](https://github.com/suibari/bot-tan-core/pull/331)）、削除されていない投稿を「削除された」と言い、本人には事実か分からない注記を出すことになる（[Issue #448](https://github.com/suibari/nagi_client/issues/448)）。 [FEED-28](spec.md#feed-28) [forget-accounts-and-inactive-posts](../../changes/forget-accounts-and-inactive-posts/design.md)
+
+**採用判断**：`account-inactive` は「この投稿は表示できません」とし、削除と同じゴミ箱のアイコンと控えめな色にする。PDSの注記はモデレーションと処理の失敗のときだけ本人に出す。知らない理由は削除と同じ見た目にする。吹き出しと引用カードは今までどおり `deleted` を見て印を出す。
+
+**理由と制約**：停止と削除のどちらかはAppViewの応答から断定できないので、中立な文言にする。初めての人も読む文言なので「PDS」とは書かない。専用の「停止中のアカウント」の表示は作らない（2026-12-19、運営判断）。bot-tan-core#331 は停止中のアカウントの投稿と引用先に `deleted: true` も付けるので、`unavailableReason` だけで印を出す分岐は要らない。
+
 ## 実装の入口
 
 現在のコードを調べるための入口。行番号は管理せず、ファイル内の処理名・責務で探す。ファイル移動時はこの一覧を更新する。
 
-| ファイル                                                                                          | 探す処理・責務                                |
-| ------------------------------------------------------------------------------------------------- | --------------------------------------------- |
-| [src/lib/feed/gestures.ts](../../../src/lib/feed/gestures.ts)                                     | タッチ認識・画像タイルのクリック抑止          |
-| [src/lib/components/ImageGallery.svelte](../../../src/lib/components/ImageGallery.svelte)         | 画像タイルと拡大ビュー                        |
-| [src/lib/feed/feed.svelte.ts](../../../src/lib/feed/feed.svelte.ts)                               | 会話のマージと更新                            |
-| [src/lib/feed/post-follow.svelte.ts](../../../src/lib/feed/post-follow.svelte.ts)                 | 投稿後の追従                                  |
-| [src/lib/feed/read-point.svelte.ts](../../../src/lib/feed/read-point.svelte.ts)                   | 最新の既読の1点の保存と以前の形式の引き継ぎ   |
-| [src/lib/feed/resume-scroll.ts](../../../src/lib/feed/resume-scroll.ts)                           | 前回の続きへ移ったときの線の高さ              |
-| [src/lib/components/FeedShell.svelte](../../../src/lib/components/FeedShell.svelte)               | 表示の検出・区切り線・前回の続きへ            |
-| [src/lib/feed-tabs/resolve.ts](../../../src/lib/feed-tabs/resolve.ts)                             | タブの取得先解決                              |
-| [src/lib/feed-tabs/types.ts](../../../src/lib/feed-tabs/types.ts)                                 | 既定タブ・旧リンクの読み替え（findFeedTab）   |
-| [src/lib/private-list/guide.svelte.ts](../../../src/lib/private-list/guide.svelte.ts)             | ホームの案内を出す条件と閉じた記録（FEED-26） |
-| [src/lib/components/shell/FeedTabBar.svelte](../../../src/lib/components/shell/FeedTabBar.svelte) | タブバーの描画・はみ出し判定・一覧メニュー    |
-| [src/lib/thread/bot-reply-collapse.ts](../../../src/lib/thread/bot-reply-collapse.ts)             | 折り畳み候補と確認キャッシュ                  |
-| [src/lib/components/ChatBubble.svelte](../../../src/lib/components/ChatBubble.svelte)             | 発言の表示と操作                              |
-| [src/lib/components/ReactionBar.svelte](../../../src/lib/components/ReactionBar.svelte)           | リアクションの送信と失敗の通知（flush）       |
+| ファイル                                                                                                    | 探す処理・責務                                |
+| ----------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| [src/lib/feed/gestures.ts](../../../src/lib/feed/gestures.ts)                                               | タッチ認識・画像タイルのクリック抑止          |
+| [src/lib/components/ImageGallery.svelte](../../../src/lib/components/ImageGallery.svelte)                   | 画像タイルと拡大ビュー                        |
+| [src/lib/feed/feed.svelte.ts](../../../src/lib/feed/feed.svelte.ts)                                         | 会話のマージと更新                            |
+| [src/lib/feed/post-follow.svelte.ts](../../../src/lib/feed/post-follow.svelte.ts)                           | 投稿後の追従                                  |
+| [src/lib/feed/read-point.svelte.ts](../../../src/lib/feed/read-point.svelte.ts)                             | 最新の既読の1点の保存と以前の形式の引き継ぎ   |
+| [src/lib/feed/resume-scroll.ts](../../../src/lib/feed/resume-scroll.ts)                                     | 前回の続きへ移ったときの線の高さ              |
+| [src/lib/components/FeedShell.svelte](../../../src/lib/components/FeedShell.svelte)                         | 表示の検出・区切り線・前回の続きへ            |
+| [src/lib/feed-tabs/resolve.ts](../../../src/lib/feed-tabs/resolve.ts)                                       | タブの取得先解決                              |
+| [src/lib/feed-tabs/types.ts](../../../src/lib/feed-tabs/types.ts)                                           | 既定タブ・旧リンクの読み替え（findFeedTab）   |
+| [src/lib/private-list/guide.svelte.ts](../../../src/lib/private-list/guide.svelte.ts)                       | ホームの案内を出す条件と閉じた記録（FEED-26） |
+| [src/lib/components/shell/FeedTabBar.svelte](../../../src/lib/components/shell/FeedTabBar.svelte)           | タブバーの描画・はみ出し判定・一覧メニュー    |
+| [src/lib/thread/bot-reply-collapse.ts](../../../src/lib/thread/bot-reply-collapse.ts)                       | 折り畳み候補と確認キャッシュ                  |
+| [src/lib/components/ChatBubble.svelte](../../../src/lib/components/ChatBubble.svelte)                       | 発言の表示と操作                              |
+| [src/lib/components/PostUnavailableNotice.svelte](../../../src/lib/components/PostUnavailableNotice.svelte) | 表示できない投稿の印（FEED-28）               |
+| [src/lib/components/ReactionBar.svelte](../../../src/lib/components/ReactionBar.svelte)                     | リアクションの送信と失敗の通知（flush）       |
 
 ## 出典と変更時の扱い
 

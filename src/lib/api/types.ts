@@ -217,7 +217,9 @@ export type PostView = {
 	/** 投稿後に編集された（AppView が cid 変化を観測した）か。UI の「編集済み」バッジ用。 */
 	edited?: boolean;
 	deleted?: boolean;
-	unavailableReason?: 'moderation-policy' | 'processing-failed' | 'operator-hidden';
+	/** account-inactive は投稿者のアカウントが停止・凍結中（API-07）。 */
+	unavailableReason?:
+		'moderation-policy' | 'processing-failed' | 'operator-hidden' | 'account-inactive';
 	/** 自分の投稿が、運営の判断で他の人に表示されていない（MOD-07）。 */
 	operatorHidden?: boolean;
 	/** Client-only state; never returned by the AppView API. */

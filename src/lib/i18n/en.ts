@@ -359,6 +359,9 @@ export const en: Messages = {
 	accountSwitching: 'Switching accounts',
 	accountSwitchFailed: 'Could not switch accounts',
 	accountSwitchError: 'Could not switch accounts. Check your connection and try again.',
+	accountForget: 'Remove from this device',
+	accountForgetAria: (p: { name: string }) => `Remove ${p.name} from this device's account list`,
+	accountForgetNote: 'This only removes it from this device. The account itself is not deleted.',
 	loginHint: 'Already use Bluesky?',
 	profileLink: 'Profile',
 
@@ -656,6 +659,7 @@ export const en: Messages = {
 	titleBadge: (p: { title: string }) => p.title,
 	titleBadgeAria: (p: { title: string }) => `Title "${p.title}" earned from a diary`,
 	postDeleted: 'This post has been deleted',
+	postAccountInactive: 'This post is unavailable',
 	postOperatorHidden: 'Hidden by the moderators',
 	postOperatorHiddenForAuthor: 'The moderators have hidden this post from other people',
 	reactionOperatorHidden: 'The moderators have hidden this reaction from other people',

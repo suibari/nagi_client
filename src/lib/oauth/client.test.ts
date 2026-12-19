@@ -1,9 +1,12 @@
-import { describe, expect, it } from 'vitest';
+import { TokenRevokedError } from '@atproto/oauth-client-browser';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
 	BLUESKY_INTERACTION_SCOPES,
 	BLUESKY_VIEW_SCOPES,
 	buildScope,
 	CROSSPOST_SCOPE,
+	revokeOrDropStored,
+	sessionDeletionDiagnostic,
 	STANDARD_SITE_COLLECTION_SCOPES,
 	TRILINES_COLLECTION_SCOPE,
 } from './client';
@@ -53,5 +56,55 @@ describe('buildScope', () => {
 		expect(bsky.every((scope) => scope.includes('action='))).toBe(true);
 		expect(linked.some((scope) => scope.startsWith('repo:app.bsky.graph.'))).toBe(false);
 		expect(linked).toContain('repo:app.bsky.feed.post?action=create&action=delete');
+	});
+});
+
+describe('sessionDeletionDiagnostic', () => {
+	const revoked = new TokenRevokedError('did:plc:bob');
+
+	it('does not count removing another account from this device as a lost session', () => {
+		expect(sessionDeletionDiagnostic(revoked, 'forget')).toBeUndefined();
+		expect(sessionDeletionDiagnostic(revoked, 'data-deletion')).toBeUndefined();
+	});
+
+	it('keeps counting manual sign-outs and unexplained deletions', () => {
+		expect(sessionDeletionDiagnostic(revoked, 'manual')).toBe('sign-out');
+		expect(sessionDeletionDiagnostic(revoked, undefined)).toBe('session-lost-other');
+		expect(sessionDeletionDiagnostic(new Error('boom'), 'forget')).toBe('session-lost-other');
+	});
+});
+
+describe('revokeOrDropStored', () => {
+	afterEach(() => vi.useRealTimers());
+
+	it('leaves deletion to the library when revoke finishes', async () => {
+		const dropStored = vi.fn(async () => undefined);
+		await revokeOrDropStored({ revoke: async () => undefined, dropStored, timeoutMs: 1000 });
+		expect(dropStored).not.toHaveBeenCalled();
+	});
+
+	it('drops the stored session when revoke fails', async () => {
+		const dropStored = vi.fn(async () => undefined);
+		await revokeOrDropStored({
+			revoke: async () => {
+				throw new Error('unreachable server');
+			},
+			dropStored,
+			timeoutMs: 1000,
+		});
+		expect(dropStored).toHaveBeenCalledOnce();
+	});
+
+	it('stops waiting for a server that does not answer and drops the stored session', async () => {
+		vi.useFakeTimers();
+		const dropStored = vi.fn(async () => undefined);
+		const done = revokeOrDropStored({
+			revoke: () => new Promise<void>(() => undefined),
+			dropStored,
+			timeoutMs: 1000,
+		});
+		await vi.advanceTimersByTimeAsync(1000);
+		await done;
+		expect(dropStored).toHaveBeenCalledOnce();
 	});
 });
