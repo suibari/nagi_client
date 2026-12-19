@@ -42,7 +42,7 @@ const tokenOf = (n: number) =>
 		.replace(/\+/g, '-')
 		.replace(/\//g, '_')
 		.replace(/=+$/, '');
-type Mock = { since: number; failSince: boolean };
+type Mock = { since: number; failSince: boolean; delay?: number };
 /**
  * ホームの AppView のモック。posts はページの区切り（新しい順）。cursor は「この番号より古い」で、
  * 区切りは posts のまま返す。since（API-30）には、位置より新しい10件を古い順に、位置以前を trailing 件返す。
@@ -62,7 +62,7 @@ async function open(
 		},
 		{ key: rangesKey, ranges },
 	);
-	await page.route('**/xrpc/**', (route) => {
+	await page.route('**/xrpc/**', async (route) => {
 		const url = new URL(route.request().url());
 		if (!url.pathname.endsWith('com.suibari.nagi.getHomeTimeline'))
 			return route.fulfill({ json: {} });
@@ -70,6 +70,8 @@ async function open(
 		const since = url.searchParams.get('since');
 		if (since) {
 			mock.since++;
+			// 実際の通信の遅れ。待っているあいだに利用者がスクロールする場合を再現する。
+			if (mock.delay) await new Promise((resolve) => setTimeout(resolve, mock.delay));
 			if (mock.failSince) return route.fulfill({ status: 503, json: { error: 'unavailable' } });
 			const anchor = numberFromToken(since);
 			const newer = all.filter((n) => n > anchor).reverse();
@@ -378,5 +380,115 @@ for (const viewport of [
 		const height = placed.visibleBottom - placed.visibleTop;
 		expect(placed.top).toBeGreaterThan(placed.visibleTop + height * 0.6);
 		expect(placed.bottom).toBeLessThan(placed.visibleBottom);
+	});
+}
+
+/*
+ * スクロール位置を奪わないことの確認（FEED-29、#450 の後の「先頭へ行くと下へ戻される」の再発防止）。
+ *
+ * 以前のe2eはこれを見逃した。モックが即座に応答するので、あいだの読み込みは利用者が動く前に
+ * 終わり、移動直後の位置と、ゆっくり上へ読む操作だけを見ていた。先頭へ戻る操作も、
+ * 操作の後に時間をおいて位置を確かめることもなかった。
+ *
+ * そのため、ここでは次の観点で確かめる。プログラムがスクロールを動かす処理を足すときは、
+ * 同じ観点のテストを加えること。
+ * - 応答を遅らせる（mock.delay）。待っているあいだに利用者が別の場所へ動く。
+ * - 動いた先は先頭だけでなく途中も試し、操作はプログラムのスクロール（scrollTo）と
+ *   利用者の操作（ホイール）の両方で行う。
+ * - 応答が返った後もしばらく待ち（expectScrollHeld）、位置が奪われていないことを確かめる。
+ * - 一方で、上へ読んでいる人のためにカードの位置を保つ処理は残っていることも確かめる。
+ */
+/** 応答が返るまで待ち、さらに時間をおいても、スクロール位置が y のままか。 */
+async function expectScrollHeld(page: Page, y: number, wait: number) {
+	await page.waitForTimeout(wait);
+	expect(await page.evaluate(() => scrollY)).toBe(y);
+	await page.waitForTimeout(1_000);
+	expect(await page.evaluate(() => scrollY)).toBe(y);
+}
+for (const viewport of [
+	{ name: 'desktop', width: 1280, height: 800 },
+	{ name: 'phone', width: 390, height: 700 },
+]) {
+	for (const how of ['scrollTo', 'wheel'] as const) {
+		test(`keeps the scroll position: stays at the top after jumping and going back to the top by ${how} (${viewport.name})`, async ({
+			page,
+		}) => {
+			test.setTimeout(60_000);
+			await page.setViewportSize(viewport);
+			const mock: Mock = { since: 0, failSince: false };
+			await open(page, [range(10, null)], pagesOf(1020, 1), mock);
+			await continueButton(page).click();
+			await expect(dividers(page)).toBeInViewport();
+			// ここからの位置からの取得（あいだの読み込み）は返るまでに時間がかかる。
+			mock.delay = 1_500;
+			const requests = mock.since;
+			if (how === 'scrollTo') {
+				await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'smooth' }));
+			} else {
+				await page.mouse.move(viewport.width / 2, viewport.height / 2);
+				for (let i = 0; i < 30 && (await page.evaluate(() => scrollY)) > 0; i++) {
+					await page.mouse.wheel(0, -400);
+					await page.waitForTimeout(16);
+				}
+			}
+			await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
+			// 通過したあいだの読み込みが始まり、返ってくるまで待つ。
+			await expect.poll(() => mock.since).toBeGreaterThan(requests);
+			await expectScrollHeld(page, 0, mock.delay + 500);
+			await expect(card(page, 1020)).toBeInViewport();
+		});
+	}
+}
+
+/** あいだを、見えている範囲の上の方（上へ読み進めて届いたところ）へ出す。 */
+async function bringGapNearTop(page: Page) {
+	await page.evaluate(() => {
+		const rect = document.querySelector('.feed-gap')!.getBoundingClientRect();
+		window.scrollBy({ top: rect.top - innerHeight * 0.2, behavior: 'instant' });
+	});
+}
+
+for (const viewport of [
+	{ name: 'desktop', width: 1280, height: 800 },
+	{ name: 'phone', width: 390, height: 700 },
+]) {
+	test(`keeps the scroll position: reading up into a slow gap keeps the card below it still (${viewport.name})`, async ({
+		page,
+	}) => {
+		test.setTimeout(60_000);
+		await page.setViewportSize(viewport);
+		const mock: Mock = { since: 0, failSince: false };
+		await open(page, [range(10, null)], pagesOf(1020, 1), mock);
+		await continueButton(page).click();
+		await expect(dividers(page)).toBeInViewport();
+		mock.delay = 1_000;
+		const requests = mock.since;
+		await bringGapNearTop(page);
+		await expect.poll(() => mock.since).toBeGreaterThan(requests);
+		const before = (await card(page, 20).boundingBox())!.y;
+		await expect(card(page, 21)).toHaveCount(1, { timeout: 10_000 });
+		await page.waitForTimeout(200);
+		expect(Math.abs((await card(page, 20).boundingBox())!.y - before)).toBeLessThan(2);
+	});
+
+	test(`keeps the scroll position: stopping partway up while the gap loads stays where the reader stopped (${viewport.name})`, async ({
+		page,
+	}) => {
+		test.setTimeout(60_000);
+		await page.setViewportSize(viewport);
+		const mock: Mock = { since: 0, failSince: false };
+		await open(page, [range(10, null)], pagesOf(1020, 1), mock);
+		await continueButton(page).click();
+		await expect(dividers(page)).toBeInViewport();
+		mock.delay = 1_500;
+		const requests = mock.since;
+		await bringGapNearTop(page);
+		await expect.poll(() => mock.since).toBeGreaterThan(requests);
+		// 読み込みを待たずに、先頭の区間の途中まで上る。
+		await card(page, 1015).evaluate((node) => node.scrollIntoView({ block: 'center' }));
+		const stopped = await page.evaluate(() => scrollY);
+		await expect(card(page, 21)).toHaveCount(1, { timeout: 10_000 });
+		await expectScrollHeld(page, stopped, 500);
+		await expect(card(page, 1015)).toBeInViewport();
 	});
 }
