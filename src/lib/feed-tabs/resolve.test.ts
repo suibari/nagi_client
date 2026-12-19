@@ -5,10 +5,13 @@ import { resolveFeedTab } from './resolve';
 vi.mock('$lib/api/appview', () => ({
 	ApiRequestError: class extends Error {},
 	getHomeTimeline: vi.fn(),
+	getHomeTimelineSince: vi.fn(),
 	getRecommended: vi.fn(),
 	getTimeline: vi.fn(),
+	getTimelineSince: vi.fn(),
 	searchPosts: vi.fn(),
 	searchPostsByQuery: vi.fn(),
+	searchPostsSince: vi.fn(),
 }));
 vi.mock('$lib/feed/unread.svelte', () => ({
 	feedRead: vi.fn((tab: string, did?: string) => ({ storageKey: `${tab}:${did ?? 'guest'}` })),
@@ -33,6 +36,15 @@ describe('feed read scope (UNREAD-02)', () => {
 			{ did: 'did:plc:a' },
 		);
 		expect(recommended.readPoint).toBeUndefined();
+		// 前回の続きへ移れるのは、1点を持つタブだけ（FEED-14）。
+		expect(recommended.fetchSince).toBeUndefined();
+		for (const tab of [
+			resolveFeedTab({ id: 'home', kind: 'list' }, { did: 'did:plc:a' }),
+			resolveFeedTab({ id: 'home', kind: 'list' }, {}),
+			resolveFeedTab({ id: 'g', kind: 'global' }, { did: 'did:plc:a' }),
+			resolveFeedTab({ id: 't', kind: 'hashtag', query: 'nagi' }, { did: 'did:plc:a' }),
+		])
+			expect(tab.fetchSince).toBeTypeOf('function');
 		expect(recommended.watermark?.storageKey).toBe('recommended:did:plc:a');
 	});
 });

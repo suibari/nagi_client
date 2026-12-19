@@ -32,7 +32,27 @@ const pagesOf = (newest: number, oldest: number) => {
 	return chunks;
 };
 
-async function open(page: Page, ranges: ReturnType<typeof range>[], posts: number[][]) {
+/** 位置トークン（API-30）から投稿の番号を読む。 */
+const numberFromToken = (token: string) => {
+	const [, uri] = JSON.parse(atob(token.replace(/-/g, '+').replace(/_/g, '/'))) as string[];
+	return Number(uri.split('/').pop());
+};
+const tokenOf = (n: number) =>
+	btoa(JSON.stringify([pos(n).indexedAt, pos(n).uri]))
+		.replace(/\+/g, '-')
+		.replace(/\//g, '_')
+		.replace(/=+$/, '');
+type Mock = { since: number; failSince: boolean };
+/**
+ * ホームの AppView のモック。posts はページの区切り（新しい順）。cursor は「この番号より古い」で、
+ * 区切りは posts のまま返す。since（API-30）には、位置より新しい10件を古い順に、位置以前を trailing 件返す。
+ */
+async function open(
+	page: Page,
+	ranges: ReturnType<typeof range>[],
+	posts: number[][],
+	mock: Mock = { since: 0, failSince: false },
+) {
 	await page.addInitScript(
 		({ key, ranges }) => {
 			if (sessionStorage.getItem('seeded')) return;
@@ -46,12 +66,38 @@ async function open(page: Page, ranges: ReturnType<typeof range>[], posts: numbe
 		const url = new URL(route.request().url());
 		if (!url.pathname.endsWith('com.suibari.nagi.getHomeTimeline'))
 			return route.fulfill({ json: {} });
-		const index = Number(url.searchParams.get('cursor') ?? 0);
+		const all = posts.flat();
+		const since = url.searchParams.get('since');
+		if (since) {
+			mock.since++;
+			if (mock.failSince) return route.fulfill({ status: 503, json: { error: 'unavailable' } });
+			const anchor = numberFromToken(since);
+			const newer = all.filter((n) => n > anchor).reverse();
+			const older = all.filter((n) => n <= anchor);
+			const trailing = Number(url.searchParams.get('trailing') ?? 0);
+			const items = newer.slice(0, 10);
+			const trail = older.slice(0, trailing);
+			return route.fulfill({
+				json: {
+					items: items.map(item),
+					newerCursor: newer.length > 10 ? tokenOf(items.at(-1)!) : undefined,
+					hasNewer: newer.length > 10,
+					trailing: trail.map(item),
+					cursor: older.length > trailing ? String(trail.at(-1) ?? anchor + 0.5) : undefined,
+					hasMore: older.length > trailing,
+				},
+			});
+		}
+		const cursor = url.searchParams.get('cursor');
+		const rest = cursor === null ? all : all.filter((n) => n < Number(cursor));
+		const chunk = posts.find((part) => part.includes(rest[0]));
+		const items = chunk ? chunk.slice(chunk.indexOf(rest[0])) : [];
+		const more = rest.length > items.length;
 		return route.fulfill({
 			json: {
-				items: (posts[index] ?? []).map(item),
-				cursor: index + 1 < posts.length ? String(index + 1) : undefined,
-				hasMore: index + 1 < posts.length,
+				items: items.map(item),
+				cursor: more ? String(items.at(-1)) : undefined,
+				hasMore: more,
 			},
 		});
 	});
@@ -63,7 +109,12 @@ async function reload(page: Page) {
 	await expect(page.locator('.thread-unit').first()).toBeVisible({ timeout: 20_000 });
 }
 const card = (page: Page, n: number) => page.locator('.thread-unit', { hasText: `投稿${n}番` });
-const continueButton = (page: Page) => page.getByRole('button', { name: '前回の続きへ' });
+const continueButton = (page: Page) =>
+	page.getByRole('button', { name: '前回の続きへ', exact: true });
+const dismissButton = (page: Page) =>
+	page.getByRole('button', { name: '前回の続きの案内を閉じる' });
+const gap = (page: Page) => page.locator('.feed-gap');
+const continueFailure = (page: Page) => page.locator('.feed-continue-failed');
 const dividers = (page: Page) => page.getByRole('separator', { name: 'ここまで読んだ' });
 /** 保存された最新の既読の1点（投稿の番号）。まだ書いていなければ引き継ぐ前の形式から読む。 */
 const readPoint = (page: Page) =>
@@ -123,19 +174,88 @@ test('shows where the new posts end, with no continue button once it is in view'
 	expect(await page.evaluate(() => document.documentElement.dataset.flashed)).toBeUndefined();
 });
 
-test('jumps back to where the new posts end, loading more pages', async ({ page }) => {
+test('jumps to the saved position in one request even with 1000 new posts (#450)', async ({
+	page,
+}) => {
 	test.setTimeout(60_000);
 	await page.setViewportSize({ width: 800, height: 700 });
-	// 前回は 10 まで読んだ。44〜11 が新着で、境目は4ページ目にある。
-	await open(page, [range(10, null)], pagesOf(44, 5));
+	// 前回は 10 まで読んだ。1020〜11 の1010件が新着で、以前の10ページの上限では届かなかった。
+	const mock = { since: 0, failSince: false };
+	await open(page, [range(10, null)], pagesOf(1020, 1), mock);
 	await continueButton(page).click();
 	await expect(continueButton(page)).toHaveCount(0);
 	await expect(dividers(page)).toBeInViewport();
 	await expectDividerBetween(page, 11, 10);
-	// 境目からつながって見えた分だけ進み、飛び越えた新着は読んだことにしない。
+	expect(mock.since).toBe(1);
+	// 移った区間（20〜11）の上に、先頭の区間とのあいだがある。
+	await expect(gap(page)).toHaveCount(1);
+	const list = await order(page);
+	expect(list.indexOf('20')).toBe(list.indexOf('1011') + 2);
+	// 境目からつながって見えた分だけ進み、あいだを越えて先頭の区間へは進まない。
 	const point = (await readPoint(page))!;
 	expect(point).toBeGreaterThanOrEqual(11);
-	expect(point).toBeLessThan(30);
+	expect(point).toBeLessThanOrEqual(20);
+});
+
+test('closing the continue button keeps it from coming back after a reload (#450)', async ({
+	page,
+}) => {
+	await page.setViewportSize({ width: 800, height: 700 });
+	await open(page, [range(10, null)], pagesOf(1020, 1));
+	const box = (await dismissButton(page).boundingBox())!;
+	expect(box.width).toBeGreaterThanOrEqual(44);
+	expect(box.height).toBeGreaterThanOrEqual(44);
+	await dismissButton(page).click();
+	await expect(continueButton(page)).toHaveCount(0);
+	expect(await readPoint(page)).toBe(1020);
+	await reload(page);
+	await expect(dividers(page)).toHaveCount(0);
+	await expect(continueButton(page)).toHaveCount(0);
+});
+
+test('when the saved position cannot be loaded, offers retry, moving to what loaded, and close (#450)', async ({
+	page,
+}) => {
+	test.setTimeout(60_000);
+	await page.setViewportSize({ width: 375, height: 700 });
+	const mock = { since: 0, failSince: true };
+	await open(page, [range(10, null)], pagesOf(1020, 1), mock);
+	await continueButton(page).click();
+	await expect(continueFailure(page)).toContainText(
+		'前回の続きまで読み込めませんでした。サーバーに接続できないため、時間をおいて、もう一度お試しください。',
+	);
+	await expect(continueFailure(page).getByRole('button', { name: 'もう一度' })).toBeVisible();
+	await expect(continueFailure(page).getByRole('button', { name: '閉じる' })).toBeVisible();
+	await continueFailure(page).getByRole('button', { name: '読み込めたところへ移動' }).click();
+	await expect(continueFailure(page)).toHaveCount(0);
+	await expect(card(page, 1011)).toBeInViewport();
+	// 1点は読み込めた最も古いカードまで進み、そこから上へ見えた分はさらに進む。
+	const point = (await readPoint(page))!;
+	expect(point).toBeGreaterThanOrEqual(1011);
+	expect(point).toBeLessThan(1020);
+	// リロードしても同じ失敗は出ない。境目は1ページ目にあるので、位置からの取得なしで移れる。
+	await reload(page);
+	await expect(continueFailure(page)).toHaveCount(0);
+	const requests = mock.since;
+	await continueButton(page).click();
+	await expectDividerBetween(page, point + 1, point);
+	expect(mock.since).toBe(requests);
+});
+
+test('the failure message goes away once the reader reaches the boundary by scrolling (#450)', async ({
+	page,
+}) => {
+	test.setTimeout(90_000);
+	await page.setViewportSize({ width: 800, height: 700 });
+	await open(page, [range(20, null)], pagesOf(44, 5), { since: 0, failSince: true });
+	await continueButton(page).click();
+	await expect(continueFailure(page)).toBeVisible();
+	for (let i = 0; i < 40 && !(await card(page, 20).isVisible()); i++) {
+		await page.mouse.wheel(0, 600);
+		await page.waitForTimeout(150);
+	}
+	await card(page, 20).scrollIntoViewIfNeeded();
+	await expect(continueFailure(page)).toHaveCount(0);
 });
 
 test('does not count cards added by a refresh above the reader as read', async ({ page }) => {
@@ -188,23 +308,34 @@ test('#363-1: reading the new posts through leaves no continue button after a re
 	await expect(continueButton(page)).toHaveCount(0);
 });
 
-test('#363-1: jumping to the boundary and reading up leaves no continue button after a reload', async ({
-	page,
-}) => {
-	test.setTimeout(90_000);
-	await page.setViewportSize({ width: 800, height: 700 });
-	// 前回は 20 まで読んだ。44〜21 が新着で、1画面より長い。
-	await open(page, [range(20, null)], pagesOf(44, 5));
-	await continueButton(page).click();
-	await expect(continueButton(page)).toHaveCount(0);
-	await readUpToTop(page);
-	await expect(card(page, 44)).toBeInViewport();
-	await reload(page);
-	await expect(card(page, 44)).toBeInViewport();
-	await expect(dividers(page)).toHaveCount(0);
-	await expect(continueButton(page)).toHaveCount(0);
-	expect(await readPoint(page)).toBe(44);
-});
+for (const viewport of [
+	{ name: 'desktop', width: 800, height: 700 },
+	{ name: 'phone', width: 375, height: 700 },
+]) {
+	test(`#363-1: jumping to the boundary and reading up leaves no continue button after a reload (${viewport.name})`, async ({
+		page,
+	}) => {
+		test.setTimeout(90_000);
+		await page.setViewportSize(viewport);
+		// 前回は 20 まで読んだ。44〜21 が新着で、1画面より長い。
+		await open(page, [range(20, null)], pagesOf(44, 5));
+		await continueButton(page).click();
+		await expect(continueButton(page)).toHaveCount(0);
+		// 移った区間（30〜21）と先頭の区間（44〜35）のあいだは、上へ読むと読み込まれてつながる。
+		await expect(gap(page)).toHaveCount(1);
+		await readUpToTop(page);
+		await expect(card(page, 44)).toBeInViewport();
+		await expect(gap(page)).toHaveCount(0);
+		const list = (await order(page)).filter((n) => n && n !== 'divider').map(Number);
+		expect(new Set(list).size).toBe(list.length);
+		expect(list).toEqual([...list].sort((a, b) => b - a));
+		await reload(page);
+		await expect(card(page, 44)).toBeInViewport();
+		await expect(dividers(page)).toHaveCount(0);
+		await expect(continueButton(page)).toHaveCount(0);
+		expect(await readPoint(page)).toBe(44);
+	});
+}
 
 test('glancing at the top without reaching the boundary keeps it for next time', async ({
 	page,

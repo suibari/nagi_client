@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { observeSignupCta, onSignupCtaClick } from '$lib/analytics/signup-cta.svelte';
-	import { feedKey, type Feed } from '$lib/feed/feed.svelte';
+	import { feedKey, type Feed, type GapDirection } from '$lib/feed/feed.svelte';
+	import { describeFailure } from '$lib/errors/failure-message';
 	import type { FeedTabSpec } from '$lib/feed-tabs/resolve';
 	import { nagiFeedFor as feedFor, nagiFeeds as cache } from '$lib/feed/feed-caches';
 	import Spinner from '$lib/components/Spinner.svelte';
@@ -79,6 +80,8 @@
 
 	// FEED-13/14: 見えたカードで最新の既読を進め、区切り線と「前回の続きへ」を出す。
 	let continueStatus = $state<'idle' | 'loading' | 'failed'>('idle');
+	let continueError = $state('');
+	let gapError = $state('');
 	let continueFeed: Feed | undefined;
 	// 境目が最初から見えているときにボタンが一瞬出て消えないよう、最初の判定を待つ。
 	let seenChecked = $state(false);
@@ -91,9 +94,14 @@
 	const showContinue = $derived(
 		feed.resumable &&
 			!feed.continueReached &&
+			!feed.continueDismissed &&
 			feed.items.length > 0 &&
 			seenChecked &&
 			feed.continueTarget($session?.did) !== null,
+	);
+	// 失敗の後に自分で境目まで読んだら、失敗の表示を消す。
+	const showContinueFailure = $derived(
+		continueStatus === 'failed' && !feed.continueReached && !feed.continueDismissed,
 	);
 	const dividerBefore = $derived(feed.readDividerBefore($session?.did));
 	let timeline = $state<HTMLElement>();
@@ -122,29 +130,93 @@
 		return () => seenObserver?.unobserve(node);
 	};
 	onMount(() => () => seenObserver?.disconnect());
+	const entryOf = (key: string) =>
+		timeline?.querySelector<HTMLElement>(`[data-feed-key="${CSS.escape(key)}"]`) ?? undefined;
+	/** 非表示のカード（中身を描かないもの）は飛ばして、ひとつ上の描かれたカードを使う。 */
+	function drawnEntry(key: string) {
+		let entry: Element | null | undefined = entryOf(key);
+		while (entry && !entry.firstElementChild) entry = entry.previousElementSibling;
+		return entry?.firstElementChild ?? undefined;
+	}
 	async function continueReading() {
 		if (continueStatus === 'loading') return;
 		const current = feed;
 		continueStatus = 'loading';
-		const target = await current.loadUntilContinue();
-		if (feed !== current) return;
-		if (!target) {
+		let target;
+		try {
+			target = await current.continueToReadPoint();
+		} catch (error) {
+			if (feed !== current) return;
+			continueError = describeFailure(error, m.feedContinueLead()).message;
 			continueStatus = 'failed';
 			return;
 		}
+		if (feed !== current) return;
 		continueStatus = 'idle';
 		current.continueReached = true;
 		await tick();
-		// 線があればそれを、なければ（一覧の終わりまで読み残しのとき）飛び先のカードを下の方に出す。
-		// 非表示のカード（中身を描かないもの）は飛ばして、ひとつ上の描かれたカードを使う。
-		let entry = timeline?.querySelector<HTMLElement>(
-			`[data-feed-key="${CSS.escape(feedKey(target))}"]`,
-		);
-		while (entry && !entry.firstElementChild)
-			entry = entry.previousElementSibling as HTMLElement | null;
-		const anchor = timeline?.querySelector('.feed-read-divider') ?? entry?.firstElementChild;
+		// 線があればそれを、なければ（境目より古いカードが無いとき）最も古いカードを下の方に出す。
+		const key = feedKey(target ?? current.items.at(-1)!);
+		const anchor = timeline?.querySelector('.feed-read-divider') ?? drawnEntry(key);
 		if (anchor) revealLow(anchor);
 	}
+	/** 失敗の後の「読み込めたところへ移動」「閉じる」。1点を読み込めた最も古いカードまで進める。 */
+	async function settleContinue(move: boolean) {
+		const oldest = feed.settleAtOldestLoaded();
+		continueStatus = 'idle';
+		if (!move || !oldest) return;
+		await tick();
+		const anchor = drawnEntry(feedKey(oldest));
+		if (anchor) revealLow(anchor);
+	}
+	/**
+	 * あいだが見えている範囲の上半分にあれば、利用者はその下から上へ読んでいるので移った区間の上へ、
+	 * 下半分なら上から読み下ろしているので先頭の区間の下へ足す。
+	 */
+	function gapDirection(node: Element | null | undefined): GapDirection {
+		if (!node) return 'newer';
+		const rect = node.getBoundingClientRect();
+		return rect.top + rect.height / 2 < window.innerHeight / 2 ? 'newer' : 'older';
+	}
+	const gapNode = () => timeline?.querySelector('.feed-gap');
+	const inView = (node: Element | null | undefined) => {
+		const rect = node?.getBoundingClientRect();
+		return Boolean(rect && rect.bottom > 0 && rect.top < window.innerHeight);
+	};
+	async function fillGap() {
+		const current = feed;
+		const gap = current.gap;
+		if (!gap || gap.loading) return;
+		const direction = gapDirection(gapNode());
+		// 上へ読むときは、あいだのすぐ下のカードの画面上の位置を保つ。iOSのSafariは
+		// overflow-anchor に頼れないので、足した後に測り直して戻す。
+		const anchor = direction === 'newer' ? entryOf(gap.belowKey) : undefined;
+		const before = anchor?.getBoundingClientRect().top;
+		gapError = '';
+		let changed = false;
+		try {
+			changed = await current.fillGap(direction);
+		} catch (error) {
+			if (feed === current) gapError = describeFailure(error, m.feedGapLead()).message;
+			return;
+		}
+		if (feed !== current) return;
+		await tick();
+		if (anchor?.isConnected && before !== undefined) {
+			const delta = anchor.getBoundingClientRect().top - before;
+			if (Math.abs(delta) >= 1) window.scrollBy({ top: delta, behavior: 'instant' });
+		}
+		// 足しても、あいだがまだ見えていれば続けて読む。
+		if (changed && inView(gapNode())) void fillGap();
+	}
+	const observeGap: Attachment<HTMLElement> = (node) => {
+		if (typeof IntersectionObserver === 'undefined') return;
+		const observer = new IntersectionObserver((entries) => {
+			if (entries.some((entry) => entry.isIntersecting) && !feed.gap?.failed) void fillGap();
+		});
+		observer.observe(node);
+		return () => observer.disconnect();
+	};
 
 	/** 削除は今見ているタブだけでなく、キャッシュしている全タブへ伝播させる。 */
 	export function removeEverywhere(uri: string) {
@@ -200,19 +272,56 @@
 		{:else if !feed.visibleItems.length}
 			<div class="state">{spec.empty()}</div>
 		{:else}
-			{#if continueStatus === 'failed'}
-				<p class="feed-continue-status" role="status">{m.feedContinueNotFound()}</p>
+			{#if showContinueFailure}
+				<div class="feed-continue-failed">
+					<p role="alert">{continueError}</p>
+					<div class="feed-continue-actions">
+						<button type="button" onclick={continueReading}>{m.retry()}</button>
+						<button type="button" onclick={() => settleContinue(true)}
+							>{m.feedContinueMoveToLoaded()}</button
+						>
+						<button type="button" onclick={() => settleContinue(false)}>{m.close()}</button>
+					</div>
+				</div>
 			{:else if showContinue}
-				<button
-					class="feed-continue"
-					type="button"
-					disabled={continueStatus === 'loading'}
-					aria-busy={continueStatus === 'loading'}
-					onclick={continueReading}
-					><span aria-hidden="true">↓</span><span>{m.feedContinue()}</span></button
-				>
+				<div class="feed-continue-bar">
+					<button
+						class="feed-continue"
+						type="button"
+						disabled={continueStatus === 'loading'}
+						aria-busy={continueStatus === 'loading'}
+						onclick={continueReading}
+						><span aria-hidden="true">↓</span><span>{m.feedContinue()}</span></button
+					>
+					<button
+						class="feed-continue-dismiss"
+						type="button"
+						aria-label={m.feedContinueDismiss()}
+						title={m.feedContinueDismiss()}
+						onclick={() => feed.dismissContinue()}><Icon name="close" size={16} /></button
+					>
+				</div>
 			{/if}
 			{#each feed.visibleItems as item (item.conversation?.threadRootUri ?? item.uri)}
+				{#if feed.gap?.belowKey === feedKey(item)}
+					<div class="feed-gap" {@attach observeGap}>
+						{#if feed.gap.failed && gapError}
+							<p role="alert">{gapError}</p>
+							<button type="button" onclick={fillGap}>{m.retry()}</button>
+						{:else}
+							<button
+								type="button"
+								disabled={feed.gap.loading}
+								aria-busy={feed.gap.loading}
+								onclick={fillGap}
+							>
+								{#if feed.gap.loading}<Spinner inline />{m.feedGapLoading()}{:else}<span
+										aria-hidden="true">↑</span
+									>{m.feedGapLoad()}{/if}
+							</button>
+						{/if}
+					</div>
+				{/if}
 				{#if dividerBefore === feedKey(item)}
 					<div class="feed-read-divider" role="separator" aria-label={m.feedReadDivider()}>
 						<span>{m.feedReadDivider()}</span>
@@ -252,8 +361,34 @@
 	.feed-entry:not(:has(*)) {
 		display: none;
 	}
-	.feed-continue {
+	.feed-continue-bar {
 		justify-self: center;
+		display: inline-flex;
+		align-items: center;
+		gap: 2px;
+	}
+	.feed-continue-dismiss {
+		display: inline-grid;
+		place-items: center;
+		width: 44px;
+		height: 44px;
+		border: 0;
+		border-radius: var(--r-full);
+		background: transparent;
+		color: var(--text-muted);
+		cursor: pointer;
+	}
+	.feed-continue-dismiss:hover {
+		background: var(--bg-hover);
+		color: var(--text);
+	}
+	.feed-continue-dismiss:focus-visible,
+	.feed-continue-actions button:focus-visible,
+	.feed-gap button:focus-visible {
+		outline: 3px solid var(--focus-ring);
+		outline-offset: 2px;
+	}
+	.feed-continue {
 		display: inline-flex;
 		align-items: center;
 		gap: 7px;
@@ -277,11 +412,59 @@
 		outline: 3px solid var(--focus-ring);
 		outline-offset: 2px;
 	}
-	.feed-continue-status {
-		justify-self: center;
+	.feed-continue-failed {
+		display: grid;
+		justify-items: center;
+		gap: 8px;
+		padding: 4px 8px;
+		text-align: center;
+	}
+	.feed-continue-failed p,
+	.feed-gap p {
 		margin: 0;
-		color: var(--text-muted);
+		color: var(--danger);
 		font-size: 13px;
+		overflow-wrap: anywhere;
+	}
+	.feed-continue-actions {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: 8px;
+	}
+	.feed-continue-actions button,
+	.feed-gap button {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		min-height: 44px;
+		padding: 0 14px;
+		border: 1px solid var(--line);
+		border-radius: var(--r-full);
+		background: var(--bg-raised);
+		color: var(--text);
+		font-size: 13px;
+		font-weight: 700;
+		cursor: pointer;
+	}
+	.feed-continue-actions button:hover,
+	.feed-gap button:hover:not(:disabled) {
+		background: var(--bg-hover);
+	}
+	.feed-gap {
+		display: grid;
+		justify-items: center;
+		gap: 8px;
+		padding: 6px 0;
+		border-block: 1px dashed var(--line);
+	}
+	.feed-gap button {
+		border-color: var(--accent-border);
+		color: var(--accent-strong);
+	}
+	.feed-gap button:disabled {
+		cursor: progress;
+		opacity: 0.8;
 	}
 	.feed-read-divider {
 		display: flex;

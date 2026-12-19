@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { FeedItem } from '$lib/api/types';
-import { Feed } from './feed.svelte';
+import { Feed, feedKey } from './feed.svelte';
+import { positionToken } from './position-token';
 import { createFeedReadPoint } from './read-point.svelte';
 
 vi.mock('$lib/i18n/postTranslations.svelte', () => ({
@@ -55,6 +56,51 @@ function pagesOf(newest: number, oldest: number, size = 10) {
 	for (let i = 0; i < all.length; i += size) chunks.push(all.slice(i, i + size));
 	return chunks;
 }
+/**
+ * newest〜oldest の投稿を持つ AppView のモック。通常の取得（cursor は「この番号より古い」）と、
+ * 位置からの取得（API-30）の両方に答え、呼ばれた回数を数える。
+ */
+function server(newest: number, oldest: number, size = 10) {
+	const all = Array.from({ length: newest - oldest + 1 }, (_, i) => newest - i);
+	const calls = { fetch: 0, since: 0 };
+	const fetcher = async (cursor?: string) => {
+		calls.fetch++;
+		const rest = cursor ? all.filter((n) => n < Number(cursor)) : all;
+		const chunk = rest.slice(0, size);
+		const more = rest.length > size;
+		return {
+			items: chunk.map((n) => item(n)),
+			cursor: more ? String(chunk.at(-1)) : undefined,
+			hasMore: more,
+		};
+	};
+	const fetchSince = async (since: string, trailing: number) => {
+		calls.since++;
+		const [, uri] = JSON.parse(atob(since.replace(/-/g, '+').replace(/_/g, '/'))) as string[];
+		const anchor = numberOf(uri)!;
+		const newer = all.filter((n) => n > anchor).reverse();
+		const older = all.filter((n) => n <= anchor);
+		const items = newer.slice(0, size);
+		const trail = older.slice(0, trailing);
+		const hasNewer = newer.length > size;
+		return {
+			items: items.map((n) => item(n)),
+			newerCursor: hasNewer ? positionToken(pos(items.at(-1)!)) : undefined,
+			hasNewer,
+			trailing: trail.map((n) => item(n)),
+			cursor: older.length > trailing ? String(trail.at(-1) ?? anchor + 0.5) : undefined,
+			hasMore: older.length > trailing,
+		};
+	};
+	return { fetcher, fetchSince, calls };
+}
+const numbersOf = (feed: Feed) => feed.items.map((entry) => numberOf(entry.uri)!);
+/** 一覧が新しい順で、同じカードが2回出ていない。 */
+const expectOrdered = (feed: Feed) => {
+	const numbers = numbersOf(feed);
+	expect(new Set(numbers).size).toBe(numbers.length);
+	expect(numbers).toEqual([...numbers].sort((a, b) => b - a));
+};
 const seeAll = (feed: Feed, numbers: number[]) => {
 	for (const n of numbers) feed.markSeen(feed.items.find((entry) => entry.uri === `at://x/${n}`)!);
 };
@@ -129,6 +175,18 @@ describe('feed reading (FEED-13/14)', () => {
 			},
 		};
 	}
+	/** 位置からの取得に答える AppView で開く。 */
+	async function openOn(point: number, api: ReturnType<typeof server>) {
+		const { storage } = memoryStorage();
+		const readPoint = createFeedReadPoint('k', {}, () => storage);
+		readPoint.initialize(pos(point));
+		const open = async () => {
+			const feed = new Feed(api.fetcher, undefined, undefined, readPoint, api.fetchSince);
+			await feed.load();
+			return feed;
+		};
+		return { feed: await open(), readPoint, reopen: open };
+	}
 
 	it('starts a new device from the first item it shows, without marks', async () => {
 		const { feed, readPoint } = await openAt(undefined, [9, 8, 7]);
@@ -151,19 +209,23 @@ describe('feed reading (FEED-13/14)', () => {
 	});
 
 	it('#363-1: reading up from the boundary moves the point step by step', async () => {
-		const { feed, readPoint, reopen } = await openAt(20, ...pagesOf(44, 5));
-		const target = await feed.loadUntilContinue();
+		const { feed, readPoint, reopen } = await openOn(20, server(44, 5));
+		const target = await feed.continueToReadPoint();
 		expect(target?.uri).toBe('at://x/20');
 		// 境目から上へ読む。
 		seeAll(feed, [21, 22, 23]);
 		expect(numberOf(readPoint.current?.uri)).toBe(23);
-		seeAll(feed, pagesOf(44, 24, 100)[0].reverse());
+		seeAll(feed, [24, 25, 26, 27, 28, 29, 30]);
+		// あいだ（31〜34）を読み込んでつなぎ、上へ読み切る。
+		await feed.fillGap('newer');
+		expect(feed.gap).toBeUndefined();
+		seeAll(feed, pagesOf(44, 31, 100)[0].reverse());
 		expect(numberOf(readPoint.current?.uri)).toBe(44);
 		expect((await reopen()).continueTarget()).toBeNull();
 	});
 
 	it('does not move the point past cards that were skipped', async () => {
-		const { feed, readPoint, reopen } = await openAt(20, ...pagesOf(44, 5));
+		const { feed, readPoint, reopen } = await openOn(20, server(44, 5));
 		await feed.loadMore();
 		await feed.loadMore();
 		// 先頭だけを見て閉じる。境目までつながっていないので進まない。
@@ -172,7 +234,7 @@ describe('feed reading (FEED-13/14)', () => {
 		seeAll(feed, [21]);
 		expect(numberOf(readPoint.current?.uri)).toBe(21);
 		const next = await reopen();
-		expect((await next.loadUntilContinue())?.uri).toBe('at://x/21');
+		expect((await next.continueToReadPoint())?.uri).toBe('at://x/21');
 	});
 
 	it('does not count cards added above by a refresh until they are shown', async () => {
@@ -195,15 +257,163 @@ describe('feed reading (FEED-13/14)', () => {
 		expect(numberOf(readPoint.current?.uri)).toBe(8);
 	});
 
-	it('loads more pages to find the boundary, up to the limit', async () => {
-		const { feed } = await openAt(29, [40, 39], [38, 37], [36, 35], [34, 33], [32, 31], [30, 29]);
-		expect(feed.continueTarget()).toBeUndefined();
-		expect((await feed.loadUntilContinue())?.uri).toBe('at://x/29');
+	describe('continue to the read point (FEED-14)', () => {
+		it('reaches the boundary in one round trip even with 1000 new posts', async () => {
+			const api = server(1020, -100);
+			const { feed } = await openOn(20, api);
+			expect(feed.continueTarget()).toBeUndefined();
+			const target = await feed.continueToReadPoint();
+			expect(target?.uri).toBe('at://x/20');
+			expect(api.calls.since).toBe(1);
+			expect(feed.readDividerBefore()).toBe('at://x/20');
+			// 移った区間（30〜21）の上に、先頭の区間（1020〜1011）とのあいだがある。
+			expect(feed.gap?.belowKey).toBe('at://x/30');
+			expectOrdered(feed);
+			// 下へは移った区間の続きを読む。
+			const bottom = numbersOf(feed).at(-1)!;
+			await feed.loadMore();
+			expect(numbersOf(feed).at(-1)).toBe(bottom - 10);
+			expectOrdered(feed);
+		});
 
-		const chunks = Array.from({ length: 20 }, (_, i) => [100 - i * 2, 99 - i * 2]);
-		const { feed: deep } = await openAt(50, ...chunks);
-		expect(await deep.loadUntilContinue()).toBeNull();
-		expect(deep.items).toHaveLength(22);
+		it('fills the gap upward and joins the head without duplicates', async () => {
+			const { feed } = await openOn(20, server(50, 1));
+			await feed.continueToReadPoint();
+			expect(feed.gap?.belowKey).toBe('at://x/30');
+			expect(await feed.fillGap('newer')).toBe(true);
+			expect(feed.gap?.belowKey).toBe('at://x/40');
+			expectOrdered(feed);
+			// 41〜50 は先頭の区間にあるので、重複を除いてつなぎ、あいだを消す。
+			expect(await feed.fillGap('newer')).toBe(true);
+			expect(feed.gap).toBeUndefined();
+			expectOrdered(feed);
+			expect(numbersOf(feed).slice(0, 35)).toEqual(pagesOf(50, 16, 100)[0]);
+		});
+
+		it('fills the gap downward from the head and joins the jumped section', async () => {
+			const { feed } = await openOn(20, server(50, 1));
+			await feed.continueToReadPoint();
+			await feed.fillGap('older');
+			expect(feed.gap?.belowKey).toBe('at://x/30');
+			expectOrdered(feed);
+			await feed.fillGap('older');
+			expect(feed.gap).toBeUndefined();
+			expectOrdered(feed);
+			expect(numbersOf(feed).slice(0, 35)).toEqual(pagesOf(50, 16, 100)[0]);
+		});
+
+		it('joins at once when the jumped section reaches the head', async () => {
+			const { feed } = await openOn(20, server(35, 1));
+			await feed.continueToReadPoint();
+			expect(feed.gap).toBeUndefined();
+			expectOrdered(feed);
+			expect(numbersOf(feed).slice(0, 20)).toEqual(pagesOf(35, 16, 100)[0]);
+		});
+
+		it('does not move the point across the gap, and does once it is joined', async () => {
+			const { feed, readPoint } = await openOn(20, server(50, 1));
+			// 先頭の区間だけを読んでも進まない。
+			seeAll(feed, pagesOf(50, 41)[0]);
+			expect(numberOf(readPoint.current?.uri)).toBe(20);
+			await feed.continueToReadPoint();
+			seeAll(feed, pagesOf(50, 41)[0]);
+			expect(numberOf(readPoint.current?.uri)).toBe(20);
+			// 境目から上の端（30）まで読んでも、あいだを越えて先頭の区間へは進まない。
+			seeAll(feed, [20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30]);
+			expect(numberOf(readPoint.current?.uri)).toBe(30);
+			// つないだだけでは、見ていない 31〜40 を越えない。
+			await feed.fillGap('newer');
+			await feed.fillGap('newer');
+			expect(feed.gap).toBeUndefined();
+			expect(numberOf(readPoint.current?.uri)).toBe(30);
+			// つながった後は、前に見た先頭の区間も含めて進む。
+			seeAll(feed, [31, 32, 33, 34, 35, 36, 37, 38, 39, 40]);
+			expect(numberOf(readPoint.current?.uri)).toBe(50);
+		});
+
+		it('closing the continue button moves the point to the top so it does not come back', async () => {
+			const { feed, readPoint, reopen } = await openOn(20, server(1020, 1));
+			expect(feed.continueTarget()).toBeUndefined();
+			feed.dismissContinue();
+			expect(feed.continueDismissed).toBe(true);
+			expect(numberOf(readPoint.current?.uri)).toBe(1020);
+			const next = await reopen();
+			expect(next.continueTarget()).toBeNull();
+			expect(next.readDividerBefore()).toBeUndefined();
+		});
+
+		it('after a failure, moving or closing settles at the oldest loaded card and does not fail again', async () => {
+			const api = server(1020, 1);
+			const failing = { ...api, fetchSince: async () => Promise.reject(new Error('offline')) };
+			const { feed, readPoint, reopen } = await openOn(20, failing);
+			await expect(feed.continueToReadPoint()).rejects.toThrow('offline');
+			expect(feed.loading).toBe(false);
+			expect(feed.settleAtOldestLoaded()?.uri).toBe('at://x/1011');
+			expect(numberOf(readPoint.current?.uri)).toBe(1011);
+			// 次に開くと境目は1ページ目にあり、位置からの取得なしで移れる。
+			const next = await reopen();
+			expect(next.continueTarget()?.uri).toBe('at://x/1011');
+			expect((await next.continueToReadPoint())?.uri).toBe('at://x/1011');
+		});
+
+		it('rejects an AppView that does not know the saved position', async () => {
+			const api = server(1020, 1);
+			const old = { ...api, fetchSince: async () => (await api.fetcher()) as never };
+			const { feed } = await openOn(20, old);
+			await expect(feed.continueToReadPoint()).rejects.toThrow();
+		});
+
+		it('waits for an infinite-scroll load in progress instead of failing', async () => {
+			const api = server(1020, 1);
+			let release!: () => void;
+			const gate = new Promise<void>((resolve) => (release = resolve));
+			let slow = false;
+			const fetcher = async (cursor?: string) => {
+				if (slow) await gate;
+				return api.fetcher(cursor);
+			};
+			const { feed } = await openOn(20, { ...api, fetcher });
+			slow = true;
+			const scrolling = feed.loadMore();
+			const continuing = feed.continueToReadPoint();
+			release();
+			await scrolling;
+			expect((await continuing)?.uri).toBe('at://x/20');
+			expectOrdered(feed);
+			expect(numbersOf(feed).slice(0, 20)).toEqual(pagesOf(1020, 1001, 20)[0]);
+		});
+
+		it('keeps going through empty pages while the position moves', async () => {
+			const api = server(50, 1);
+			let empties = 2;
+			const fetchSince = async (since: string, trailing: number) => {
+				const page = await api.fetchSince(since, trailing);
+				if (trailing > 0 || empties-- <= 0) return page;
+				// 除外で1枚も返らないが、続きの位置は進む応答。
+				return { ...page, items: [], newerCursor: positionToken(pos(31 + (2 - empties))) };
+			};
+			const { feed } = await openOn(20, { ...api, fetchSince });
+			await feed.continueToReadPoint();
+			expect(await feed.fillGap('newer')).toBe(true);
+			expect(numbersOf(feed)).toContain(40);
+			expectOrdered(feed);
+		});
+
+		it('looks further down when nothing at or before the position came back', async () => {
+			const api = server(1020, 1);
+			const fetchSince = async (since: string) => api.fetchSince(since, 0);
+			const { feed } = await openOn(20, { ...api, fetchSince });
+			expect((await feed.continueToReadPoint())?.uri).toBe('at://x/20');
+			expectOrdered(feed);
+		});
+
+		it('keeps the gap under the jumped section when its top card is removed', async () => {
+			const { feed } = await openOn(20, server(50, 1));
+			await feed.continueToReadPoint();
+			feed.removePost('at://x/30');
+			expect(feed.gap?.belowKey).toBe('at://x/29');
+			expect(feed.items.map(feedKey)).not.toContain('at://x/30');
+		});
 	});
 
 	describe('read divider (FEED-14)', () => {
