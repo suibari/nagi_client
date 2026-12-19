@@ -49,6 +49,7 @@
 
 <PageHeader title={m.hatsunagiTitle()} />
 <div class="page">
+	<p class="lead">{m.hatsunagiIntroShort()}</p>
 	{#if status === 'loading'}
 		<p class="status" role="status">…</p>
 	{:else if hidden}
@@ -76,6 +77,11 @@
 		padding: 1rem;
 		max-width: 520px;
 		margin-inline: auto;
+	}
+	.lead {
+		margin: 0;
+		color: var(--text-muted);
+		font-size: 0.9rem;
 	}
 	.status {
 		margin: 2rem 0;

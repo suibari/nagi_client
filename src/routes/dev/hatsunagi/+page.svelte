@@ -106,7 +106,7 @@
 			onclick={() => (step = 'tied')}>結んだあと</Button
 		>
 	</div>
-	<p class="lead">{m.hatsunagiDescription()}</p>
+	<p class="lead">{m.hatsunagiIntro()}</p>
 	<section class="status">
 		{#if step === 'before'}
 			<Button variant="primary" size="lg" onclick={draw}>{m.hatsunagiDraw()}</Button>
