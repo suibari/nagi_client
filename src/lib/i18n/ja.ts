@@ -661,6 +661,7 @@ export const ja = {
 	draftRestoreOverwrite: '編集中の内容は破棄されます。下書きを復元しますか？',
 	draftRestoring: '下書きを復元しています…',
 	draftRestoreLead: '下書きを復元できませんでした。',
+	draftRestoreKept: '復元しましたが、元の下書きを削除できませんでした。一覧に残っています。',
 	draftDelete: '下書きを削除',
 	draftDeleteConfirm: '削除する',
 	draftImagesOnly: (p: { count: number }) => `画像${p.count}枚の下書き`,

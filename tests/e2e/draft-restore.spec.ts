@@ -17,7 +17,10 @@ const other = { ...draft, id: 'other-draft', text: 'もう一つの下書き' };
 
 type Reply = 'ok' | 'unavailable';
 
-async function setup(page: Page, options: { theme?: 'light' | 'dark' } = {}) {
+async function setup(
+	page: Page,
+	options: { theme?: 'light' | 'dark'; deleteFails?: boolean } = {},
+) {
 	const pending: ((reply: Reply) => Promise<void>)[] = [];
 	const deleted: string[] = [];
 	let entries = [draft, other];
@@ -39,6 +42,8 @@ async function setup(page: Page, options: { theme?: 'light' | 'dark' } = {}) {
 			return;
 		}
 		if (method === 'com.suibari.nagi.deleteDraft') {
+			if (options.deleteFails)
+				return route.fulfill({ status: 503, json: { error: 'ServiceUnavailable' } });
 			const id = request.postDataJSON().id;
 			deleted.push(id);
 			entries = entries.filter((d) => d.id !== id);
@@ -131,6 +136,8 @@ test('上書きを確認した復元も同じ行に表示し、失敗したら�
 	await expect(page.getByText('編集中の内容は破棄されます')).toHaveCount(0);
 	await expect(row(page, draft.text).getByRole('status')).toHaveText('下書きを復元しています…');
 	await expect(editor(page)).toHaveText('編集中の文章');
+	await page.keyboard.press('Escape');
+	await expect(page.locator('.post-modal')).toBeVisible();
 
 	await reply('unavailable');
 	await expect(row(page, draft.text).getByRole('alert')).toBeVisible();
@@ -141,6 +148,21 @@ test('上書きを確認した復元も同じ行に表示し、失敗したら�
 	await reply('ok');
 	await expect(dialog(page)).toHaveCount(0);
 	await expect(editor(page)).toHaveText(draft.text);
+});
+
+test('元の下書きを消せなかったときは、取得した内容を反映して一覧に残す', async ({ page }) => {
+	const { reply } = await setup(page, { deleteFails: true });
+	await openList(page);
+	await restoreButton(page, draft.text).click();
+	await reply('ok');
+
+	await expect(dialog(page)).toHaveCount(0);
+	await expect(editor(page)).toHaveText(draft.text);
+	await expect(page.locator('.post-modal')).toContainText(
+		'復元しましたが、元の下書きを削除できませんでした。一覧に残っています。',
+	);
+	await openList(page);
+	await expect(row(page, draft.text)).toBeVisible();
 });
 
 // 復元中の表示の撮影用。`DRAFT_RESTORE_SCREENSHOTS=<保存先>` のときだけ動かす。

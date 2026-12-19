@@ -149,14 +149,17 @@ class Drafts {
 		}
 	}
 
-	async restore(id: string): Promise<(StoredDraft & { missingImages?: number }) | undefined> {
+	async restore(
+		id: string,
+	): Promise<(StoredDraft & { missingImages?: number; kept?: boolean }) | undefined> {
 		const entry = this.entries.find((item) => item.id === id);
 		const current = get(session);
 		if (!entry || !current || current.did !== this.#did) return;
 		let draft: StoredDraft & { missingImages?: number };
+		let removal: Promise<unknown>;
 		if (entry.storage === 'legacy-device') {
 			draft = entry;
-			await deleteLocalDraft(id);
+			removal = deleteLocalDraft(id);
 		} else {
 			const remote = await getRemoteDraft(id, current);
 			if (get(session) !== current) return;
@@ -182,9 +185,18 @@ class Drafts {
 				linkCards: blobs.linkCards,
 				...(blobs.missingImages ? { missingImages: blobs.missingImages } : {}),
 			};
-			await deleteRemoteDraft(id);
+			removal = deleteRemoteDraft(id);
 		}
+		// 取得できた内容は、元の下書きを消せなくても返す。その下書きは一覧に残す（POST-15）。
+		const kept = await removal.then(
+			() => false,
+			(error) => {
+				console.error('[drafts] restored draft was not removed', error);
+				return true;
+			},
+		);
 		if (get(session) !== current) return;
+		if (kept) return { ...draft, kept: true };
 		this.entries = this.entries.filter((item) => item.id !== id);
 		return draft;
 	}

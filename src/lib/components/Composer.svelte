@@ -899,7 +899,6 @@
 		lastAttemptedDraftKey = '';
 		draftSaveStatus = 'idle';
 		draftListOpen = false;
-		draftError = '';
 		// previewUrl は保存していないので、blob から作り直す。解放は
 		// ImageAttachmentEditor / LinkCardEditor の既存ライフサイクルに任せる。
 		text = draft.text;
@@ -921,7 +920,12 @@
 		}));
 		dismissedUrls = [...draft.dismissedUrls];
 		quotePick.restore(draft.quoteUri, $session?.did);
-		if (missingImages) draftError = m.draftImagesLoadFailed({ count: missingImages });
+		draftError = [
+			missingImages ? m.draftImagesLoadFailed({ count: missingImages }) : '',
+			draft.kept ? m.draftRestoreKept() : '',
+		]
+			.filter(Boolean)
+			.join(' ');
 	}
 
 	/** 執筆ページで既存の記事を保存する（BLOG-03・BLOG-07）。公開範囲・下書きは扱わない。 */
