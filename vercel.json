@@ -134,6 +134,7 @@
 		}
 	],
 	"rewrites": [
+		{ "source": "/_app/immutable/:path*", "destination": "/api/missing-asset" },
 		{ "source": "/share-target", "destination": "/200" },
 		{ "source": "/compose", "destination": "/200" },
 		{
