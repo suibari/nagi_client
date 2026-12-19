@@ -5,16 +5,21 @@
 	import { drafts } from '$lib/drafts/drafts.svelte';
 	import type { DraftEntry } from '$lib/drafts/drafts.svelte';
 	import Icon from './shell/Icon.svelte';
+	import Spinner from './Spinner.svelte';
 	import { privateStorage } from '$lib/private-space/state.svelte';
 	import { session } from '$lib/oauth/session.svelte';
 
 	let {
 		cansave,
+		restoringid = null,
+		restoreError = null,
 		onsavecurrent,
 		onrestore,
 		onclose,
 	}: {
 		cansave: boolean;
+		restoringid?: string | null;
+		restoreError?: { id: string; message: string } | null;
 		onsavecurrent: () => void | Promise<void>;
 		onrestore: (id: string) => void;
 		onclose: () => void;
@@ -65,13 +70,16 @@
 			minute: '2-digit',
 		});
 
+	const restoring = $derived(restoringid !== null);
+
 	function keydown(event: KeyboardEvent) {
-		if (event.key === 'Escape') onclose();
+		if (event.key === 'Escape' && !restoring) onclose();
 	}
 	function backdropClick(event: MouseEvent) {
-		if (event.target === event.currentTarget) onclose();
+		if (event.target === event.currentTarget && !restoring) onclose();
 	}
 	function remove(id: string) {
+		if (restoring) return;
 		if (confirmingId !== id) {
 			confirmingId = id;
 			return;
@@ -92,6 +100,7 @@
 				class="icon-action"
 				aria-label={m.draftListClose()}
 				title={m.draftListClose()}
+				disabled={restoring}
 				onclick={onclose}><Icon name="close" size={18} /></button
 			>
 		</header>
@@ -99,7 +108,7 @@
 			variant="primary"
 			class="draft-save-current"
 			type="button"
-			disabled={!cansave}
+			disabled={!cansave || restoring}
 			onclick={onsavecurrent}
 		>
 			<Icon name="draft" size={17} />
@@ -110,7 +119,7 @@
 		{:else}
 			<ul class="draft-list">
 				{#each drafts.entries as draft (draft.id)}
-					<li class="draft-item">
+					<li class="draft-item" aria-busy={restoringid === draft.id}>
 						{#if previews[draft.id]}<img class="draft-thumb" src={previews[draft.id]} alt="" />{/if}
 						<div class="draft-body">
 							<p class="draft-text">{summary(draft)}</p>
@@ -125,6 +134,7 @@
 								variant="secondary"
 								size="sm"
 								type="button"
+								disabled={restoring}
 								onclick={() => onrestore(draft.id)}>{m.draftRestore()}</Button
 							>
 							<!-- 1回目はゴミ箱、押すと「削除する？」に変わって2回目で消す。確認中だけ危険の色にする。 -->
@@ -133,6 +143,7 @@
 								size="sm"
 								type="button"
 								class="draft-delete"
+								disabled={restoring}
 								aria-label={m.draftDelete()}
 								title={confirmingId === draft.id ? m.draftDeleteConfirm() : m.draftDelete()}
 								onclick={() => remove(draft.id)}
@@ -144,6 +155,14 @@
 									/>{/if}
 							</Button>
 						</div>
+						{#if restoringid === draft.id}
+							<p class="draft-restoring" role="status">
+								<Spinner inline size="sm" decorative />
+								<span>{m.draftRestoring()}</span>
+							</p>
+						{:else if restoreError?.id === draft.id}
+							<p class="draft-restore-error error" role="alert">{restoreError.message}</p>
+						{/if}
 					</li>
 				{/each}
 			</ul>

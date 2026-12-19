@@ -14,6 +14,7 @@
 		mode = $bindable<ComposerMode>('simple'),
 		modes = COMPOSER_MODES,
 		sending = false,
+		locked = false,
 		assistSpace = 0,
 		title = m.postModalTitle(),
 		onclose,
@@ -30,6 +31,8 @@
 		 */
 		modes?: ComposerMode[];
 		sending?: boolean;
+		/** 送信中のほかに、閉じる操作だけを止めたいとき（下書きの復元中など）。 */
+		locked?: boolean;
 		/** ポストおたすけ欄の高さ。モーダルと重ならないよう表示領域から差し引く。 */
 		assistSpace?: number;
 		title?: string;
@@ -85,7 +88,7 @@
 	});
 
 	function keydown(event: KeyboardEvent) {
-		if (event.key === 'Escape' && open && !sending) {
+		if (event.key === 'Escape' && open && !sending && !locked) {
 			event.preventDefault();
 			onclose();
 		}
@@ -105,7 +108,7 @@
 	style:--post-modal-assist-space={`${assistSpace}px`}
 	style:top={`${viewportTop}px`}
 	style:bottom={`${viewportBottom}px`}
-	onclick={(event) => event.target === event.currentTarget && !sending && onclose()}
+	onclick={(event) => event.target === event.currentTarget && !sending && !locked && onclose()}
 >
 	<div
 		bind:this={dialog}
@@ -147,7 +150,7 @@
 			<button
 				class="icon-action post-modal-close"
 				type="button"
-				disabled={sending}
+				disabled={sending || locked}
 				aria-label={m.close()}
 				title={m.close()}
 				onclick={onclose}><Icon name="close" size={18} /></button

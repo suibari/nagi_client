@@ -36,6 +36,7 @@
 	let mode = $state<PostModalMode>('simple');
 	let wasOpen = $state(false);
 	let sending = $state(false);
+	let restoringDraft = $state(false);
 	let publishingPreferencesVersion = $state(0);
 	let text = $state('');
 	let assistMode = $state<'affirm' | 'question'>('affirm');
@@ -163,6 +164,7 @@
 		: m.postModalTitle()}
 	open={composerHost.open}
 	{sending}
+	locked={restoringDraft}
 	assistSpace={bskyTarget ? 0 : assistSpace}
 	headerAction={mobileSubmit}
 	onclose={() => (bskyTarget ? bskyComposer?.requestClose() : composerHost.hide())}
@@ -215,6 +217,7 @@
 			{publishingPreferencesVersion}
 			defaultScope={composerHost.defaultScope}
 			onsendingchange={(value) => (sending = value)}
+			onrestoringchange={(value) => (restoringDraft = value)}
 			onposted={postSucceeded}
 		/>
 	</div>
