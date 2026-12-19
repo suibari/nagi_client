@@ -64,6 +64,9 @@ async function open(
 	);
 	await page.route('**/xrpc/**', async (route) => {
 		const url = new URL(route.request().url());
+		// グローバル（タブの切り替え先）は空にする。
+		if (url.pathname.endsWith('com.suibari.nagi.getTimeline'))
+			return route.fulfill({ json: { items: [] } });
 		if (!url.pathname.endsWith('com.suibari.nagi.getHomeTimeline'))
 			return route.fulfill({ json: {} });
 		const all = posts.flat();
@@ -199,22 +202,6 @@ test('jumps to the saved position in one request even with 1000 new posts (#450)
 	expect(point).toBeLessThanOrEqual(20);
 });
 
-test('closing the continue button keeps it from coming back after a reload (#450)', async ({
-	page,
-}) => {
-	await page.setViewportSize({ width: 800, height: 700 });
-	await open(page, [range(10, null)], pagesOf(1020, 1));
-	const box = (await dismissButton(page).boundingBox())!;
-	expect(box.width).toBeGreaterThanOrEqual(44);
-	expect(box.height).toBeGreaterThanOrEqual(44);
-	await dismissButton(page).click();
-	await expect(continueButton(page)).toHaveCount(0);
-	expect(await readPoint(page)).toBe(1020);
-	await reload(page);
-	await expect(dividers(page)).toHaveCount(0);
-	await expect(continueButton(page)).toHaveCount(0);
-});
-
 test('when the saved position cannot be loaded, offers retry, moving to what loaded, and close (#450)', async ({
 	page,
 }) => {
@@ -308,48 +295,6 @@ test('#363-1: reading the new posts through leaves no continue button after a re
 	await expect(card(page, 44)).toBeInViewport();
 	await expect(dividers(page)).toHaveCount(0);
 	await expect(continueButton(page)).toHaveCount(0);
-});
-
-for (const viewport of [
-	{ name: 'desktop', width: 800, height: 700 },
-	{ name: 'phone', width: 375, height: 700 },
-]) {
-	test(`#363-1: jumping to the boundary and reading up leaves no continue button after a reload (${viewport.name})`, async ({
-		page,
-	}) => {
-		test.setTimeout(90_000);
-		await page.setViewportSize(viewport);
-		// 前回は 20 まで読んだ。44〜21 が新着で、1画面より長い。
-		await open(page, [range(20, null)], pagesOf(44, 5));
-		await continueButton(page).click();
-		await expect(continueButton(page)).toHaveCount(0);
-		// 移った区間（30〜21）と先頭の区間（44〜35）のあいだは、上へ読むと読み込まれてつながる。
-		await expect(gap(page)).toHaveCount(1);
-		await readUpToTop(page);
-		await expect(card(page, 44)).toBeInViewport();
-		await expect(gap(page)).toHaveCount(0);
-		const list = (await order(page)).filter((n) => n && n !== 'divider').map(Number);
-		expect(new Set(list).size).toBe(list.length);
-		expect(list).toEqual([...list].sort((a, b) => b - a));
-		await reload(page);
-		await expect(card(page, 44)).toBeInViewport();
-		await expect(dividers(page)).toHaveCount(0);
-		await expect(continueButton(page)).toHaveCount(0);
-		expect(await readPoint(page)).toBe(44);
-	});
-}
-
-test('glancing at the top without reaching the boundary keeps it for next time', async ({
-	page,
-}) => {
-	test.setTimeout(60_000);
-	await page.setViewportSize({ width: 800, height: 700 });
-	await open(page, [range(20, null)], pagesOf(44, 5));
-	await expect(card(page, 44)).toBeInViewport();
-	await reload(page);
-	await expect(continueButton(page)).toBeVisible();
-	await continueButton(page).click();
-	await expectDividerBetween(page, 21, 20);
 });
 
 for (const viewport of [
@@ -492,3 +437,255 @@ for (const viewport of [
 		await expect(card(page, 1015)).toBeInViewport();
 	});
 }
+
+/*
+ * 「前回の続き」の案内の状態遷移表（FEED-14）に沿った通しの確認。
+ *
+ * 状態はフィードごとに持ち、保存するのは最新の既読の1点だけなので、完了したかどうかは
+ * リロードの後に案内が出ないことで確かめる。どの通しでも、ボタンが消えたことに加えて
+ * 1点（readPoint）とリロード後の表示を見る。表示中の印だけを見ると、#450の後の
+ * 「先頭へ戻ってもリロードでボタンが戻る」を見逃す。
+ */
+const switchTab = (page: Page) => page.getByRole('button', { name: 'タブを切り替え' }).click();
+/** 移った後に、一気に先頭へ戻る。how は利用者の操作の種類。 */
+async function jumpBackToTop(page: Page, how: 'scrollTo' | 'wheel') {
+	if (how === 'scrollTo') {
+		await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+	} else {
+		const viewport = page.viewportSize()!;
+		await page.mouse.move(viewport.width / 2, viewport.height / 2);
+		for (let i = 0; i < 40 && (await page.evaluate(() => scrollY)) > 0; i++) {
+			await page.mouse.wheel(0, -1500);
+			await page.waitForTimeout(16);
+		}
+	}
+	await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
+}
+async function expectNoGuidanceAfterReload(page: Page, top: number) {
+	await reload(page);
+	await expect(card(page, top)).toBeInViewport();
+	await page.waitForTimeout(300);
+	await expect(dividers(page)).toHaveCount(0);
+	await expect(continueButton(page)).toHaveCount(0);
+	await expect(continueFailure(page)).toHaveCount(0);
+	expect(await readPoint(page)).toBe(top);
+}
+
+test.describe('continue guidance state table (FEED-14)', () => {
+	for (const viewport of [
+		{ name: 'desktop', width: 800, height: 700 },
+		{ name: 'phone', width: 375, height: 700 },
+	]) {
+		test(`1. arrived → read up to the top → done; nothing after a reload (${viewport.name})`, async ({
+			page,
+		}) => {
+			test.setTimeout(90_000);
+			await page.setViewportSize(viewport);
+			// 前回は 20 まで読んだ。44〜21 が新着で、1画面より長い。
+			await open(page, [range(20, null)], pagesOf(44, 5));
+			await continueButton(page).click();
+			await expect(continueButton(page)).toHaveCount(0);
+			// 移った区間（30〜21）と先頭の区間（44〜35）のあいだは、上へ読むと読み込まれてつながる。
+			await expect(gap(page)).toHaveCount(1);
+			await readUpToTop(page);
+			await expect(card(page, 44)).toBeInViewport();
+			await expect(gap(page)).toHaveCount(0);
+			const list = (await order(page)).filter((n) => n && n !== 'divider').map(Number);
+			expect(new Set(list).size).toBe(list.length);
+			expect(list).toEqual([...list].sort((a, b) => b - a));
+			await expect(continueButton(page)).toHaveCount(0);
+			// 区切り線は表示の間は開いた時点の位置のまま。
+			await expectDividerBetween(page, 21, 20);
+			await expectNoGuidanceAfterReload(page, 44);
+		});
+
+		for (const how of ['scrollTo', 'wheel'] as const) {
+			test(`2. arrived → back to the top at once by ${how}, gap still open → done (plan B) (${viewport.name})`, async ({
+				page,
+			}) => {
+				test.setTimeout(60_000);
+				await page.setViewportSize(viewport);
+				await open(page, [range(10, null)], pagesOf(1020, 1));
+				await continueButton(page).click();
+				await expect(dividers(page)).toBeInViewport();
+				await jumpBackToTop(page, how);
+				await expect(card(page, 1020)).toBeInViewport();
+				// 1010枚のあいだはつながっていないが、先頭へ戻ったので完了。
+				await expect(gap(page)).toHaveCount(1);
+				await expect.poll(() => readPoint(page)).toBe(1020);
+				await expect(continueButton(page)).toHaveCount(0);
+				await expectNoGuidanceAfterReload(page, 1020);
+			});
+		}
+	}
+
+	test('3. arrived → switch tabs partway → come back: the state is kept', async ({ page }) => {
+		test.setTimeout(90_000);
+		await page.setViewportSize({ width: 800, height: 700 });
+		await open(page, [range(10, null)], pagesOf(1020, 1));
+		await continueButton(page).click();
+		await expect(dividers(page)).toBeInViewport();
+		// 境目から少し上へ読んだところで、別のタブへ。
+		await page.mouse.move(400, 350);
+		await page.mouse.wheel(0, -300);
+		await page.waitForTimeout(300);
+		const point = (await readPoint(page))!;
+		expect(point).toBeGreaterThanOrEqual(11);
+		expect(point).toBeLessThan(1011);
+		await switchTab(page);
+		await expect(card(page, 1020)).toHaveCount(0);
+		await switchTab(page);
+		await expect(card(page, 1020)).toHaveCount(1);
+		await page.waitForTimeout(500);
+		// 到達のまま：ボタンは出ず、区切り線は開いた時点の位置、1点も変わらない。
+		// 戻った直後に先頭が見えていても、先頭へ戻ったとは数えない。
+		await expect(continueButton(page)).toHaveCount(0);
+		await expectDividerBetween(page, 11, 10);
+		await expect(gap(page)).toHaveCount(1);
+		expect(await readPoint(page)).toBe(point);
+		// 利用者が下へ動いてから先頭へ戻ると完了になる。
+		await page.mouse.wheel(0, 1500);
+		await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(600);
+		await jumpBackToTop(page, 'wheel');
+		await expect.poll(() => readPoint(page)).toBe(1020);
+		await expectNoGuidanceAfterReload(page, 1020);
+	});
+
+	test('3b. arrived → leave partway (reload) → the guidance comes back', async ({ page }) => {
+		test.setTimeout(60_000);
+		await page.setViewportSize({ width: 800, height: 700 });
+		await open(page, [range(10, null)], pagesOf(1020, 1));
+		await continueButton(page).click();
+		await expect(dividers(page)).toBeInViewport();
+		await page.waitForTimeout(300);
+		const point = (await readPoint(page))!;
+		expect(point).toBeLessThan(1011);
+		await reload(page);
+		await expect(continueButton(page)).toBeVisible();
+		await continueButton(page).click();
+		await expectDividerBetween(page, point + 1, point);
+	});
+
+	test('4. offered → look only around the top → the button stays after a reload', async ({
+		page,
+	}) => {
+		test.setTimeout(60_000);
+		await page.setViewportSize({ width: 800, height: 700 });
+		await open(page, [range(20, null)], pagesOf(44, 5));
+		await expect(card(page, 44)).toBeInViewport();
+		await expect(continueButton(page)).toBeVisible();
+		// 境目に届く前に、先頭から少し下りてまた先頭へ戻る。
+		await page.mouse.move(400, 350);
+		await page.mouse.wheel(0, 500);
+		await page.waitForTimeout(300);
+		await jumpBackToTop(page, 'wheel');
+		await page.waitForTimeout(300);
+		expect(await readPoint(page)).toBe(20);
+		await reload(page);
+		await expect(continueButton(page)).toBeVisible();
+		await continueButton(page).click();
+		await expectDividerBetween(page, 21, 20);
+	});
+
+	test('5. offered → close → nothing after a reload', async ({ page }) => {
+		await page.setViewportSize({ width: 800, height: 700 });
+		await open(page, [range(10, null)], pagesOf(1020, 1));
+		const box = (await dismissButton(page).boundingBox())!;
+		expect(box.width).toBeGreaterThanOrEqual(44);
+		expect(box.height).toBeGreaterThanOrEqual(44);
+		await dismissButton(page).click();
+		await expect(continueButton(page)).toHaveCount(0);
+		expect(await readPoint(page)).toBe(1020);
+		await expectNoGuidanceAfterReload(page, 1020);
+	});
+
+	test('6a. failed → close → nothing after a reload', async ({ page }) => {
+		test.setTimeout(60_000);
+		await page.setViewportSize({ width: 375, height: 700 });
+		const mock = { since: 0, failSince: true };
+		await open(page, [range(10, null)], pagesOf(1020, 1), mock);
+		await continueButton(page).click();
+		await expect(continueFailure(page)).toBeVisible();
+		await continueFailure(page).getByRole('button', { name: '閉じる' }).click();
+		await expect(continueFailure(page)).toHaveCount(0);
+		await expect(continueButton(page)).toHaveCount(0);
+		expect(await readPoint(page)).toBe(1020);
+		await expectNoGuidanceAfterReload(page, 1020);
+	});
+
+	test('6b. failed → move to what loaded → back to the top → nothing after a reload', async ({
+		page,
+	}) => {
+		test.setTimeout(60_000);
+		await page.setViewportSize({ width: 375, height: 700 });
+		const mock = { since: 0, failSince: true };
+		await open(page, [range(10, null)], pagesOf(1020, 1), mock);
+		await continueButton(page).click();
+		await continueFailure(page).getByRole('button', { name: '読み込めたところへ移動' }).click();
+		await expect(continueFailure(page)).toHaveCount(0);
+		await expect(card(page, 1011)).toBeInViewport();
+		await expect(continueButton(page)).toHaveCount(0);
+		await jumpBackToTop(page, 'scrollTo');
+		await expect.poll(() => readPoint(page)).toBe(1020);
+		await expectNoGuidanceAfterReload(page, 1020);
+	});
+
+	for (const viewport of [
+		{ name: 'desktop', width: 1280, height: 800 },
+		{ name: 'phone', width: 390, height: 700 },
+	]) {
+		test(`7a. back to the top while the gap is still loading: done, and the scroll is not taken (#452) (${viewport.name})`, async ({
+			page,
+		}) => {
+			test.setTimeout(60_000);
+			await page.setViewportSize(viewport);
+			const mock: Mock = { since: 0, failSince: false };
+			await open(page, [range(10, null)], pagesOf(1020, 1), mock);
+			await continueButton(page).click();
+			await expect(dividers(page)).toBeInViewport();
+			mock.delay = 1_500;
+			const requests = mock.since;
+			await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'smooth' }));
+			await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
+			await expect.poll(() => mock.since).toBeGreaterThan(requests);
+			await expectScrollHeld(page, 0, mock.delay + 500);
+			await expect(card(page, 1020)).toBeInViewport();
+			expect(await readPoint(page)).toBe(1020);
+			await expectNoGuidanceAfterReload(page, 1020);
+		});
+	}
+
+	test('7b. back to the top after the gap is joined: done', async ({ page }) => {
+		test.setTimeout(60_000);
+		await page.setViewportSize({ width: 800, height: 700 });
+		await open(page, [range(20, null)], pagesOf(44, 5));
+		await continueButton(page).click();
+		await expect(dividers(page)).toBeInViewport();
+		await bringGapNearTop(page);
+		await expect(gap(page)).toHaveCount(0);
+		await expect(card(page, 44)).not.toBeInViewport();
+		await jumpBackToTop(page, 'scrollTo');
+		await expect.poll(() => readPoint(page)).toBe(44);
+		await expectNoGuidanceAfterReload(page, 44);
+	});
+
+	test('8. new posts after completing: the next visit guides from the new baseline', async ({
+		page,
+	}) => {
+		test.setTimeout(60_000);
+		await page.setViewportSize({ width: 800, height: 700 });
+		const posts = pagesOf(44, 5);
+		await open(page, [range(20, null)], posts);
+		await continueButton(page).click();
+		await expect(dividers(page)).toBeInViewport();
+		await jumpBackToTop(page, 'scrollTo');
+		await expect.poll(() => readPoint(page)).toBe(44);
+		// 80〜45 が届いた後に開き直す。
+		posts.unshift(...pagesOf(80, 45));
+		await reload(page);
+		await expect(card(page, 80)).toBeInViewport();
+		await expect(continueButton(page)).toBeVisible();
+		await continueButton(page).click();
+		await expectDividerBetween(page, 45, 44);
+	});
+});

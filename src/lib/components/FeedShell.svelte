@@ -79,41 +79,56 @@
 	});
 
 	// FEED-13/14: 見えたカードで最新の既読を進め、区切り線と「前回の続きへ」を出す。
-	let continueStatus = $state<'idle' | 'loading' | 'failed'>('idle');
-	let continueError = $state('');
+	// 案内の状態は Feed が持つ（タブを切り替えて戻っても保つ）。
 	let gapError = $state('');
 	let continueFeed: Feed | undefined;
+	let destroyed = false;
+	onMount(() => () => (destroyed = true));
 	// 境目が最初から見えているときにボタンが一瞬出て消えないよう、最初の判定を待つ。
 	let seenChecked = $state(false);
 	$effect(() => {
 		if (feed === continueFeed) return;
 		continueFeed = feed;
-		continueStatus = 'idle';
 		seenChecked = typeof IntersectionObserver === 'undefined';
 	});
 	const showContinue = $derived(
 		feed.resumable &&
-			!feed.continueReached &&
-			!feed.continueDismissed &&
+			(feed.continuePhase === 'offered' || feed.continuePhase === 'loading') &&
 			feed.items.length > 0 &&
 			seenChecked &&
 			feed.continueTarget($session?.did) !== null,
 	);
-	// 失敗の後に自分で境目まで読んだら、失敗の表示を消す。
-	const showContinueFailure = $derived(
-		continueStatus === 'failed' && !feed.continueReached && !feed.continueDismissed,
-	);
+	const showContinueFailure = $derived(feed.continuePhase === 'failed');
 	const dividerBefore = $derived(feed.readDividerBefore($session?.did));
 	let timeline = $state<HTMLElement>();
 	let seenObserver: IntersectionObserver | undefined;
+	/**
+	 * カードごとに、前回の通知で「見た」の条件を満たしていたか。監視し始めた最初の通知では
+	 * 値が無いので、先頭のカードが最初から見えていたことを「戻った」と数えずに済む（FEED-14）。
+	 */
+	const metBefore = new WeakMap<Element, boolean>();
+	/** 一覧の先頭のカード（中身を描かないカードを除く）のキー。楽観表示は items に入らない。 */
+	function topKey() {
+		for (const item of feed.items) {
+			const key = feedKey(item);
+			if (entryOf(key)?.firstElementChild) return key;
+		}
+	}
 	function seenEntry(entry: IntersectionObserverEntry) {
-		if (!entry.isIntersecting) return;
 		const viewport = entry.rootBounds?.height ?? window.innerHeight;
 		// 画面に収まらない長い会話カードも、画面の半分以上を占めれば読んだとみなす。
-		if (entry.intersectionRatio < 0.5 && entry.intersectionRect.height < viewport / 2) return;
+		const met =
+			entry.isIntersecting &&
+			(entry.intersectionRatio >= 0.5 || entry.intersectionRect.height >= viewport / 2);
+		const before = metBefore.get(entry.target);
+		metBefore.set(entry.target, met);
+		if (!met) return;
 		const key = (entry.target as HTMLElement).dataset.feedKey;
 		const item = feed.items.find((candidate) => feedKey(candidate) === key);
-		if (item) feed.markSeen(item);
+		if (!item) return;
+		// 到達の後に先頭のカードが見えている範囲に入ったら完了（案B）。
+		if (before === false && key === topKey()) feed.reachTop();
+		feed.markSeen(item);
 	}
 	const observeSeen: Attachment<HTMLElement> = (node) => {
 		if (typeof IntersectionObserver === 'undefined') return;
@@ -127,7 +142,10 @@
 			},
 		);
 		seenObserver.observe(node);
-		return () => seenObserver?.unobserve(node);
+		return () => {
+			seenObserver?.unobserve(node);
+			metBefore.delete(node);
+		};
 	};
 	onMount(() => () => seenObserver?.disconnect());
 	const entryOf = (key: string) =>
@@ -139,21 +157,18 @@
 		return entry?.firstElementChild ?? undefined;
 	}
 	async function continueReading() {
-		if (continueStatus === 'loading') return;
 		const current = feed;
-		continueStatus = 'loading';
+		if (current.continuePhase === 'loading') return;
 		let target;
 		try {
 			target = await current.continueToReadPoint();
 		} catch (error) {
-			if (feed !== current) return;
-			continueError = describeFailure(error, m.feedContinueLead()).message;
-			continueStatus = 'failed';
+			current.continueError = describeFailure(error, m.feedContinueLead()).message;
 			return;
 		}
-		if (feed !== current) return;
-		continueStatus = 'idle';
-		current.continueReached = true;
+		// 取得の間にタブを切り替えた・離れたら移動しない。案内中のまま、次に押せばその場で移る。
+		if (feed !== current || destroyed) return;
+		current.arrive();
 		await tick();
 		// 線があればそれを、なければ（境目より古いカードが無いとき）最も古いカードを下の方に出す。
 		const last = target ?? current.items.at(-1);
@@ -161,11 +176,10 @@
 			timeline?.querySelector('.feed-read-divider') ?? (last && drawnEntry(feedKey(last)));
 		if (anchor) revealLow(anchor);
 	}
-	/** 失敗の後の「読み込めたところへ移動」「閉じる」。1点を読み込めた最も古いカードまで進める。 */
-	async function settleContinue(move: boolean) {
-		const oldest = feed.settleAtOldestLoaded();
-		continueStatus = 'idle';
-		if (!move || !oldest) return;
+	/** 失敗の後の「読み込めたところへ移動」（FEED-31）。 */
+	async function moveToLoaded() {
+		const oldest = feed.moveToOldestLoaded();
+		if (!oldest) return;
 		await tick();
 		const anchor = drawnEntry(feedKey(oldest));
 		if (anchor) revealLow(anchor);
@@ -285,13 +299,11 @@
 		{:else}
 			{#if showContinueFailure}
 				<div class="feed-continue-failed">
-					<p role="alert">{continueError}</p>
+					<p role="alert">{feed.continueError}</p>
 					<div class="feed-continue-actions">
 						<button type="button" onclick={continueReading}>{m.retry()}</button>
-						<button type="button" onclick={() => settleContinue(true)}
-							>{m.feedContinueMoveToLoaded()}</button
-						>
-						<button type="button" onclick={() => settleContinue(false)}>{m.close()}</button>
+						<button type="button" onclick={moveToLoaded}>{m.feedContinueMoveToLoaded()}</button>
+						<button type="button" onclick={() => feed.dismissContinue()}>{m.close()}</button>
 					</div>
 				</div>
 			{:else if showContinue}
@@ -299,8 +311,8 @@
 					<button
 						class="feed-continue"
 						type="button"
-						disabled={continueStatus === 'loading'}
-						aria-busy={continueStatus === 'loading'}
+						disabled={feed.continuePhase === 'loading'}
+						aria-busy={feed.continuePhase === 'loading'}
 						onclick={continueReading}
 						><span aria-hidden="true">↓</span><span>{m.feedContinue()}</span></button
 					>

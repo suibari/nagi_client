@@ -356,31 +356,6 @@ describe('feed reading (FEED-13/14)', () => {
 			expect(numberOf(readPoint.current?.uri)).toBe(50);
 		});
 
-		it('closing the continue button moves the point to the top so it does not come back', async () => {
-			const { feed, readPoint, reopen } = await openOn(20, server(1020, 1));
-			expect(feed.continueTarget()).toBeUndefined();
-			feed.dismissContinue();
-			expect(feed.continueDismissed).toBe(true);
-			expect(numberOf(readPoint.current?.uri)).toBe(1020);
-			const next = await reopen();
-			expect(next.continueTarget()).toBeNull();
-			expect(next.readDividerBefore()).toBeUndefined();
-		});
-
-		it('after a failure, moving or closing settles at the oldest loaded card and does not fail again', async () => {
-			const api = server(1020, 1);
-			const failing = { ...api, fetchSince: async () => Promise.reject(new Error('offline')) };
-			const { feed, readPoint, reopen } = await openOn(20, failing);
-			await expect(feed.continueToReadPoint()).rejects.toThrow('offline');
-			expect(feed.loading).toBe(false);
-			expect(feed.settleAtOldestLoaded()?.uri).toBe('at://x/1011');
-			expect(numberOf(readPoint.current?.uri)).toBe(1011);
-			// 次に開くと境目は1ページ目にあり、位置からの取得なしで移れる。
-			const next = await reopen();
-			expect(next.continueTarget()?.uri).toBe('at://x/1011');
-			expect((await next.continueToReadPoint())?.uri).toBe('at://x/1011');
-		});
-
 		it('rejects an AppView that does not know the saved position', async () => {
 			const api = server(1020, 1);
 			const old = { ...api, fetchSince: async () => (await api.fetcher()) as never };
@@ -438,6 +413,164 @@ describe('feed reading (FEED-13/14)', () => {
 			feed.removePost('at://x/30');
 			expect(feed.gap?.belowKey).toBe('at://x/29');
 			expect(feed.items.map(feedKey)).not.toContain('at://x/30');
+		});
+	});
+
+	// FEED-14 の状態遷移表の各行。状態は Feed ごとに持ち、保存するのは1点だけなので、
+	// 「次に開く」は reopen()（同じ1点で新しい Feed を作る）で確かめる。
+	describe('continue guidance states (FEED-14)', () => {
+		const pointOf = (readPoint: { current?: { uri: string } }) => numberOf(readPoint.current?.uri);
+
+		it('starts offered, and a successful jump goes back to offered until the caller arrives', async () => {
+			const { feed } = await openOn(20, server(1020, 1));
+			expect(feed.continuePhase).toBe('offered');
+			const pending = feed.continueToReadPoint();
+			expect(feed.continuePhase).toBe('loading');
+			await pending;
+			expect(feed.continuePhase).toBe('offered');
+			feed.arrive();
+			expect(feed.continuePhase).toBe('arrived');
+		});
+
+		it('closing the continue button completes and moves the point to the top (FEED-30)', async () => {
+			const { feed, readPoint, reopen } = await openOn(20, server(1020, 1));
+			expect(feed.continueTarget()).toBeUndefined();
+			feed.dismissContinue();
+			expect(feed.continuePhase).toBe('done');
+			expect(pointOf(readPoint)).toBe(1020);
+			const next = await reopen();
+			expect(next.continueTarget()).toBeNull();
+			expect(next.readDividerBefore()).toBeUndefined();
+		});
+
+		it('seeing the boundary arrives without moving past what was seen', async () => {
+			const { feed, readPoint } = await openAt(20, [24, 23, 22, 21, 20, 19]);
+			seeAll(feed, [20]);
+			expect(feed.continuePhase).toBe('arrived');
+			expect(pointOf(readPoint)).toBe(20);
+		});
+
+		it('plan B: going back to the top after the jump completes, even across the gap', async () => {
+			const { feed, readPoint, reopen } = await openOn(20, server(1020, 1));
+			await feed.continueToReadPoint();
+			feed.arrive();
+			seeAll(feed, [20, 21, 22]);
+			expect(pointOf(readPoint)).toBe(22);
+			expect(feed.gap).toBeDefined();
+			expect(feed.reachTop()).toBe(true);
+			expect(feed.continuePhase).toBe('done');
+			expect(pointOf(readPoint)).toBe(1020);
+			// 区切り線は表示の間は開いた時点の位置のまま。
+			expect(feed.readDividerBefore()).toBe('at://x/20');
+			const next = await reopen();
+			expect(next.continueTarget()).toBeNull();
+			expect(next.readDividerBefore()).toBeUndefined();
+		});
+
+		it('leaving partway after the jump keeps the unread, so the guidance comes back', async () => {
+			const { feed, readPoint, reopen } = await openOn(20, server(1020, 1));
+			await feed.continueToReadPoint();
+			feed.arrive();
+			seeAll(feed, [20, 21, 22]);
+			const next = await reopen();
+			expect(pointOf(readPoint)).toBe(22);
+			expect(next.continuePhase).toBe('offered');
+			expect(next.continueTarget()).toBeUndefined();
+			expect((await next.continueToReadPoint())?.uri).toBe('at://x/22');
+		});
+
+		it('reaching the top does nothing before the boundary is reached', async () => {
+			const { feed, readPoint, reopen } = await openOn(20, server(1020, 1));
+			seeAll(feed, [1020, 1019]);
+			expect(feed.reachTop()).toBe(false);
+			expect(feed.continuePhase).toBe('offered');
+			expect(pointOf(readPoint)).toBe(20);
+			expect((await reopen()).continueTarget()).toBeUndefined();
+		});
+
+		it('a failure is kept until retry, and seeing the boundary clears it', async () => {
+			const api = server(44, 1);
+			let fail = true;
+			const flaky = {
+				...api,
+				fetchSince: (since: string, trailing: number) =>
+					fail ? Promise.reject(new Error('offline')) : api.fetchSince(since, trailing),
+			};
+			const { feed } = await openOn(20, flaky);
+			await expect(feed.continueToReadPoint()).rejects.toThrow('offline');
+			expect(feed.continuePhase).toBe('failed');
+			expect(feed.loading).toBe(false);
+			fail = false;
+			const retry = feed.continueToReadPoint();
+			expect(feed.continuePhase).toBe('loading');
+			expect((await retry)?.uri).toBe('at://x/20');
+			fail = true;
+			const other = await openOn(20, flaky);
+			await expect(other.feed.continueToReadPoint()).rejects.toThrow();
+			await other.feed.loadMore();
+			await other.feed.loadMore();
+			seeAll(other.feed, [20]);
+			expect(other.feed.continuePhase).toBe('arrived');
+		});
+
+		it('after a failure, moving settles at the oldest loaded card and arrives there (FEED-31)', async () => {
+			const api = server(1020, 1);
+			const failing = { ...api, fetchSince: async () => Promise.reject(new Error('offline')) };
+			const { feed, readPoint, reopen } = await openOn(20, failing);
+			await expect(feed.continueToReadPoint()).rejects.toThrow('offline');
+			expect(feed.moveToOldestLoaded()?.uri).toBe('at://x/1011');
+			expect(feed.continuePhase).toBe('arrived');
+			expect(pointOf(readPoint)).toBe(1011);
+			// 次に開くと境目は1ページ目にあり、位置からの取得なしで移れる（同じ失敗にならない）。
+			const next = await reopen();
+			expect(next.continueTarget()?.uri).toBe('at://x/1011');
+			expect((await next.continueToReadPoint())?.uri).toBe('at://x/1011');
+			// 移動した先から先頭へ戻れば完了。
+			expect(feed.reachTop()).toBe(true);
+			expect(pointOf(readPoint)).toBe(1020);
+			expect((await reopen()).continueTarget()).toBeNull();
+		});
+
+		it('after a failure, closing completes like the close button (FEED-31)', async () => {
+			const api = server(1020, 1);
+			const failing = { ...api, fetchSince: async () => Promise.reject(new Error('offline')) };
+			const { feed, readPoint, reopen } = await openOn(20, failing);
+			await expect(feed.continueToReadPoint()).rejects.toThrow('offline');
+			feed.dismissContinue();
+			expect(feed.continuePhase).toBe('done');
+			expect(pointOf(readPoint)).toBe(1020);
+			const next = await reopen();
+			expect(next.continueTarget()).toBeNull();
+		});
+
+		it('stays done: seeing the boundary or reaching the top again changes nothing', async () => {
+			const { feed } = await openAt(20, [24, 23, 22, 21, 20, 19]);
+			feed.dismissContinue();
+			seeAll(feed, [20]);
+			expect(feed.reachTop()).toBe(false);
+			feed.arrive();
+			expect(feed.continuePhase).toBe('done');
+		});
+
+		it('guides again from the new baseline once new posts arrive after completing', async () => {
+			let newest = 30;
+			const { storage } = memoryStorage();
+			const readPoint = createFeedReadPoint('k', {}, () => storage);
+			readPoint.initialize(pos(20));
+			const fetcher = async () => ({
+				items: Array.from({ length: newest - 10 }, (_, i) => item(newest - i)),
+				hasMore: false,
+			});
+			const feed = new Feed(fetcher, undefined, undefined, readPoint);
+			await feed.load();
+			feed.arrive();
+			feed.reachTop();
+			expect(pointOf(readPoint)).toBe(30);
+			newest = 34;
+			const next = new Feed(fetcher, undefined, undefined, readPoint);
+			await next.load();
+			expect(next.continuePhase).toBe('offered');
+			expect(next.readDividerBefore()).toBe('at://x/30');
 		});
 	});
 
