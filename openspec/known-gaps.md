@@ -604,3 +604,13 @@ change [add-announcements](changes/add-announcements/proposal.md)（2026-12-16�
 - 残した項目：この変更で扱わない画面（カードを引く、日記・気分のグラフ、年表、アバターの切り抜き、絵文字の生成、standard.siteの警告）は、生のエラー文を出すことがある（別issueで扱う）。
 - 確認した範囲：分類は `@atproto/xrpc`・`@atproto/oauth-client` の実際のエラーの形で単体テストした。ログイン（503・応答なし・打ち切り・スマホ幅・英語・起動時の復元）、投稿（503・応答なし・400・オフライン・英語）、リアクション、編集・削除、権限の更新は、通信をモックしたChromiumのE2Eで確かめた。
 - 未確認：2026-12-18のメンテナンス中に実際に返っていたステータス（502・503・504か、接続の拒否か）。トークンの更新が通信だけで落ちたときに、障害の復旧後も再ログインせずに使えるか。iOS Safari・Android Chromeの実機と、読み上げソフトでの読み上げ。
+
+## 停止中のアカウントの投稿とこの端末の一覧からの削除（FEED-28・AUTH-11・NOTIFY-10）
+
+確認：2026-12-19、change `forget-accounts-and-inactive-posts`（issue #448）
+
+- 未反映：AppViewの `account-inactive`（[bot-tan-core#331](https://github.com/suibari/bot-tan-core/pull/331)）は2026-12-19時点で未マージ。公開までは印が出る場面が無い。head `f5f0e0b1` の `apps/nagi_appview/src/queries/timeline.ts` で、停止中のアカウントの投稿と引用先に `deleted: true` と `unavailableReason: "account-inactive"` の両方が付くことを確かめた。マージ前に変わった場合は確かめ直す。
+- 残した項目：プロフィールの `accountStatus` は型に加えず、表示にも使わない（issue #448 の範囲外）。
+- 残した項目：旧クライアントで登録した、使用中でないアカウントのPushは、一覧から外しても解除できない（notifications-unread の設計D11）。
+- 確認した範囲：一覧からの削除・別タブとの同期・後始末の順序と打ち切り・計測の分類は単体テスト、設定画面の操作と表示できない投稿の印はChromiumのE2Eテストと、PC・スマホの幅、ライト・ダークの画面で確かめた。
+- 未確認：実際に削除・停止したアカウントのサーバーへの取り消しの通信と、本番での計測。SafariとFirefoxでの見た目。

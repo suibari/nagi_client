@@ -86,7 +86,7 @@ Blueskyを登録先に選んだときに、既存のBluesky EntrywayへのOAuth�
 
 **採用判断**：切り替えでは `restore(did)` で対象のセッションを確かめ、目印 `nagi.did` を書き換えてからホームを読み込み直す。ライブラリの `restore` は成功すると「最後に使ったアカウント」の記録も書き換えるので、次の起動の `init()` が対象のアカウントを復元する。復元できなければ、そのDIDを識別子に `signIn` する。通信だけの失敗では認可へ進まず、今のアカウントのまま理由を示す。「アカウントを追加」は戻り先をホームにしてログイン画面へ移るだけで、OAuthの戻りで新しいアカウントが今のアカウントになる。
 
-登録済みアカウントの一覧は、ライブラリのセッションストアに列挙APIが無いため、DID・ハンドル・表示名・アバターのURLだけをlocalStorage（`nagi.accounts`）に持つ。ログイン・切り替えの成功時に追加し、自分のプロフィールを取得したときに表示を更新する。外すのは利用者がログアウトしたときだけである。
+登録済みアカウントの一覧は、ライブラリのセッションストアに列挙APIが無いため、DID・ハンドル・表示名・アバターのURLだけをlocalStorage（`nagi.accounts`）に持つ。ログイン・切り替えの成功時に追加し、自分のプロフィールを取得したときに表示を更新する。外すのは利用者がログアウトしたときと、設定画面からこの端末の一覧から削除したとき（D14）だけである。
 
 **理由と制約**：storeを差し替えるだけで済ませると、前のアカウントの値が残る箇所を漏れなく直す必要がある。読み込み直せば起動時の復元と同じ経路を通るので確実である。下書きはDIDごとに保存されているので混ざらない。ライブラリはrefreshの失敗などでもセッションを削除するが、そこで一覧から外すと失効したアカウントが消え、選んで認可し直すことができなくなる。端末のオプトインのフラグはアカウント間で共有されるが、実際の付与scopeと両方そろったときだけ有効になる（D3）。あるタブで切り替えても、ほかのタブは前のアカウントのまま動き、次に読み込み直したときに揃う。
 
@@ -144,23 +144,37 @@ NagiのサーバーへのOAuthは `prompt=create` を付ける。付けないと
 
 **理由と制約**：ハンドルの解決自体が障害で失敗することもあり、「ハンドルが見つかりません」と言い切ると正しい入力を疑わせる。ライブラリの「見つからない」の判定は内部の文に頼るので、版の更新で崩れやすい。打ち切りは、PARの送信が `signal` を見ないため、待つ側も打ち切る。打ち切った後にPARが通るとライブラリがそのまま認可画面へ移ることがあるが、利用者の意図に沿うので止めない。認可画面へ移ったら（`pagehide`）打ち切りを止め、戻る操作でbfcacheから復帰したときに「接続できない」と出さない。戻ったときのライブラリの `User navigated back` は、利用者の操作なので「もう一度お試しください」だけを出す。正常な開始は通信4回ほどで数秒のため、20秒は遅い回線の余裕を見た値である。`:not(.error)` のままだと詳細度が上がり、ログイン画面の補足文の行間まで変わった。
 
+### D14: 使わなくなったアカウントは設定画面からこの端末の一覧から外す
+
+**課題**：一覧から外せるのはログアウトしたときだけだった。削除したアカウントは選ぶと認可に進んで詰まり、今のアカウントになれないのでログアウトもできない。Blueskyのアカウントを誤って削除し、新しいアカウントで戻ってきた利用者の端末に、前のアカウントが残り続けていた（[Issue #448](https://github.com/suibari/nagi_client/issues/448)、2026-12-19、オーナー決定）。 [AUTH-11](spec.md#auth-11) [forget-accounts-and-inactive-posts](../../changes/forget-accounts-and-inactive-posts/design.md)
+
+**採用判断**：設定画面の「アカウント操作」で、使用中でないアカウントの行の横に「この端末から削除」を置く。確認は挟まない。押すと一覧から先に外し、そのアカウントのPush登録の解除、ライブラリの `revoke(did)` による保存したセッションの取り消しの順に進める。どちらも10秒で打ち切り、取り消しを打ち切ったときや失敗したときはNagiの側で保存したセッションを消す。取り消しの前に理由（`forget`）を登録し、計測では手動のログアウトにもその他のセッションの喪失にも数えない（SEO-11）。
+
+**理由と制約**：
+
+- 行全体が選ぶボタンなので、削除のボタンは入れ子にせず横に並べる。PCのサブメニューに置くとメニュー項目の中にボタンが入り、矢印キーでの移動が複雑になるので置かない。使用中のアカウントはログアウトで外せるので置かず、処理の側でも外さない。
+- 外してもアカウント自体は消えず、ログインし直せば一覧に戻るので、確認のダイアログは要らない。
+- 削除したアカウントのサーバーは応答しないことがある。ライブラリの `revoke` は保存分を `finally` で消すが、認可サーバーの情報の取得で止まると消すところまで進まない。一覧から先に外せば、後始末を待たずに操作を続けられる。
+- 共用の端末で、まだ使っているアカウントを外す場合も、保存したセッションの取り消しを試みるので、次の人がそのアカウントに切り替えられない。
+- 一覧から外した直後に読み込み直すと、後始末が途中で終わることがある。保存したセッションが残っても一覧には出ず、同じアカウントでログインし直すと上書きされる。
+
 ## 実装の入口
 
 現在のコードを調べるための入口。行番号は管理せず、ファイル内の処理名・責務で探す。ファイル移動時はこの一覧を更新する。
 
-| ファイル                                                                                            | 探す処理・責務                                |
-| --------------------------------------------------------------------------------------------------- | --------------------------------------------- |
-| [src/lib/oauth/session.svelte.ts](../../../src/lib/oauth/session.svelte.ts)                         | サインイン、復元、サインアウト、switchAccount |
-| [src/lib/oauth/client.ts](../../../src/lib/oauth/client.ts)                                         | buildScope / getOAuthClient                   |
-| [src/lib/oauth/deployment.ts](../../../src/lib/oauth/deployment.ts)                                 | resolveOAuthDeployment                        |
-| [src/lib/optin/scope-optin.ts](../../../src/lib/optin/scope-optin.ts)                               | オプトインと付与scopeの確認                   |
-| [src/lib/sso/links.ts](../../../src/lib/sso/links.ts)                                               | SSOと外部リンクの判定                         |
-| [src/routes/login/+page.svelte](../../../src/routes/login/+page.svelte)                             | ログイン画面と新規登録の入口                  |
-| [src/lib/oauth/accounts.svelte.ts](../../../src/lib/oauth/accounts.svelte.ts)                       | 登録済みアカウントの一覧                      |
-| [src/lib/oauth/account-actions.ts](../../../src/lib/oauth/account-actions.ts)                       | 切り替え・追加・ログアウトの操作              |
-| [src/lib/components/shell/AccountMenu.svelte](../../../src/lib/components/shell/AccountMenu.svelte) | 左メニュー下のアカウントのサブメニュー        |
-| [src/routes/switch-account/+page.svelte](../../../src/routes/switch-account/+page.svelte)           | 通知から開くときの切り替えの入口              |
-| [src/lib/oauth/reauthorize-failure.ts](../../../src/lib/oauth/reauthorize-failure.ts)               | 権限の更新の失敗の文言と通知                  |
+| ファイル                                                                                            | 探す処理・責務                                               |
+| --------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| [src/lib/oauth/session.svelte.ts](../../../src/lib/oauth/session.svelte.ts)                         | サインイン、復元、サインアウト、switchAccount、forgetAccount |
+| [src/lib/oauth/client.ts](../../../src/lib/oauth/client.ts)                                         | buildScope / getOAuthClient / forgetSession                  |
+| [src/lib/oauth/deployment.ts](../../../src/lib/oauth/deployment.ts)                                 | resolveOAuthDeployment                                       |
+| [src/lib/optin/scope-optin.ts](../../../src/lib/optin/scope-optin.ts)                               | オプトインと付与scopeの確認                                  |
+| [src/lib/sso/links.ts](../../../src/lib/sso/links.ts)                                               | SSOと外部リンクの判定                                        |
+| [src/routes/login/+page.svelte](../../../src/routes/login/+page.svelte)                             | ログイン画面と新規登録の入口                                 |
+| [src/lib/oauth/accounts.svelte.ts](../../../src/lib/oauth/accounts.svelte.ts)                       | 登録済みアカウントの一覧                                     |
+| [src/lib/oauth/account-actions.ts](../../../src/lib/oauth/account-actions.ts)                       | 切り替え・追加・ログアウトの操作                             |
+| [src/lib/components/shell/AccountMenu.svelte](../../../src/lib/components/shell/AccountMenu.svelte) | 左メニュー下のアカウントのサブメニュー                       |
+| [src/routes/switch-account/+page.svelte](../../../src/routes/switch-account/+page.svelte)           | 通知から開くときの切り替えの入口                             |
+| [src/lib/oauth/reauthorize-failure.ts](../../../src/lib/oauth/reauthorize-failure.ts)               | 権限の更新の失敗の文言と通知                                 |
 
 ## 出典と変更時の扱い
 
