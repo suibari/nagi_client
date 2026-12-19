@@ -969,6 +969,7 @@
 }
 .draft-item {
 	display: flex;
+	flex-wrap: wrap;
 	align-items: center;
 	gap: 10px;
 	padding: 10px;
@@ -1007,6 +1008,18 @@
 	align-items: center;
 	gap: 6px;
 	flex-shrink: 0;
+}
+.draft-restoring,
+.draft-restore-error {
+	flex-basis: 100%;
+	margin: 0;
+	font-size: 13px;
+}
+.draft-restoring {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	color: var(--text-muted);
 }
 .draft-empty,
 .draft-note {

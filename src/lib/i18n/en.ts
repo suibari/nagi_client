@@ -642,6 +642,8 @@ export const en: Messages = {
 	draftListEmpty: 'No saved drafts yet',
 	draftRestore: 'Restore',
 	draftRestoreOverwrite: 'What you are writing now will be discarded. Restore this draft?',
+	draftRestoring: 'Restoring the draft…',
+	draftRestoreLead: 'Could not restore the draft.',
 	draftDelete: 'Delete draft',
 	draftDeleteConfirm: 'Delete',
 	draftImagesOnly: (p: { count: number }) =>

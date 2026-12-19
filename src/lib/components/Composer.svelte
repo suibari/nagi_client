@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { reauthFailureMessage } from '$lib/oauth/reauthorize-failure';
+	import { failureMessage } from '$lib/errors/failure-message';
 	import { tagFavorites } from '$lib/tag-favorites/tag-favorites.svelte';
 	import Button from '$lib/components/Button.svelte';
 	import Spinner from '$lib/components/Spinner.svelte';
@@ -108,6 +109,7 @@
 	let {
 		onposted,
 		onsendingchange,
+		onrestoringchange,
 		ontextinput,
 		oncompositionchange,
 		defaultScope = 'feed',
@@ -122,6 +124,7 @@
 	}: {
 		onposted: (uri: string) => void | Promise<void>;
 		onsendingchange?: (sending: boolean) => void;
+		onrestoringchange?: (restoring: boolean) => void;
 		ontextinput?: (event: InputEvent) => void;
 		oncompositionchange?: (composing: boolean) => void;
 		defaultScope?: PostScope;
@@ -173,6 +176,8 @@
 	let lastSavedDraftKey = $state('');
 	let lastAttemptedDraftKey = $state('');
 	let pendingRestoreId = $state<string | null>(null);
+	let restoringDraftId = $state<string | null>(null);
+	let restoreError = $state<{ id: string; message: string } | null>(null);
 	let loadedDid = $state<string | undefined>(undefined);
 	let crosspostReady = $state(false);
 	/** Nagi で返信できる人（POST-10）。3行日記と同じ選択を使い、前回の値を引き継ぐ。 */
@@ -680,6 +685,7 @@
 		lastAttemptedDraftKey = '';
 		draftSaveStatus = 'idle';
 		pendingRestoreId = null;
+		restoreError = null;
 		void drafts.load(did);
 	});
 
@@ -848,18 +854,45 @@
 		return startDraftSave(draftKey, draftSnapshot());
 	}
 
-	async function restoreDraft(id: string) {
-		const current = $session;
-		if (!current) return;
+	function restoreDraft(id: string) {
+		if (!$session || restoringDraftId) return;
 		if (!empty || (blog && (articleTitle.trim() || articleTags.length))) {
 			pendingRestoreId = id;
 			return;
 		}
-		await finishDraftSaves();
-		if ($session !== current) return;
+		void runRestore(id, false);
+	}
+
+	function confirmRestore() {
+		const id = pendingRestoreId;
 		pendingRestoreId = null;
-		const draft = await drafts.restore(id);
-		if (!draft || $session !== current) return;
+		if (id && !restoringDraftId) void runRestore(id, true);
+	}
+
+	/** 取得に成功してから投稿欄を入れ替える。失敗したら編集中の内容を残す（POST-15）。 */
+	async function runRestore(id: string, overwrite: boolean) {
+		const current = $session;
+		if (!current) return;
+		restoringDraftId = id;
+		restoreError = null;
+		onrestoringchange?.(true);
+		try {
+			await finishDraftSaves();
+			if ($session !== current) return;
+			const draft = await drafts.restore(id);
+			if (!draft || $session !== current) return;
+			if (overwrite) clearComposer();
+			applyDraft(draft);
+		} catch (error) {
+			if ($session === current)
+				restoreError = { id, message: failureMessage(error, m.draftRestoreLead()) };
+		} finally {
+			restoringDraftId = null;
+			onrestoringchange?.(false);
+		}
+	}
+
+	function applyDraft(draft: NonNullable<Awaited<ReturnType<typeof drafts.restore>>>) {
 		const missingImages = draft.missingImages ?? 0;
 		activeDraftTarget = undefined;
 		lastSavedDraftKey = '';
@@ -889,16 +922,6 @@
 		dismissedUrls = [...draft.dismissedUrls];
 		quotePick.restore(draft.quoteUri, $session?.did);
 		if (missingImages) draftError = m.draftImagesLoadFailed({ count: missingImages });
-	}
-
-	async function confirmRestore() {
-		const current = $session;
-		const id = pendingRestoreId;
-		if (!id || !current) return;
-		await finishDraftSaves();
-		if ($session !== current) return;
-		clearComposer();
-		await restoreDraft(id);
 	}
 
 	/** 執筆ページで既存の記事を保存する（BLOG-03・BLOG-07）。公開範囲・下書きは扱わない。 */
@@ -1687,11 +1710,16 @@
 {#if draftListOpen}
 	<DraftListDialog
 		cansave={draftSaveable && !busy}
+		restoringid={restoringDraftId}
+		{restoreError}
 		onsavecurrent={async () => {
 			if (await saveDraft()) draftListOpen = false;
 		}}
 		onrestore={restoreDraft}
-		onclose={() => (draftListOpen = false)}
+		onclose={() => {
+			draftListOpen = false;
+			restoreError = null;
+		}}
 	/>
 {/if}
 {#if pendingRestoreId}

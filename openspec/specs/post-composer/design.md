@@ -141,6 +141,14 @@
 
 **理由と制約**：「時間をおいて」と案内すると再送が増え、保存は成功して応答だけが届かなかった場合に同じ投稿が2件になりうる。rkeyをクライアントで決めるなど保存データの作り方を変える必要があるため、別issueで扱う。本文と添付は失敗しても残す。
 
+### D16: 下書きの復元中は押した行に示し、取得に成功してから入れ替える
+
+**課題**：同期下書きの復元は、本文・カスタム絵文字・画像（自分のPDSの利用者）を順に取り寄せてから元の下書きを消すため、画像があると時間がかかる。その間に何も表示されず、ほかの操作もできた。失敗しても何も表示されず、上書きの確認後は取得より先に投稿欄を消していたため、失敗すると編集中の内容も下書きも戻らなかった（issue #454、change [show-draft-restore-progress](../../changes/show-draft-restore-progress/proposal.md)）。
+
+**採用判断**：復元中の下書きのIDと失敗は投稿画面が持ち、下書き一覧の押した行にスピナーと文言、または失敗の文言を出す（[POST-15](spec.md#post-15)）。上書きの確認から始まる復元も同じ処理を通す。復元中は一覧の操作と、一覧・投稿画面を閉じる操作を止める。投稿画面の閉じる操作は、送信中とは別の `locked` で止め、送信中の表示にしない。投稿欄は取得に成功してから入れ替える。元の下書きの削除に失敗した場合も、反映すると同じ下書きが一覧に残って二重になるため、復元の失敗として扱う（利用者判断、2026-12-19）。失敗の文言はUI-24の分類で組み立て、ダイアログの中に出す（画面下の通知はモーダルの裏に隠れる）。
+
+**理由と制約**：取得は打ち切らない。応答が返らないと復元中のまま閉じられないが、画像の取得を誤って止めないことを優先する。旧端末下書きも同じ表示にし、人工的な遅延は入れない。
+
 ## 実装の入口
 
 現在のコードを調べるための入口。行番号は管理せず、ファイル内の処理名・責務で探す。ファイル移動時はこの一覧を更新する。
@@ -159,6 +167,7 @@
 | [src/lib/post/reply-gate.ts](../../../src/lib/post/reply-gate.ts)                                     | 返信できる人の選択肢とブラウザ保存                           |
 | [src/lib/components/PostScopeDialog.svelte](../../../src/lib/components/PostScopeDialog.svelte)       | 公開範囲・返信できる人・サイレントリプライのモーダル         |
 | [src/lib/drafts/drafts.svelte.ts](../../../src/lib/drafts/drafts.svelte.ts)                           | 下書きの共有状態                                             |
+| [src/lib/components/DraftListDialog.svelte](../../../src/lib/components/DraftListDialog.svelte)       | 下書き一覧と、復元中・失敗の表示                             |
 | [src/lib/components/composer-references.ts](../../../src/lib/components/composer-references.ts)       | メンション・絵文字の参照の位置と取り消し                     |
 | [src/lib/components/ComposerAssistant.svelte](../../../src/lib/components/ComposerAssistant.svelte)   | 入力中のおたすけ（placement で配置を選ぶ）                   |
 
