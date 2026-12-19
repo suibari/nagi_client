@@ -87,7 +87,7 @@
 		if (to) updateSignupCtaView(to.url);
 	});
 
-	const NO_FAB = ['/login', '/onboarding', '/oauth', '/write'];
+	const NO_FAB = ['/login', '/move-in', '/onboarding', '/oauth', '/write'];
 	// 未サインインの TOP はランディング。アプリの殻（ナビ・右レール・投稿ボタン）を外して全幅で見せる。
 	// プリレンダ時もセッションが無いのでこちらになり、HTML にナビが混ざらない。
 	const landing = $derived(page.url.pathname === '/' && !$session);
