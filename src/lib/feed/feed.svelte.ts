@@ -39,6 +39,11 @@ export type FeedGap = {
 	failed: boolean;
 };
 export type GapDirection = 'newer' | 'older';
+/**
+ * 「前回の続き」の案内の状態（FEED-14の状態遷移表）。案内なしは状態ではなく、
+ * continueTarget が null であることで表す。保存はせず、次に開いたときは1点から決まる。
+ */
+export type ContinuePhase = 'offered' | 'loading' | 'failed' | 'arrived' | 'done';
 type FillResult = 'added' | 'joined' | 'empty' | 'stuck';
 
 const keysOf = (items: FeedItem[]) => new Set(items.map(feedKey));
@@ -123,10 +128,10 @@ export class Feed {
 	#point: FeedReadPoint | undefined;
 	#pointView: ReadPointView | undefined;
 	#seen = new Set<string>();
-	/** 新着と既読の境目（前回読んだ最初のカード）が見えた（FEED-14）。 */
-	continueReached = $state(false);
-	/** 「前回の続きへ」を閉じた、または失敗の後に移動・閉じるを選んだ（FEED-14）。 */
-	continueDismissed = $state(false);
+	/** 「前回の続き」の案内の状態（FEED-14）。 */
+	continuePhase = $state<ContinuePhase>('offered');
+	/** 失敗の状態で出す文言。 */
+	continueError = $state('');
 	/** 先頭の区間と移った区間のあいだ。つながっていれば undefined。 */
 	gap = $state<FeedGap | undefined>(undefined);
 	#refreshing = false;
@@ -208,9 +213,22 @@ export class Feed {
 	/**
 	 * 「前回の続きへ」（FEED-14）。境目が未読込なら、開いた時点の1点から境目の前後を1往復で取り、
 	 * 境目の下のカード（前回読んだ最初のカード）を返す。境目より古いカードが無ければ null。
-	 * 取得に失敗したら例外を投げる。無限スクロールの取得中なら終わるのを待つ。
+	 * 取得の間は取得中、失敗したら失敗の状態にして例外を投げる。取得できたら案内中に戻すので、
+	 * 移った呼び出し側が arrive() で到達にする。無限スクロールの取得中なら終わるのを待つ。
 	 */
 	async continueToReadPoint(): Promise<FeedItem | null> {
+		if (this.continuePhase === 'offered' || this.continuePhase === 'failed')
+			this.continuePhase = 'loading';
+		try {
+			const target = await this.#continueToReadPoint();
+			if (this.continuePhase === 'loading') this.continuePhase = 'offered';
+			return target;
+		} catch (error) {
+			if (this.continuePhase === 'loading') this.continuePhase = 'failed';
+			throw error;
+		}
+	}
+	async #continueToReadPoint(): Promise<FeedItem | null> {
 		await this.#idle();
 		return this.#exclusive(async () => {
 			let boundary = this.#boundary();
@@ -376,21 +394,32 @@ export class Feed {
 		if (next) gap.belowKey = next;
 		else this.gap = undefined;
 	}
+	/** 境目（または失敗の後の移動先）へ移った（FEED-14の到達）。完了の後は戻さない。 */
+	arrive() {
+		if (this.continuePhase !== 'done') this.continuePhase = 'arrived';
+	}
 	/**
-	 * 「前回の続きへ」を閉じる（FEED-14）。1点を読み込んでいる先頭のカードまで進め、
-	 * 新着をすべて読んだものとする。表示中の区切り線は動かさない。
+	 * 案内を完了する（FEED-14）。「前回の続きへ」や失敗の表示を閉じたとき、到達の後に先頭へ
+	 * 戻ったときに呼ぶ。1点を読み込んでいる先頭のカードまで進め、新着をすべて読んだものとする。
+	 * 表示中の区切り線は動かさない。
 	 */
 	dismissContinue() {
-		this.continueDismissed = true;
+		this.continuePhase = 'done';
 		const top = this.items.map(positionOf).find(Boolean);
 		if (top) this.#point?.advance(top);
 	}
+	/** 一覧の先頭のカードが見えている範囲に入った。到達の後なら完了にする（FEED-14、案B）。 */
+	reachTop(): boolean {
+		if (this.continuePhase !== 'arrived') return false;
+		this.dismissContinue();
+		return true;
+	}
 	/**
-	 * 続きを読み込めなかった後の「読み込めたところへ移動」「閉じる」（FEED-14）。
-	 * 1点を読み込んでいる最も古いカードまで進め、そのカードを返す。
+	 * 続きを読み込めなかった後の「読み込めたところへ移動」（FEED-31）。1点を読み込んでいる
+	 * 最も古いカードまで進めて到達にし、そのカードを返す。
 	 */
-	settleAtOldestLoaded(): FeedItem | undefined {
-		this.continueDismissed = true;
+	moveToOldestLoaded(): FeedItem | undefined {
+		this.arrive();
 		const oldest = this.items.findLast((item) => positionOf(item));
 		const position = oldest && positionOf(oldest);
 		if (position) this.#point?.advance(position);
@@ -406,7 +435,8 @@ export class Feed {
 		if (this.#seen.has(key)) return;
 		this.#seen.add(key);
 		const boundary = this.#boundary();
-		if (boundary && feedKey(boundary) === key) this.continueReached = true;
+		if (boundary && feedKey(boundary) === key && this.continuePhase !== 'done')
+			this.continuePhase = 'arrived';
 		this.#advanceFromSeen();
 	}
 	#advanceFromSeen() {
