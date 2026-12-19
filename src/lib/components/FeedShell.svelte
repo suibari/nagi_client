@@ -156,8 +156,9 @@
 		current.continueReached = true;
 		await tick();
 		// 線があればそれを、なければ（境目より古いカードが無いとき）最も古いカードを下の方に出す。
-		const key = feedKey(target ?? current.items.at(-1)!);
-		const anchor = timeline?.querySelector('.feed-read-divider') ?? drawnEntry(key);
+		const last = target ?? current.items.at(-1);
+		const anchor =
+			timeline?.querySelector('.feed-read-divider') ?? (last && drawnEntry(feedKey(last)));
 		if (anchor) revealLow(anchor);
 	}
 	/** 失敗の後の「読み込めたところへ移動」「閉じる」。1点を読み込めた最も古いカードまで進める。 */
