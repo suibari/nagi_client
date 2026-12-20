@@ -42,6 +42,8 @@ export type EmojiView = {
 	/** 運営が全体非表示にした絵文字（MOD-07）。 */
 	operatorHidden?: boolean;
 };
+/** カスタム絵文字の解説（botたんのひとこと、EMOJI-09・API-32）。 */
+export type EmojiExplanationView = { uri: string; ja: string; en: string };
 /** 絵文字の意味検索（searchEmojis の semantic + includeUnicode）が返す Unicode 絵文字。 */
 export type UnicodeEmojiView = {
 	emoji: string;

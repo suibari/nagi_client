@@ -4,6 +4,8 @@
 	import { m } from '$lib/i18n/i18n.svelte';
 	import { mutes } from '$lib/mute/mutes.svelte';
 	import type { EmojiView } from '$lib/api/types';
+	import { i18n } from '$lib/i18n/i18n.svelte';
+	import { explanationText, type EmojiExplanation } from '$lib/emoji/explanations';
 
 	/**
 	 * 絵文字の右クリック／長押しメニュー（EMOJI-06）。お気に入りの追加・解除と、
@@ -17,6 +19,7 @@
 		canReport,
 		muteTarget,
 		message = '',
+		explanation,
 		onfavorite,
 		onreport,
 		onclose,
@@ -31,6 +34,8 @@
 		muteTarget?: EmojiView;
 		/** 満杯などで追加できなかったときの案内。 */
 		message?: string;
+		/** 先頭に出す絵文字の解説（EMOJI-09）。投稿に付いたリアクションだけが渡す。 */
+		explanation?: { name: string; explanation: EmojiExplanation };
 		onfavorite: () => void;
 		onreport: () => void;
 		onclose: (restoreFocus?: boolean) => void;
@@ -56,6 +61,8 @@
 	}
 
 	$effect(() => {
+		// 解説は開いた後に届くので、届いたら大きさが変わった分の位置を取り直す。
+		void explanation;
 		if (!popup) return;
 		const target = popup;
 		const margin = 8;
@@ -115,6 +122,10 @@
 	use:portal
 	onkeydown={keydown}
 >
+	{#if explanation}<div class="explanation" role="none">
+			<strong>{explanation.name}</strong>
+			<p lang={i18n.locale}>{explanationText(explanation.explanation, i18n.locale)}</p>
+		</div>{/if}
 	<button type="button" role="menuitem" onclick={onfavorite}>
 		{favorite ? m.emojiMenuRemoveFavorite() : m.emojiMenuAddFavorite()}
 	</button>
@@ -157,6 +168,25 @@
 	button:focus-visible {
 		background: var(--bg);
 		outline: none;
+	}
+	.explanation {
+		display: grid;
+		gap: 2px;
+		max-inline-size: 280px;
+		margin: 4px 8px 6px;
+		padding-bottom: 8px;
+		border-bottom: 1px solid var(--line);
+		font-size: 0.85rem;
+		line-height: 1.6;
+	}
+	.explanation strong {
+		color: var(--text-sub);
+		font-size: 0.8rem;
+		overflow-wrap: anywhere;
+	}
+	.explanation p {
+		margin: 0;
+		color: var(--text);
 	}
 	.message {
 		margin: 4px 8px;

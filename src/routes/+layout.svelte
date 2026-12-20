@@ -55,6 +55,7 @@
 	import { feedTabs } from '$lib/feed-tabs/feed-tabs.svelte';
 	import { tagFavorites } from '$lib/tag-favorites/tag-favorites.svelte';
 	import WelcomeTutorialHost from '$lib/components/WelcomeTutorialHost.svelte';
+	import EmojiExplanationLayer from '$lib/components/EmojiExplanationLayer.svelte';
 	import { blueskyBridgeOffer } from '$lib/bluesky-bridge/offer.svelte';
 	import AnniversaryCardHost from '$lib/components/AnniversaryCardHost.svelte';
 	import { bookmarks } from '$lib/bookmarks/bookmarks.svelte';
@@ -403,3 +404,5 @@
 
 <!-- 本文のハッシュタグの右クリック／長押しメニュー。どの画面のタグからも開くので常駐させる。 -->
 <TagContextMenu />
+<!-- 絵文字の解説（EMOJI-09）。本文とリアクションのどこからも出すので常駐させる。 -->
+<EmojiExplanationLayer />

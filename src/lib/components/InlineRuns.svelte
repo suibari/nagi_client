@@ -3,15 +3,26 @@
 	import ContentWarningMask from './ContentWarningMask.svelte';
 	import BluemojiMedia from './BluemojiMedia.svelte';
 	import { tagMenuTrigger } from '$lib/tag-favorites/tag-menu.svelte';
+	import { displayEmojiName } from '$lib/atproto/bluemoji';
+	import { mutedEmoji } from '$lib/emoji/hiddenEmoji';
+	import { emojiExplanationTrigger } from '$lib/emoji/explanationPopover.svelte';
 	let { runs, warningState }: { runs: InlineRun[]; warningState: { revealed: boolean } } = $props();
 	let unavailable = $state<string[]>([]);
 </script>
 
-{#each runs as run}{#snippet body()}{#if run.bluemoji && !unavailable.includes(run.bluemoji.uri)}<BluemojiMedia
-				class="inline-bluemoji"
-				emoji={run.bluemoji}
-				onunavailable={() => (unavailable = [...unavailable, run.bluemoji!.uri])}
-			/>{:else if run.href}<a
+{#each runs as run}{#snippet body()}{#if run.bluemoji && mutedEmoji(run.bluemoji)}:{displayEmojiName(
+				run.bluemoji.name,
+			)}:{:else if run.bluemoji && !unavailable.includes(run.bluemoji.uri)}<!-- キーボードでも解説（EMOJI-09）に届くようにフォーカスを受ける。 --><!-- svelte-ignore a11y_no_noninteractive_tabindex --><span
+				class="inline-bluemoji-trigger"
+				tabindex="0"
+				use:emojiExplanationTrigger={{ emoji: run.bluemoji, longPress: true }}
+				><BluemojiMedia
+					class="inline-bluemoji"
+					emoji={run.bluemoji}
+					nameTitle={false}
+					onunavailable={() => (unavailable = [...unavailable, run.bluemoji!.uri])}
+				/></span
+			>{:else if run.href}<a
 				class="rich-link"
 				class:rich-tag={Boolean(run.tag)}
 				href={run.href}
@@ -38,6 +49,19 @@
 		-webkit-touch-callout: none;
 		-webkit-user-select: none;
 		user-select: none;
+	}
+
+	/* 解説（EMOJI-09）を長押しで出すので、iOS の画像のメニューと文字選択を出さない。 */
+	:global(.inline-bluemoji-trigger) {
+		border-radius: 4px;
+		-webkit-touch-callout: none;
+		-webkit-user-select: none;
+		user-select: none;
+	}
+
+	:global(.inline-bluemoji-trigger:focus-visible) {
+		outline: 2px solid var(--accent);
+		outline-offset: 1px;
 	}
 
 	:global(.inline-bluemoji) {

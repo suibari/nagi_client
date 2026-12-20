@@ -82,20 +82,30 @@ PDS レコードは v0 と v1 を読む。既存の APNG と Lottie のインラ
 
 **理由と制約**：SvelteKitは最初の表示の後でスクロール位置を戻すので、見出しへの移動は `afterNavigate` の後に行う。未ログインでは見出しが描かれないため、ログインして描かれた時点で一度だけ移る。えもじずかんのタブは第2段階で加える。
 
+### D11: 絵文字の解説
+
+**課題**：日本語の絵文字は、英語圏の人や元ネタを知らない人には「どんなときに使うか」が分からない（issue #480）。
+
+**採用判断**：AppViewが判定 `allow` の絵文字にだけbotたんの解説を日本語と英語で書き、クライアントは本文とリアクションの絵文字で、ホバー・フォーカス・長押しのときだけ出す（[EMOJI-09](spec.md#emoji-09)・[API-32](../appview-protocol/spec.md#api-32)、2026-12-20 オーナー決定、change `add-emoji-explanations`）。選ぶUIには出さない。ピッカーの下端に1行出す案は、選ぶ邪魔になるため取り消した。誤りを直す導線は作らず、botたんのセリフとして受け入れる。解説を出す場所ではブラウザの `title` を付けず、ポップオーバーが `:名前:` も出す。解説が無いときは名前だけで、今までの `title` と同じ情報になる。
+
+**理由と制約**：ポップオーバーは画面に1つで、Escとポインタの離脱で閉じる（WCAG 1.4.13）。キーボードは `:focus-visible` のときだけ出し、タップのフォーカスでは出さない。本文の絵文字には長押しメニューが無いので、タッチでは長押しで同じポップオーバーを出す。リアクションは既存の長押しメニューの先頭に入れ、付け外し・並べ替えと競合させない。問い合わせは80msの間に来たものをまとめ、解説のある絵文字はページを開き直すまでメモリに持つ。無い絵文字はワーカーが後から書くので10分で問い直し、失敗は30秒だけ問い直さない。ミュートした絵文字は、解説を出す場所が増えるのに合わせて本文でも `:名前:` の文字にした（[EMOJI-07](spec.md#emoji-07)、moderation-privacy D7）。
+
 ## 実装の入口
 
 現在のコードを調べるための入口。行番号は管理せず、ファイル内の処理名・責務で探す。ファイル移動時はこの一覧を更新する。
 
-| ファイル                                                                                              | 探す処理・責務           |
-| ----------------------------------------------------------------------------------------------------- | ------------------------ |
-| [src/lib/emoji/unicodeSearch.ts](../../../src/lib/emoji/unicodeSearch.ts)                             | Unicodeの検索索引        |
-| [src/lib/emoji/emojiSearch.ts](../../../src/lib/emoji/emojiSearch.ts)                                 | カスタムとUnicodeの統合  |
-| [src/lib/components/EmojiGeneratePanel.svelte](../../../src/lib/components/EmojiGeneratePanel.svelte) | 生成結果と登録フォーム   |
-| [src/lib/atproto/bluemoji.ts](../../../src/lib/atproto/bluemoji.ts)                                   | Bluemoji保存             |
-| [src/lib/tag-favorites/tag-menu.svelte.ts](../../../src/lib/tag-favorites/tag-menu.svelte.ts)         | タグの文脈メニュー       |
-| [src/lib/emoji/emojiSize.svelte.ts](../../../src/lib/emoji/emojiSize.svelte.ts)                       | 絵文字を選ぶときの大きさ |
-| [src/routes/emoji/+page.svelte](../../../src/routes/emoji/+page.svelte)                               | 絵文字ページとタブ       |
-| [src/lib/emoji/emojiPageTabs.ts](../../../src/lib/emoji/emojiPageTabs.ts)                             | `?tab=` の振り分け       |
+| ファイル                                                                                              | 探す処理・責務                   |
+| ----------------------------------------------------------------------------------------------------- | -------------------------------- |
+| [src/lib/emoji/unicodeSearch.ts](../../../src/lib/emoji/unicodeSearch.ts)                             | Unicodeの検索索引                |
+| [src/lib/emoji/emojiSearch.ts](../../../src/lib/emoji/emojiSearch.ts)                                 | カスタムとUnicodeの統合          |
+| [src/lib/components/EmojiGeneratePanel.svelte](../../../src/lib/components/EmojiGeneratePanel.svelte) | 生成結果と登録フォーム           |
+| [src/lib/atproto/bluemoji.ts](../../../src/lib/atproto/bluemoji.ts)                                   | Bluemoji保存                     |
+| [src/lib/tag-favorites/tag-menu.svelte.ts](../../../src/lib/tag-favorites/tag-menu.svelte.ts)         | タグの文脈メニュー               |
+| [src/lib/emoji/emojiSize.svelte.ts](../../../src/lib/emoji/emojiSize.svelte.ts)                       | 絵文字を選ぶときの大きさ         |
+| [src/routes/emoji/+page.svelte](../../../src/routes/emoji/+page.svelte)                               | 絵文字ページとタブ               |
+| [src/lib/emoji/emojiPageTabs.ts](../../../src/lib/emoji/emojiPageTabs.ts)                             | `?tab=` の振り分け               |
+| [src/lib/emoji/explanations.ts](../../../src/lib/emoji/explanations.ts)                               | 解説の問い合わせとキャッシュ     |
+| [src/lib/emoji/explanationPopover.svelte.ts](../../../src/lib/emoji/explanationPopover.svelte.ts)     | 解説のホバー・フォーカス・長押し |
 
 ## 出典と変更時の扱い
 

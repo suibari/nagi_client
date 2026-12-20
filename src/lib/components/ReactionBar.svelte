@@ -24,6 +24,11 @@
 	import { addFavorite, isFavorite, loadFavorites, removeFavorite } from '$lib/emoji/favorites';
 	import { reactionChoiceKey } from '$lib/emoji/reactionUsage';
 	import { visibleReactions } from '$lib/emoji/hiddenEmoji';
+	import {
+		emojiExplanationTrigger,
+		explanationPopover,
+	} from '$lib/emoji/explanationPopover.svelte';
+	import { emojiExplanations, type EmojiExplanation } from '$lib/emoji/explanations';
 	import { TRILINES_HEART, TRILINES_HEARTS } from '$lib/trilines/records';
 	import { notifyFailure } from '$lib/errors/failure-notice';
 	let {
@@ -106,12 +111,31 @@
 		return [...visible, { emoji: TRILINES_HEART, reactors: [] }];
 	});
 	// EMOJI-06: リアクションの絵文字の右クリック／長押しメニュー。送り手の通報は置かない（MOD-04）。
-	let menu = $state<{ reaction: ReactionView; x: number; y: number; message?: string }>();
+	// タッチでは解説（EMOJI-09）をこのメニューの先頭に出す。解説はメニューを開いてから引く。
+	let menu = $state<{
+		reaction: ReactionView;
+		x: number;
+		y: number;
+		message?: string;
+		explanation?: EmojiExplanation | null;
+	}>();
 	let reportEmoji = $state<EmojiView>();
 	const menuEmoji = (reaction: ReactionView) => reaction.bluemoji ?? reaction.emoji;
 	const openMenu = (reaction: ReactionView) => ({
-		onopen: (x: number, y: number) => (menu = { reaction, x, y }),
+		onopen: (x: number, y: number) => {
+			explanationPopover.hide();
+			const opened = { reaction, x, y };
+			menu = opened;
+			const custom = reaction.bluemoji;
+			if (!custom) return;
+			void emojiExplanations.get(custom.uri).then((explanation) => {
+				if (menu?.reaction === reaction && menu.x === x && menu.y === y)
+					menu = { ...menu, explanation };
+			});
+		},
 	});
+	const explanationParams = (reaction: ReactionView) =>
+		reaction.bluemoji ? { emoji: reaction.bluemoji } : undefined;
 
 	function toggleMenuFavorite() {
 		if (!menu) return;
@@ -303,11 +327,19 @@
 	<div class="reactions">
 		{#each shown as reaction (keyOf(reaction))}
 			<div class="reaction-group">
-				{#if readOnly}<span class="reaction-emoji" use:contextMenuTrigger={openMenu(reaction)}>
+				<!-- 読み取り専用でも、キーボードで解説（EMOJI-09）に届くようにフォーカスを受ける。 -->
+				<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+				{#if readOnly}<span
+						class="reaction-emoji"
+						use:contextMenuTrigger={openMenu(reaction)}
+						use:emojiExplanationTrigger={explanationParams(reaction)}
+						tabindex={reaction.bluemoji ? 0 : undefined}
+					>
 						{#if reaction.bluemoji && !unavailable.includes(reaction.bluemoji.uri)}
 							<BluemojiMedia
 								class="reaction-image"
 								emoji={reaction.bluemoji}
+								nameTitle={false}
 								onunavailable={() => (unavailable = [...unavailable, reaction.bluemoji!.uri])}
 							/>
 						{:else}
@@ -315,6 +347,7 @@
 						{/if}
 					</span>{:else}<button
 						use:contextMenuTrigger={openMenu(reaction)}
+						use:emojiExplanationTrigger={explanationParams(reaction)}
 						class="reaction-emoji"
 						class:active={reactedByViewer(reaction)}
 						aria-pressed={reactedByViewer(reaction)}
@@ -326,6 +359,7 @@
 							<BluemojiMedia
 								class="reaction-image"
 								emoji={reaction.bluemoji}
+								nameTitle={false}
 								onunavailable={() => (unavailable = [...unavailable, reaction.bluemoji!.uri])}
 							/>
 						{:else}
@@ -402,6 +436,12 @@
 			? menu.reaction.bluemoji
 			: undefined}
 		message={menu.message}
+		explanation={menu.reaction.bluemoji && menu.explanation
+			? {
+					name: `:${displayEmojiName(menu.reaction.bluemoji.name)}:`,
+					explanation: menu.explanation,
+				}
+			: undefined}
 		onfavorite={toggleMenuFavorite}
 		onreport={() => {
 			if (menu?.reaction.bluemoji) reportEmoji = menu.reaction.bluemoji;
