@@ -473,15 +473,17 @@
 					mode, hours since the last successful login, and days since you last authorized the login.
 					For push notifications, we also send custom events when this device subscribes,
 					unsubscribes (turned off in settings, or removed by signing out or similar), is found to
-					have lost its subscription, or is found to have had its subscription disabled on the
-					server. Their properties are the notification permission state, browser or PWA display
-					mode, whether a new subscription was created, and the number of accounts registered for
-					notifications on this device. Diagnostic events use a fixed page path. Passwords, email
-					addresses, error text, and where notifications are delivered (push endpoint URLs and keys)
-					are not sent. Web Analytics uses no cookies; Vercel says the data is anonymous, is not
-					associated with an individual or IP address, and is used for aggregated statistics. Its
-					daily visitor hash is discarded after 24 hours. Aggregated data is subject to the
-					reporting window for the Vercel plan and may be retained longer by Vercel
+					have lost its subscription, is found to have had its subscription disabled on the server,
+					or automatically re-registers a lost subscription on a device where you had turned
+					notifications on. Their properties are the notification permission state, browser or PWA
+					display mode, whether a new subscription was created, and the number of accounts
+					registered for notifications on this device. Diagnostic events use a fixed page path.
+					Passwords, email addresses, error text, and where notifications are delivered (push
+					endpoint URLs and keys) are not sent. Web Analytics uses no cookies; Vercel says the data
+					is anonymous, is not associated with an individual or IP address, and is used for
+					aggregated statistics. Its daily visitor hash is discarded after 24 hours. Aggregated data
+					is subject to the reporting window for the Vercel plan and may be retained longer by
+					Vercel
 				</td>
 			</tr>
 			<tr>

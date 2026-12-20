@@ -202,6 +202,7 @@ async function refreshPushStateOnce(): Promise<void> {
 		const reg = await navigator.serviceWorker.ready;
 		let sub = await reg.pushManager.getSubscription();
 		pushState.browserSubscribed = !!sub;
+		const repairing = !sub;
 		if (!sub) {
 			const installations = await listPushInstallations().catch(() => []);
 			if (installations.length) {
@@ -225,6 +226,7 @@ async function refreshPushStateOnce(): Promise<void> {
 		pushState.intentOn = !!did;
 		await registerCurrentSubscription(sub);
 		setReady(true);
+		if (repairing) reportPushDiagnostic({ event: 'subscription-repaired' });
 	} catch (error) {
 		console.error('[push] refresh/register failed', error);
 		setError(classifyError(error, 'registration-failed'));

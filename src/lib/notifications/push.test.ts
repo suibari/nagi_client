@@ -218,4 +218,50 @@ describe('push intent repair (NOTIFY-16)', () => {
 		expect(pushState.registered).toBe(true);
 		expect(loadPushDisableRecord()).toBeNull();
 	});
+
+	describe('push_subscription_repaired (SEO-15)', () => {
+		const repaired = () =>
+			diagnostics.reportPushDiagnostic.mock.calls.filter(
+				([item]) => item.event === 'subscription-repaired',
+			);
+
+		it('is sent once with no detail after resubscribing and registering', async () => {
+			savePushIntent(DID, 'on');
+			api.registerPushSubscription.mockImplementation(async () => {
+				expect(repaired()).toEqual([]);
+			});
+			await refreshPushState({ force: true });
+			expect(repaired()).toEqual([[{ event: 'subscription-repaired' }]]);
+		});
+
+		it('is not sent when registering after resubscribing fails', async () => {
+			savePushIntent(DID, 'on');
+			api.registerPushSubscription.mockRejectedValue(new TypeError('offline'));
+			await refreshPushState({ force: true });
+			expect(pushManager.subscribe).toHaveBeenCalledTimes(1);
+			expect(repaired()).toEqual([]);
+		});
+
+		it('is not sent when resubscribing fails', async () => {
+			savePushIntent(DID, 'on');
+			pushManager.subscribe.mockRejectedValueOnce(new Error('push service unavailable'));
+			await refreshPushState({ force: true });
+			expect(repaired()).toEqual([]);
+		});
+
+		it('is not sent when the subscription was still there', async () => {
+			subscription = fakeSubscription();
+			savePushIntent(DID, 'on');
+			await refreshPushState({ force: true });
+			expect(api.registerPushSubscription).toHaveBeenCalledTimes(1);
+			expect(repaired()).toEqual([]);
+		});
+
+		it('is not sent when nothing is repaired', async () => {
+			savePushIntent(DID, 'on');
+			permission = 'denied';
+			await refreshPushState({ force: true });
+			expect(repaired()).toEqual([]);
+		});
+	});
 });

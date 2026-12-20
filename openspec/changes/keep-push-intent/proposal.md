@@ -11,6 +11,7 @@
 - 起動時・ログイン時・アカウントの切り替え時・画面の復帰時の同期で、購読が無く、今のアカウントの意思がONで、ブラウザの通知が許可されていれば、許可の確認を出さずに購読し直してAppViewへ登録する。
 - 設定画面でPushをオフにしたら、解除の成否にかかわらず、この端末の全アカウントの意思をOFFにする。OFFのアカウントは自動で購読し直さない。
 - ログアウトでは意思を残す。ログインし直すと、上の同期でONに戻る。この端末からアカウントを削除したとき（AUTH-11）は、そのアカウントの意思を消す。
+- 自動で購読し直してAppViewへの登録まで成功したら、計測（SEO-15）に `push_subscription_repaired` を1回送る（オーナー承認、2026-12-20）。項目は既存のイベントと同じ `permission`・`display` だけで、失敗は計測しない。プライバシーポリシーの計測の説明に加える。
 - 意思がONなのにブラウザの通知の許可が無いときは、許可の確認を自動で出さない。設定画面で、以前オンにしていたが許可が無いため届いていないことを案内する。ブロックされているときは許可に変えれば次に開いたときに戻ること、許可が取り消されたときはもう一度オンにすれば許可の確認が出ることを伝える。
 
 ## Capabilities
@@ -22,10 +23,11 @@
 ### Modified Capabilities
 
 - `notifications-unread` — NOTIFY-15（Pushの意思の保存）とNOTIFY-16（購読の自動修復と許可の案内）を追加し、NOTIFY-03のオフの操作に意思の記録を加える。
+- `seo-deployment` — SEO-15に自動の購読し直しのイベント `push_subscription_repaired` を加える。
 
 ## Impact
 
-- `src/lib/notifications/push.svelte.ts`（同期・オン・オフ）、新規 `src/lib/notifications/push-intent.ts`（意思の保存）、`src/lib/oauth/session.svelte.ts`（端末からのアカウントの削除）、通知設定画面、i18n（日本語・英語）。
+- `src/lib/notifications/push.svelte.ts`（同期・オン・オフ）、新規 `src/lib/notifications/push-intent.ts`（意思の保存）、`src/lib/oauth/session.svelte.ts`（端末からのアカウントの削除）、通知設定画面、i18n（日本語・英語）、計測（`push-diagnostics.ts`）、プライバシーポリシー（日本語・英語）。
 - 端末のlocalStorageに `nagi.push-intent.v1`（DIDごとの `on`・`off`）を保存する。サーバーには何も保存しない。AppViewのAPIと呼び方は変えない（bot-tan-coreの変更は不要）。
 - VAPID鍵の不一致による張り替え（#464）は含めない。張り替えでも、意思がOFFのアカウントでは購読し直さない前提をこの変更で用意する。
 - お知らせは同梱しない。
