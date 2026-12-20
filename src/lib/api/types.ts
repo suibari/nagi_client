@@ -50,6 +50,10 @@ export type EmojiExplanationText = { ja: string; en: string };
  */
 export type EmojiExplanationVersions = { short: EmojiExplanationText; long: EmojiExplanationText };
 export type EmojiExplanationView = { uri: string } & EmojiExplanationVersions;
+/** えもじずかんの1件（API-33）。回数や順位は持たない。解説の無い絵文字は explanation を省く。ずかんは長い版を出す。 */
+export type EmojiGuideItem = { emoji: EmojiView; explanation?: EmojiExplanationVersions };
+/** えもじずかんの応答（API-33）。recent は新しい順、popular は順位の無い並び。 */
+export type EmojiGuideView = { recent: EmojiGuideItem[]; popular: EmojiGuideItem[] };
 /** 絵文字の意味検索（searchEmojis の semantic + includeUnicode）が返す Unicode 絵文字。 */
 export type UnicodeEmojiView = {
 	emoji: string;

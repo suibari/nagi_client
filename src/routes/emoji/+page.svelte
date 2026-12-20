@@ -19,6 +19,7 @@
 	import Icon from '$lib/components/shell/Icon.svelte';
 	import { decorateSiblingUrl } from '$lib/sso/links';
 	import EmojiGeneratePanel from '$lib/components/EmojiGeneratePanel.svelte';
+	import EmojiGuide from '$lib/components/EmojiGuide.svelte';
 	import {
 		emojiPageTabParam,
 		resolveEmojiPageTab,
@@ -39,6 +40,8 @@
 	let status = $state('');
 	let error = $state('');
 	let visibleEmojiCount = $state(60);
+	/** ずかんでお気に入りを変えたら、上のお気に入りの編集を読み直す。 */
+	let favoritesRevision = $state(0);
 
 	const safeInternalReturnTo = (value: string | null) => {
 		if (!value?.startsWith('/') || value.startsWith('//')) return undefined;
@@ -54,6 +57,7 @@
 	const returnTo = $derived(safeInternalReturnTo(page.url.searchParams.get('returnTo')));
 	const tabs: { id: EmojiPageTab; label: () => string }[] = [
 		{ id: 'create', label: () => m.emojiCreateTitle() },
+		{ id: 'guide', label: () => m.emojiGuideTitle() },
 		{ id: 'mine', label: () => m.emojiMineTitle() },
 	];
 
@@ -133,11 +137,9 @@
 <PageHeader title={m.emojiSettingsTitle()} description={m.emojiSettingsNote()} />
 <div class="emoji-page">
 	{#if returnTo}<a class="settings-back" href={returnTo}>← {m.emojiBackToSource()}</a>{/if}
-	<EmojiFavoritesEditor />
+	{#key favoritesRevision}<EmojiFavoritesEditor />{/key}
 	<section class="emoji-custom-section" aria-label={m.emojiSettingsTitle()}>
-		{#if !$session && $oauthReady}
-			<SignedOutNotice message={m.loginRequired()} />
-		{:else if $session}
+		{#if $session || $oauthReady}
 			<div class="emoji-settings-tabs" role="tablist" aria-label={m.emojiSettingsTitle()}>
 				{#each tabs as tab (tab.id)}
 					<button
@@ -160,7 +162,20 @@
 					{/if}
 				</p>{/if}
 			{#if error}<p class="error" role="alert">{error}</p>{/if}
-			{#if activeTab === 'create'}
+			{#if activeTab === 'guide'}
+				<div id="emoji-panel-guide" role="tabpanel" aria-labelledby="emoji-tab-guide">
+					<EmojiGuide onfavoriteschange={() => favoritesRevision++} />
+				</div>
+			{:else if !$session}
+				<!-- 未ログインでも、ずかんは見られるようにタブを出し、ほかのタブではログインを促す（EMOJI-10）。 -->
+				<div
+					id={`emoji-panel-${activeTab}`}
+					role="tabpanel"
+					aria-labelledby={`emoji-tab-${activeTab}`}
+				>
+					<SignedOutNotice message={m.loginRequired()} />
+				</div>
+			{:else if activeTab === 'create'}
 				<div id="emoji-panel-create" role="tabpanel" aria-labelledby="emoji-tab-create">
 					<section class="emoji-create-section" aria-labelledby="emoji-create-emojiat">
 						<h2 id="emoji-create-emojiat" class="emoji-create-heading">{m.emojiatTitle()}</h2>

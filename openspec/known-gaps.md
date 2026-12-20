@@ -729,3 +729,7 @@ change [keep-push-intent](changes/keep-push-intent/proposal.md)（2026-12-20、i
 解説の報告（[EMOJI-12](specs/emoji-tags/spec.md#emoji-12)・[API-36](specs/appview-protocol/spec.md#api-36)）は、AppViewの報告の表（マイグレーション）・lexiconの公開（permission setに `reportEmojiExplanation` を加えたもの）・デプロイの後に使える。それまでは送信が失敗し、失敗の文言を出す（解説の表示には影響しない）。permission setの更新が認可サーバに届くまで、ログイン中の人には再ログインが要る旨を出すことがある。運営への通知（Discord）は確認待ちの解説と同じ通知先を使う。 [API-32](specs/appview-protocol/spec.md#api-32)
 
 同じchangeで、ミュートした絵文字を投稿の本文（お知らせの本文を含む）と本人のふりかえりで `:名前:` の文字にした（[EMOJI-07](specs/emoji-tags/spec.md#emoji-07)）。それまでの主仕様は画像のまま表示するとしていた（moderation-privacy D7）。投稿欄のプレビューや共有画像など、本文の描画（`InlineRuns`）を通らない場所は対象にしていない。
+
+## えもじずかんの確認境界
+
+[reorganize-emoji-page](changes/reorganize-emoji-page/design.md) の第2段階で、絵文字ページに「えもじずかん」を加えた（[EMOJI-11](specs/emoji-tags/spec.md#emoji-11)）。一覧はAppViewの `getEmojiGuide`（[API-33](specs/appview-protocol/spec.md#api-33)）が返し、AppViewのデプロイとlexiconの公開はクライアントのPRとは別に行う。それまではずかんの取得が失敗し、失敗の文言と「もう一度」を出す。2026-12-21に、上に最近登録された絵文字、下によく使われている絵文字（直近90日のリアクションで使った人の多いもの。並びは開くたびに混ぜる）を並べる形に改め、「ほかの絵文字を見る」はやめた。ChromiumのE2Eテストで、未ログインの表示、ログインへの導線と戻り先、お気に入りの追加・解除、ミュートの除外、並びを混ぜること、解説の報告、失敗、英語表示をモックで確認した。本番のデータでの見え方（よく使われている絵文字が30個に満たない時期、使われる絵文字の偏り、1人が一度にたくさん登録したときの新着）と、リアクションの集計の負荷（索引の無い列での集計を60秒の共有キャッシュで抑えている）は未確認。

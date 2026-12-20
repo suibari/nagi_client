@@ -31,6 +31,7 @@ import type {
 	EmojiGenerationView,
 	GuestCardDrawResult,
 	EmojiExplanationView,
+	EmojiGuideView,
 	EmojiView,
 	UnicodeEmojiView,
 	LinkCardView,
@@ -794,6 +795,14 @@ export const reportEmojiExplanation = (input: {
 		'/xrpc/com.suibari.nagi.reportEmojiExplanation',
 		{ method: 'POST', body: JSON.stringify(input) },
 		'required',
+	);
+/** えもじずかんの一覧（API-33）。最近登録された絵文字と、よく使われている絵文字。 */
+export const getEmojiGuide = (recentLimit: number, popularLimit: number) =>
+	call<Partial<EmojiGuideView>>(
+		'com.suibari.nagi.getEmojiGuide',
+		`/xrpc/com.suibari.nagi.getEmojiGuide?recentLimit=${recentLimit}&popularLimit=${popularLimit}`,
+		{},
+		'none',
 	);
 export const getNotifications = () =>
 	call<Page<NotificationView>>(

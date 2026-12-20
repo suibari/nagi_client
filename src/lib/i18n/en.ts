@@ -864,6 +864,13 @@ export const en: Messages = {
 	emojiatAfter: 'Saved emoji show up in My emoji, ready for reactions and posts.',
 	emojiUpload: 'Add emoji',
 	emojiDeleted: 'Emoji deleted',
+	emojiGuideTitle: 'Emoji guide',
+	emojiGuideNote:
+		"Recently added emoji and emoji often used on Nagi. Read Bot-tan's notes and add the ones you like to your favorites.",
+	emojiGuideRecentTitle: 'Recently added',
+	emojiGuidePopularTitle: 'Often used on Nagi',
+	emojiGuideLoadLead: 'Could not load the emoji guide.',
+	emojiGuideEmpty: 'There are no emoji to show right now.',
 	emojiMineTitle: 'My emoji',
 	emojiMineEmpty: "You haven't added any emoji yet.",
 	emojiNameInvalid: 'Use 1–32 letters, numbers, underscores, or hyphens',

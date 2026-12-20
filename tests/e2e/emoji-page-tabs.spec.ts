@@ -17,6 +17,8 @@ async function openSignedIn(page: Page, path: string, locale = 'ja') {
 	);
 	await page.setViewportSize({ width: 1280, height: 700 });
 	await page.goto(path);
+	// 起動時のセッション復元が終わってから差し込む（途中で入れると復元で消える）。
+	await expect(page.locator('.emoji-custom-section .signed-out-notice')).toBeVisible();
 	await page.evaluate(async () => {
 		// @ts-expect-error Vite resolves the browser module.
 		const { session } = await import('/src/lib/oauth/session.svelte.ts');
@@ -25,7 +27,10 @@ async function openSignedIn(page: Page, path: string, locale = 'ja') {
 			getTokenInfo: async () => ({ scope: 'atproto' }),
 			fetchHandler: (url: string | URL, init?: RequestInit) => fetch(url, init),
 		});
-	});
+	}); // 未ログインでもタブは出る（ずかんのため）ので、ログイン後の表示に変わるのを待つ。
+	// 未ログインでもタブは出る（ずかんのため）ので、ログイン後の中身が描かれるのを待つ。
+	await expect(page.locator('.emoji-settings-tabs')).toBeVisible();
+	await expect(page.locator('.emoji-custom-section .signed-out-notice')).toHaveCount(0);
 }
 
 /** 絵文字ページのタブだけ（ほかの部品のタブを含めない）。描かれるまで待つ。 */
@@ -35,7 +40,7 @@ async function tabNames(page: Page) {
 	return (await tabs.allTextContents()).map((name) => name.trim());
 }
 
-test('タブは「えもじをつくる」「Myえもじ」で、つくる手段を見出しで区切る（EMOJI-10）', async ({
+test('タブは「えもじをつくる」「えもじずかん」「Myえもじ」で、つくる手段を見出しで区切る（EMOJI-10）', async ({
 	page,
 }) => {
 	await openSignedIn(page, '/emoji');
@@ -43,7 +48,7 @@ test('タブは「えもじをつくる」「Myえもじ」で、つくる手段
 		'aria-selected',
 		'true',
 	);
-	expect(await tabNames(page)).toEqual(['えもじをつくる', 'Myえもじ']);
+	expect(await tabNames(page)).toEqual(['えもじをつくる', 'えもじずかん', 'Myえもじ']);
 	const panel = page.getByRole('tabpanel');
 	const headings = await panel.getByRole('heading', { level: 2 }).allTextContents();
 	expect(headings.map((name) => name.trim())).toEqual(['えもじあっとでつくる', 'AIでつくる']);
@@ -81,5 +86,5 @@ test('Myえもじを選ぶとURLに残し、えもじをつくるに戻すと外
 
 test('英語表示のタブ名', async ({ page }) => {
 	await openSignedIn(page, '/emoji', 'en');
-	expect(await tabNames(page)).toEqual(['Make emoji', 'My emoji']);
+	expect(await tabNames(page)).toEqual(['Make emoji', 'Emoji guide', 'My emoji']);
 });

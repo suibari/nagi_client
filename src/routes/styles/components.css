@@ -2858,6 +2858,117 @@ button.reaction-emoji:active {
 	opacity: 1;
 }
 
+/* えもじずかん */
+.emoji-guide {
+	display: grid;
+	gap: 16px;
+}
+.emoji-guide-intro,
+.emoji-guide-empty,
+.emoji-guide-message {
+	margin: 0;
+	color: var(--text-muted);
+	font-size: 14px;
+	line-height: 1.7;
+}
+.emoji-guide-error {
+	display: grid;
+	justify-items: start;
+	gap: 8px;
+}
+.emoji-guide-error p {
+	margin: 0;
+	color: var(--danger);
+}
+.emoji-guide-list {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+	gap: 8px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+.emoji-guide-item {
+	display: grid;
+	grid-template-columns: 48px minmax(0, 1fr) auto;
+	align-items: start;
+	gap: 12px;
+	padding: 12px;
+	border-radius: var(--radius-m);
+	background: var(--bg-inset);
+}
+.emoji-guide-item .bluemoji-media {
+	width: 48px;
+	height: 48px;
+}
+.emoji-guide-meta {
+	display: grid;
+	min-width: 0;
+	gap: 4px;
+}
+.emoji-guide-meta strong {
+	overflow: hidden;
+	color: var(--text-strong);
+	font-size: 13px;
+	font-weight: 500;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.emoji-guide-meta p {
+	margin: 0;
+	color: var(--text);
+	font-size: 13px;
+	line-height: 1.6;
+	overflow-wrap: anywhere;
+}
+.emoji-guide-favorite {
+	display: inline-grid;
+	place-items: center;
+	width: 36px;
+	height: 36px;
+	margin: -6px -6px 0 0;
+	border: 0;
+	border-radius: 50%;
+	background: transparent;
+	color: var(--text-faint);
+	cursor: pointer;
+}
+.emoji-guide-favorite:hover,
+.emoji-guide-favorite:focus-visible {
+	background: var(--bg-hover);
+	color: var(--text-strong);
+}
+.emoji-guide-favorite.active {
+	color: var(--accent);
+}
+.emoji-guide-section {
+	display: grid;
+	gap: 8px;
+}
+.emoji-guide-heading {
+	margin: 0;
+	color: var(--text-strong);
+	font-size: 14px;
+	font-weight: 600;
+}
+.emoji-guide-report {
+	justify-self: start;
+	margin: 2px 0 0;
+	padding: 2px 0;
+	border: 0;
+	background: transparent;
+	color: var(--text-faint);
+	font: inherit;
+	font-size: 12px;
+	text-decoration: underline;
+	text-underline-offset: 2px;
+	cursor: pointer;
+}
+.emoji-guide-report:hover,
+.emoji-guide-report:focus-visible {
+	color: var(--text-strong);
+}
+
 /* AIでつくる */
 .emoji-generate {
 	display: grid;
