@@ -195,15 +195,19 @@
 		font-size: 0.82rem;
 		font-weight: 700;
 	}
-	.option {
+	/* 絵文字ページの label・input の一括スタイル（routes/styles/base.css）に負けないよう、詳細度を上げる。 */
+	.report-dialog .option {
 		display: flex;
 		align-items: center;
 		gap: 10px;
 		min-block-size: 44px;
+		margin: 0;
 		padding: 4px 12px;
 		border: 1px solid var(--line);
 		border-radius: 10px;
+		color: var(--text);
 		font-size: 0.9rem;
+		font-weight: 400;
 		cursor: pointer;
 	}
 	.option:hover,
@@ -213,9 +217,20 @@
 	.option:has(input:checked) {
 		border-color: var(--accent-strong);
 	}
-	.option input {
+	.report-dialog .option input {
+		flex: none;
+		inline-size: auto;
+		min-inline-size: 0;
 		margin: 0;
+		padding: 0;
+		border: 0;
+		border-radius: 0;
+		background: none;
 		accent-color: var(--accent-strong);
+	}
+	.report-dialog .option input:focus-visible {
+		outline: 2px solid var(--accent-strong);
+		outline-offset: 2px;
 	}
 	.error {
 		margin: 0;
