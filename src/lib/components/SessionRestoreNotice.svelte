@@ -28,7 +28,7 @@
 </script>
 
 <!-- 読み上げに変化が伝わるよう、枠は常に置く。 -->
-<div class="session-restore-region" role="status">
+<div class="session-restore-region" aria-live="polite">
 	{#if message}
 		<div class="session-restore-notice">
 			<Spinner inline size="sm" decorative />

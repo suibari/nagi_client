@@ -60,7 +60,7 @@ async function setup(page: Page) {
 test('接続できない間は未ログインにせず、接続が戻るとログイン済みになる', async ({ page }) => {
 	await setup(page);
 	await page.goto(`${origin}/`);
-	const notice = page.getByRole('status').filter({ hasText: WAITING });
+	const notice = page.getByText(WAITING);
 	await expect(notice).toBeVisible();
 	// 未ログイン向けのランディングもログインの入口も出さない。
 	await expect(page.locator('.landing')).toBeHidden();
