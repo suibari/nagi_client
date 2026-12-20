@@ -224,6 +224,14 @@ PDSの対応は、spaceの権限を持たないトークンでの `com.atproto.s
 
 **理由と制約**：公開範囲は安心の前提で、書く前に「どこに届くか」が分かる順にする。項目を4つにすると完了の数が変わり、3つを終えて祝われた人の扱いが崩れるので、説明とリンクにとどめる。クロスポストを使うにはBlueskyの許可画面へ移る手続きが要るため、1日目はそこへ連れていかない。タブの設定にはBlueskyの許可を取り直す流れがすでにあり、`returnTo` でフィードへ戻れる。通知はNagiで見られることだけを示し、Pushの有効化は促さない（BlueskyのPushは初期状態でオフ、NOTIFY-08）。Blueskyのタブの有無は設定の同期を待ってから判定する。待たずに判定すると、別の端末で足したタブを見落とす。同期できない端末では、その端末のタブ構成で判定する。ホーム画面への追加は習慣が付いてからでも遅くないので外し、使う場所が無くなった `beforeinstallprompt` の受け取りも消した（`preventDefault` は以前から呼んでいないので、ブラウザ自身の案内は変わらない）。記録の形は変えず日の数で案内を選ぶので、初週の途中の人にも新しい並びが出る。保存済みの `install` の使用記録は読み込みで捨てる。ゼンカツのおためし手札（CARD-11）は最初にカードを引いた日から9日間で、初週の案内とは数え方が違うため、8〜9日目の案内のときにおためしが1日ほど先に切れていることがある。change [reorder-first-week-journey](../../changes/reorder-first-week-journey/proposal.md)。
 
+### D18: botの設定画面の読み込みと保存は、セッションのDIDに結び付ける
+
+**課題**：返事の設定と呼び名の設定は、開いた時点でセッションが無ければ読み込まずに終わり、既定値（100%・ふつう、呼び名は未設定）を出していた。OAuthの復元より先に開くとこの状態になり、値を変えて保存すると保存済みの値を上書きしえた。読み込みに失敗したときも入力欄を出したままで、既定値で保存できた（issue #476）。
+
+**採用判断**：セッションのDIDが決まってから、DIDごとに1回だけ読み込む。復元中は既存のスピナーを出す。保存は、今のDIDの設定を読み込めたときだけ送り、応答が届いた時点でDIDが変わっていたら結果を捨てる。読み込みに失敗したら入力欄を隠し、各ページの既存の「読み込めませんでした」と汎用の「もう一度」のボタンを出す（[PROFILE-02](spec.md#profile-02)）。日記の日の区切りの設定（DIARY-03）も同じ形にした。通知設定の同じ問題（issue #460、notifications-unread の[設計D12](../notifications-unread/design.md)）と形を揃えている。change [fix-bot-diary-settings-restore-race](../../changes/fix-bot-diary-settings-restore-race/proposal.md)（2026-12-20）。
+
+**理由と制約**：返事の設定は読み込んだ値との差だけを送るので、表示の条件だけに頼らず保存の処理でも読み込めたDIDを確かめる。読めていない状態で送ると、既定値との差が上書きになる。新しい文言は足さない（オーナー承認、2026-12-20）。使っているアプリの設定（`ProfileAppsSetting.svelte`）はDIDを受け取り、セッションがあるときだけ描かれるので、この形にはしていない。アカウントの切り替えは画面全体を読み込み直す（AUTH-11）ので、同じページのままDIDが変わる場面は通常の操作では起きない。DIDが変わったときの扱いは防御として置く。
+
 ## 実装の入口
 
 現在のコードを調べるための入口。行番号は管理せず、ファイル内の処理名・責務で探す。ファイル移動時はこの一覧を更新する。
@@ -235,6 +243,7 @@ PDSの対応は、spaceの権限を持たないトークンでの `com.atproto.s
 | [src/lib/private-list/private-list.svelte.ts](../../../src/lib/private-list/private-list.svelte.ts)                                         | 本人のホームリスト                               |
 | [src/lib/components/UserContextMenu.svelte](../../../src/lib/components/UserContextMenu.svelte)                                             | アバターの文脈メニュー                           |
 | [src/routes/settings/bot-reply/+page.svelte](../../../src/routes/settings/bot-reply/+page.svelte)                                           | 返事の設定（確率と長さ）                         |
+| [src/routes/settings/bot-name/+page.svelte](../../../src/routes/settings/bot-name/+page.svelte)                                             | botの呼び名の設定                                |
 | [src/lib/components/ProfileApps.svelte](../../../src/lib/components/ProfileApps.svelte)                                                     | 使っているアプリの並び                           |
 | [src/lib/components/ProfileAppWidget.svelte](../../../src/lib/components/ProfileAppWidget.svelte)                                           | ウィジェット1枚と、アプリごとの見た目            |
 | [src/lib/components/ProfileAppsSetting.svelte](../../../src/lib/components/ProfileAppsSetting.svelte)                                       | 使っているアプリの全体とアプリごとの設定         |

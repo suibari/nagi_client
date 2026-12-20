@@ -120,7 +120,7 @@ Bluesky AppViewは、記録したseenAtより厳密に前の通知だけを既�
 
 **採用判断**：DIDが決まったら、そのDIDについて1回だけ読む。保存は今のDIDの設定を読めたときだけ送り、表示の条件とは別に保存の処理でも確かめる。応答時点でDIDが変わっていたら結果を捨てる。復元中は既存のスピナーを出し、未ログインの案内は復元が終わってから出す。change [fix-notification-settings-restore-race](../../changes/fix-notification-settings-restore-race/proposal.md)（2026-12-20）。
 
-**理由と制約**：保存は設定全体を送るので、読めていない状態で送ると必ず上書きになる。表示の条件だけに頼ると、表示を変えたときに同じ不具合が戻る。アカウントの切り替えは画面全体を読み込み直す（AUTH-11）ので、同じページのままDIDが変わる場面は通常の操作では起きず、DIDが変わったときの扱いは防御として置く。botの返信・botの名前・日記の設定ページにも、マウント時に一度だけ読む同じ形が残る（issue #460 の範囲外）。
+**理由と制約**：保存は設定全体を送るので、読めていない状態で送ると必ず上書きになる。表示の条件だけに頼ると、表示を変えたときに同じ不具合が戻る。アカウントの切り替えは画面全体を読み込み直す（AUTH-11）ので、同じページのままDIDが変わる場面は通常の操作では起きず、DIDが変わったときの扱いは防御として置く。botの返信・botの名前・日記の設定ページも、change [fix-bot-diary-settings-restore-race](../../changes/fix-bot-diary-settings-restore-race/proposal.md)（issue #476）で同じ形に揃えた（preferences-profile の設計D18）。
 
 ## 実装の入口
 

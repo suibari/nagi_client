@@ -1,7 +1,7 @@
 <script lang="ts">
 	import Button from '$lib/components/Button.svelte';
 	import Spinner from '$lib/components/Spinner.svelte';
-	import { onMount } from 'svelte';
+	import { untrack } from 'svelte';
 	import { getPreferences, putPreferences } from '$lib/api/appview';
 	import type { DiaryDayPreferences } from '$lib/api/types';
 	import { deviceTimezone } from '$lib/diary/timezone';
@@ -18,6 +18,11 @@
 	const AUTO = 'auto';
 
 	let loading = $state(true);
+	let loadFailed = $state(false);
+	/** 読み込めたDID。今のDIDと一致するまで保存しない（DIARY-03）。 */
+	let loadedFor = $state<string | null>(null);
+	let requestedFor: string | null = null;
+	let loadSeq = 0;
 	let saving = $state(false);
 	let error = $state('');
 	let saved = $state(false);
@@ -78,22 +83,49 @@
 		draftHour = next?.startHour ?? DEFAULT_START_HOUR;
 	}
 
-	onMount(async () => {
-		if (!$session) {
-			loading = false;
-			return;
-		}
-		try {
-			apply((await getPreferences()).diaryDay);
-		} catch (e) {
-			error = e instanceof Error ? e.message : m.diaryDayLoadFailed();
-		} finally {
-			loading = false;
-		}
+	const currentDid = () => $session?.did ?? null;
+
+	// OAuthの復元より先に開かれることがあるので、DIDが決まってから、DIDごとに1回読む。
+	$effect(() => {
+		const did = $session?.did ?? null;
+		if (!did || did === requestedFor) return;
+		requestedFor = did;
+		untrack(() => {
+			saving = false;
+			void load(did);
+		});
 	});
 
+	async function load(did: string) {
+		const seq = ++loadSeq;
+		const isCurrent = () => seq === loadSeq && currentDid() === did;
+		loading = true;
+		loadFailed = false;
+		loadedFor = null;
+		error = '';
+		saved = false;
+		prefs = undefined;
+		unavailable = false;
+		try {
+			const view = await getPreferences();
+			if (!isCurrent()) return;
+			apply(view.diaryDay);
+			loadedFor = did;
+		} catch {
+			if (isCurrent()) loadFailed = true;
+		} finally {
+			if (isCurrent()) loading = false;
+		}
+	}
+
+	function retry() {
+		const did = currentDid();
+		if (did) void load(did);
+	}
+
 	async function save() {
-		if (saving || !dirty) return;
+		const did = currentDid();
+		if (saving || !dirty || !did || loadedFor !== did) return;
 		saving = true;
 		error = '';
 		saved = false;
@@ -106,12 +138,14 @@
 				// 自動に戻したときは、この端末の値もすぐ伝える（次に開くのを待たない）。
 				...(draftZone === AUTO && device ? { detectedTimezone: device } : {}),
 			});
+			if (currentDid() !== did) return;
 			apply(view.diaryDay);
 			saved = true;
 		} catch (e) {
+			if (currentDid() !== did) return;
 			error = e instanceof Error ? e.message : m.diaryDaySaveFailed();
 		} finally {
-			saving = false;
+			if (currentDid() === did) saving = false;
 		}
 	}
 </script>
@@ -119,64 +153,67 @@
 <SettingsPage title={m.settingsBotDiaryDayTitle()}>
 	{#if !$session && $oauthReady}
 		<SignedOutNotice message={m.diaryDayLoginRequired()} />
-	{:else if $session}
-		{#if loading}
-			<Spinner />
-		{:else if unavailable}
-			<p class="settings-status">{m.diaryDayUnavailable()}</p>
-		{:else if prefs}
-			<SettingsSection description={m.diaryDayHelp()}>
-				<SettingRow label={m.diaryDayTimezoneLabel()} description={m.diaryDayTimezoneHelp()}>
-					{#snippet control({ labelId, descriptionId })}
-						<select
-							class="settings-select"
-							bind:value={draftZone}
-							disabled={saving}
-							aria-labelledby={labelId}
-							aria-describedby={descriptionId}
+	{:else if !$session || loading}
+		<Spinner />
+	{:else if loadFailed}
+		<div class="settings-actions">
+			<p class="settings-error" role="alert">{m.diaryDayLoadFailed()}</p>
+			<Button variant="secondary" size="sm" onclick={retry}>{m.retry()}</Button>
+		</div>
+	{:else if unavailable}
+		<p class="settings-status">{m.diaryDayUnavailable()}</p>
+	{:else if prefs}
+		<SettingsSection description={m.diaryDayHelp()}>
+			<SettingRow label={m.diaryDayTimezoneLabel()} description={m.diaryDayTimezoneHelp()}>
+				{#snippet control({ labelId, descriptionId })}
+					<select
+						class="settings-select"
+						bind:value={draftZone}
+						disabled={saving}
+						aria-labelledby={labelId}
+						aria-describedby={descriptionId}
+					>
+						<option value={AUTO}
+							>{device
+								? m.diaryDayTimezoneAuto({ zone: device })
+								: m.diaryDayTimezoneAutoUnknown()}</option
 						>
-							<option value={AUTO}
-								>{device
-									? m.diaryDayTimezoneAuto({ zone: device })
-									: m.diaryDayTimezoneAutoUnknown()}</option
-							>
-							{#each zones as zone (zone)}<option value={zone}>{zone}</option>{/each}
-						</select>
-					{/snippet}
-				</SettingRow>
-				<SettingRow label={m.diaryDayStartHourLabel()} description={m.diaryDayStartHourHelp()}>
-					{#snippet control({ labelId, descriptionId })}
-						<select
-							class="settings-select"
-							bind:value={draftHour}
-							disabled={saving}
-							aria-labelledby={labelId}
-							aria-describedby={descriptionId}
-						>
-							{#each START_HOURS as hour (hour)}<option value={hour}>{hourOption(hour)}</option
-								>{/each}
-						</select>
-					{/snippet}
-				</SettingRow>
-			</SettingsSection>
-			<p class="diary-day-current">
-				{m.diaryDayCurrent({
-					zone: prefs.current.timezone,
-					time: timeLabel(prefs.current.startHour),
-				})}
-				{#if effectiveFrom}
-					{m.diaryDayEffectiveFrom({ date: longDate(effectiveFrom) })}
-				{/if}
-			</p>
-			<div class="settings-actions">
-				<Button variant="primary" disabled={!dirty || saving} onclick={() => void save()}>
-					{saving ? m.diaryDaySaving() : m.save()}
-				</Button>
-				{#if saved && !dirty}
-					<p class="settings-status" role="status">{m.diaryDaySaved()}</p>
-				{/if}
-			</div>
-		{/if}
+						{#each zones as zone (zone)}<option value={zone}>{zone}</option>{/each}
+					</select>
+				{/snippet}
+			</SettingRow>
+			<SettingRow label={m.diaryDayStartHourLabel()} description={m.diaryDayStartHourHelp()}>
+				{#snippet control({ labelId, descriptionId })}
+					<select
+						class="settings-select"
+						bind:value={draftHour}
+						disabled={saving}
+						aria-labelledby={labelId}
+						aria-describedby={descriptionId}
+					>
+						{#each START_HOURS as hour (hour)}<option value={hour}>{hourOption(hour)}</option
+							>{/each}
+					</select>
+				{/snippet}
+			</SettingRow>
+		</SettingsSection>
+		<p class="diary-day-current">
+			{m.diaryDayCurrent({
+				zone: prefs.current.timezone,
+				time: timeLabel(prefs.current.startHour),
+			})}
+			{#if effectiveFrom}
+				{m.diaryDayEffectiveFrom({ date: longDate(effectiveFrom) })}
+			{/if}
+		</p>
+		<div class="settings-actions">
+			<Button variant="primary" disabled={!dirty || saving} onclick={() => void save()}>
+				{saving ? m.diaryDaySaving() : m.save()}
+			</Button>
+			{#if saved && !dirty}
+				<p class="settings-status" role="status">{m.diaryDaySaved()}</p>
+			{/if}
+		</div>
 	{/if}
 
 	{#if error}
