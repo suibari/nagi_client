@@ -183,7 +183,13 @@ test('ずかんから解説を報告できる。解説の無い絵文字には�
 	await recentItems(page).first().getByRole('button', { name: '解説を報告 :new0:' }).click();
 	const dialog = page.getByRole('dialog');
 	await expect(dialog).toHaveAccessibleName('この絵文字の解説を報告');
-	await dialog.getByRole('radio', { name: '人を傷つける内容' }).check();
+	// 絵文字ページの label・input の一括スタイルで、選択肢の行が崩れない。
+	const radio = dialog.getByRole('radio', { name: '人を傷つける内容' });
+	expect((await radio.boundingBox())?.width ?? 0).toBeLessThan(40);
+	expect(
+		await radio.evaluate((el) => getComputedStyle(el.closest('label') as Element).marginTop),
+	).toBe('0px');
+	await radio.check();
 	await dialog.getByRole('button', { name: '報告する' }).click();
 	await expect(dialog).toContainText('報告を受け付けました');
 	expect(reports).toEqual([{ emoji: emoji('new0').uri, reason: 'hurtful' }]);
