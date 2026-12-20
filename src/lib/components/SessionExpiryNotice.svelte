@@ -3,6 +3,7 @@
 	import Button from '$lib/components/Button.svelte';
 	import Spinner from '$lib/components/Spinner.svelte';
 	import { failureMessage } from '$lib/errors/failure-message';
+	import { authStartServer } from '$lib/errors/failure-server';
 	import { m } from '$lib/i18n/i18n.svelte';
 	import { registeredAccounts } from '$lib/oauth/accounts.svelte';
 	import { sessionExpiry } from '$lib/oauth/session-expiry.svelte';
@@ -37,7 +38,7 @@
 			const lead = m.loginStartLead();
 			error = isAuthNavigationCancelled(cause)
 				? m.failureRetry({ lead })
-				: failureMessage(cause, lead);
+				: failureMessage(cause, lead, { server: authStartServer });
 		} finally {
 			busy = false;
 		}

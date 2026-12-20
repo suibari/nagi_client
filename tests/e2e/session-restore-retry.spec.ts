@@ -133,7 +133,14 @@ test('接続できないサーバーを名指しする', async ({ page, baseURL 
 	await page.getByRole('button', { name: 'もう一度確認する' }).click();
 	await expect(
 		page.getByText(
-			'ご利用のサーバー（bsky.social）に接続できないため、ログイン状態を確認できていません。復旧までしばらくお待ちください。自動で確認を続けます。',
+			'Blueskyのサーバー（bsky.social）に接続できないため、ログイン状態を確認できていません。復旧までしばらくお待ちください。自動で確認を続けます。',
+		),
+	).toBeVisible();
+	await page.evaluate(() => (window.failedHost = 'pds.example.com'));
+	await page.getByRole('button', { name: 'もう一度確認する' }).click();
+	await expect(
+		page.getByText(
+			'ご利用のサーバー（pds.example.com）に接続できないため、ログイン状態を確認できていません。復旧までしばらくお待ちください。自動で確認を続けます。',
 		),
 	).toBeVisible();
 	await page.evaluate(() => (window.serverBack = true));

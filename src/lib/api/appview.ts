@@ -104,6 +104,8 @@ export class ApiRequestError extends Error {
 		public readonly body: Record<string, unknown> = {},
 		/** 429で、送り直してよくなるまでの時間。ヘッダーにも本文にも無ければ undefined。 */
 		public readonly retryAfterMs?: number,
+		/** 利用者の PDS を経由した応答か。5xx が PDS と AppView のどちらのものか決めきれない（UI-24）。 */
+		public readonly viaPds = false,
 	) {
 		super(message);
 		this.name = 'ApiRequestError';
@@ -174,7 +176,7 @@ const GENERIC_RATE_LIMIT_CODES: readonly unknown[] = [
 	'RateLimitExceeded',
 ];
 
-async function toRequestError(response: Response): Promise<ApiRequestError> {
+async function toRequestError(response: Response, viaPds: boolean): Promise<ApiRequestError> {
 	const parsed: unknown = await response.json().catch(() => ({}));
 	const body = (parsed && typeof parsed === 'object' ? parsed : {}) as Record<string, unknown>;
 	const code = typeof body.error === 'string' ? body.error : undefined;
@@ -190,6 +192,7 @@ async function toRequestError(response: Response): Promise<ApiRequestError> {
 		message,
 		body,
 		response.status === 429 ? readRetryAfter(response.headers, body) : undefined,
+		viaPds,
 	);
 }
 
@@ -202,9 +205,10 @@ async function call<T>(
 	{ retryRateLimit = true, quiet = false }: CallHints = {},
 ): Promise<T> {
 	const current = get(session);
+	const viaPds = !APPVIEW_DIRECT && auth !== 'none' && Boolean(oauthSession ?? current);
 	const response = await request(path, options, auth, oauthSession);
 	if (response.ok) return response.json();
-	const error = await toRequestError(response);
+	const error = await toRequestError(response, viaPds);
 	// 書き込みは、断られたのか処理されたのかを確かめられないので送り直さない（API-29）。
 	const reading = (options.method ?? 'GET') === 'GET';
 	const wait = retryRateLimit && reading ? rateLimitWait(error) : undefined;
@@ -218,7 +222,7 @@ async function call<T>(
 	// 待つ間にアカウントが替わったら、次の人の権限で読み直さない。
 	if (auth !== 'none' && get(session) !== current) throw error;
 	const retried = await request(path, options, auth, oauthSession);
-	if (!retried.ok) throw await toRequestError(retried);
+	if (!retried.ok) throw await toRequestError(retried, viaPds);
 	return retried.json();
 }
 /**

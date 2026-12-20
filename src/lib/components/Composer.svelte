@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { reauthFailureMessage } from '$lib/oauth/reauthorize-failure';
 	import { failureMessage } from '$lib/errors/failure-message';
+	import { NAGI_SERVER } from '$lib/errors/failure-server';
 	import { tagFavorites } from '$lib/tag-favorites/tag-favorites.svelte';
 	import Button from '$lib/components/Button.svelte';
 	import Spinner from '$lib/components/Spinner.svelte';
@@ -885,7 +886,10 @@
 			applyDraft(draft);
 		} catch (error) {
 			if ($session === current)
-				restoreError = { id, message: failureMessage(error, m.draftRestoreLead()) };
+				restoreError = {
+					id,
+					message: failureMessage(error, m.draftRestoreLead(), { server: NAGI_SERVER }),
+				};
 		} finally {
 			restoringDraftId = null;
 			onrestoringchange?.(false);

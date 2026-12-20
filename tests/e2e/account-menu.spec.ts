@@ -70,3 +70,26 @@ test('removes another account from this device in the settings page', async ({ p
 		page.getByRole('menu', { name: 'アカウントのメニュー' }).getByRole('menuitem'),
 	).toHaveCount(3);
 });
+
+test('切り替えに失敗したら、接続できないサーバーを名指しする（AUTH-12・UI-24）', async ({
+	page,
+}) => {
+	// 保存したセッションの無いアカウント。認可へ進み、DID の文書の取得先に届かない。
+	const carol = 'did:plc:aaaaaaaaaaaaaaaaaaaaaaaa';
+	await page.addInitScript((did) => {
+		const accounts = JSON.parse(localStorage.getItem('nagi.accounts') ?? '[]');
+		if (!accounts.some((account: { did: string }) => account.did === did))
+			localStorage.setItem(
+				'nagi.accounts',
+				JSON.stringify([...accounts, { did, handle: 'carol.test', displayName: 'キャロル' }]),
+			);
+	}, carol);
+	await page.route('https://plc.directory/**', (route) => route.abort('connectionrefused'));
+	await open(page);
+	const group = page.locator('.settings-account-actions');
+	await group.locator('.settings-account-choice', { hasText: 'キャロル' }).click();
+	await expect(group.getByRole('alert')).toHaveText(
+		'切り替えられませんでした。Blueskyのサーバー（plc.directory）に接続できないため、時間をおいて、もう一度お試しください。',
+		{ timeout: 20_000 },
+	);
+});

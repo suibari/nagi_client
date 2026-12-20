@@ -4,6 +4,7 @@ import { mirrorWrites } from './pds';
 import { PRIVATE, parsePrivateRecordUri, privateRecordUri, reactionRkey, record } from './records';
 import { ReactionMigratingError, sendReaction, withdrawReaction } from './reactions';
 import { privateStorage } from './state.svelte';
+import { failureMessage } from '$lib/errors/failure-message';
 
 const createReaction = vi.hoisted(() => vi.fn());
 const deletePublicRecord = vi.hoisted(() => vi.fn());
@@ -150,6 +151,22 @@ describe('sendReaction (FEED-13)', () => {
 		await sendReaction(SUBJECT, '🌸');
 		expect(paths(owner.fetchHandler)[0]).toContain('getPrivateSpaceStatus');
 		expect(createReaction).toHaveBeenCalled();
+	});
+
+	it('保存先を確かめられなければ、その理由で失敗を分類できる（UI-24）', async () => {
+		const owner = account();
+		owner.fetchHandler.mockImplementation(async (path) =>
+			path.includes('getPrivateSpaceStatus')
+				? Response.json({ error: 'UpstreamFailure' }, { status: 502 })
+				: Response.json({}),
+		);
+		session.set(owner.oauth);
+		vi.spyOn(console, 'error').mockImplementation(() => {});
+		const error = await sendReaction(SUBJECT, '🌸').catch((cause: unknown) => cause);
+		expect(createReaction).not.toHaveBeenCalled();
+		expect(failureMessage(error, 'リアクションできませんでした。')).toBe(
+			'リアクションできませんでした。Nagiのサーバーに接続できないため、時間をおいて、もう一度お試しください。',
+		);
 	});
 });
 

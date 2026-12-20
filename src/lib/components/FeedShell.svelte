@@ -2,6 +2,7 @@
 	import { observeSignupCta, onSignupCtaClick } from '$lib/analytics/signup-cta.svelte';
 	import { feedKey, type Feed, type GapDirection } from '$lib/feed/feed.svelte';
 	import { describeFailure } from '$lib/errors/failure-message';
+	import { NAGI_SERVER } from '$lib/errors/failure-server';
 	import type { FeedTabSpec } from '$lib/feed-tabs/resolve';
 	import { nagiFeedFor as feedFor, nagiFeeds as cache } from '$lib/feed/feed-caches';
 	import Spinner from '$lib/components/Spinner.svelte';
@@ -163,7 +164,9 @@
 		try {
 			target = await current.continueToReadPoint();
 		} catch (error) {
-			current.continueError = describeFailure(error, m.feedContinueLead()).message;
+			current.continueError = describeFailure(error, m.feedContinueLead(), {
+				server: NAGI_SERVER,
+			}).message;
 			return;
 		}
 		// 取得の間にタブを切り替えた・離れたら移動しない。案内中のまま、次に押せばその場で移る。
@@ -222,7 +225,8 @@
 		try {
 			changed = await current.fillGap(direction, measure);
 		} catch (error) {
-			if (feed === current) gapError = describeFailure(error, m.feedGapLead()).message;
+			if (feed === current)
+				gapError = describeFailure(error, m.feedGapLead(), { server: NAGI_SERVER }).message;
 			return;
 		}
 		if (feed !== current) return;

@@ -31,14 +31,21 @@ import { privateStorage } from './state.svelte';
 const HAND_OFF_INTERVAL_MS = 2 * 60_000;
 const handOffState = new WeakMap<OAuthSession, { last: number; failed: boolean }>();
 
+/** 保存先を確かめられなかったときの最後のエラー。書き先を決められない操作の失敗の理由に使う。 */
+const statusFailures = new WeakMap<object, unknown>();
+
+export const privateStorageLoadFailure = (current: object): unknown => statusFailures.get(current);
+
 export async function loadPrivateStorage(did: string): Promise<void> {
 	const current = get(session);
 	if (!current || current.did !== did) return;
 	let status;
 	try {
 		status = await getPrivateSpaceStatus(current);
-	} catch {
+		statusFailures.delete(current);
+	} catch (error) {
 		// 旧い AppView や一時的な失敗。保存先は Nagi のままとして扱う（書き込みは 409 で気づける）。
+		statusFailures.set(current, error);
 		return;
 	}
 	if (get(session) !== current) return;

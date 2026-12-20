@@ -13,7 +13,8 @@
 		signUp,
 	} from '$lib/oauth/session.svelte';
 	import { failureMessage } from '$lib/errors/failure-message';
-	import { isNagiSignupOpen, type SignupHost } from '$lib/oauth/signup-hosts';
+	import { authStartServer, serverForUrl } from '$lib/errors/failure-server';
+	import { isNagiSignupOpen, signupHostUrl, type SignupHost } from '$lib/oauth/signup-hosts';
 	import { m } from '$lib/i18n/i18n.svelte';
 	import { getCrosspostEnabled, markCrosspostPending } from '$lib/crosspost/preferences';
 	import HandleInput from '$lib/components/HandleInput.svelte';
@@ -117,7 +118,14 @@
 				: failureMessage(
 						error,
 						lead,
-						login ? { rejected: checkHandle, auth: checkHandle, unknown: checkHandle } : {},
+						login
+							? {
+									rejected: checkHandle,
+									auth: checkHandle,
+									unknown: checkHandle,
+									server: authStartServer,
+								}
+							: { server: serverForUrl(signupHostUrl(action)) },
 					);
 			if (login) oauthError.set(message);
 			else signupError = message;

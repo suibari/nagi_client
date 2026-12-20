@@ -1,7 +1,7 @@
 import { classifyFailure, hasAuthFailure } from '$lib/errors/failure-kind';
+import { failedRequestHost, serverForHost } from '$lib/errors/failure-server';
 import { m } from '$lib/i18n/i18n.svelte';
 import { isTransientOAuthFailure } from './diagnostics';
-import { NAGI_SIGNUP_URL } from './signup-hosts';
 
 /** 起動時の復元のやり直しまでの待ち時間（AUTH-02）。最後の値を繰り返す。 */
 export const RESTORE_RETRY_DELAYS_MS = [5_000, 15_000, 30_000, 60_000, 300_000];
@@ -21,49 +21,18 @@ export function isRetryableRestoreFailure(error: unknown): boolean {
 
 export type RestoreWaiting = { kind: RestoreWaitingKind; host: string | null };
 
-/**
- * 失敗した要求の宛先のホスト名。ライブラリのエラーは、要求を `request`（FetchRequestError）、
- * 応答を `response`（FetchResponseError・OAuthResponseError）、または `cause` の Request に持つ。
- */
-export function failedRequestHost(error: unknown): string | null {
-	let current: unknown = error;
-	// cause を循環して持つエラーで止まらないよう、深さを区切る。
-	for (let depth = 0; depth < 6 && current && typeof current === 'object'; depth++) {
-		const node = current as {
-			url?: unknown;
-			request?: { url?: unknown };
-			response?: { url?: unknown };
-			cause?: unknown;
-		};
-		for (const url of [
-			node.request?.url,
-			node.response?.url,
-			typeof Request !== 'undefined' && current instanceof Request ? node.url : undefined,
-		]) {
-			if (typeof url !== 'string' || !url) continue;
-			try {
-				return new URL(url).host || null;
-			} catch {
-				// 相対URLなどは宛先として使わない。
-			}
-		}
-		current = node.cause;
-	}
-	return null;
-}
-
 export const restoreWaitingState = (error: unknown): RestoreWaiting =>
 	classifyFailure(error) === 'offline'
 		? { kind: 'offline', host: null }
 		: { kind: 'unavailable', host: failedRequestHost(error) };
 
-const NAGI_SERVER_HOST = new URL(NAGI_SIGNUP_URL).host;
-
-/** やり直し中の案内。エラーの切り分けのため、接続できないサーバーを名指しする（AUTH-02）。 */
+/** やり直し中の案内。エラーの切り分けのため、接続できないサーバーを名指しする（AUTH-02・UI-24）。 */
 export function restoreWaitingMessage(waiting: RestoreWaiting): string {
 	if (waiting.kind === 'offline') return m.oauthRestoreWaitingOffline();
-	if (waiting.host === NAGI_SERVER_HOST) return m.oauthRestoreWaitingNagi();
-	if (waiting.host) return m.oauthRestoreWaitingHost({ host: waiting.host });
+	const server = serverForHost(waiting.host);
+	if (server?.kind === 'nagi') return m.oauthRestoreWaitingNagi();
+	if (server?.kind === 'bluesky') return m.oauthRestoreWaitingBluesky({ host: server.host });
+	if (server?.kind === 'user') return m.oauthRestoreWaitingHost({ host: server.host });
 	return m.oauthRestoreWaitingUnavailable();
 }
 

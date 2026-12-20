@@ -377,7 +377,7 @@ export const ja = {
 	addAccountDescription: 'ほかのアカウントでもログインし、切り替えて使う',
 	accountSwitching: 'アカウントを切り替えています',
 	accountSwitchFailed: 'アカウントを切り替えられませんでした',
-	accountSwitchError: '切り替えられませんでした。通信状況を確かめて、もう一度お試しください。',
+	accountSwitchLead: '切り替えられませんでした。',
 	accountForget: 'この端末から削除',
 	accountForgetAria: (p: { name: string }) => `${p.name}をこの端末の一覧から削除します`,
 	accountForgetNote: 'この端末の一覧から外します。アカウント自体は削除されません。',
@@ -501,7 +501,7 @@ export const ja = {
 	videoErrorMetadata: 'この動画を読み込めませんでした',
 	videoErrorLimit: '今日送れる動画の上限に達しました。明日もう一度お試しください',
 	videoErrorScope: '動画を送るには、権限を更新して再ログインしてください',
-	videoErrorUpload: '動画を送信できませんでした。通信状態を確認して、もう一度お試しください',
+	videoUploadLead: '動画を送信できませんでした。',
 	videoErrorProcessing: '動画を変換できませんでした。別の動画でお試しください',
 	videoErrorDuplicate:
 		'この動画は以前に送信済みのため、もう一度は送れません。少し編集した動画か、別の動画を選んでください',
@@ -1202,6 +1202,13 @@ export const ja = {
 	// 失敗の文言（UI-24）。lead は「何ができなかったか」の1文目。
 	failureUnavailable: (p: { lead: string }) =>
 		`${p.lead}サーバーに接続できないため、時間をおいて、もう一度お試しください。`,
+	// 接続できないサーバーを名指しする文言（UI-24）。
+	failureUnavailableNagi: (p: { lead: string }) =>
+		`${p.lead}Nagiのサーバーに接続できないため、時間をおいて、もう一度お試しください。`,
+	failureUnavailableHost: (p: { lead: string; host: string }) =>
+		`${p.lead}ご利用のサーバー（${p.host}）に接続できないため、時間をおいて、もう一度お試しください。`,
+	failureUnavailableBluesky: (p: { lead: string; host: string }) =>
+		`${p.lead}Blueskyのサーバー（${p.host}）に接続できないため、時間をおいて、もう一度お試しください。`,
 	failureOffline: (p: { lead: string }) =>
 		`${p.lead}インターネットに接続されていないようです。接続を確認して、もう一度お試しください。`,
 	failureAuth: (p: { lead: string }) => `${p.lead}もう一度ログインしてから、お試しください。`,
@@ -1224,6 +1231,8 @@ export const ja = {
 		'Nagiのサーバーに接続できないため、ログイン状態を確認できていません。復旧までしばらくお待ちください。自動で確認を続けます。',
 	oauthRestoreWaitingHost: (p: { host: string }) =>
 		`ご利用のサーバー（${p.host}）に接続できないため、ログイン状態を確認できていません。復旧までしばらくお待ちください。自動で確認を続けます。`,
+	oauthRestoreWaitingBluesky: (p: { host: string }) =>
+		`Blueskyのサーバー（${p.host}）に接続できないため、ログイン状態を確認できていません。復旧までしばらくお待ちください。自動で確認を続けます。`,
 	oauthRestoreWaitingOffline:
 		'インターネットに接続されていないため、ログイン状態を確認できていません。接続が戻ると、自動で確認を続けます。',
 	oauthRestoreRetryNow: 'もう一度確認する',

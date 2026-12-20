@@ -16,8 +16,8 @@ vi.mock('./diagnostics', async (importOriginal) => ({
 }));
 
 import { FetchRequestError, FetchResponseError, OAuthResponseError } from '@atproto/oauth-client';
+import { failedRequestHost } from '$lib/errors/failure-server';
 import {
-	failedRequestHost,
 	isRetryableRestoreFailure,
 	RESTORE_RETRY_DELAYS_MS,
 	restoreWaitingMessage,
@@ -29,6 +29,7 @@ import {
 	oauthReady,
 	restoreWaiting,
 	session,
+	userPdsServer,
 	type OAuthSession,
 } from './session.svelte';
 
@@ -284,12 +285,15 @@ describe('restore waiting notice', () => {
 		expect(failedRequestHost(unavailable())).toBeNull();
 	});
 
-	it('names the Nagi server, the user server by host, or falls back to the generic text', () => {
+	it('names the Nagi server, a Bluesky server or the user server by host, or falls back to the generic text', () => {
 		expect(restoreWaitingMessage({ kind: 'unavailable', host: 'pds.nagi.nexus' })).toBe(
 			'Nagiのサーバーに接続できないため、ログイン状態を確認できていません。復旧までしばらくお待ちください。自動で確認を続けます。',
 		);
 		expect(restoreWaitingMessage({ kind: 'unavailable', host: 'bsky.social' })).toBe(
-			'ご利用のサーバー（bsky.social）に接続できないため、ログイン状態を確認できていません。復旧までしばらくお待ちください。自動で確認を続けます。',
+			'Blueskyのサーバー（bsky.social）に接続できないため、ログイン状態を確認できていません。復旧までしばらくお待ちください。自動で確認を続けます。',
+		);
+		expect(restoreWaitingMessage({ kind: 'unavailable', host: 'pds.example.com' })).toBe(
+			'ご利用のサーバー（pds.example.com）に接続できないため、ログイン状態を確認できていません。復旧までしばらくお待ちください。自動で確認を続けます。',
 		);
 		expect(restoreWaitingMessage({ kind: 'unavailable', host: null })).toBe(
 			'サーバーに接続できないため、ログイン状態を確認できていません。自動で確認を続けます。',
@@ -297,5 +301,19 @@ describe('restore waiting notice', () => {
 		expect(restoreWaitingMessage({ kind: 'offline', host: null })).toBe(
 			'インターネットに接続されていないため、ログイン状態を確認できていません。接続が戻ると、自動で確認を続けます。',
 		);
+	});
+});
+
+describe('userPdsServer (UI-24)', () => {
+	it('ログインしたアカウントの PDS を、失敗の文言の接続先として覚える', async () => {
+		const withPds = (aud: string) =>
+			({ did: DID, getTokenInfo: vi.fn(async () => ({ aud })) }) as unknown as OAuthSession;
+		oauth.init.mockResolvedValue({ session: withPds('https://pds.example.com') });
+		await initOAuth();
+		await vi.waitFor(() =>
+			expect(userPdsServer()).toEqual({ kind: 'user', host: 'pds.example.com' }),
+		);
+		session.set(null);
+		expect(userPdsServer()).toBeNull();
 	});
 });

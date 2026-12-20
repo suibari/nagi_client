@@ -211,7 +211,7 @@ test('when the saved position cannot be loaded, offers retry, moving to what loa
 	await open(page, [range(10, null)], pagesOf(1020, 1), mock);
 	await continueButton(page).click();
 	await expect(continueFailure(page)).toContainText(
-		'前回の続きまで読み込めませんでした。サーバーに接続できないため、時間をおいて、もう一度お試しください。',
+		'前回の続きまで読み込めませんでした。Nagiのサーバーに接続できないため、時間をおいて、もう一度お試しください。',
 	);
 	await expect(continueFailure(page).getByRole('button', { name: 'もう一度' })).toBeVisible();
 	await expect(continueFailure(page).getByRole('button', { name: '閉じる' })).toBeVisible();

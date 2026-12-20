@@ -3,7 +3,8 @@
 	import Button from '$lib/components/Button.svelte';
 	import { onDestroy } from 'svelte';
 	import { m } from '$lib/i18n/i18n.svelte';
-	import { session, signIn } from '$lib/oauth/session.svelte';
+	import { failureMessage } from '$lib/errors/failure-message';
+	import { session, signIn, userPdsServer } from '$lib/oauth/session.svelte';
 	import { grantedOptIns } from '$lib/optin/scope-optin';
 	import type { VideoErrorCode } from '$lib/video';
 	import { VideoAttachment } from '$lib/video-attachment.svelte';
@@ -34,11 +35,15 @@
 		metadata: m.videoErrorMetadata,
 		limit: m.videoErrorLimit,
 		scope: m.videoErrorScope,
-		upload: m.videoErrorUpload,
+		// 送信の失敗は UI-24 の分類で出す。動画サービスか、送信の許可を出す利用者のサーバー。
+		upload: () => failureMessage(video?.failure, m.videoUploadLead(), { server: userPdsServer }),
 		processing: m.videoErrorProcessing,
-		aborted: m.videoErrorUpload,
+		aborted: () => m.failureRetry({ lead: m.videoUploadLead() }),
 		duplicate: m.videoErrorDuplicate,
 	};
+	const errorMessage = $derived(
+		video?.status === 'error' && video.error ? errorMessages[video.error]() : '',
+	);
 	const status = $derived.by(() => {
 		if (!video) return '';
 		if (video.status === 'preparing') return m.videoPreparing();
@@ -124,7 +129,7 @@
 					<span class="video-attachment-message"
 						><Icon name="warning" size={14} />{video.error === 'scope' && reauthError
 							? reauthError
-							: errorMessages[video.error]()}</span
+							: errorMessage}</span
 					>
 					{#if video.error === 'scope'}
 						<Button variant="secondary" size="sm" type="button" onclick={() => void reauthorize()}

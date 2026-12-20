@@ -61,6 +61,9 @@ describe('failureMessage', () => {
 describe('失敗の文言', () => {
 	const keys = [
 		'failureUnavailable',
+		'failureUnavailableNagi',
+		'failureUnavailableHost',
+		'failureUnavailableBluesky',
 		'failureOffline',
 		'failureAuth',
 		'failureRetry',
@@ -78,7 +81,7 @@ describe('失敗の文言', () => {
 				const value = catalog[key];
 				const text =
 					typeof value === 'function'
-						? (value as (p: never) => string)({ lead: '' } as never)
+						? (value as (p: never) => string)({ lead: '', host: 'example.com' } as never)
 						: value;
 				if (typeof text === 'string')
 					expect(text, key).not.toMatch(/PDS|com\.atproto|com\.suibari/);
@@ -88,6 +91,9 @@ describe('失敗の文言', () => {
 
 	it('サーバー障害の日本語は敬語で終わる', () => {
 		expect(ja.failureUnavailable({ lead: '' })).toMatch(/ください。$/);
+		expect(ja.failureUnavailableNagi({ lead: '' })).toMatch(/ください。$/);
+		expect(ja.failureUnavailableHost({ lead: '', host: 'x' })).toMatch(/ください。$/);
+		expect(ja.failureUnavailableBluesky({ lead: '', host: 'x' })).toMatch(/ください。$/);
 		expect(ja.failureOffline({ lead: '' })).toMatch(/ください。$/);
 	});
 });

@@ -2,7 +2,7 @@
 	import { welcomeTutorial } from '$lib/onboarding/tutorial.svelte';
 	import { onDestroy, tick } from 'svelte';
 	import type { ActorView, EmojiView, ReactionView } from '$lib/api/types';
-	import { session } from '$lib/oauth/session.svelte';
+	import { session, userPdsServer } from '$lib/oauth/session.svelte';
 	import {
 		ReactionMigratingError,
 		sendReaction,
@@ -274,8 +274,10 @@
 			onchange?.(local);
 			if (error instanceof ReactionMigratingError) postFollowNotice.notify(m.reactionMigrating());
 			// FEED-27。失敗したのは want へ向かう操作。
-			else if (sync.want) notifyFailure('reaction-add', error, m.reactionAddLead());
-			else notifyFailure('reaction-remove', error, m.reactionRemoveLead());
+			else if (sync.want)
+				notifyFailure('reaction-add', error, m.reactionAddLead(), { server: userPdsServer });
+			else
+				notifyFailure('reaction-remove', error, m.reactionRemoveLead(), { server: userPdsServer });
 		} finally {
 			pending.delete(key);
 			if (syncs.get(key) === sync) syncs.delete(key);

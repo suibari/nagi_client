@@ -2,14 +2,19 @@
 	import { tick } from 'svelte';
 	import { m } from '$lib/i18n/i18n.svelte';
 	import { registeredAccounts } from '$lib/oauth/accounts.svelte';
-	import { addAccount, chooseAccount, logOutCurrent } from '$lib/oauth/account-actions';
+	import {
+		accountSwitchFailureMessage,
+		addAccount,
+		chooseAccount,
+		logOutCurrent,
+	} from '$lib/oauth/account-actions';
 	import Avatar from '../Avatar.svelte';
 	import Icon from './Icon.svelte';
 
 	let { currentDid }: { currentDid: string } = $props();
 
 	let open = $state(false);
-	let failed = $state(false);
+	let failure = $state('');
 	let trigger = $state<HTMLButtonElement>();
 	let popup = $state<HTMLDivElement>();
 	let wrap = $state<HTMLDivElement>();
@@ -49,7 +54,7 @@
 
 	async function toggle() {
 		if (open) return close();
-		failed = false;
+		failure = '';
 		place();
 		open = true;
 		await tick();
@@ -75,11 +80,11 @@
 
 	async function choose(did: string) {
 		if (did === currentDid) return close();
-		failed = false;
+		failure = '';
 		try {
 			await chooseAccount(did);
-		} catch {
-			failed = true;
+		} catch (error) {
+			failure = accountSwitchFailureMessage(error);
 		}
 	}
 </script>
@@ -127,7 +132,7 @@
 						>{/if}
 				</button>
 			{/each}
-			{#if failed}<p class="account-menu-error" role="alert">{m.accountSwitchError()}</p>{/if}
+			{#if failure}<p class="account-menu-error" role="alert">{failure}</p>{/if}
 			<hr />
 			<button
 				type="button"

@@ -112,7 +112,7 @@ test('失敗したら表示を止めて理由を出し、もう一度復元で�
 
 	await expect(row(page, draft.text).getByRole('status')).toHaveCount(0);
 	await expect(row(page, draft.text).getByRole('alert')).toHaveText(
-		'下書きを復元できませんでした。サーバーに接続できないため、時間をおいて、もう一度お試しください。',
+		'下書きを復元できませんでした。Nagiのサーバーに接続できないため、時間をおいて、もう一度お試しください。',
 	);
 	await expect(page.getByRole('button', { name: '下書き一覧を閉じる' })).toBeEnabled();
 	expect(deleted).toEqual([]);

@@ -5,6 +5,10 @@ export const NAGI_SIGNUP_URL = 'https://pds.nagi.nexus';
 
 export type SignupHost = 'nagi' | 'bluesky';
 
+/** 登録先のOAuthの入口。 */
+export const signupHostUrl = (host: SignupHost): string =>
+	host === 'nagi' ? NAGI_SIGNUP_URL : BLUESKY_ENTRYWAY_URL;
+
 const AVAILABILITY_TIMEOUT_MS = 2500;
 
 /** 一般登録を受け付けていると確かめられたときだけ true（AUTH-07）。 */

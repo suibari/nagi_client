@@ -3,7 +3,9 @@ import { expect, test, type Page, type Route } from '@playwright/test';
 // UI-24・UI-25・POST-09・FEED-27: サーバー障害時の操作の失敗表示。
 const did = 'did:plc:crosspost-viewer';
 const cid = 'bafyreidnq5e4j7qaw5l4dpa4g5vjt4y5dpjywqrnit23nkrnnjwf5f24xi';
-const UNAVAILABLE = 'サーバーに接続できないため、時間をおいて、もう一度お試しください。';
+// 投稿・リアクション・編集・削除の送り先は利用者の PDS（ハーネスでは pds.example.com）。
+const UNAVAILABLE =
+	'ご利用のサーバー（pds.example.com）に接続できないため、時間をおいて、もう一度お試しください。';
 
 type Fail = (route: Route) => Promise<void>;
 const status503: Fail = (route) =>
@@ -12,7 +14,7 @@ const unreachable: Fail = (route) => route.abort('connectionrefused');
 const status400: Fail = (route) =>
 	route.fulfill({ status: 400, json: { error: 'InvalidRequest', message: 'Bad reply' } });
 
-type Fails = { create?: Fail; reaction?: Fail; put?: Fail; remove?: Fail };
+type Fails = { create?: Fail; reaction?: Fail; put?: Fail; remove?: Fail; storage?: Fail };
 
 async function setup(page: Page, fail: Fails = {}, locale: 'ja' | 'en' = 'ja') {
 	await page.addInitScript((value) => {
@@ -54,7 +56,9 @@ async function setup(page: Page, fail: Fails = {}, locale: 'ja' | 'en' = 'ja') {
 	await page.route('**/xrpc/com.suibari.nagi.**', (route) => route.fulfill({ json: {} }));
 	// リアクションの保存先は Nagi（公開 repo へ書く）とする（FEED-13）。
 	await page.route('**/xrpc/com.suibari.nagi.getPrivateSpaceStatus**', (route) =>
-		route.fulfill({ json: { enabled: false, storage: 'appview' } }),
+		fail.storage
+			? fail.storage(route)
+			: route.fulfill({ json: { enabled: false, storage: 'appview' } }),
 	);
 	await page.goto('/dev/e2e/crosspost');
 	await expect(page.getByTestId('local')).toBeVisible();
@@ -114,7 +118,7 @@ test.describe('投稿（POST-09）', () => {
 			send: /^(Reply|Post)/,
 		});
 		await expect(composer.getByRole('alert')).toHaveText(
-			'Could not save the post. The server could not be reached. Please wait a while and try again.',
+			'Could not save the post. Your server (pds.example.com) could not be reached. Please wait a while and try again.',
 		);
 	});
 });
@@ -161,6 +165,15 @@ test.describe('リアクション（FEED-27）', () => {
 		await react(page, 'other');
 		await page.waitForTimeout(500);
 		await expect(notice).toHaveCount(0);
+	});
+
+	test('保存先を確かめられないときは、Nagiのサーバーを名指す', async ({ page }) => {
+		await setup(page, { storage: status503 });
+		const notice = page.locator('.post-follow-notice');
+		await react(page, 'local');
+		await expect(notice).toContainText(
+			'リアクションできませんでした。Nagiのサーバーに接続できないため、時間をおいて、もう一度お試しください。',
+		);
 	});
 });
 
