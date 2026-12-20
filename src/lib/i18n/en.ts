@@ -1458,6 +1458,10 @@ export const en: Messages = {
 	pushUnsupported: 'This device or browser does not support push notifications.',
 	pushBlocked:
 		'Notifications are blocked by your browser. Change the site notification permission to “Allow”.',
+	pushIntentBlocked:
+		'You turned on notifications on this device, but your browser is now blocking them, so they are not being delivered. Change the site notification permission to “Allow” and they will turn back on the next time you open Nagi.',
+	pushIntentPermissionReset:
+		'You turned on notifications on this device, but the browser permission was removed, so they are not being delivered. Turn them on again to see the permission prompt.',
 	pushIosInstallNote:
 		'On iPhone and iPad, add Nagi to your Home Screen from the Share menu and open it as an app to enable push notifications.',
 	pushAuthRequired:

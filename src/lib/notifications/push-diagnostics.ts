@@ -6,6 +6,7 @@ export type PushDiagnostic =
 	| { event: 'subscribed'; created: boolean }
 	| { event: 'unsubscribed'; trigger: 'settings' | 'account_removed' }
 	| { event: 'subscription-lost'; installations: number }
+	| { event: 'subscription-repaired' }
 	| { event: 'server-invalidated' };
 
 const MAX_INSTALLATIONS = 5;

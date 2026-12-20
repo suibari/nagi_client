@@ -26,6 +26,7 @@ import {
 	savePushDisableRecord,
 	type PushDisableReason,
 } from './push-disable-reason';
+import { loadPushIntent, savePushIntent, turnOffAllPushIntents } from './push-intent';
 
 /**
  * Web Push の購読状態と購読/解除の操作をまとめたモジュール。
@@ -64,6 +65,13 @@ export function needsStandaloneForPush(): boolean {
 	if (typeof window === 'undefined') return false;
 	const iOS = /iP(hone|ad|od)/.test(navigator.userAgent);
 	return iOS && !isStandalone() && !('PushManager' in window);
+}
+
+function subscribeBrowser(reg: ServiceWorkerRegistration): Promise<PushSubscription> {
+	return reg.pushManager.subscribe({
+		userVisibleOnly: true,
+		applicationServerKey: urlBase64ToUint8Array(PUBLIC_VAPID_KEY) as BufferSource,
+	});
 }
 
 function urlBase64ToUint8Array(base64String: string): Uint8Array {
@@ -119,10 +127,14 @@ function setError(error: PushError): void {
 	pushState.phase = 'error';
 }
 
-/** リアクティブな購読状態。トグルは端末側、registeredはAppView側の状態を表す。 */
+/**
+ * リアクティブな購読状態。トグルは端末側、registeredはAppView側の状態を表す。
+ * intentOn は今のアカウントがこの端末でPushを受け取りたいと記録しているか（NOTIFY-15）。
+ */
 export const pushState = $state({
 	supported: false,
 	permission: 'default' as NotificationPermission,
+	intentOn: false,
 	browserSubscribed: false,
 	registration: 'none' as PushRegistration,
 	registered: false,
@@ -185,10 +197,12 @@ async function refreshPushStateOnce(): Promise<void> {
 	pushState.registration = 'checking';
 	pushState.error = null;
 	pushState.permission = Notification.permission;
+	const did = get(session)?.did;
 	try {
 		const reg = await navigator.serviceWorker.ready;
-		const sub = await reg.pushManager.getSubscription();
+		let sub = await reg.pushManager.getSubscription();
 		pushState.browserSubscribed = !!sub;
+		const repairing = !sub;
 		if (!sub) {
 			const installations = await listPushInstallations().catch(() => []);
 			if (installations.length) {
@@ -197,11 +211,22 @@ async function refreshPushStateOnce(): Promise<void> {
 				savePushDisableRecord(reason);
 				await forgetInstallations(installations, reason);
 			}
-			setReady(false);
-			return;
+			// 修復は意思と許可だけで決める（NOTIFY-16）。端末の解除記録（NOTIFY-14）は登録の成功で消えるので条件にしない。
+			pushState.intentOn = !!did && loadPushIntent(did) === 'on';
+			// 許可が取り消されていたら、利用者の操作なしに許可を求めない。設定画面で案内する。
+			if (!pushState.intentOn || pushState.permission !== 'granted') {
+				setReady(false);
+				return;
+			}
+			sub = await subscribeBrowser(reg);
+			pushState.browserSubscribed = true;
 		}
+		// 意思を記録する前から購読していた端末も、購読があればONの意思として引き継ぐ。
+		if (did) savePushIntent(did, 'on');
+		pushState.intentOn = !!did;
 		await registerCurrentSubscription(sub);
 		setReady(true);
+		if (repairing) reportPushDiagnostic({ event: 'subscription-repaired' });
 	} catch (error) {
 		console.error('[push] refresh/register failed', error);
 		setError(classifyError(error, 'registration-failed'));
@@ -229,14 +254,12 @@ export async function enablePush(): Promise<boolean> {
 		}
 		const reg = await navigator.serviceWorker.ready;
 		const existing = await reg.pushManager.getSubscription();
-		const sub =
-			existing ??
-			(await reg.pushManager.subscribe({
-				userVisibleOnly: true,
-				applicationServerKey: urlBase64ToUint8Array(PUBLIC_VAPID_KEY) as BufferSource,
-			}));
+		const sub = existing ?? (await subscribeBrowser(reg));
 		if (!existing) created = sub;
 		pushState.browserSubscribed = true;
+		const did = get(session)?.did;
+		if (did) savePushIntent(did, 'on');
+		pushState.intentOn = !!did;
 		await registerCurrentSubscription(sub);
 		setReady(true);
 		reportPushDiagnostic({ event: 'subscribed', created: !existing });
@@ -258,6 +281,9 @@ export async function disablePush(): Promise<void> {
 	pushState.busy = true;
 	pushState.phase = 'disabling';
 	pushState.error = null;
+	// 解除の成否にかかわらず、明示的にOFFにした端末は自動で購読し直さない。
+	turnOffAllPushIntents(get(session)?.did);
+	pushState.intentOn = false;
 	try {
 		await removeCurrentSubscription();
 		pushState.browserSubscribed = false;

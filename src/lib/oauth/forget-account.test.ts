@@ -18,6 +18,7 @@ vi.mock('./diagnostics', () => ({
 	requestPersistentOAuthStorage: vi.fn(),
 }));
 
+import { loadPushIntent, savePushIntent } from '$lib/notifications/push-intent';
 import { registeredAccounts } from './accounts.svelte';
 import {
 	FORGET_ACCOUNT_STEP_TIMEOUT_MS,
@@ -74,6 +75,14 @@ describe('forgetAccount', () => {
 		expect(calls).toEqual([`push:${BOB}`, `revoke:${BOB}`, `authorized-at:${BOB}`]);
 		expect(push.unsubscribeAccount).toHaveBeenCalledWith(BOB, 'account_removed');
 		expect(oauth.forgetSession).toHaveBeenCalledWith(BOB, FORGET_ACCOUNT_STEP_TIMEOUT_MS);
+	});
+
+	it('forgets the Push intent of the removed account only (NOTIFY-15)', async () => {
+		savePushIntent(ALICE, 'on');
+		savePushIntent(BOB, 'on');
+		await forgetAccount(BOB);
+		expect(loadPushIntent(BOB)).toBeNull();
+		expect(loadPushIntent(ALICE)).toBe('on');
 	});
 
 	it('removes the account from the list before the cleanup finishes', async () => {

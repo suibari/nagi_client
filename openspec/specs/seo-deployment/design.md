@@ -96,7 +96,7 @@ SEO-12では、シェアの操作を押した時点で `share_click` を送る�
 
 SEO-14では、callbackでセッションを得た時刻を、DIDをキーとして端末の `nagi.oauth.authorized-at` に保存する。SDKの保存するセッションには認可時刻が無いためである。複数アカウントの端末（AUTH-12）があるので、端末全体で1つの値にはしない。復元とトークン更新では改めない。ログアウト・データ削除・取り外しでは、終了の計測を送った後に消す。経過日数は14日の境界の前後を見分けられるよう0.1日単位で切り捨て、365日を上限とし、記録が無ければ `null` とする。callbackの失敗では、マーカーが以前のアカウントを指し得るので `null` にする。
 
-SEO-15では、Pushの購読・解除・消失の検出・サーバー側の無効化の検出を、OAuth診断と同じ `sendDiagnosticEvent` で送る。Umamiのページ欄は `/push` とする。Vercelは既存の `redactOAuthAnalyticsUrl` で全カスタムイベントが `/oauth` になるが、イベント名で区別できる。サーバー側の無効化は、AppViewがプッシュサービスの404・410で購読行のcapabilityを消した後、クライアントのcapabilityでの更新が `401 invalid_capability` で拒否されたことで検出する。AppView側の理由とは突き合わせない（理由コードは #461）。消失は登録の解除を始める前に1回送り、Service Workerの `pushsubscriptionchange` は画面が無いと送れないので計測しない。
+SEO-15では、Pushの購読・解除・消失の検出・サーバー側の無効化の検出を、OAuth診断と同じ `sendDiagnosticEvent` で送る。Umamiのページ欄は `/push` とする。Vercelは既存の `redactOAuthAnalyticsUrl` で全カスタムイベントが `/oauth` になるが、イベント名で区別できる。サーバー側の無効化は、AppViewがプッシュサービスの404・410で購読行のcapabilityを消した後、クライアントのcapabilityでの更新が `401 invalid_capability` で拒否されたことで検出する。AppView側の理由とは突き合わせない（理由コードは #461）。消失は登録の解除を始める前に1回送り、Service Workerの `pushsubscriptionchange` は画面が無いと送れないので計測しない。Pushの意思による自動の購読し直し（NOTIFY-16、issue #462）は、AppViewへの登録まで成功したときだけ `push_subscription_repaired` を送り、成功件数だけを数える（オーナー判断、2026-12-20）。同期は契機を受け取らず、起動・ログイン・アカウントの切り替えはどれも画面全体の読み込みから同じ同期を通るので、契機の項目は付けない。消失の後に購読し直した場合は、同じ同期で `push_subscription_lost` の後に送られる。
 
 各イベントの読み方（期待どおりの満了と異常の見分け方）は change [measure-session-and-push-lifecycle](../../changes/measure-session-and-push-lifecycle/design.md) の「計測の見方」にまとめた。
 

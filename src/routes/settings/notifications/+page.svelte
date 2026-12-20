@@ -215,8 +215,11 @@
 			{:else if !pushState.supported}
 				<SettingRow description={m.pushUnsupported()} />
 			{:else if pushState.permission === 'denied'}
-				<SettingRow description={m.pushBlocked()} />
+				<SettingRow description={pushState.intentOn ? m.pushIntentBlocked() : m.pushBlocked()} />
 			{:else}
+				{#if pushState.intentOn && !pushState.browserSubscribed && pushState.permission === 'default'}
+					<SettingRow description={m.pushIntentPermissionReset()} />
+				{/if}
 				<SettingRow label={m.pushEnableLabel()} description={m.pushDeviceNote()}>
 					{#snippet control({ labelId, descriptionId })}
 						<ToggleSwitch

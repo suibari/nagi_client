@@ -31,6 +31,7 @@ describe('reportPushDiagnostic (SEO-15)', () => {
 		reportPushDiagnostic({ event: 'subscribed', created: true });
 		reportPushDiagnostic({ event: 'unsubscribed', trigger: 'account_removed' });
 		reportPushDiagnostic({ event: 'server-invalidated' });
+		reportPushDiagnostic({ event: 'subscription-repaired' });
 		expect(sent.track.mock.calls).toEqual([
 			['push_subscribed', { created: true, permission: 'unsupported', display: 'unknown' }],
 			[
@@ -38,6 +39,7 @@ describe('reportPushDiagnostic (SEO-15)', () => {
 				{ trigger: 'account_removed', permission: 'unsupported', display: 'unknown' },
 			],
 			['push_server_invalidated', { permission: 'unsupported', display: 'unknown' }],
+			['push_subscription_repaired', { permission: 'unsupported', display: 'unknown' }],
 		]);
 	});
 

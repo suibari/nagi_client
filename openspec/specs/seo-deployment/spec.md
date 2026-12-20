@@ -26,7 +26,7 @@ SvelteKitの静的HTMLとSPA fallback、Vercel Functionsを組み合わせる。
 | シェア操作の計測       | シェアの操作が押された回数を宛先とシェアの種類ごとに集計する。       | [SEO-12](#seo-12) |
 | 投稿インテントの解析   | `/compose` で受け取った文面をアクセス解析へ送らない。                | [SEO-13](#seo-13) |
 | 認可からの経過日数     | OAuth診断に、ログインの認可からの経過日数を付ける。                  | [SEO-14](#seo-14) |
-| Push購読の計測         | 端末のPush購読の購読・解除・消失・サーバー側の無効化を記録する。     | [SEO-15](#seo-15) |
+| Push購読の計測         | 端末のPush購読の購読・解除・消失・無効化・自動の修復を記録する。     | [SEO-15](#seo-15) |
 
 ### 主な利用の流れ
 
@@ -473,7 +473,7 @@ SEO-08の送信条件の範囲で、UI-13のシェアの操作と、UI-18の「N
 
 ### Requirement: SEO-15 Push購読の状態遷移の計測
 
-クライアントは、この端末のPush購読の状態遷移を、SEO-08のOAuth診断と同じ送信条件でVercelとUmamiに記録しなければならない（MUST）。イベントの種類は購読 `push_subscribed`、解除 `push_unsubscribed`、消失の検出 `push_subscription_lost`、サーバー側の無効化の検出 `push_server_invalidated` とする。各イベントには通知の許可状態 `permission`（`granted`・`denied`・`default`）と表示モード `display` を付ける。Umamiのページ欄は固定パス `/push` とする。
+クライアントは、この端末のPush購読の状態遷移を、SEO-08のOAuth診断と同じ送信条件でVercelとUmamiに記録しなければならない（MUST）。イベントの種類は購読 `push_subscribed`、解除 `push_unsubscribed`、消失の検出 `push_subscription_lost`、サーバー側の無効化の検出 `push_server_invalidated`、自動の購読し直し `push_subscription_repaired` とする。各イベントには通知の許可状態 `permission`（`granted`・`denied`・`default`）と表示モード `display` を付ける。Umamiのページ欄は固定パス `/push` とする。
 
 #### Scenario: Pushをオンにする
 
@@ -499,6 +499,16 @@ SEO-08の送信条件の範囲で、UI-13のシェアの操作と、UI-18の「N
 
 - **WHEN** 端末固有のcapabilityで購読を更新したとき、AppViewが `invalid_capability` として拒否する
 - **THEN** `push_server_invalidated` を送り、従来どおり認証済みの経路で登録し直す
+
+#### Scenario: 消えた購読を自動で購読し直す
+
+- **WHEN** 同期で、ブラウザの購読が無い端末をPushの意思（NOTIFY-15）にもとづいて購読し直し（NOTIFY-16）、AppViewへの登録まで成功する
+- **THEN** `push_subscription_repaired` を1回送る。項目は `permission` と `display` だけとし、同期の契機（起動・ログイン・アカウントの切り替え・画面の復帰）は区別しない
+
+#### Scenario: 購読し直しに失敗する
+
+- **WHEN** 購読し直しか、その後のAppViewへの登録が失敗する
+- **THEN** `push_subscription_repaired` を送らない。失敗は計測しない
 
 #### Scenario: Pushの計測項目
 
