@@ -20,6 +20,12 @@ import {
 } from './push-installation';
 import { failedPushStatus, readyPushStatus } from './push-state';
 import { reportPushDiagnostic } from './push-diagnostics';
+import {
+	clearPushDisableRecord,
+	lostSubscriptionReason,
+	savePushDisableRecord,
+	type PushDisableReason,
+} from './push-disable-reason';
 
 /**
  * Web Push の購読状態と購読/解除の操作をまとめたモジュール。
@@ -139,6 +145,7 @@ async function registerCurrentSubscription(sub: PushSubscription): Promise<void>
 	const locale = i18n.locale;
 	await registerPushSubscription({ ...toInput(sub), ...installation, locale });
 	await savePushInstallation(installation);
+	clearPushDisableRecord();
 	registeredLocale = locale;
 }
 
@@ -184,9 +191,12 @@ async function refreshPushStateOnce(): Promise<void> {
 		pushState.browserSubscribed = !!sub;
 		if (!sub) {
 			const installations = await listPushInstallations().catch(() => []);
-			if (installations.length)
+			if (installations.length) {
 				reportPushDiagnostic({ event: 'subscription-lost', installations: installations.length });
-			await forgetInstallations(installations);
+				const reason = lostSubscriptionReason(pushState.permission);
+				savePushDisableRecord(reason);
+				await forgetInstallations(installations, reason);
+			}
 			setReady(false);
 			return;
 		}
@@ -268,10 +278,13 @@ export async function disablePush(): Promise<void> {
 	}
 }
 
-async function forgetInstallations(installations: PushInstallationCredential[]): Promise<void> {
+async function forgetInstallations(
+	installations: PushInstallationCredential[],
+	reason: PushDisableReason,
+): Promise<void> {
 	await Promise.all(
 		installations.map(async (installation) => {
-			await deletePushInstallation(installation).catch(() => undefined);
+			await deletePushInstallation(installation, reason).catch(() => undefined);
 			await clearPushInstallation(installation.recipientDid).catch(() => undefined);
 		}),
 	);
@@ -283,8 +296,10 @@ async function removeCurrentSubscription(): Promise<void> {
 	const reg = await navigator.serviceWorker.ready;
 	const sub = await reg.pushManager.getSubscription();
 	const installations = await listPushInstallations().catch(() => []);
+	const reason = 'explicit_unsubscribe';
+	savePushDisableRecord(reason);
 	if (!sub) {
-		await forgetInstallations(installations);
+		await forgetInstallations(installations, reason);
 		await clearAllPushInstallations().catch(() => undefined);
 		return;
 	}
@@ -292,10 +307,10 @@ async function removeCurrentSubscription(): Promise<void> {
 	let serverError: unknown;
 	const did = get(session)?.did;
 	const results = await Promise.allSettled([
-		...installations.map((installation) => deletePushInstallation(installation)),
+		...installations.map((installation) => deletePushInstallation(installation, reason)),
 		// installationを持たない旧クライアントの行は、認証済みの経路でしか消せない。
 		...(did && !installations.some((item) => item.recipientDid === did)
-			? [deletePushSubscription(sub.endpoint)]
+			? [deletePushSubscription(sub.endpoint, reason)]
 			: []),
 	]);
 	for (const result of results) if (result.status === 'rejected') serverError ??= result.reason;
@@ -338,17 +353,20 @@ export async function refreshPushWithCapability(): Promise<boolean> {
  * ほかのアカウントの登録が残っていればブラウザの購読は外さない。pushState を触らない下請けで、
  * 失敗しても致命的でないので握りつぶす。
  */
-export async function unsubscribeAccount(did: string): Promise<void> {
+export async function unsubscribeAccount(
+	did: string,
+	reason: Extract<PushDisableReason, 'sign_out' | 'data_deletion' | 'account_removed'>,
+): Promise<void> {
 	try {
 		if (!('serviceWorker' in navigator) || !('PushManager' in window)) return;
 		const current = get(session)?.did;
 		const installation = await loadPushInstallation(did).catch(() => null);
 		const reg = await navigator.serviceWorker.ready;
 		const sub = await reg.pushManager.getSubscription();
-		if (installation) await forgetInstallations([installation]);
+		if (installation) await forgetInstallations([installation], reason);
 		// 旧クライアントの登録は使用中のアカウントの認証で消すので、ほかのアカウントには使えない。
 		else if (sub && current === did)
-			await deletePushSubscription(sub.endpoint).catch(() => undefined);
+			await deletePushSubscription(sub.endpoint, reason).catch(() => undefined);
 		const remaining = await listPushInstallations().catch(() => []);
 		// 使用中のアカウントが旧クライアントの登録だけを持つことがあるので、ログイン中は外さない。
 		if (sub && !remaining.length && (!current || current === did) && (await sub.unsubscribe()))

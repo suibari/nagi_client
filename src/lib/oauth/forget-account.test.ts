@@ -72,6 +72,7 @@ describe('forgetAccount', () => {
 		await forgetAccount(BOB);
 		expect(listed()).toEqual([ALICE]);
 		expect(calls).toEqual([`push:${BOB}`, `revoke:${BOB}`, `authorized-at:${BOB}`]);
+		expect(push.unsubscribeAccount).toHaveBeenCalledWith(BOB, 'account_removed');
 		expect(oauth.forgetSession).toHaveBeenCalledWith(BOB, FORGET_ACCOUNT_STEP_TIMEOUT_MS);
 	});
 
@@ -119,5 +120,13 @@ describe('signOut', () => {
 		oauth.signOutSession.mockRejectedValue(new Error('revoke failed'));
 		await expect(signOut()).rejects.toThrow('revoke failed');
 		expect(diagnostics.forgetOAuthAuthorization).toHaveBeenCalledWith(ALICE);
+	});
+
+	it.each([
+		['manual', 'sign_out'],
+		['data-deletion', 'data_deletion'],
+	] as const)('%s では Push の解除理由に %s を送る（NOTIFY-14）', async (reason, pushReason) => {
+		await signOut(reason);
+		expect(push.unsubscribeAccount).toHaveBeenCalledWith(ALICE, pushReason);
 	});
 });

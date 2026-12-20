@@ -9,6 +9,7 @@ import { m } from '$lib/i18n/i18n.svelte';
 import { preferencesViewCache } from '$lib/preferences/view-cache';
 import { rateLimitWait, readRetryAfter, sleep } from './rate-limit';
 import { rateLimitNotice } from './rate-limit-notice.svelte';
+import type { PushDisableReason } from '$lib/notifications/push-disable-reason';
 import type {
 	ActorView,
 	CardBoardView,
@@ -1279,11 +1280,11 @@ export const registerPushSubscription = (input: {
 		},
 		'required',
 	);
-export const deletePushSubscription = (endpoint: string) =>
+export const deletePushSubscription = (endpoint: string, reason: PushDisableReason) =>
 	call<{ deleted: number }>(
 		'com.suibari.nagi.deletePushSubscription',
 		'/xrpc/com.suibari.nagi.deletePushSubscription',
-		{ method: 'POST', body: JSON.stringify({ endpoint }) },
+		{ method: 'POST', body: JSON.stringify({ endpoint, reason }) },
 		'required',
 	);
 export const refreshPushSubscription = (input: {
@@ -1306,11 +1307,21 @@ export const refreshPushSubscription = (input: {
 		},
 		'none',
 	);
-export const deletePushInstallation = (input: { installationId: string; capability: string }) =>
+export const deletePushInstallation = (
+	input: { installationId: string; capability: string },
+	reason: PushDisableReason,
+) =>
 	call<{ deleted: number }>(
 		'com.suibari.nagi.deletePushInstallation',
 		'/xrpc/com.suibari.nagi.deletePushInstallation',
-		{ method: 'POST', body: JSON.stringify(input) },
+		{
+			method: 'POST',
+			body: JSON.stringify({
+				installationId: input.installationId,
+				capability: input.capability,
+				reason,
+			}),
+		},
 		'none',
 	);
 export const translatePost = (uri: string, targetLang: string) =>

@@ -291,7 +291,14 @@ export async function signOut(reason: SignOutReason = 'manual') {
 	// AppView での Push 解除には有効なセッションが要る。動的 import で循環を避ける。
 	try {
 		const { unsubscribeAccount } = await import('$lib/notifications/push.svelte');
-		await unsubscribeAccount(current.did);
+		await unsubscribeAccount(
+			current.did,
+			reason === 'data-deletion'
+				? 'data_deletion'
+				: reason === 'forget'
+					? 'account_removed'
+					: 'sign_out',
+		);
 	} catch {
 		// AUTH-05
 	}
@@ -357,7 +364,7 @@ export async function forgetAccount(did: string): Promise<void> {
 	}
 	try {
 		const { unsubscribeAccount } = await import('$lib/notifications/push.svelte');
-		await withStepTimeout(unsubscribeAccount(did));
+		await withStepTimeout(unsubscribeAccount(did, 'account_removed'));
 	} catch {
 		// NOTIFY-10。解除できなくても端末からは外す。
 	}
