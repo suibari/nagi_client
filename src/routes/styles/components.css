@@ -2941,9 +2941,32 @@ button.reaction-emoji:active {
 .emoji-guide-favorite.active {
 	color: var(--accent);
 }
-.emoji-guide-more {
-	display: flex;
-	justify-content: center;
+.emoji-guide-section {
+	display: grid;
+	gap: 8px;
+}
+.emoji-guide-heading {
+	margin: 0;
+	color: var(--text-strong);
+	font-size: 14px;
+	font-weight: 600;
+}
+.emoji-guide-report {
+	justify-self: start;
+	margin: 2px 0 0;
+	padding: 2px 0;
+	border: 0;
+	background: transparent;
+	color: var(--text-faint);
+	font: inherit;
+	font-size: 12px;
+	text-decoration: underline;
+	text-underline-offset: 2px;
+	cursor: pointer;
+}
+.emoji-guide-report:hover,
+.emoji-guide-report:focus-visible {
+	color: var(--text-strong);
 }
 
 /* AIでつくる */

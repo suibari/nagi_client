@@ -31,7 +31,7 @@ import type {
 	EmojiGenerationView,
 	GuestCardDrawResult,
 	EmojiExplanationView,
-	EmojiGuideItem,
+	EmojiGuideView,
 	EmojiView,
 	UnicodeEmojiView,
 	LinkCardView,
@@ -796,14 +796,11 @@ export const reportEmojiExplanation = (input: {
 		{ method: 'POST', body: JSON.stringify(input) },
 		'required',
 	);
-/**
- * えもじずかんの一覧（API-33）。`draw` は「もっと見る」で応答のキャッシュ（max-age=60）を避けるための値で、
- * AppView は読まない。
- */
-export const getEmojiGuide = (limit: number, draw?: number) =>
-	call<{ emojis: EmojiGuideItem[] }>(
+/** えもじずかんの一覧（API-33）。最近登録された絵文字と、よく使われている絵文字。 */
+export const getEmojiGuide = (recentLimit: number, popularLimit: number) =>
+	call<Partial<EmojiGuideView>>(
 		'com.suibari.nagi.getEmojiGuide',
-		`/xrpc/com.suibari.nagi.getEmojiGuide?limit=${limit}${draw ? `&draw=${draw}` : ''}`,
+		`/xrpc/com.suibari.nagi.getEmojiGuide?recentLimit=${recentLimit}&popularLimit=${popularLimit}`,
 		{},
 		'none',
 	);

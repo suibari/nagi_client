@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { EmojiGuideItem, EmojiView } from '$lib/api/types';
-import { GUIDE_SIZE, visibleGuideItems } from './emojiGuide';
+import { guideSections, POPULAR_SIZE, RECENT_SIZE, shuffled } from './emojiGuide';
 
 const emoji = (name: string): EmojiView =>
 	({
@@ -22,33 +22,47 @@ const item = (name: string, explained = true): EmojiGuideItem => ({
 			}
 		: {}),
 });
+const names = (items: EmojiGuideItem[]) => items.map((v) => v.emoji.name);
+const none = () => false;
 
-describe('visibleGuideItems (EMOJI-11)', () => {
-	it('ミュート・全体非表示の絵文字を除き、30個にする', () => {
-		const items = Array.from({ length: 45 }, (_, i) => item(`e${i}`));
-		const hidden = new Set([items[0].emoji.uri, items[3].emoji.uri]);
-		const visible = visibleGuideItems(items, (e) => hidden.has(e.uri));
-		expect(visible).toHaveLength(GUIDE_SIZE);
-		expect(visible.some((v) => hidden.has(v.emoji.uri))).toBe(false);
-		expect(visible[0].emoji.name).toBe(':e1:');
+describe('guideSections (EMOJI-11)', () => {
+	it('新着は新しい順のまま6個、よく使われている絵文字は30個にする', () => {
+		const recent = Array.from({ length: 9 }, (_, i) => item(`new${i}`));
+		const popular = Array.from({ length: 40 }, (_, i) => item(`pop${i}`));
+		const sections = guideSections({ recent, popular }, none);
+		expect(sections.recent).toHaveLength(RECENT_SIZE);
+		expect(names(sections.recent)).toEqual(names(recent.slice(0, RECENT_SIZE)));
+		expect(sections.popular).toHaveLength(POPULAR_SIZE);
 	});
 
-	it('解説のある絵文字を先に並べた応答の順を保つ', () => {
-		const items = [item('a'), item('b'), item('c', false)];
-		expect(visibleGuideItems(items, () => false).map((v) => v.emoji.name)).toEqual([
-			':a:',
-			':b:',
-			':c:',
-		]);
+	it('よく使われている絵文字は応答の順（使われた順）のままにしない', () => {
+		const popular = Array.from({ length: 30 }, (_, i) => item(`pop${i}`));
+		let state = 7;
+		const random = () => (state = (state * 48271) % 2147483647) / 2147483647;
+		const sections = guideSections({ recent: [], popular }, none, random);
+		expect(names(sections.popular)).not.toEqual(names(popular));
+		expect([...names(sections.popular)].sort()).toEqual([...names(popular)].sort());
 	});
 
-	it('回数や順位の項目は持ち込まない', () => {
+	it('ミュート・全体非表示を除き、新着に出した絵文字はよく使われている側に重ねない', () => {
+		const sections = guideSections(
+			{ recent: [item('a'), item('muted')], popular: [item('a'), item('b'), item('muted')] },
+			(e) => e.name === ':muted:',
+		);
+		expect(names(sections.recent)).toEqual([':a:']);
+		expect(names(sections.popular)).toEqual([':b:']);
+	});
+
+	it('回数や順位の項目は持ち込まず、欠けた応答でも空にする', () => {
 		const raw = { ...item('a'), count: 12, rank: 1 } as EmojiGuideItem;
-		const [visible] = visibleGuideItems([raw], () => false);
+		const [visible] = guideSections({ recent: [raw] }, none).recent;
 		expect(Object.keys(visible).sort()).toEqual(['emoji', 'explanation']);
+		expect(guideSections(undefined, none)).toEqual({ recent: [], popular: [] });
 	});
 
-	it('重なった絵文字は1つにする', () => {
-		expect(visibleGuideItems([item('a'), item('a')], () => false)).toHaveLength(1);
+	it('shuffled は元の配列を変えない', () => {
+		const list = [1, 2, 3, 4];
+		shuffled(list);
+		expect(list).toEqual([1, 2, 3, 4]);
 	});
 });
