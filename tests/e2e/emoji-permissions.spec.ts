@@ -40,7 +40,7 @@ for (const phase of ['list', 'create']) {
 					fetchHandler: (url: string | URL, init?: RequestInit) => fetch(url, init),
 				});
 			});
-			const panel = page.locator('#emoji-panel-generate');
+			const panel = page.locator('#emoji-generate');
 			if (phase === 'create') {
 				await panel.locator('input').first().fill('ねこ');
 				await panel.locator('button.btn-primary').click();

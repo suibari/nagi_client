@@ -45,7 +45,7 @@ test('エラーの欄がある操作は、ボタンの下に分類した文言�
 	await failingSignIn(page);
 	await page.goto('/emoji?tab=generate');
 	await signInAs(page);
-	const panel = page.locator('#emoji-panel-generate');
+	const panel = page.locator('#emoji-generate');
 	const refresh = panel.getByRole('button', { name: 'ログイン権限を更新' });
 	await refresh.click();
 	await expect(panel.getByText(UNAVAILABLE)).toBeVisible();

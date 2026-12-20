@@ -835,7 +835,7 @@ export const en: Messages = {
 	emojiSettingsTitle: 'Custom emoji',
 	emojiSettingsDescription: 'Add your own emoji for everyone to use',
 	emojiSettingsNote:
-		'Your emoji are stored in your own PDS as Bluemoji, and everyone on Nagi can react with them.',
+		'Your emoji are stored on your own server as Bluemoji, and everyone on Nagi can react with them.',
 	emojiNameLabel: 'Emoji name (letters, numbers, _ and -)',
 	emojiAltLabel: 'Description (optional)',
 	emojiCreateTitle: 'Make emoji',
@@ -857,7 +857,7 @@ export const en: Messages = {
 	emojiUploadFailed: 'Could not add the emoji',
 	emojiDeleteFailed: 'Could not delete the emoji',
 	emojiLoadFailed: 'Could not load your emoji',
-	emojiDeleteConfirm: (p: { emoji: string }) => `Delete ${p.emoji} from your PDS?`,
+	emojiDeleteConfirm: (p: { emoji: string }) => `Delete ${p.emoji} from your server?`,
 	emojiGenerateTitle: 'Make with AI',
 	emojiGenerateNote:
 		'Describe the emoji you want and bot-tan draws it. Drawing takes a few minutes, and you can move to other pages in the meantime.',
