@@ -4,7 +4,7 @@
 	import Spinner from '$lib/components/Spinner.svelte';
 	import { m } from '$lib/i18n/i18n.svelte';
 	import { hadRecentSession, oauthReady, restoreWaiting } from '$lib/oauth/session.svelte';
-	import { retryRestoreNow } from '$lib/oauth/restore-retry';
+	import { restoreWaitingMessage, retryRestoreNow } from '$lib/oauth/restore-retry';
 
 	/** 直近にログインしていた端末で、確認中と出すまでの時間（AUTH-02）。 */
 	const SLOW_CHECK_MS = 2_000;
@@ -17,13 +17,11 @@
 	const message = $derived(
 		$oauthReady
 			? undefined
-			: $restoreWaiting === 'offline'
-				? m.oauthRestoreWaitingOffline()
-				: $restoreWaiting === 'unavailable'
-					? m.oauthRestoreWaitingUnavailable()
-					: slow
-						? m.oauthRestoreChecking()
-						: undefined,
+			: $restoreWaiting
+				? restoreWaitingMessage($restoreWaiting)
+				: slow
+					? m.oauthRestoreChecking()
+					: undefined,
 	);
 </script>
 

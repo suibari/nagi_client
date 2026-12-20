@@ -15,7 +15,14 @@ vi.mock('./diagnostics', async (importOriginal) => ({
 	requestPersistentOAuthStorage: vi.fn(),
 }));
 
-import { isRetryableRestoreFailure, retryRestoreNow } from './restore-retry';
+import { FetchRequestError, FetchResponseError, OAuthResponseError } from '@atproto/oauth-client';
+import {
+	failedRequestHost,
+	isRetryableRestoreFailure,
+	RESTORE_RETRY_DELAYS_MS,
+	restoreWaitingMessage,
+	retryRestoreNow,
+} from './restore-retry';
 import {
 	initOAuth,
 	oauthError,
@@ -35,6 +42,17 @@ const refreshRejected = () =>
 	Object.assign(new Error('The session was revoked'), {
 		sub: DID,
 		cause: Object.assign(new Error('invalid_grant'), { status: 400, error: 'invalid_grant' }),
+	});
+const UNAVAILABLE = { kind: 'unavailable', host: null };
+// ライブラリが認可サーバーの情報を取りに行って失敗したときの形。
+const metadataUrl = (host: string) => `https://${host}/.well-known/oauth-authorization-server`;
+const unreachable = (host: string) =>
+	new FetchRequestError(new Request(metadataUrl(host)), undefined, undefined, {
+		cause: new TypeError('Failed to fetch'),
+	});
+const metadataUnavailable = (host: string) =>
+	new FetchResponseError(new Response('', { status: 503 }), 503, 'Unexpected status code 503', {
+		cause: new Request(metadataUrl(host)),
 	});
 const deletedSession = () =>
 	Object.assign(new Error('The session was deleted by another process'), { sub: DID });
@@ -102,13 +120,13 @@ describe('initOAuth on a temporary failure', () => {
 		await advance(0);
 		expect(get(oauthReady)).toBe(false);
 		expect(get(session)).toBeNull();
-		expect(get(restoreWaiting)).toBe('unavailable');
+		expect(get(restoreWaiting)).toEqual(UNAVAILABLE);
 
-		await advance(2_000);
+		await advance(5_000);
 		expect(oauth.restore).toHaveBeenCalledTimes(2);
 		expect(get(oauthReady)).toBe(false);
 
-		await advance(5_000);
+		await advance(15_000);
 		await done;
 		expect(oauth.restore).toHaveBeenCalledTimes(3);
 		// 更新のトークンを使わずに復元する（更新は最初のAPI呼び出しに任せる）。
@@ -130,12 +148,45 @@ describe('initOAuth on a temporary failure', () => {
 		expect(get(session)).toBe(account);
 	});
 
+	it('waits 5s, 15s, 30s, 60s and then every 5 minutes between retries', async () => {
+		expect(RESTORE_RETRY_DELAYS_MS).toEqual([5_000, 15_000, 30_000, 60_000, 300_000]);
+		oauth.init.mockRejectedValue(networkError());
+		oauth.restore.mockRejectedValue(unavailable());
+		void initOAuth();
+		await advance(0);
+		expect(oauth.restore).toHaveBeenCalledTimes(1);
+		let calls = 1;
+		for (const delay of [5_000, 15_000, 30_000, 60_000, 300_000, 300_000, 300_000]) {
+			await advance(delay - 1);
+			expect(oauth.restore).toHaveBeenCalledTimes(calls);
+			await advance(1);
+			expect(oauth.restore).toHaveBeenCalledTimes(++calls);
+		}
+		expect(get(oauthReady)).toBe(false);
+	});
+
+	it('names the server that could not be reached while waiting', async () => {
+		oauth.init.mockRejectedValue(networkError());
+		oauth.restore
+			.mockRejectedValueOnce(unreachable('pds.nagi.nexus'))
+			.mockRejectedValueOnce(metadataUnavailable('bsky.social'))
+			.mockResolvedValueOnce(account);
+		const done = initOAuth();
+		await advance(0);
+		expect(get(restoreWaiting)).toEqual({ kind: 'unavailable', host: 'pds.nagi.nexus' });
+		await advance(5_000);
+		expect(get(restoreWaiting)).toEqual({ kind: 'unavailable', host: 'bsky.social' });
+		await advance(15_000);
+		await done;
+		expect(get(restoreWaiting)).toBeNull();
+	});
+
 	it('retries immediately when asked, without waiting for the timer', async () => {
 		oauth.init.mockRejectedValue(networkError());
 		oauth.restore.mockRejectedValueOnce(networkError()).mockResolvedValueOnce(account);
 		const done = initOAuth();
 		await advance(0);
-		expect(get(restoreWaiting)).toBe('unavailable');
+		expect(get(restoreWaiting)).toEqual(UNAVAILABLE);
 		retryRestoreNow();
 		await done;
 		expect(get(session)).toBe(account);
@@ -147,7 +198,7 @@ describe('initOAuth on a temporary failure', () => {
 		oauth.restore.mockRejectedValue(networkError());
 		void initOAuth();
 		await advance(0);
-		expect(get(restoreWaiting)).toBe('offline');
+		expect(get(restoreWaiting)).toEqual({ kind: 'offline', host: null });
 		await advance(60_000);
 		expect(get(oauthReady)).toBe(false);
 	});
@@ -156,7 +207,7 @@ describe('initOAuth on a temporary failure', () => {
 		oauth.init.mockRejectedValue(networkError());
 		oauth.restore.mockRejectedValueOnce(networkError()).mockRejectedValueOnce(deletedSession());
 		const done = initOAuth();
-		await advance(2_000);
+		await advance(5_000);
 		await done;
 		expect(get(session)).toBeNull();
 		expect(get(oauthReady)).toBe(true);
@@ -210,6 +261,41 @@ describe('initOAuth on a temporary failure', () => {
 		expect(get(oauthReady)).toBe(true);
 		expect(get(oauthError)).toBe(
 			'ログインを完了できませんでした。サーバーに接続できないため、時間をおいて、もう一度お試しください。',
+		);
+	});
+});
+
+describe('restore waiting notice', () => {
+	it('takes the host from the failed request of the library errors', () => {
+		expect(failedRequestHost(unreachable('pds.nagi.nexus'))).toBe('pds.nagi.nexus');
+		expect(failedRequestHost(metadataUnavailable('pds.example.com:8443'))).toBe(
+			'pds.example.com:8443',
+		);
+		const tokenResponse = new Response('{}', { status: 503 });
+		Object.defineProperty(tokenResponse, 'url', { value: 'https://bsky.social/oauth/token' });
+		expect(
+			failedRequestHost(
+				new Error('refresh failed', {
+					cause: new OAuthResponseError(tokenResponse, { error: 'server_error' }),
+				}),
+			),
+		).toBe('bsky.social');
+		expect(failedRequestHost(networkError())).toBeNull();
+		expect(failedRequestHost(unavailable())).toBeNull();
+	});
+
+	it('names the Nagi server, the user server by host, or falls back to the generic text', () => {
+		expect(restoreWaitingMessage({ kind: 'unavailable', host: 'pds.nagi.nexus' })).toBe(
+			'Nagiのサーバーに接続できないため、ログイン状態を確認できていません。復旧までしばらくお待ちください。自動で確認を続けます。',
+		);
+		expect(restoreWaitingMessage({ kind: 'unavailable', host: 'bsky.social' })).toBe(
+			'ご利用のサーバー（bsky.social）に接続できないため、ログイン状態を確認できていません。復旧までしばらくお待ちください。自動で確認を続けます。',
+		);
+		expect(restoreWaitingMessage({ kind: 'unavailable', host: null })).toBe(
+			'サーバーに接続できないため、ログイン状態を確認できていません。自動で確認を続けます。',
+		);
+		expect(restoreWaitingMessage({ kind: 'offline', host: null })).toBe(
+			'インターネットに接続されていないため、ログイン状態を確認できていません。接続が戻ると、自動で確認を続けます。',
 		);
 	});
 });

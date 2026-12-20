@@ -33,15 +33,15 @@ import {
 import {
 	isRetryableRestoreFailure,
 	retryRestore,
-	restoreWaitingKind,
-	type RestoreWaitingKind,
+	restoreWaitingState,
+	type RestoreWaiting,
 } from './restore-retry';
 export type OAuthSession = Awaited<ReturnType<BrowserOAuthClient['restore']>>;
 export const session = writable<OAuthSession | null>(null);
 export const oauthReady = writable(false);
 export const oauthError = writable<string | null>(null);
 /** 起動時の復元を一時的な失敗でやり直している間の理由（AUTH-02）。 */
-export const restoreWaiting = writable<RestoreWaitingKind | null>(null);
+export const restoreWaiting = writable<RestoreWaiting | null>(null);
 const OAUTH_RETURN_TO_KEY = 'nagi.oauth.return-to';
 const OAUTH_DID_KEY = 'nagi.did';
 const sessionReadyListeners = new Set<(value: OAuthSession) => void>();
@@ -229,9 +229,9 @@ async function waitForStoredSession(
 	restoreStale: () => Promise<OAuthSession>,
 	firstError: unknown,
 ): Promise<OAuthSession> {
-	restoreWaiting.set(restoreWaitingKind(firstError));
+	restoreWaiting.set(restoreWaitingState(firstError));
 	try {
-		return await retryRestore(restoreStale, (kind) => restoreWaiting.set(kind));
+		return await retryRestore(restoreStale, (waiting) => restoreWaiting.set(waiting));
 	} finally {
 		restoreWaiting.set(null);
 	}

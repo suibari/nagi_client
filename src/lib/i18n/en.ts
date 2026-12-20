@@ -1190,6 +1190,10 @@ export const en: Messages = {
 	oauthRestoreChecking: 'Checking your login status…',
 	oauthRestoreWaitingUnavailable:
 		'Could not reach the server to check your login status. We will keep trying automatically.',
+	oauthRestoreWaitingNagi:
+		'Could not reach the Nagi server to check your login status. Please wait a while for it to recover. We will keep trying automatically.',
+	oauthRestoreWaitingHost: (p: { host: string }) =>
+		`Could not reach your server (${p.host}) to check your login status. Please wait a while for it to recover. We will keep trying automatically.`,
 	oauthRestoreWaitingOffline:
 		'You seem to be offline, so your login status could not be checked. We will keep trying when you are back online.',
 	oauthRestoreRetryNow: 'Check again',

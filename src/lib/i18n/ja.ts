@@ -1220,6 +1220,10 @@ export const ja = {
 	oauthRestoreChecking: 'ログイン状態を確認しています…',
 	oauthRestoreWaitingUnavailable:
 		'サーバーに接続できないため、ログイン状態を確認できていません。自動で確認を続けます。',
+	oauthRestoreWaitingNagi:
+		'Nagiのサーバーに接続できないため、ログイン状態を確認できていません。復旧までしばらくお待ちください。自動で確認を続けます。',
+	oauthRestoreWaitingHost: (p: { host: string }) =>
+		`ご利用のサーバー（${p.host}）に接続できないため、ログイン状態を確認できていません。復旧までしばらくお待ちください。自動で確認を続けます。`,
 	oauthRestoreWaitingOffline:
 		'インターネットに接続されていないため、ログイン状態を確認できていません。接続が戻ると、自動で確認を続けます。',
 	oauthRestoreRetryNow: 'もう一度確認する',
