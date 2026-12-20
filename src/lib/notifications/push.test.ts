@@ -112,7 +112,7 @@ describe('push intent repair (NOTIFY-16)', () => {
 		const { unsubscribeAccount } = await import('./push.svelte');
 		await enablePush();
 		expect(subscription).not.toBeNull();
-		await unsubscribeAccount(DID);
+		await unsubscribeAccount(DID, 'sign_out');
 		signIn(null);
 		expect(subscription).toBeNull();
 		expect(loadPushIntent(DID)).toBe('on');
