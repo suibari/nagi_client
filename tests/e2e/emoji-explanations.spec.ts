@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Browser, type Locator, type Page } from '@playwright/test';
 
 const NEKO = 'at://did:plc:emoji-maker/blue.moji.collection.item/neko';
 const PLAIN = 'at://did:plc:emoji-maker/blue.moji.collection.item/plain';
@@ -13,6 +13,7 @@ const NEKO_LONG_EN =
 async function mock(page: Page, locale = 'ja') {
 	const explanationRequests: string[][] = [];
 	const calls: string[] = [];
+	const reports: unknown[] = [];
 	await page.addInitScript(
 		({ locale, neko }) => {
 			localStorage.setItem('nagi-locale', locale);
@@ -62,9 +63,11 @@ async function mock(page: Page, locale = 'ja') {
 				},
 			});
 		}
+		if (method === 'com.suibari.nagi.reportEmojiExplanation')
+			reports.push(JSON.parse(route.request().postData() ?? 'null'));
 		return route.fulfill({ json: method.endsWith('setMute') ? { muted: true } : {} });
 	});
-	return { explanationRequests, calls };
+	return { explanationRequests, calls, reports };
 }
 
 const post = (page: Page) => page.getByTestId('post');
@@ -82,6 +85,9 @@ test('PCで本文の絵文字にホバーすると、名前と解説を出し、
 	await bodyEmoji(page, 'neko').hover();
 	await expect(tooltip(page)).toContainText(':neko:');
 	await expect(tooltip(page)).toContainText(NEKO_JA);
+	// 見出しは「えもじずかん」、その絵文字の画像を添える。
+	await expect(tooltip(page).locator('.emoji-explanation-title')).toHaveText('えもじずかん');
+	await expect(tooltip(page).locator('img[alt="neko"]')).toBeVisible();
 	await expect(tooltip(page)).not.toContainText('わたしもねこ大好き');
 	await expect(bodyEmoji(page, 'neko')).toHaveAttribute(
 		'aria-describedby',
@@ -98,7 +104,9 @@ test('解説の無い絵文字は名前だけを出し、「準備中」など�
 	await mock(page);
 	await page.goto('/dev/e2e/emoji-explanations');
 	await bodyEmoji(page, 'plain').hover();
-	await expect(tooltip(page)).toHaveText(':plain:');
+	await expect(tooltip(page).locator('.emoji-explanation-name')).toHaveText(':plain:');
+	await expect(tooltip(page).locator('img[alt="plain"]')).toBeVisible();
+	await expect(tooltip(page).locator('.emoji-explanation-text')).toHaveCount(0);
 	await expect(page.getByText(/準備中|生成中|Coming soon/)).toHaveCount(0);
 });
 
@@ -139,6 +147,7 @@ test('英語表示では英語の解説を出す', async ({ page }) => {
 	await bodyEmoji(page, 'neko').hover();
 	await expect(tooltip(page)).toContainText(NEKO_EN);
 	await expect(tooltip(page)).not.toContainText(NEKO_JA);
+	await expect(tooltip(page).locator('.emoji-explanation-title')).toHaveText('Emoji guide');
 });
 
 test('絵文字を選ぶUI（クイックパレット）には解説を出さず、問い合わせもしない', async ({ page }) => {
@@ -175,29 +184,103 @@ test('タッチでリアクションを長押しすると、メニューの先�
 	const menu = page.getByRole('menu');
 	await expect(menu).toBeVisible();
 	await expect(menu).toContainText(NEKO_JA);
+	await expect(menu).toContainText('えもじずかん');
+	await expect(menu.locator('img[alt="neko"]')).toBeVisible();
 	await expect(menu.getByRole('menuitem').first()).toHaveText('お気に入りから外す');
 	expect(calls.some((call) => /putRecord|createRecord|deleteRecord/.test(call))).toBe(false);
 	await context.close();
 });
 
-test('タッチで本文の絵文字を長押しすると、解説を出す', async ({ browser }) => {
+async function touchContext(browser: Browser) {
 	const context = await browser.newContext({
 		hasTouch: true,
 		isMobile: true,
 		viewport: { width: 390, height: 800 },
 	});
 	const page = await context.newPage();
+	const cdp = await context.newCDPSession(page);
+	const touch = async (target: Locator, holdMs = 60) => {
+		const box = await target.boundingBox();
+		if (!box) throw new Error('target is not visible');
+		const point = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+		await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [point] });
+		await page.waitForTimeout(holdMs);
+		await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+	};
+	return { context, page, touch };
+}
+
+test('タッチで本文の絵文字を単タップすると解説を出し、もう一度タップで閉じ、投稿は開かない', async ({
+	browser,
+}) => {
+	const { context, page, touch } = await touchContext(browser);
 	await mock(page);
 	await page.goto('/dev/e2e/emoji-explanations');
-	const box = await bodyEmoji(page, 'neko').boundingBox();
-	if (!box) throw new Error('body emoji is not visible');
-	const cdp = await context.newCDPSession(page);
-	const point = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
-	await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [point] });
-	await page.waitForTimeout(700);
-	await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+	await touch(bodyEmoji(page, 'neko'));
 	await expect(tooltip(page)).toContainText(NEKO_JA);
+	await expect(tooltip(page)).toContainText('えもじずかん');
 	await expect(page).toHaveURL(/\/dev\/e2e\/emoji-explanations$/);
+	await touch(bodyEmoji(page, 'neko'));
+	await expect(tooltip(page)).toHaveCount(0);
+	// 別の場所をタップしても閉じる。
+	await touch(bodyEmoji(page, 'neko'));
+	await expect(tooltip(page)).toBeVisible();
+	await touch(page.locator('h1, body').first());
+	await expect(tooltip(page)).toHaveCount(0);
+	await context.close();
+});
+
+test('タッチの長押しと、文字を選んでいる間のタップでは、本文の絵文字の解説を出さない', async ({
+	browser,
+}) => {
+	const { context, page, touch } = await touchContext(browser);
+	await mock(page);
+	await page.goto('/dev/e2e/emoji-explanations');
+	// 長押しはブラウザの文字選択などに任せる。
+	await touch(bodyEmoji(page, 'neko'), 700);
+	await page.waitForTimeout(400);
+	await expect(tooltip(page)).toHaveCount(0);
+	// 本文の文字を選んでいる間のタップは、選択を外すためのものとして扱う。
+	await page.evaluate(() => {
+		const text = [...document.querySelectorAll('[data-testid="post"] *')]
+			.flatMap((el) => [...el.childNodes])
+			.find((node) => node.nodeType === Node.TEXT_NODE && node.textContent?.includes('きょうも'));
+		if (!text) throw new Error('body text not found');
+		const range = document.createRange();
+		range.setStart(text, 0);
+		range.setEnd(text, 3);
+		document.getSelection()?.removeAllRanges();
+		document.getSelection()?.addRange(range);
+	});
+	await touch(bodyEmoji(page, 'neko'));
+	await page.waitForTimeout(400);
+	await expect(tooltip(page)).toHaveCount(0);
+	// 本文の絵文字は文字選択から外さない（選択の妨げにしない）。
+	expect(await bodyEmoji(page, 'neko').evaluate((el) => getComputedStyle(el).userSelect)).not.toBe(
+		'none',
+	);
+	await context.close();
+});
+
+test('タッチでリアクションを単タップすると付け外しし、解説は出さない', async ({ browser }) => {
+	const { context, page, touch } = await touchContext(browser);
+	await mock(page);
+	await page.goto('/dev/e2e/emoji-explanations');
+	const reaction = post(page).getByRole('button', { name: /neko/ });
+	await expect(reaction).toHaveAttribute('aria-pressed', 'false');
+	// 付け外しは先に表示へ反映する。この確認用ページでは送信できず元に戻るので、変化を記録して確かめる。
+	await reaction.evaluate((el) => {
+		const w = window as unknown as { pressedSeen?: boolean };
+		new MutationObserver(() => {
+			if (el.getAttribute('aria-pressed') === 'true') w.pressedSeen = true;
+		}).observe(el, { attributes: true });
+	});
+	await touch(reaction);
+	await expect
+		.poll(() => page.evaluate(() => (window as unknown as { pressedSeen?: boolean }).pressedSeen))
+		.toBe(true);
+	await expect(tooltip(page)).toHaveCount(0);
+	await expect(page.getByRole('menu')).toHaveCount(0);
 	await context.close();
 });
 
@@ -220,4 +303,36 @@ test('ミュートした絵文字は、本文では :名前: の文字にし、�
 	await expect(tooltip(page)).toHaveCount(0);
 	// ほかの絵文字は画像のまま。
 	await expect(bodyEmoji(page, 'plain')).toBeVisible();
+});
+
+test('リアクションのメニューから解説を報告でき、解説はそのまま出る（EMOJI-12）', async ({
+	page,
+}) => {
+	const { reports } = await mock(page);
+	await page.goto('/dev/e2e/emoji-explanations');
+	const reaction = post(page).getByRole('button', { name: /neko/ });
+	await reaction.click({ button: 'right' });
+	await expect(page.getByRole('menu')).toContainText(NEKO_JA);
+	await page.getByRole('menuitem', { name: '解説を報告' }).click();
+	const dialog = page.getByRole('dialog');
+	await expect(dialog).toHaveAccessibleName('この絵文字の解説を報告');
+	await expect(dialog.getByRole('radio')).toHaveCount(3);
+	const submit = dialog.getByRole('button', { name: '報告する' });
+	await expect(submit).toBeDisabled();
+	await dialog.getByRole('radio', { name: '元ネタが違う' }).check();
+	await submit.click();
+	await expect(dialog).toContainText('報告を受け付けました');
+	expect(reports).toEqual([{ emoji: NEKO, reason: 'wrongOrigin' }]);
+	await dialog.getByRole('button', { name: '閉じる' }).click();
+	// 報告しても解説は出たまま。
+	await bodyEmoji(page, 'neko').hover();
+	await expect(tooltip(page)).toContainText(NEKO_JA);
+});
+
+test('解説の無い絵文字のメニューには「解説を報告」を出さない', async ({ page }) => {
+	await mock(page);
+	await page.goto('/dev/e2e/emoji-explanations');
+	await post(page).getByRole('button', { name: /🎉/ }).click({ button: 'right' });
+	await expect(page.getByRole('menu')).toBeVisible();
+	await expect(page.getByRole('menuitem', { name: '解説を報告' })).toHaveCount(0);
 });
