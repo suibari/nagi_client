@@ -13,8 +13,13 @@ import {
 
 const uri = (name: string) => `at://did:plc:maker/blue.moji.collection.item/${name}`;
 const zannen = {
-	ja: 'がっかりしたときに使うよ。次はきっと大丈夫だよ！',
+	ja: 'がっかりしたときに使うよ。',
 	en: '"Zannen" means "what a pity."',
+};
+/** 長い版はえもじずかんで使う。ホバーには短い版だけを渡す。 */
+const zannenLong = {
+	ja: 'がっかりしたときに使うよ。次はきっと大丈夫だよ！',
+	en: '"Zannen" means "what a pity." Use it when things did not go well. Next time will be better!',
 };
 
 describe('絵文字の解説の取得（EMOJI-09）', () => {
@@ -29,7 +34,7 @@ describe('絵文字の解説の取得（EMOJI-09）', () => {
 		const fetcher = vi.fn(async (uris: string[]) => ({
 			explanations: uris
 				.filter((item) => item === uri('zannen'))
-				.map((item) => ({ uri: item, ...zannen })),
+				.map((item) => ({ uri: item, short: zannen, long: zannenLong })),
 		}));
 		const explanations = new EmojiExplanations(fetcher, () => now);
 		const a = explanations.get(uri('zannen'));
@@ -44,7 +49,9 @@ describe('絵文字の解説の取得（EMOJI-09）', () => {
 	});
 
 	it('一度引いた解説は問い合わせ直さない', async () => {
-		const fetcher = vi.fn(async () => ({ explanations: [{ uri: uri('zannen'), ...zannen }] }));
+		const fetcher = vi.fn(async () => ({
+			explanations: [{ uri: uri('zannen'), short: zannen, long: zannenLong }],
+		}));
 		const explanations = new EmojiExplanations(fetcher, () => now);
 		const first = explanations.get(uri('zannen'));
 		await vi.advanceTimersByTimeAsync(BATCH_WINDOW_MS);

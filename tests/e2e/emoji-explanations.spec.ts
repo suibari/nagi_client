@@ -2,8 +2,12 @@ import { expect, test, type Page } from '@playwright/test';
 
 const NEKO = 'at://did:plc:emoji-maker/blue.moji.collection.item/neko';
 const PLAIN = 'at://did:plc:emoji-maker/blue.moji.collection.item/plain';
-const NEKO_JA = 'ねこが好きな気持ちを伝えたいときに使う絵文字だよ。わたしもねこ大好き！';
-const NEKO_EN =
+/** ホバー・長押しに出す短い版。 */
+const NEKO_JA = 'ねこが好きな気持ちを伝えたいときに使う絵文字だよ。';
+const NEKO_EN = '"Neko" means "cat." Use it when you want to share your love for cats.';
+/** えもじずかんに出す長い版。ホバーには出さない。 */
+const NEKO_LONG_JA = 'ねこが好きな気持ちを伝えたいときに使う絵文字だよ。わたしもねこ大好き！';
+const NEKO_LONG_EN =
 	'"Neko" means "cat." Use it when you want to share your love for cats. I love cats too!';
 
 async function mock(page: Page, locale = 'ja') {
@@ -50,7 +54,11 @@ async function mock(page: Page, locale = 'ja') {
 				json: {
 					explanations: uris
 						.filter((uri) => uri === NEKO)
-						.map((uri) => ({ uri, ja: NEKO_JA, en: NEKO_EN })),
+						.map((uri) => ({
+							uri,
+							short: { ja: NEKO_JA, en: NEKO_EN },
+							long: { ja: NEKO_LONG_JA, en: NEKO_LONG_EN },
+						})),
 				},
 			});
 		}
@@ -74,6 +82,7 @@ test('PCで本文の絵文字にホバーすると、名前と解説を出し、
 	await bodyEmoji(page, 'neko').hover();
 	await expect(tooltip(page)).toContainText(':neko:');
 	await expect(tooltip(page)).toContainText(NEKO_JA);
+	await expect(tooltip(page)).not.toContainText('わたしもねこ大好き');
 	await expect(bodyEmoji(page, 'neko')).toHaveAttribute(
 		'aria-describedby',
 		'emoji-explanation-popover',

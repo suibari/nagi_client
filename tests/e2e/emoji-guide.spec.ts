@@ -10,7 +10,10 @@ const emoji = (name: string) => ({
 });
 const explained = (name: string) => ({
 	emoji: emoji(name),
-	explanation: { ja: `${name}の解説だよ`, en: `"${name}" explained in English.` },
+	explanation: {
+		short: { ja: `${name}の短い解説`, en: `"${name}" in short.` },
+		long: { ja: `${name}の解説だよ`, en: `"${name}" explained in English.` },
+	},
 });
 
 /** 45個（解説あり40・なし5）。ミュートした絵文字を1つ含む。 */
@@ -70,6 +73,8 @@ test('未ログインでもずかんを見られ、30個を解説付きで、順
 	await expect(guideItems(page)).toHaveCount(30);
 	await expect(guideItems(page).first()).toContainText(':guide0:');
 	await expect(guideItems(page).first()).toContainText('guide0の解説だよ');
+	// ずかんには長い版を出し、ホバー用の短い版は出さない（API-35）。
+	await expect(guideItems(page).first()).not.toContainText('guide0の短い解説');
 	// 順位・回数・人気を出さない。
 	await expect(page.locator('#emoji-panel-guide')).not.toContainText(
 		/位|回|人気|ランキング|\d+\s*(uses|times)/,

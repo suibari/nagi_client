@@ -108,7 +108,7 @@
 					<div class="emoji-guide-meta">
 						<strong>{name}</strong>
 						{#if item.explanation}<p lang={i18n.locale}>
-								{explanationText(item.explanation, i18n.locale)}
+								{explanationText(item.explanation.long, i18n.locale)}
 							</p>{/if}
 					</div>
 					<button

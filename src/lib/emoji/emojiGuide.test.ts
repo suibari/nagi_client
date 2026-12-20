@@ -13,7 +13,14 @@ const emoji = (name: string): EmojiView =>
 	}) as EmojiView;
 const item = (name: string, explained = true): EmojiGuideItem => ({
 	emoji: emoji(name),
-	...(explained ? { explanation: { ja: `${name}のとき`, en: `${name} means` } } : {}),
+	...(explained
+		? {
+				explanation: {
+					short: { ja: `${name}`, en: name },
+					long: { ja: `${name}のとき`, en: `${name} means` },
+				},
+			}
+		: {}),
 });
 
 describe('visibleGuideItems (EMOJI-11)', () => {

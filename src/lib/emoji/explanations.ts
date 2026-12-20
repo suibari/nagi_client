@@ -1,12 +1,13 @@
 import { getEmojiExplanations } from '$lib/api/appview';
-import type { EmojiExplanationView } from '$lib/api/types';
+import type { EmojiExplanationText, EmojiExplanationView } from '$lib/api/types';
 import type { Locale } from '$lib/i18n/i18n.svelte';
 
 /**
  * カスタム絵文字の解説（EMOJI-09・API-32）の取得。ホバー・フォーカス・長押しで初めて引き、
  * 短い間に来た問い合わせを1回にまとめる。結果はページを開いている間だけメモリに持つ。
+ * ここで持つのはホバー・長押しに出す短い版だけ（長い版はえもじずかんが一覧と一緒に受け取る）。
  */
-export type EmojiExplanation = { ja: string; en: string };
+export type EmojiExplanation = EmojiExplanationText;
 
 /** この間に来た問い合わせを1回にまとめる。ホバーで次々に絵文字をなぞったときの分。 */
 export const BATCH_WINDOW_MS = 80;
@@ -60,7 +61,7 @@ export class EmojiExplanations {
 			let found: Map<string, EmojiExplanation> | undefined;
 			try {
 				const { explanations } = await this.fetcher(chunk);
-				found = new Map(explanations.map(({ uri, ja, en }) => [uri, { ja, en }]));
+				found = new Map(explanations.map(({ uri, short }) => [uri, short]));
 			} catch {
 				found = undefined;
 			}
