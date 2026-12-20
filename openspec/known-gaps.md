@@ -627,6 +627,14 @@ change [add-announcements](changes/add-announcements/proposal.md)（2026-12-16�
 - 確認した範囲：一覧からの削除・別タブとの同期・後始末の順序と打ち切り・計測の分類は単体テスト、設定画面の操作と表示できない投稿の印はChromiumのE2Eテストと、PC・スマホの幅、ライト・ダークの画面で確かめた。
 - 未確認：実際に削除・停止したアカウントのサーバーへの取り消しの通信と、本番での計測。SafariとFirefoxでの見た目。
 
+## 復元前に開いたbotの返信・botの名前・日記の設定（PROFILE-02・DIARY-03）
+
+確認：2026-12-20、change `fix-bot-diary-settings-restore-race`（issue #476）
+
+- 解消：OAuthの復元より先にbotの返信・botの名前の設定を開くと既定値を表示し、保存するとその項目を上書きしえた。日記の設定は復元後も空白のままだった。読み込みに失敗したときも、botの返信・botの名前は入力欄を出したまま保存できた。読み込みと保存をセッションのDIDに結び付け、失敗時は入力欄を隠して再試行を出す（preferences-profile の設計D18）。
+- 確認した範囲：OAuthのライブラリを差し替えて復元を止めたChromiumのE2E（`tests/e2e/settings-restore.spec.ts`）で、3ページの復元中の表示、復元後の保存済みの値の表示と保存の内容、読み込みに失敗したら送らないこと、再試行で読み込み直すことを確かめた。修正前のコードでは、botの返信が100%、botの名前が空で表示され、日記の設定は何も出ないことも確かめた。
+- 未確認：同じページのままアカウント（DID）が変わったときの応答の破棄（通常の操作では画面全体を読み込み直すため起きない）。iOS Safari・Android Chromeの実機。
+
 ## ログアウトと通知OFFの計測（SEO-14・SEO-15）
 
 確認：2026-12-20、change `measure-session-and-push-lifecycle`（issue #459）
