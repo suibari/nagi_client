@@ -638,3 +638,12 @@ change [add-announcements](changes/add-announcements/proposal.md)（2026-12-16�
 - 残した項目：`push_server_invalidated` は、AppViewが購読を失効させた場合と、installationがAppViewに無い場合を区別しない。理由はAppView側の記録（#461）で扱う。
 - 確認した範囲：経過日数の記録・計算・消去の順序、Pushの各経路でのイベントと項目は単体テストで確かめた。
 - 未確認：本番での送信と集計画面での見え方。OAuthセッション終了のE2E（`tests/e2e/oauth-session-analytics.spec.ts`）は、2026-12-20時点でmainでもテストの準備段階（`__SVELTEKIT_APP_VERSION__` が未定義）で失敗しており、実ブラウザーでの経過日数の付与は確かめていない。
+
+## 復元前に開いた通知設定の上書き（NOTIFY-01）
+
+確認：2026-12-20、change `fix-notification-settings-restore-race`（issue #460）
+
+- 解消：OAuthの復元より先に通知設定を開くと、保存済みの種別設定を既定値で上書きできた。読み込みと保存をセッションのDIDに結び付けた（notifications-unread の設計D12）。
+- 残した項目：botの返信・botの名前・日記の設定ページも、マウント時にセッションが無ければ読まずに終わる同じ形である（issue #460 の範囲外）。これらは画面の項目だけを送るので通知設定ほど広くは上書きしないが、復元前に開くと保存済みの値ではなく既定値を表示し、保存するとその画面の項目を上書きしうる（コードを読んで確認。E2Eでは未確認）。
+- 確認した範囲：OAuthのライブラリを差し替えて復元を止めたChromiumのE2Eで、復元中の表示、復元後の表示と保存の内容、読み込みに失敗したら送らないことを確かめた。修正前のコードでは、保存済みでオフの種別がオンと表示されることも確かめた。
+- 未確認：同じページのままアカウント（DID）が変わったときの応答の破棄（通常の操作では画面全体を読み込み直すため起きない）。iOS Safari・Android Chromeの実機。

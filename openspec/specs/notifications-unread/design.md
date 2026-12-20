@@ -114,24 +114,32 @@ Bluesky AppViewは、記録したseenAtより厳密に前の通知だけを既�
 
 **理由と制約**：使用中のアカウントが旧クライアントの登録だけを持つ場合、インストール情報の一覧からは見えないので、ログイン中に購読を外すと使用中のアカウントの通知も止まる。旧クライアントで登録した、使用中でないアカウントの登録は解除できず、通知が届き続けることがある。届いた通知を開くと、そのアカウントは一覧に無いのでログイン画面が開く（NOTIFY-10）。
 
+### D12: 通知設定の読み込みと保存は、セッションのDIDに結び付ける
+
+**課題**：通知設定のページはマウント時に一度だけ設定を読んでいた。OAuthの復元より先に開くとセッションが無いので読まずに終わり、既定値のまま表示した。保存は設定全体を送る（NOTIFY-01）ため、復元後にトグルを1つ操作すると、ほかの種別の保存済みの設定が既定値で上書きされた（issue #460）。
+
+**採用判断**：DIDが決まったら、そのDIDについて1回だけ読む。保存は今のDIDの設定を読めたときだけ送り、表示の条件とは別に保存の処理でも確かめる。応答時点でDIDが変わっていたら結果を捨てる。復元中は既存のスピナーを出し、未ログインの案内は復元が終わってから出す。change [fix-notification-settings-restore-race](../../changes/fix-notification-settings-restore-race/proposal.md)（2026-12-20）。
+
+**理由と制約**：保存は設定全体を送るので、読めていない状態で送ると必ず上書きになる。表示の条件だけに頼ると、表示を変えたときに同じ不具合が戻る。アカウントの切り替えは画面全体を読み込み直す（AUTH-11）ので、同じページのままDIDが変わる場面は通常の操作では起きず、DIDが変わったときの扱いは防御として置く。botの返信・botの名前・日記の設定ページにも、マウント時に一度だけ読む同じ形が残る（issue #460 の範囲外）。
+
 ## 実装の入口
 
 現在のコードを調べるための入口。行番号は管理せず、ファイル内の処理名・責務で探す。ファイル移動時はこの一覧を更新する。
 
-| ファイル                                                                                                            | 探す処理・責務                          |
-| ------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
-| [src/lib/notifications/push.svelte.ts](../../../src/lib/notifications/push.svelte.ts)                               | 購読と修復、アカウントごとの解除        |
-| [src/lib/notifications/push-installation.ts](../../../src/lib/notifications/push-installation.ts)                   | アカウントごとのinstallationの保存      |
-| [src/lib/notifications/push-display.ts](../../../src/lib/notifications/push-display.ts)                             | 宛先の表示と開き先の判断                |
-| [src/service-worker.ts](../../../src/service-worker.ts)                                                             | 受信・クリック・購読更新                |
-| [src/lib/notifications/unread.svelte.ts](../../../src/lib/notifications/unread.svelte.ts)                           | 件数と世代管理、優先起動                |
-| [src/lib/unread/watermark.svelte.ts](../../../src/lib/unread/watermark.svelte.ts)                                   | 位置の比較と凍結ビュー                  |
-| [src/lib/unread/sections.svelte.ts](../../../src/lib/unread/sections.svelte.ts)                                     | DID別セクションの共有                   |
-| [src/lib/feed/unread.svelte.ts](../../../src/lib/feed/unread.svelte.ts)                                             | フィード既読のアカウント別の保存と削除  |
-| [src/routes/notifications/+page.svelte](../../../src/routes/notifications/+page.svelte)                             | Nagi／Blueskyのタブと既読の出し分け     |
-| [src/lib/components/bsky/BskyNotificationList.svelte](../../../src/lib/components/bsky/BskyNotificationList.svelte) | Blueskyの通知の一覧と既読               |
-| [src/routes/settings/notifications/+page.svelte](../../../src/routes/settings/notifications/+page.svelte)           | BlueskyのPushの種類別の設定             |
-| [src/lib/notifications/preferences.ts](../../../src/lib/notifications/preferences.ts)                               | BlueskyのPushの既定オフの判定と保存の形 |
+| ファイル                                                                                                            | 探す処理・責務                                            |
+| ------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| [src/lib/notifications/push.svelte.ts](../../../src/lib/notifications/push.svelte.ts)                               | 購読と修復、アカウントごとの解除                          |
+| [src/lib/notifications/push-installation.ts](../../../src/lib/notifications/push-installation.ts)                   | アカウントごとのinstallationの保存                        |
+| [src/lib/notifications/push-display.ts](../../../src/lib/notifications/push-display.ts)                             | 宛先の表示と開き先の判断                                  |
+| [src/service-worker.ts](../../../src/service-worker.ts)                                                             | 受信・クリック・購読更新                                  |
+| [src/lib/notifications/unread.svelte.ts](../../../src/lib/notifications/unread.svelte.ts)                           | 件数と世代管理、優先起動                                  |
+| [src/lib/unread/watermark.svelte.ts](../../../src/lib/unread/watermark.svelte.ts)                                   | 位置の比較と凍結ビュー                                    |
+| [src/lib/unread/sections.svelte.ts](../../../src/lib/unread/sections.svelte.ts)                                     | DID別セクションの共有                                     |
+| [src/lib/feed/unread.svelte.ts](../../../src/lib/feed/unread.svelte.ts)                                             | フィード既読のアカウント別の保存と削除                    |
+| [src/routes/notifications/+page.svelte](../../../src/routes/notifications/+page.svelte)                             | Nagi／Blueskyのタブと既読の出し分け                       |
+| [src/lib/components/bsky/BskyNotificationList.svelte](../../../src/lib/components/bsky/BskyNotificationList.svelte) | Blueskyの通知の一覧と既読                                 |
+| [src/routes/settings/notifications/+page.svelte](../../../src/routes/settings/notifications/+page.svelte)           | 通知する内容の読み込みと保存、BlueskyのPushの種類別の設定 |
+| [src/lib/notifications/preferences.ts](../../../src/lib/notifications/preferences.ts)                               | BlueskyのPushの既定オフの判定と保存の形                   |
 
 - [src/routes/+layout.svelte](../../../src/routes/+layout.svelte)：onMountでの通知ポーリングの先行起動と破棄。
 - [src/lib/oauth/session.svelte.ts](../../../src/lib/oauth/session.svelte.ts)：onOAuthSessionReadyとrememberSessionの公開前フック。
