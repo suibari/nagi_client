@@ -4,6 +4,9 @@
 	import { m } from '$lib/i18n/i18n.svelte';
 	import { mutes } from '$lib/mute/mutes.svelte';
 	import type { EmojiView } from '$lib/api/types';
+	import { i18n } from '$lib/i18n/i18n.svelte';
+	import { explanationText, type EmojiExplanation } from '$lib/emoji/explanations';
+	import BluemojiMedia from './BluemojiMedia.svelte';
 
 	/**
 	 * 絵文字の右クリック／長押しメニュー（EMOJI-06）。お気に入りの追加・解除と、
@@ -17,8 +20,10 @@
 		canReport,
 		muteTarget,
 		message = '',
+		explanation,
 		onfavorite,
 		onreport,
+		onreportexplanation,
 		onclose,
 	}: {
 		/** 読み上げ用の絵文字の名前。 */
@@ -31,8 +36,12 @@
 		muteTarget?: EmojiView;
 		/** 満杯などで追加できなかったときの案内。 */
 		message?: string;
+		/** 先頭に出す絵文字の解説（EMOJI-09）。投稿に付いたリアクションだけが渡す。 */
+		explanation?: { emoji: EmojiView; name: string; explanation: EmojiExplanation };
 		onfavorite: () => void;
 		onreport: () => void;
+		/** 解説の報告（EMOJI-12）。解説を出していて、ログイン中のときだけ渡す。 */
+		onreportexplanation?: () => void;
 		onclose: (restoreFocus?: boolean) => void;
 	} = $props();
 
@@ -56,6 +65,8 @@
 	}
 
 	$effect(() => {
+		// 解説は開いた後に届くので、届いたら大きさが変わった分の位置を取り直す。
+		void explanation;
 		if (!popup) return;
 		const target = popup;
 		const margin = 8;
@@ -115,6 +126,19 @@
 	use:portal
 	onkeydown={keydown}
 >
+	{#if explanation}<div class="explanation" role="none">
+			<span class="explanation-title">{m.emojiExplanationTitle()}</span>
+			<div class="explanation-head">
+				<BluemojiMedia
+					class="explanation-image"
+					emoji={explanation.emoji}
+					loading="eager"
+					nameTitle={false}
+				/>
+				<strong>{explanation.name}</strong>
+			</div>
+			<p lang={i18n.locale}>{explanationText(explanation.explanation, i18n.locale)}</p>
+		</div>{/if}
 	<button type="button" role="menuitem" onclick={onfavorite}>
 		{favorite ? m.emojiMenuRemoveFavorite() : m.emojiMenuAddFavorite()}
 	</button>
@@ -125,6 +149,11 @@
 	{/if}
 	{#if canReport}
 		<button type="button" role="menuitem" onclick={onreport}>{m.emojiMenuReport()}</button>
+	{/if}
+	{#if explanation && onreportexplanation}
+		<button type="button" role="menuitem" onclick={onreportexplanation}>
+			{m.emojiExplanationReport()}
+		</button>
 	{/if}
 	{#if muteMessage || message}<p class="message" role="status">{muteMessage || message}</p>{/if}
 </div>
@@ -157,6 +186,51 @@
 	button:focus-visible {
 		background: var(--bg);
 		outline: none;
+	}
+	.explanation {
+		display: grid;
+		gap: 4px;
+		max-inline-size: 280px;
+		margin: 4px 8px 6px;
+		padding-bottom: 8px;
+		border-bottom: 1px solid var(--line);
+		font-size: 0.85rem;
+		line-height: 1.6;
+	}
+	.explanation-title {
+		color: var(--text-faint);
+		font-size: 0.72rem;
+		font-weight: 600;
+		letter-spacing: 0.04em;
+	}
+	.explanation-head {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		min-inline-size: 0;
+	}
+	.explanation-head :global(.explanation-image) {
+		display: inline-flex;
+		flex: none;
+		block-size: 40px;
+		min-inline-size: 40px;
+		max-inline-size: 80px;
+	}
+	.explanation-head :global(.explanation-image img),
+	.explanation-head :global(.explanation-image canvas) {
+		inline-size: auto;
+		block-size: 100%;
+		object-fit: contain;
+	}
+	.explanation strong {
+		min-inline-size: 0;
+		color: var(--text-sub);
+		font-size: 0.8rem;
+		overflow-wrap: anywhere;
+	}
+	.explanation p {
+		margin: 0;
+		color: var(--text);
 	}
 	.message {
 		margin: 4px 8px;

@@ -9,11 +9,14 @@
 		class: className = '',
 		loading = 'lazy',
 		onunavailable,
+		nameTitle = true,
 	}: {
 		emoji: EmojiView;
 		class?: string;
 		loading?: 'eager' | 'lazy';
 		onunavailable?: () => void;
+		/** ブラウザのツールチップで名前を出す。解説のポップオーバー（EMOJI-09）を出す場所では二重になるので外す。 */
+		nameTitle?: boolean;
 	} = $props();
 
 	let host = $state<HTMLSpanElement>();
@@ -99,7 +102,11 @@
 	});
 </script>
 
-<span bind:this={host} class={`bluemoji-media ${className}`} title={displayEmojiName(emoji.name)}>
+<span
+	bind:this={host}
+	class={`bluemoji-media ${className}`}
+	title={nameTitle ? displayEmojiName(emoji.name) : undefined}
+>
 	{#if hidden}
 		<span class="bluemoji-name">:{displayEmojiName(emoji.name)}:</span>
 	{:else if lottie}

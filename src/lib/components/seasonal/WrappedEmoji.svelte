@@ -2,6 +2,7 @@
 	import { getEmoji } from '$lib/api/appview';
 	import type { EmojiView, WrappedEmojiView } from '$lib/api/types';
 	import BluemojiMedia from '../BluemojiMedia.svelte';
+	import { mutedEmoji } from '$lib/emoji/hiddenEmoji';
 
 	/** ふりかえりの絵文字1つ。カスタム絵文字は定義を引いて画像で出し、引けなければ名前で出す。 */
 	let { item }: { item: WrappedEmojiView } = $props();
@@ -29,7 +30,10 @@
 	});
 </script>
 
-{#if custom}
+<!-- 絵文字ミュートした絵文字は、本文と同じく画像の代わりに名前で示す（EMOJI-07）。 -->
+{#if custom && mutedEmoji(custom)}
+	<span class="name">{item.emoji}</span>
+{:else if custom}
 	<BluemojiMedia emoji={custom} class="wrapped-emoji-media" loading="eager" />
 {:else if item.emojiUri}
 	<span class="name">{item.emoji}</span>
