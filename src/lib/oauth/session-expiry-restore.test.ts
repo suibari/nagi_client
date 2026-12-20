@@ -7,7 +7,8 @@ vi.mock('./client', async (importOriginal) => ({
 	...(await importOriginal<typeof import('./client')>()),
 	getOAuthClient: () => oauth,
 }));
-vi.mock('./diagnostics', () => ({
+vi.mock('./diagnostics', async (importOriginal) => ({
+	...(await importOriginal<typeof import('./diagnostics')>()),
 	isTransientOAuthFailure: () => false,
 	rememberOAuthSuccess: vi.fn(),
 	reportOAuthDiagnostic: vi.fn(),
