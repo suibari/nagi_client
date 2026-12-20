@@ -9,6 +9,7 @@ import { hiddenReactionEmoji } from './hiddenEmoji';
  */
 export type ExplanationPopoverState = {
 	anchor: HTMLElement;
+	emoji: EmojiView;
 	name: string;
 	explanation: EmojiExplanation | null;
 };
@@ -29,8 +30,13 @@ class ExplanationPopover {
 		this.#owner = anchor;
 		void emojiExplanations.get(emoji.uri).then((explanation) => {
 			if (request !== this.#request || this.#owner !== anchor || !anchor.isConnected) return;
-			this.current = { anchor, name: `:${displayEmojiName(emoji.name)}:`, explanation };
+			this.current = { anchor, emoji, name: `:${displayEmojiName(emoji.name)}:`, explanation };
 		});
+	}
+
+	/** その対象のポップオーバーを出している（または引いている）か。 */
+	owns(anchor: HTMLElement) {
+		return this.#owner === anchor;
 	}
 
 	/** anchor を渡したら、その対象のポップオーバーのときだけ閉じる。 */
@@ -47,75 +53,74 @@ export const explanationPopover = new ExplanationPopover();
 export type EmojiExplanationParams =
 	| {
 			emoji: EmojiView;
-			/** タッチの長押しで出す（本文の絵文字）。リアクションは長押しメニューが出すので付けない。 */
-			longPress?: boolean;
+			/**
+			 * タッチの単タップで出し、もう一度タップで閉じる（本文の絵文字）。そのタップの click は親（投稿の遷移など）に
+			 * 伝えない。リアクションはタップで付け外しし、長押しメニューが解説を出すので付けない。
+			 */
+			tap?: boolean;
 	  }
 	| undefined;
 
 /**
- * マウスのホバー・キーボードのフォーカスで解説を出す action。長押しの指定があれば、
- * タッチの長押しでも出し、そのあとの click を親（投稿の遷移など）に伝えない。
+ * マウスのホバー・キーボードのフォーカスで解説を出す action。単タップの指定があれば、タッチの単タップでも出す。
+ * 長押し・なぞり・選択中のタップはブラウザに任せ、文字の選択を妨げない。
  */
 export function emojiExplanationTrigger(node: HTMLElement, params: EmojiExplanationParams) {
 	let current = params;
 	let hoverTimer: ReturnType<typeof setTimeout> | undefined;
-	let pressTimer: ReturnType<typeof setTimeout> | undefined;
-	let pressStart: { x: number; y: number } | undefined;
-	let pressed = false;
-	let lastPointer = '';
+	let press: { x: number; y: number; at: number; selecting: boolean } | undefined;
+	let tapped = false;
 
 	const show = () => current && explanationPopover.show(node, current.emoji);
 	const hide = () => explanationPopover.hide(node);
-	const cancelPress = () => {
-		if (pressTimer) clearTimeout(pressTimer);
-		pressTimer = undefined;
-		pressStart = undefined;
-	};
 
 	const pointerenter = (event: PointerEvent) => {
-		lastPointer = event.pointerType;
 		if (!current || event.pointerType !== 'mouse') return;
 		hoverTimer = setTimeout(show, HOVER_DELAY_MS);
 	};
 	const pointerleave = (event: PointerEvent) => {
 		if (hoverTimer) clearTimeout(hoverTimer);
 		hoverTimer = undefined;
-		cancelPress();
 		if (event.pointerType === 'mouse') hide();
 	};
 	const pointerdown = (event: PointerEvent) => {
-		lastPointer = event.pointerType;
+		tapped = false;
+		press = undefined;
 		// クリックで付け外しなどをするので、ホバーの表示は押したら消す。
 		if (event.pointerType === 'mouse') {
 			if (hoverTimer) clearTimeout(hoverTimer);
 			hide();
 			return;
 		}
-		if (!current?.longPress || !event.isPrimary) return;
-		cancelPress();
-		pressed = false;
-		pressStart = { x: event.clientX, y: event.clientY };
-		pressTimer = setTimeout(() => {
-			pressTimer = undefined;
-			pressed = true;
-			show();
-			navigator.vibrate?.(10);
-		}, LONG_PRESS_MS);
+		if (!current?.tap || !event.isPrimary) return;
+		// 文字を選んでいる間のタップは選択を外すためのものなので、解説は出さない。
+		const selection = document.getSelection();
+		press = {
+			x: event.clientX,
+			y: event.clientY,
+			at: event.timeStamp,
+			selecting: Boolean(selection && !selection.isCollapsed),
+		};
 	};
-	const pointermove = (event: PointerEvent) => {
-		if (!pressStart) return;
-		if (Math.hypot(event.clientX - pressStart.x, event.clientY - pressStart.y) > MOVE_TOLERANCE)
-			cancelPress();
+	const pointerup = (event: PointerEvent) => {
+		const start = press;
+		press = undefined;
+		if (!start || start.selecting) return;
+		const moved = Math.hypot(event.clientX - start.x, event.clientY - start.y) > MOVE_TOLERANCE;
+		// 長押しはブラウザの文字選択などに任せる。
+		tapped = !moved && event.timeStamp - start.at < LONG_PRESS_MS;
+	};
+	const pointercancel = () => {
+		press = undefined;
+		tapped = false;
 	};
 	const click = (event: MouseEvent) => {
-		if (!pressed) return;
-		pressed = false;
+		if (!tapped) return;
+		tapped = false;
 		event.preventDefault();
 		event.stopPropagation();
-	};
-	// Android の長押しは画像のメニューを開くので、長押しで解説を出す絵文字では止める。
-	const contextmenu = (event: MouseEvent) => {
-		if (current?.longPress && lastPointer && lastPointer !== 'mouse') event.preventDefault();
+		if (explanationPopover.owns(node)) hide();
+		else show();
 	};
 	// タップで付いたフォーカスでは出さない（キーボードで移ったときだけ）。
 	const focus = () => {
@@ -125,11 +130,9 @@ export function emojiExplanationTrigger(node: HTMLElement, params: EmojiExplanat
 	node.addEventListener('pointerenter', pointerenter);
 	node.addEventListener('pointerleave', pointerleave);
 	node.addEventListener('pointerdown', pointerdown);
-	node.addEventListener('pointermove', pointermove);
-	node.addEventListener('pointerup', cancelPress);
-	node.addEventListener('pointercancel', cancelPress);
+	node.addEventListener('pointerup', pointerup);
+	node.addEventListener('pointercancel', pointercancel);
 	node.addEventListener('click', click, true);
-	node.addEventListener('contextmenu', contextmenu);
 	node.addEventListener('focus', focus);
 	node.addEventListener('blur', hide);
 	return {
@@ -139,16 +142,13 @@ export function emojiExplanationTrigger(node: HTMLElement, params: EmojiExplanat
 		},
 		destroy() {
 			if (hoverTimer) clearTimeout(hoverTimer);
-			cancelPress();
 			hide();
 			node.removeEventListener('pointerenter', pointerenter);
 			node.removeEventListener('pointerleave', pointerleave);
 			node.removeEventListener('pointerdown', pointerdown);
-			node.removeEventListener('pointermove', pointermove);
-			node.removeEventListener('pointerup', cancelPress);
-			node.removeEventListener('pointercancel', cancelPress);
+			node.removeEventListener('pointerup', pointerup);
+			node.removeEventListener('pointercancel', pointercancel);
 			node.removeEventListener('click', click, true);
-			node.removeEventListener('contextmenu', contextmenu);
 			node.removeEventListener('focus', focus);
 			node.removeEventListener('blur', hide);
 		},

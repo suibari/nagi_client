@@ -19,6 +19,7 @@
 	import ReactionStamp from './ReactionStamp.svelte';
 	import Icon from './shell/Icon.svelte';
 	import EmojiContextMenu from './EmojiContextMenu.svelte';
+	import EmojiExplanationReportDialog from './EmojiExplanationReportDialog.svelte';
 	import ReportDialog from './ReportDialog.svelte';
 	import { contextMenuTrigger } from '$lib/actions/context-menu';
 	import { addFavorite, isFavorite, loadFavorites, removeFavorite } from '$lib/emoji/favorites';
@@ -120,6 +121,7 @@
 		explanation?: EmojiExplanation | null;
 	}>();
 	let reportEmoji = $state<EmojiView>();
+	let reportExplanation = $state<EmojiView>();
 	const menuEmoji = (reaction: ReactionView) => reaction.bluemoji ?? reaction.emoji;
 	const openMenu = (reaction: ReactionView) => ({
 		onopen: (x: number, y: number) => {
@@ -438,6 +440,7 @@
 		message={menu.message}
 		explanation={menu.reaction.bluemoji && menu.explanation
 			? {
+					emoji: menu.reaction.bluemoji,
 					name: `:${displayEmojiName(menu.reaction.bluemoji.name)}:`,
 					explanation: menu.explanation,
 				}
@@ -447,7 +450,19 @@
 			if (menu?.reaction.bluemoji) reportEmoji = menu.reaction.bluemoji;
 			menu = undefined;
 		}}
+		onreportexplanation={$session
+			? () => {
+					if (menu?.reaction.bluemoji) reportExplanation = menu.reaction.bluemoji;
+					menu = undefined;
+				}
+			: undefined}
 		onclose={() => (menu = undefined)}
+	/>
+{/if}
+{#if reportExplanation}
+	<EmojiExplanationReportDialog
+		emoji={reportExplanation}
+		onclose={() => (reportExplanation = undefined)}
 	/>
 {/if}
 {#if reportEmoji}

@@ -15,7 +15,7 @@
 			)}:{:else if run.bluemoji && !unavailable.includes(run.bluemoji.uri)}<!-- キーボードでも解説（EMOJI-09）に届くようにフォーカスを受ける。 --><!-- svelte-ignore a11y_no_noninteractive_tabindex --><span
 				class="inline-bluemoji-trigger"
 				tabindex="0"
-				use:emojiExplanationTrigger={{ emoji: run.bluemoji, longPress: true }}
+				use:emojiExplanationTrigger={{ emoji: run.bluemoji, tap: true }}
 				><BluemojiMedia
 					class="inline-bluemoji"
 					emoji={run.bluemoji}
@@ -51,12 +51,10 @@
 		user-select: none;
 	}
 
-	/* 解説（EMOJI-09）を長押しで出すので、iOS の画像のメニューと文字選択を出さない。 */
+	/* 解説（EMOJI-09）は単タップで出す。長押しは文字選択に任せ、iOS の画像のメニューだけを止める。 */
 	:global(.inline-bluemoji-trigger) {
 		border-radius: 4px;
 		-webkit-touch-callout: none;
-		-webkit-user-select: none;
-		user-select: none;
 	}
 
 	:global(.inline-bluemoji-trigger:focus-visible) {

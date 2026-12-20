@@ -779,6 +779,22 @@ export const getEmojiExplanations = (uris: string[]) => {
 		{ quiet: true, retryRateLimit: false },
 	);
 };
+/** 絵文字の解説の報告の理由（EMOJI-12・API-36）。AppView の EXPLANATION_REPORT_REASONS と揃えること。 */
+export type EmojiExplanationReportReason = 'wrongOrigin' | 'hurtful' | 'other';
+/**
+ * 絵文字の解説を運営に報告する（EMOJI-12・API-36）。解説は消えず、運営の確認の一覧に載る。
+ * 1人が同じ解説に送れるのは1件で、送り直すと理由を置き換える。
+ */
+export const reportEmojiExplanation = (input: {
+	emoji: string;
+	reason: EmojiExplanationReportReason;
+}) =>
+	call<Record<string, never>>(
+		'com.suibari.nagi.reportEmojiExplanation',
+		'/xrpc/com.suibari.nagi.reportEmojiExplanation',
+		{ method: 'POST', body: JSON.stringify(input) },
+		'required',
+	);
 export const getNotifications = () =>
 	call<Page<NotificationView>>(
 		'com.suibari.nagi.getNotifications',
