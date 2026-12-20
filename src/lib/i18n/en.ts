@@ -1187,6 +1187,12 @@ export const en: Messages = {
 		`Log in again as @${p.handle} to pick up where you left off.`,
 	sessionRelogin: 'Log in again',
 	sessionExpiryClose: 'Close',
+	oauthRestoreChecking: 'Checking your login status…',
+	oauthRestoreWaitingUnavailable:
+		'Could not reach the server to check your login status. We will keep trying automatically.',
+	oauthRestoreWaitingOffline:
+		'You seem to be offline, so your login status could not be checked. We will keep trying when you are back online.',
+	oauthRestoreRetryNow: 'Check again',
 	loginFederateLabel: 'Link with Bluesky',
 	loginFederateNote:
 		'For login and signup. Allows crossposting and reading Bluesky feeds. Change anytime in settings.',

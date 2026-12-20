@@ -1217,6 +1217,12 @@ export const ja = {
 		`@${p.handle} でもう一度ログインすると、続きからお使いいただけます。`,
 	sessionRelogin: 'もう一度ログイン',
 	sessionExpiryClose: '閉じる',
+	oauthRestoreChecking: 'ログイン状態を確認しています…',
+	oauthRestoreWaitingUnavailable:
+		'サーバーに接続できないため、ログイン状態を確認できていません。自動で確認を続けます。',
+	oauthRestoreWaitingOffline:
+		'インターネットに接続されていないため、ログイン状態を確認できていません。接続が戻ると、自動で確認を続けます。',
+	oauthRestoreRetryNow: 'もう一度確認する',
 	loginBrowse: 'ログインせずに見る',
 	// クロスポストとブログ公開の権限は入口でまとめて渡し、どちらを実際に使うかは
 	// 設定画面で切り替える。入口でスイッチを2つ並べない。

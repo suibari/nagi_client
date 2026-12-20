@@ -24,6 +24,7 @@
 	import { showsAnnouncements } from '$lib/announcements/announcements';
 	import { announcementCenter, railWidth } from '$lib/announcements/center.svelte';
 	import RateLimitNotice from '$lib/components/RateLimitNotice.svelte';
+	import SessionRestoreNotice from '$lib/components/SessionRestoreNotice.svelte';
 	import PostFollowNotice from '$lib/components/PostFollowNotice.svelte';
 	import PrivateSpaceReauthNotice from '$lib/components/PrivateSpaceReauthNotice.svelte';
 	import SessionExpiryNotice from '$lib/components/SessionExpiryNotice.svelte';
@@ -383,6 +384,7 @@
 	<RateLimitNotice />
 {/if}
 <PostFollowNotice />
+<SessionRestoreNotice />
 <!-- 投稿はページごとではなくアプリ全体の1つの入口に統一する。Composer は
      PostModal の中で常時マウントしたままにする（添付画像を失わないため）。 -->
 {#if showPostFab}

@@ -50,6 +50,11 @@ function isAuthFailure(node: Node): boolean {
 	return typeof node.sub === 'string' && node instanceof Error && httpStatus(node) === undefined;
 }
 
+/** 更新の拒否や失効など、やり直しても通らない認証の失敗を含むか。 */
+export function hasAuthFailure(error: unknown): boolean {
+	return chain(error).some(isAuthFailure);
+}
+
 export function isOffline(): boolean {
 	return typeof navigator !== 'undefined' && navigator.onLine === false;
 }
