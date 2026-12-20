@@ -470,12 +470,18 @@
 					diagnostics send custom events for manual sign-outs, session loss caused by token refresh
 					rejection, other session loss, and session recovery outcomes. Diagnostic properties
 					include failure category, online status, Locks API availability, browser or PWA display
-					mode, and hours since the last successful login. Diagnostic events use a fixed page path.
-					Passwords, email addresses, and error text are not sent. Web Analytics uses no cookies;
-					Vercel says the data is anonymous, is not associated with an individual or IP address, and
-					is used for aggregated statistics. Its daily visitor hash is discarded after 24 hours.
-					Aggregated data is subject to the reporting window for the Vercel plan and may be retained
-					longer by Vercel
+					mode, hours since the last successful login, and days since you last authorized the login.
+					For push notifications, we also send custom events when this device subscribes,
+					unsubscribes (turned off in settings, or removed by signing out or similar), is found to
+					have lost its subscription, or is found to have had its subscription disabled on the
+					server. Their properties are the notification permission state, browser or PWA display
+					mode, whether a new subscription was created, and the number of accounts registered for
+					notifications on this device. Diagnostic events use a fixed page path. Passwords, email
+					addresses, error text, and where notifications are delivered (push endpoint URLs and keys)
+					are not sent. Web Analytics uses no cookies; Vercel says the data is anonymous, is not
+					associated with an individual or IP address, and is used for aggregated statistics. Its
+					daily visitor hash is discarded after 24 hours. Aggregated data is subject to the
+					reporting window for the Vercel plan and may be retained longer by Vercel
 				</td>
 			</tr>
 			<tr>
@@ -490,25 +496,25 @@
 					Umami Cloud receives the page path (excluding the query string and anything after # in the
 					URL), page title, referrer, timestamp, screen size, language, approximate location derived
 					from the IP address, and device, OS, and browser type. It also aggregates how pages are
-					visited in sequence and how long they are viewed within a single visit. OAuth diagnostics
-					send the same custom events as described for Vercel above. We also count when join buttons
-					appear on screen, clicks on those buttons, clicks to create an account, selection of a
-					hosting provider, authentication attempts accepted on the login page, when authorization
-					starts and succeeds, and the first successful save of a Nagi profile. When you press a
-					share button, we send an event with the fixed page type of that page, a fixed value for
-					the destination (Nagi, Bluesky, X, copying the link, or saving the image), and a fixed
-					value for what was shared (an advent card, a year in review, a fortune, a name card,
-					Bot-tan now, a blog article, or a news item). The shared URL, text, and image are not
-					sent. The create-account click, hosting provider selection, and authentication events
-					include a fixed value for the path selected: signing in with a handle or creating an
-					account. The hosting provider selection also includes a fixed value for the chosen
-					provider. These events use fixed page types for the event page and the page with the join
-					button, plus the external referrer origin (such as https://www.google.com) of the event
-					page. Nothing linked to your account, such as your DID or handle, is sent. Umami uses no
-					cookies; visitors are distinguished by a hash of the IP address and browser type combined
-					with a value that changes monthly, and the IP address itself is not stored in the
-					analytics data. Nothing is sent if your browser has Do Not Track enabled. Aggregated data
-					is retained for the period set by the Umami plan
+					visited in sequence and how long they are viewed within a single visit. OAuth and push
+					notification diagnostics send the same custom events as described for Vercel above. We
+					also count when join buttons appear on screen, clicks on those buttons, clicks to create
+					an account, selection of a hosting provider, authentication attempts accepted on the login
+					page, when authorization starts and succeeds, and the first successful save of a Nagi
+					profile. When you press a share button, we send an event with the fixed page type of that
+					page, a fixed value for the destination (Nagi, Bluesky, X, copying the link, or saving the
+					image), and a fixed value for what was shared (an advent card, a year in review, a
+					fortune, a name card, Bot-tan now, a blog article, or a news item). The shared URL, text,
+					and image are not sent. The create-account click, hosting provider selection, and
+					authentication events include a fixed value for the path selected: signing in with a
+					handle or creating an account. The hosting provider selection also includes a fixed value
+					for the chosen provider. These events use fixed page types for the event page and the page
+					with the join button, plus the external referrer origin (such as https://www.google.com)
+					of the event page. Nothing linked to your account, such as your DID or handle, is sent.
+					Umami uses no cookies; visitors are distinguished by a hash of the IP address and browser
+					type combined with a value that changes monthly, and the IP address itself is not stored
+					in the analytics data. Nothing is sent if your browser has Do Not Track enabled.
+					Aggregated data is retained for the period set by the Umami plan
 				</td>
 			</tr>
 			<tr>
@@ -594,7 +600,8 @@
 </p>
 <ul>
 	<li>
-		<strong>Local storage</strong>: The DID you are signed in as, theme, display language,
+		<strong>Local storage</strong>: The DID you are signed in as, the times of your last
+		authorization and last successful login used for OAuth diagnostics, theme, display language,
 		OAuth-related crosspost settings, local caches of synced data, your consent state for signed-out
 		AI use, and a random device value and today’s card for signed-out card draws
 	</li>

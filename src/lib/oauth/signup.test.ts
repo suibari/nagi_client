@@ -16,7 +16,9 @@ vi.mock('$lib/analytics/umami', async (importOriginal) => ({
 	trackSignupEvent: vi.fn(),
 }));
 vi.mock('./diagnostics', () => ({
+	forgetOAuthAuthorization: vi.fn(),
 	isTransientOAuthFailure: () => false,
+	rememberOAuthAuthorization: vi.fn(),
 	rememberOAuthSuccess: vi.fn(),
 	reportOAuthDiagnostic: vi.fn(),
 	requestPersistentOAuthStorage: vi.fn(),

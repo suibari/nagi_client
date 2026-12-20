@@ -10,7 +10,9 @@ vi.mock('$lib/oauth/client', async (importOriginal) => ({
 	onOAuthSessionDeleted: vi.fn(),
 }));
 vi.mock('$lib/oauth/diagnostics', () => ({
+	forgetOAuthAuthorization: vi.fn(),
 	isTransientOAuthFailure: () => false,
+	rememberOAuthAuthorization: vi.fn(),
 	rememberOAuthSuccess: vi.fn(),
 	reportOAuthDiagnostic: vi.fn(),
 	requestPersistentOAuthStorage: vi.fn(),
