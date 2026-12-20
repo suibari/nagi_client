@@ -663,3 +663,15 @@ change [add-announcements](changes/add-announcements/proposal.md)（2026-12-16�
 - 解消：前の節（NOTIFY-01）で残した項目。OAuthの復元より先にbotの返信・botの名前の設定を開くと既定値を表示し、保存するとその項目を上書きしえた。日記の設定は復元後も空白のままだった。読み込みに失敗したときも、botの返信・botの名前は入力欄を出したまま保存できた。読み込みと保存をセッションのDIDに結び付け、失敗時は入力欄を隠して再試行を出す（preferences-profile の設計D18）。
 - 確認した範囲：OAuthのライブラリを差し替えて復元を止めたChromiumのE2E（`tests/e2e/settings-restore.spec.ts`）で、3ページの復元中の表示、復元後の保存済みの値の表示と保存の内容、読み込みに失敗したら送らないこと、再試行で読み込み直すことを確かめた。修正前のコードでは、botの返信が100%、botの名前が空で表示され、日記の設定は何も出ないことも確かめた。
 - 未確認：同じページのままアカウント（DID）が変わったときの応答の破棄（通常の操作では画面全体を読み込み直すため起きない）。iOS Safari・Android Chromeの実機。
+
+## Push登録を解除する理由（NOTIFY-14）
+
+確認：2026-12-20、change `record-push-disable-reason`（issue #461）
+
+- 未反映：AppViewでの理由の保存（[bot-tan-core#340](https://github.com/suibari/bot-tan-core/issues/340)）。反映までは、クライアントが理由を送ってもAppViewは無視し、クライアントからの解除はどれも `explicit_unsubscribe` で記録される。
+- 残した項目：理由を送らない旧クライアントの解除は、経路にかかわらず `explicit_unsubscribe` になる。
+- 残した項目：VAPID鍵の不一致は今は無効化の経路ではなく、理由の値も無い（issue #464 で扱う）。
+- 残した項目：計測（SEO-15）のイベントには理由コードを載せない。`push_subscription_lost` の `permission` で、`subscription_lost` と `permission_revoked` と同じ区別ができる。
+- 残した項目：起動時の購読消失は、その時点の `Notification.permission` で `subscription_lost` と `permission_revoked` を分ける。許可を取り消して戻した後に初めて開いた場合は `subscription_lost` になる。
+- 確認した範囲：経路ごとの理由・端末の記録・送る本文は単体テストで確かめた。
+- 未確認：実ブラウザーでの解除と、AppViewの反映後の各経路の記録。

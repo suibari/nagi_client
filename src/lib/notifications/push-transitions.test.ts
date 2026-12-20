@@ -176,9 +176,9 @@ describe('Push state transitions (SEO-15)', () => {
 	it('reports removing the last account only when the browser subscription goes away', async () => {
 		subscription = fakeSubscription();
 		store.installations = [installation(ALICE), installation(BOB)];
-		await unsubscribeAccount(BOB);
+		await unsubscribeAccount(BOB, 'account_removed');
 		expect(report).not.toHaveBeenCalled();
-		await unsubscribeAccount(ALICE);
+		await unsubscribeAccount(ALICE, 'sign_out');
 		expect(report.mock.calls).toEqual([[{ event: 'unsubscribed', trigger: 'account_removed' }]]);
 	});
 });

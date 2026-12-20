@@ -122,6 +122,14 @@ Bluesky AppViewは、記録したseenAtより厳密に前の通知だけを既�
 
 **理由と制約**：保存は設定全体を送るので、読めていない状態で送ると必ず上書きになる。表示の条件だけに頼ると、表示を変えたときに同じ不具合が戻る。アカウントの切り替えは画面全体を読み込み直す（AUTH-11）ので、同じページのままDIDが変わる場面は通常の操作では起きず、DIDが変わったときの扱いは防御として置く。botの返信・botの名前・日記の設定ページも、change [fix-bot-diary-settings-restore-race](../../changes/fix-bot-diary-settings-restore-race/proposal.md)（issue #476）で同じ形に揃えた（preferences-profile の設計D18）。
 
+### D13: Push登録の解除には経路ごとの理由を付け、端末には端末全体の理由だけを残す
+
+**課題**：AppViewの購読行には無効化の理由の列があるが、クライアントからの解除はどの経路でも `explicit_unsubscribe` になり、本人がオフにしたのか、ブラウザ・OSが購読を消したのかを後から追えなかった（issue #461）。「Push意思と自動修復」（issue #462）にも、修復するかを判断する材料が端末に無かった。
+
+**採用判断**：解除の経路ごとに固定の理由コードを送る（NOTIFY-14）。設定でのオフは今までの行と意味を揃えるため `explicit_unsubscribe` のまま、起動時の購読消失は通知の許可で `subscription_lost` と `permission_revoked` に分ける。端末全体の理由だけを `localStorage` に理由と時刻で1件残し、AppViewへの登録が成功したら消す。AppViewの保存は [bot-tan-core#340](https://github.com/suibari/bot-tan-core/issues/340) で扱う。
+
+**理由と制約**：#462 が起動時に知りたいのは端末全体の性質なので、DIDを端末に残さない。ログアウトや一覧から外したアカウントのDIDを残すと、端末から外す（AUTH-11）と合わない。登録が無い端末で購読が無いのは「消えた」ではないので記録しない。VAPID鍵の不一致は今は無効化の経路ではないため値を加えず、#464 で張り替えを作るときに加える。AppViewは本文の未知の項目を無視するので、クライアントとAppViewのどちらが先に出ても壊れない。change [record-push-disable-reason](../../changes/record-push-disable-reason/design.md)（2026-12-20）。
+
 ## 実装の入口
 
 現在のコードを調べるための入口。行番号は管理せず、ファイル内の処理名・責務で探す。ファイル移動時はこの一覧を更新する。
@@ -130,6 +138,7 @@ Bluesky AppViewは、記録したseenAtより厳密に前の通知だけを既�
 | ------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
 | [src/lib/notifications/push.svelte.ts](../../../src/lib/notifications/push.svelte.ts)                               | 購読と修復、アカウントごとの解除                          |
 | [src/lib/notifications/push-installation.ts](../../../src/lib/notifications/push-installation.ts)                   | アカウントごとのinstallationの保存                        |
+| [src/lib/notifications/push-disable-reason.ts](../../../src/lib/notifications/push-disable-reason.ts)               | 解除の理由コードと端末の記録                              |
 | [src/lib/notifications/push-display.ts](../../../src/lib/notifications/push-display.ts)                             | 宛先の表示と開き先の判断                                  |
 | [src/service-worker.ts](../../../src/service-worker.ts)                                                             | 受信・クリック・購読更新                                  |
 | [src/lib/notifications/unread.svelte.ts](../../../src/lib/notifications/unread.svelte.ts)                           | 件数と世代管理、優先起動                                  |
