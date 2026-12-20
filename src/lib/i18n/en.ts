@@ -1182,6 +1182,11 @@ export const en: Messages = {
 	signupStartLead: 'Could not start sign-up.',
 	oauthCompleteLead: 'Could not complete login.',
 	oauthRestoreLead: 'Could not check your login status.',
+	sessionReloginLead: 'Log in again to pick up where you left off.',
+	sessionReloginLeadFor: (p: { handle: string }) =>
+		`Log in again as @${p.handle} to pick up where you left off.`,
+	sessionRelogin: 'Log in again',
+	sessionExpiryClose: 'Close',
 	loginFederateLabel: 'Link with Bluesky',
 	loginFederateNote:
 		'For login and signup. Allows crossposting and reading Bluesky feeds. Change anytime in settings.',

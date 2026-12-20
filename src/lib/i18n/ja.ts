@@ -1212,6 +1212,11 @@ export const ja = {
 	signupStartLead: '登録を始められませんでした。',
 	oauthCompleteLead: 'ログインを完了できませんでした。',
 	oauthRestoreLead: 'ログイン状態を確認できませんでした。',
+	sessionReloginLead: 'もう一度ログインすると、続きからお使いいただけます。',
+	sessionReloginLeadFor: (p: { handle: string }) =>
+		`@${p.handle} でもう一度ログインすると、続きからお使いいただけます。`,
+	sessionRelogin: 'もう一度ログイン',
+	sessionExpiryClose: '閉じる',
 	loginBrowse: 'ログインせずに見る',
 	// クロスポストとブログ公開の権限は入口でまとめて渡し、どちらを実際に使うかは
 	// 設定画面で切り替える。入口でスイッチを2つ並べない。

@@ -607,6 +607,14 @@ change [add-announcements](changes/add-announcements/proposal.md)（2026-12-16�
 - 未確認：本番のAppViewでの、おためしカードを含むPDSレコードの取り込み。SafariとFirefoxでの見た目。
 - 未反映：AppView（[bot-tan-core#324](https://github.com/suibari/bot-tan-core/pull/324)）の公開。公開までは `trial` が返らず、手札は今までどおり持っているカードだけになる。
 
+## ログインし直しの案内（AUTH-22）
+
+確認：2026-12-20、change `smooth-relogin-on-session-expiry`（issue #466）
+
+- 残した項目：再ログインの後にPushの購読が消えていた場合、自動では戻らない（#462 の範囲）。
+- 確認した範囲：満了の判定・記録・起動時の失敗の文言の置き換えは単体テスト、案内の表示（アカウントが1つ・複数）と閉じる操作はChromiumのE2Eと、PC・スマホの幅、ライト・ダークの画面で確かめた。案内から認可を始められないときの文言は、存在しないDIDで確かめた。
+- 未確認：本物のサーバーで期限を迎えたときの更新の拒否の形（400の `invalid_grant` か）と、認可から元の画面へ戻るまでの通し。SafariとFirefoxでの見た目。
+
 ## サーバー障害時の失敗表示（UI-24・UI-25・AUTH-20・AUTH-21・POST-09・FEED-27）
 
 確認：2026-12-18、change `clarify-server-failure-errors`（issue #437）

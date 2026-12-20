@@ -16,6 +16,7 @@ import { normalizeHandle } from '$lib/atproto/handle';
 import { BLUESKY_ENTRYWAY_URL, NAGI_SIGNUP_URL, type SignupHost } from './signup-hosts';
 import { rememberedPrivateSpaceAccounts } from '$lib/private-space/remembered';
 import { registeredAccounts } from './accounts.svelte';
+import { sessionExpiry } from './session-expiry.svelte';
 import { i18n, m } from '$lib/i18n/i18n.svelte';
 import { failureMessage } from '$lib/errors/failure-message';
 import {
@@ -72,6 +73,7 @@ function rememberSession(value: OAuthSession): void {
 	}
 	session.set(value);
 	oauthError.set(null);
+	sessionExpiry.clearExpired();
 	registeredAccounts.remember({ did: value.did });
 	try {
 		localStorage.setItem(OAUTH_DID_KEY, value.did);
@@ -176,6 +178,8 @@ export async function initOAuth() {
 			reportOAuthDiagnostic('restore-failed', { error: e, did: diagnosticDid });
 		}
 	} finally {
+		// AUTH-22。満了は復元の失敗の文言ではなく、満了の案内で伝える。
+		if (sessionExpiry.expiredSinceLoad && !get(session)) oauthError.set(null);
 		oauthReady.set(true);
 	}
 }
