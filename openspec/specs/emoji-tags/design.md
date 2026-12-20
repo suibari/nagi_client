@@ -74,6 +74,14 @@ PDS レコードは v0 と v1 を読む。既存の APNG と Lottie のインラ
 
 **理由と制約**：PCとスマホでは見え方が違うので、アカウント同期せず端末ごとにlocalStorage（`nagi-emoji-size`）へ保存する。リアクションの表示はページを開いた直後から見えるため、テーマと同じ `theme-init.js` で初回描画前に `<html data-emoji-size>` を立てる（I18N-02）。小では属性を付けず、中・大の寸法は `:root[data-emoji-size]` の下の上書きだけで足す。既存の規則に変数を挟むと計算や指定の順番で小の見え方が変わるおそれがあり、小を1px単位で変えないためである。倍率はCSS（`--emoji-pick-scale`）とTS（`EMOJI_PICK_SCALE`）の2か所にあり、JS側はクイックパレットの幅・列数・高さの見積もりと、全件ピッカーの幅・高さに使う。両者が一致することは単体テストで確かめる。クイックパレットは6列が入る幅まで画面の範囲で広げ、入らなければ列を減らす（最低3列）。Unicodeタブ（emoji-picker-element）はshadow DOMの中で、`--emoji-size` と `--num-columns` でしか変えられないため、幅から列数を計算して渡す。カテゴリの行は列数が固定で、大きくするとはみ出して後ろのカテゴリへ移れなくなるため、`--category-emoji-size` で元の大きさに据え置く。
 
+### D10: 絵文字ページのタブ
+
+**課題**：つくる手段（えもじあっと・AI）が別々のタブに分かれ、#480の解説と合わせて絵文字を眺める場所を足す余地も無かった（issue #481）。
+
+**採用判断**：タブを「えもじをつくる」「Myえもじ」に整理し、「えもじをつくる」の中を「えもじあっとでつくる」「AIでつくる」の見出しで区切る（[EMOJI-10](spec.md#emoji-10)、2026-12-20 オーナー決定、change `reorganize-emoji-page`）。タブ名はかわいさのためひらがなにし、本文の「My絵文字」も「Myえもじ」に揃える。ページの見出し「カスタム絵文字」は、ナビゲーション・設定・ミュートの一覧と同じ語なので変えない。`?tab=generate` は独立したタブではなく「AIでつくる」の位置を指す。通知（絵文字が描けた）と権限の更新の戻り先がこのURLを使うためである。
+
+**理由と制約**：SvelteKitは最初の表示の後でスクロール位置を戻すので、見出しへの移動は `afterNavigate` の後に行う。未ログインでは見出しが描かれないため、ログインして描かれた時点で一度だけ移る。えもじずかんのタブは第2段階で加える。
+
 ## 実装の入口
 
 現在のコードを調べるための入口。行番号は管理せず、ファイル内の処理名・責務で探す。ファイル移動時はこの一覧を更新する。
@@ -86,6 +94,8 @@ PDS レコードは v0 と v1 を読む。既存の APNG と Lottie のインラ
 | [src/lib/atproto/bluemoji.ts](../../../src/lib/atproto/bluemoji.ts)                                   | Bluemoji保存             |
 | [src/lib/tag-favorites/tag-menu.svelte.ts](../../../src/lib/tag-favorites/tag-menu.svelte.ts)         | タグの文脈メニュー       |
 | [src/lib/emoji/emojiSize.svelte.ts](../../../src/lib/emoji/emojiSize.svelte.ts)                       | 絵文字を選ぶときの大きさ |
+| [src/routes/emoji/+page.svelte](../../../src/routes/emoji/+page.svelte)                               | 絵文字ページとタブ       |
+| [src/lib/emoji/emojiPageTabs.ts](../../../src/lib/emoji/emojiPageTabs.ts)                             | `?tab=` の振り分け       |
 
 ## 出典と変更時の扱い
 

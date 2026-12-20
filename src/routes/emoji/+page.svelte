@@ -4,7 +4,7 @@
 	import EmojiFavoritesEditor from '$lib/components/EmojiFavoritesEditor.svelte';
 	import Spinner from '$lib/components/Spinner.svelte';
 	import { page } from '$app/state';
-	import { replaceState } from '$app/navigation';
+	import { afterNavigate, replaceState } from '$app/navigation';
 	import { session, oauthReady } from '$lib/oauth/session.svelte';
 	import SignedOutNotice from '$lib/components/SignedOutNotice.svelte';
 	import { m } from '$lib/i18n/i18n.svelte';
@@ -19,17 +19,20 @@
 	import Icon from '$lib/components/shell/Icon.svelte';
 	import { decorateSiblingUrl } from '$lib/sso/links';
 	import EmojiGeneratePanel from '$lib/components/EmojiGeneratePanel.svelte';
-
-	type EmojiTab = 'create' | 'generate' | 'mine';
+	import {
+		emojiPageTabParam,
+		resolveEmojiPageTab,
+		type EmojiPageTab,
+	} from '$lib/emoji/emojiPageTabs';
+	import { tick } from 'svelte';
 
 	const EMOJIAT_URL = 'https://emojiat.suibari.com/';
 
-	// 既定は左端の「絵文字をつくる」。通知などからはクエリでほかのタブを直接開ける。
-	// 廃止した「画像から作成」「まとめて作成」（single / batch）は、代わりになる「絵文字をつくる」へ寄せる。
-	const initialTab = page.url.searchParams.get('tab');
-	let activeTab = $state<EmojiTab>(
-		initialTab === 'generate' || initialTab === 'mine' ? initialTab : 'create',
-	);
+	const initial = resolveEmojiPageTab(page.url.searchParams.get('tab'));
+	let activeTab = $state<EmojiPageTab>(initial.tab);
+	/** `?tab=generate` で開いたら、一度だけ「AIでつくる」の見出しへ移る。 */
+	let pendingSection = initial.section;
+	let generateSection = $state<HTMLElement>();
 	let emojis = $state<MyEmoji[]>([]);
 	let loaded = $state(false);
 	let busy = $state(false);
@@ -49,25 +52,37 @@
 		}
 	};
 	const returnTo = $derived(safeInternalReturnTo(page.url.searchParams.get('returnTo')));
-	const tabs: { id: EmojiTab; label: () => string }[] = [
+	const tabs: { id: EmojiPageTab; label: () => string }[] = [
 		{ id: 'create', label: () => m.emojiCreateTitle() },
-		{ id: 'generate', label: () => m.emojiGenerateTitle() },
 		{ id: 'mine', label: () => m.emojiMineTitle() },
 	];
 
-	function selectTab(tab: EmojiTab) {
+	// SvelteKit は最初の表示の後でスクロール位置を戻すので、それより後に移る。
+	// 未ログインでは見出しが描かれないので、ログインして描かれた時点で移る。
+	let navigated = $state(false);
+	afterNavigate(() => (navigated = true));
+	$effect(() => {
+		if (!pendingSection || !navigated || activeTab !== 'create' || !generateSection) return;
+		pendingSection = undefined;
+		const target = generateSection;
+		void tick().then(() => target.scrollIntoView({ block: 'start' }));
+	});
+
+	function selectTab(tab: EmojiPageTab) {
 		if (tab === activeTab) return;
 		activeTab = tab;
+		pendingSection = undefined;
 		// 権限の更新などでページを離れても、戻ったときに同じタブを開けるよう URL に残す。
 		const url = new URL(page.url);
-		if (tab === 'create') url.searchParams.delete('tab');
-		else url.searchParams.set('tab', tab);
+		const param = emojiPageTabParam(tab);
+		if (param) url.searchParams.set('tab', param);
+		else url.searchParams.delete('tab');
 		replaceState(url, page.state);
 		// えもじあっとで保存して戻ってきたときに、新しい絵文字が並ぶようにする。
 		if (tab === 'mine' && loaded) void loadEmojis().catch(() => undefined);
 	}
 
-	function handleTabKeydown(event: KeyboardEvent, tab: EmojiTab) {
+	function handleTabKeydown(event: KeyboardEvent, tab: EmojiPageTab) {
 		const index = tabs.findIndex((item) => item.id === tab);
 		const next =
 			event.key === 'ArrowRight'
@@ -147,32 +162,37 @@
 			{#if error}<p class="error" role="alert">{error}</p>{/if}
 			{#if activeTab === 'create'}
 				<div id="emoji-panel-create" role="tabpanel" aria-labelledby="emoji-tab-create">
-					<div class="emojiat-card">
-						<div class="emojiat-text">
-							<h2>{m.emojiatTitle()}</h2>
-							<p>{m.emojiatNote()}</p>
+					<section class="emoji-create-section" aria-labelledby="emoji-create-emojiat">
+						<h2 id="emoji-create-emojiat" class="emoji-create-heading">{m.emojiatTitle()}</h2>
+						<div class="emojiat-card">
+							<p class="emojiat-text">{m.emojiatNote()}</p>
+							<ul class="emojiat-ways">
+								<li><Icon name="text" size={16} />{m.emojiatFromText()}</li>
+								<li><Icon name="image" size={16} />{m.emojiatFromImage()}</li>
+								<li><Icon name="edit" size={16} />{m.emojiatFromDrawing()}</li>
+							</ul>
+							<Button
+								variant="primary"
+								href={$session ? decorateSiblingUrl(EMOJIAT_URL) : EMOJIAT_URL}
+								target="_blank"
+								rel="noopener"
+								class="emojiat-open"
+							>
+								<span>{m.emojiatOpen()}</span>
+								<Icon name="external" size={16} />
+							</Button>
 						</div>
-						<ul class="emojiat-ways">
-							<li><Icon name="text" size={16} />{m.emojiatFromText()}</li>
-							<li><Icon name="image" size={16} />{m.emojiatFromImage()}</li>
-							<li><Icon name="edit" size={16} />{m.emojiatFromDrawing()}</li>
-						</ul>
-						<Button
-							variant="primary"
-							href={$session ? decorateSiblingUrl(EMOJIAT_URL) : EMOJIAT_URL}
-							target="_blank"
-							rel="noopener"
-							class="emojiat-open"
-						>
-							<span>{m.emojiatOpen()}</span>
-							<Icon name="external" size={16} />
-						</Button>
-					</div>
-					<p class="emojiat-after">{m.emojiatAfter()}</p>
-				</div>
-			{:else if activeTab === 'generate'}
-				<div id="emoji-panel-generate" role="tabpanel" aria-labelledby="emoji-tab-generate">
-					<EmojiGeneratePanel onregistered={loadEmojis} />
+						<p class="emojiat-after">{m.emojiatAfter()}</p>
+					</section>
+					<section
+						id="emoji-generate"
+						class="emoji-create-section"
+						aria-labelledby="emoji-create-ai"
+						bind:this={generateSection}
+					>
+						<h2 id="emoji-create-ai" class="emoji-create-heading">{m.emojiGenerateTitle()}</h2>
+						<EmojiGeneratePanel onregistered={loadEmojis} />
+					</section>
 				</div>
 			{:else}
 				<div id="emoji-panel-mine" role="tabpanel" aria-labelledby="emoji-tab-mine">

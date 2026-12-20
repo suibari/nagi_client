@@ -2742,7 +2742,24 @@ button.reaction-emoji:active {
 	background: var(--accent-softer);
 }
 
-/* 「絵文字をつくる」：えもじあっとへの入口 */
+/* 「えもじをつくる」：えもじあっと → AIでつくる を見出しで区切る（EMOJI-10） */
+.emoji-create-section + .emoji-create-section {
+	margin-top: 32px;
+	padding-top: 24px;
+	border-top: 1px solid var(--line);
+}
+.emoji-create-section {
+	scroll-margin-top: 16px;
+}
+@media (max-width: 767px) {
+	.emoji-create-section {
+		scroll-margin-top: calc(var(--mobile-header-h) + 8px);
+	}
+}
+.emoji-page .emoji-create-heading {
+	margin: 0 0 12px;
+	font-size: 17px;
+}
 .emojiat-card {
 	display: grid;
 	gap: 16px;
@@ -2752,8 +2769,7 @@ button.reaction-emoji:active {
 	background: var(--bg-raised);
 }
 .emojiat-text {
-	display: grid;
-	gap: 4px;
+	margin: 0;
 }
 .emojiat-ways {
 	display: flex;
@@ -2783,7 +2799,7 @@ button.reaction-emoji:active {
 	font-size: 13px;
 }
 
-/* My絵文字 */
+/* Myえもじ */
 .emoji-settings-grid {
 	display: grid;
 	grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
