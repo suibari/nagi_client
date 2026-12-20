@@ -186,25 +186,44 @@ NagiのサーバーへのOAuthは `prompt=create` を付ける。付けないと
 - 一時的な失敗の記録を端末に保存すると、プライバシーポリシーの「端末に保存する情報」が変わるので保存しない。そのため、読み込み直した後の拒否は `refresh-rejected` に数えられる。
 - ライブラリが `TypeError` でもセッションを消すことは、通信の失敗が `@atproto-labs/fetch` で `FetchRequestError` に包まれる前提で問題にならない。ライブラリを更新するときは、単体テスト（実物の `SessionGetter`）と実ブラウザのOAuth診断のe2eで確かめる。
 
+### D17: 起動時の復元は一時的な失敗で未ログインと確定しない
+
+**課題**：起動時の復元が通信の失敗やサーバーの一時的な障害で終わらないと、保存したセッションが残っていてもログアウトしたように見えた。期限切れのトークンのままの復元の補助（D1、D16）は1回だけで、失敗すると `oauthReady` を立てて未ログインと確定し、ログイン画面への移動や未ログイン向けの表示が始まった。補助は、認可サーバーの情報がキャッシュに無く取得もできないときや、IndexedDBが一時的に読めないときに失敗する（[Issue #463](https://github.com/suibari/nagi_client/issues/463)、change [harden-startup-session-restore](../../changes/harden-startup-session-restore/design.md)）。 [AUTH-02](spec.md#auth-02)
+
+**採用判断**：一時的な失敗は、D16と同じ判定（`isTransientOAuthFailure`）に加えてUI-24の分類がオフライン・接続できないものとし、更新の拒否やライブラリのトークンのエラーを含むものは除く。目印のアカウントについて、保存したセッションが残っている間は `oauthReady` を立てず、`restore(did, false)` を 5・15・30・60秒（以後5分ごと）の間隔と、接続の回復・画面への復帰・「もう一度確認する」でやり直す。回数の上限は設けない。やり直しの間と、直近にログインしていた端末で確認が2秒を超えたときは、画面上部（スマホは下部ナビの上）に状態の通知を出す。やり直し中の通知は、接続できないサーバーを名指しする。セッションが使えないと分かったら確認を終え、AUTH-21の文言を出す。認可から戻ったときはやり直さない。
+
+**理由と制約**：
+
+- 画面の多くは `oauthReady` を待ってから、未ログイン向けの表示・ログイン画面への移動・ログイン済みを前提とする同期を始める。待ち合わせを延ばせば、各画面を変えずに確認前の処理を止められる。
+- やり直しではトークンを更新しない。更新のトークンは1回しか使えず、応答を失った更新を繰り返すとセッションを失う危険が増える。期限切れのまま復元すれば、最初のAPI呼び出しでライブラリが更新し、その失敗はD16の試し直しが扱う。
+- 打ち切ると未ログインと確定する元の振る舞いに戻るので、上限は設けない。その代わり、サーバーが長く止まっていると確認中のまま残る。通知に「ログイン画面を開く」の逃げ道は置かない。アカウントが1つの利用者には、ログインし直せば直るように読めて誤解のもとになるため（オーナー判断、2026-12-20）。
+- 間隔は、障害が数分で戻る場合に早く気づけ、長い障害でサーバーへの負荷を増やさないよう、5・15・30・60秒から5分ごとに広げる（オーナー判断、2026-12-20）。利用者が戻ってきたときの即時のやり直しで、長い間隔の遅れを補う。
+- 案内で接続できないサーバーを名指しするのは、障害がNagiのサーバーか利用者のサーバーか、利用者が切り分けられるようにするため（オーナー判断、2026-12-20）。初見向けの文言で「PDS」などの用語を出さない規則の例外で、詳細なエラーの情報として対象を正確に示す。ホスト名は、やり直しの失敗のエラーが持つ要求先のURLから取る。期限切れのままの復元が届かないのは認可サーバーの情報の取得なので、要求先は認可サーバーになる。新しい情報を端末に保存しないため、URLを持たないエラーではホスト名の無い文言に落とす。
+- 判定は起動時の復元に限り、アカウントの切り替え（D10）と計測の分類（`classifyOAuthFailure`）は変えない。ライブラリは更新の拒否・トークンのエラーで保存分を消すので、それらはオフライン中でもやり直さない。
+- 通知はレート制限の待ちと同じ置き方で、下の要素を押せるようにする。エラーではなく状態なので赤系にせず、`aria-live="polite"` で読み上げる（常に置く枠に `role="status"` を付けると、ほかの状態の表示と見分けにくくなる）。初めての訪問者には出さない。
+- 計測のイベントは増やさない。やり直しで回復したら `oauth_restore_recovered`、使えないと分かったら `oauth_restore_failed` を送る。
+
 ## 実装の入口
 
 現在のコードを調べるための入口。行番号は管理せず、ファイル内の処理名・責務で探す。ファイル移動時はこの一覧を更新する。
 
-| ファイル                                                                                            | 探す処理・責務                                               |
-| --------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| [src/lib/oauth/session.svelte.ts](../../../src/lib/oauth/session.svelte.ts)                         | サインイン、復元、サインアウト、switchAccount、forgetAccount |
-| [src/lib/oauth/client.ts](../../../src/lib/oauth/client.ts)                                         | buildScope / getOAuthClient / forgetSession                  |
-| [src/lib/oauth/deployment.ts](../../../src/lib/oauth/deployment.ts)                                 | resolveOAuthDeployment                                       |
-| [src/lib/optin/scope-optin.ts](../../../src/lib/optin/scope-optin.ts)                               | オプトインと付与scopeの確認                                  |
-| [src/lib/sso/links.ts](../../../src/lib/sso/links.ts)                                               | SSOと外部リンクの判定                                        |
-| [src/routes/login/+page.svelte](../../../src/routes/login/+page.svelte)                             | ログイン画面と新規登録の入口                                 |
-| [src/lib/oauth/accounts.svelte.ts](../../../src/lib/oauth/accounts.svelte.ts)                       | 登録済みアカウントの一覧                                     |
-| [src/lib/oauth/account-actions.ts](../../../src/lib/oauth/account-actions.ts)                       | 切り替え・追加・ログアウトの操作                             |
-| [src/lib/components/shell/AccountMenu.svelte](../../../src/lib/components/shell/AccountMenu.svelte) | 左メニュー下のアカウントのサブメニュー                       |
-| [src/routes/switch-account/+page.svelte](../../../src/routes/switch-account/+page.svelte)           | 通知から開くときの切り替えの入口                             |
-| [src/lib/oauth/reauthorize-failure.ts](../../../src/lib/oauth/reauthorize-failure.ts)               | 権限の更新の失敗の文言と通知                                 |
-| [src/lib/oauth/session-expiry.svelte.ts](../../../src/lib/oauth/session-expiry.svelte.ts)           | 満了の判定・記録。案内はSessionExpiryNotice                  |
-| [src/lib/oauth/refresh-retry.ts](../../../src/lib/oauth/refresh-retry.ts)                           | 更新の試し直しと、一時的な失敗の記録                         |
+| ファイル                                                                                                  | 探す処理・責務                                               |
+| --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| [src/lib/oauth/session.svelte.ts](../../../src/lib/oauth/session.svelte.ts)                               | サインイン、復元、サインアウト、switchAccount、forgetAccount |
+| [src/lib/oauth/restore-retry.ts](../../../src/lib/oauth/restore-retry.ts)                                 | 起動時の復元のやり直しの判定と待ち合わせ                     |
+| [src/lib/components/SessionRestoreNotice.svelte](../../../src/lib/components/SessionRestoreNotice.svelte) | 確認中・やり直し中の通知                                     |
+| [src/lib/oauth/client.ts](../../../src/lib/oauth/client.ts)                                               | buildScope / getOAuthClient / forgetSession                  |
+| [src/lib/oauth/deployment.ts](../../../src/lib/oauth/deployment.ts)                                       | resolveOAuthDeployment                                       |
+| [src/lib/optin/scope-optin.ts](../../../src/lib/optin/scope-optin.ts)                                     | オプトインと付与scopeの確認                                  |
+| [src/lib/sso/links.ts](../../../src/lib/sso/links.ts)                                                     | SSOと外部リンクの判定                                        |
+| [src/routes/login/+page.svelte](../../../src/routes/login/+page.svelte)                                   | ログイン画面と新規登録の入口                                 |
+| [src/lib/oauth/accounts.svelte.ts](../../../src/lib/oauth/accounts.svelte.ts)                             | 登録済みアカウントの一覧                                     |
+| [src/lib/oauth/account-actions.ts](../../../src/lib/oauth/account-actions.ts)                             | 切り替え・追加・ログアウトの操作                             |
+| [src/lib/components/shell/AccountMenu.svelte](../../../src/lib/components/shell/AccountMenu.svelte)       | 左メニュー下のアカウントのサブメニュー                       |
+| [src/routes/switch-account/+page.svelte](../../../src/routes/switch-account/+page.svelte)                 | 通知から開くときの切り替えの入口                             |
+| [src/lib/oauth/reauthorize-failure.ts](../../../src/lib/oauth/reauthorize-failure.ts)                     | 権限の更新の失敗の文言と通知                                 |
+| [src/lib/oauth/session-expiry.svelte.ts](../../../src/lib/oauth/session-expiry.svelte.ts)                 | 満了の判定・記録。案内はSessionExpiryNotice                  |
+| [src/lib/oauth/refresh-retry.ts](../../../src/lib/oauth/refresh-retry.ts)                                 | 更新の試し直しと、一時的な失敗の記録                         |
 
 ## 出典と変更時の扱い
 

@@ -21,6 +21,7 @@ import { sessionExpiry } from './session-expiry.svelte';
 import { createRefreshRetry } from './refresh-retry';
 import { i18n, m } from '$lib/i18n/i18n.svelte';
 import { failureMessage } from '$lib/errors/failure-message';
+import { hasAuthFailure } from '$lib/errors/failure-kind';
 import {
 	forgetOAuthAuthorization,
 	isTransientOAuthFailure,
@@ -29,10 +30,18 @@ import {
 	reportOAuthDiagnostic,
 	requestPersistentOAuthStorage,
 } from './diagnostics';
+import {
+	isRetryableRestoreFailure,
+	retryRestore,
+	restoreWaitingState,
+	type RestoreWaiting,
+} from './restore-retry';
 export type OAuthSession = Awaited<ReturnType<BrowserOAuthClient['restore']>>;
 export const session = writable<OAuthSession | null>(null);
 export const oauthReady = writable(false);
 export const oauthError = writable<string | null>(null);
+/** 起動時の復元を一時的な失敗でやり直している間の理由（AUTH-02）。 */
+export const restoreWaiting = writable<RestoreWaiting | null>(null);
 const OAUTH_RETURN_TO_KEY = 'nagi.oauth.return-to';
 const OAUTH_DID_KEY = 'nagi.did';
 const sessionReadyListeners = new Set<(value: OAuthSession) => void>();
@@ -172,6 +181,7 @@ export async function initOAuth() {
 		// markerは外れることがある。Nagi側markerから期限切れtokenを許容してsession objectを
 		// 復元し、次のAPI呼び出し/online復帰でrefreshを再試行する。
 		let recovered = false;
+		let failure = e;
 		const callback = globalThis.location?.pathname.startsWith('/oauth/callback') ?? false;
 		let storedDid: string | null = null;
 		try {
@@ -181,21 +191,31 @@ export async function initOAuth() {
 		}
 		// SEO-14: callbackの失敗を、以前のアカウントの認可からの経過として数えない。
 		const diagnosticDid = callback ? null : storedDid;
-		if (oauthClient && isTransientOAuthFailure(e)) {
+		if (oauthClient && storedDid && isRetryableRestoreFailure(e)) {
+			const client = oauthClient;
+			const did = storedDid;
+			const restoreStale = () => client.restore(did, false);
+			let retried = false;
 			try {
-				if (storedDid) {
-					rememberSession(await oauthClient.restore(storedDid, false));
-					reportOAuthDiagnostic('restore-recovered', { error: e, did: diagnosticDid });
-					recovered = true;
-				}
-			} catch {
-				// 元の分類可能なエラーを表示・計測する。
+				const restored = await restoreStale().catch((error: unknown) => {
+					// 認可コードは使い直せないので、callbackではやり直さない。
+					if (callback || !isRetryableRestoreFailure(error)) throw error;
+					retried = true;
+					return waitForStoredSession(restoreStale, error);
+				});
+				rememberSession(restored);
+				reportOAuthDiagnostic('restore-recovered', { error: e, did: diagnosticDid });
+				recovered = true;
+			} catch (error) {
+				// セッションが使えないと分かったときは、そのエラーで再ログインを促す。
+				// それ以外のすぐの補助の失敗では、元の分類可能なエラーを出す。
+				if (retried || hasAuthFailure(error)) failure = error;
 			}
 		}
 		if (!recovered) {
 			const lead = callback ? m.oauthCompleteLead() : m.oauthRestoreLead();
-			oauthError.set(failureMessage(e, lead));
-			reportOAuthDiagnostic('restore-failed', { error: e, did: diagnosticDid });
+			oauthError.set(failureMessage(failure, lead));
+			reportOAuthDiagnostic('restore-failed', { error: failure, did: diagnosticDid });
 		}
 	} finally {
 		// AUTH-22。満了は復元の失敗の文言ではなく、満了の案内で伝える。
@@ -203,6 +223,20 @@ export async function initOAuth() {
 		oauthReady.set(true);
 	}
 }
+
+/** AUTH-02: 保存分が残っている間は oauthReady を立てずに、確認中のままやり直す。 */
+async function waitForStoredSession(
+	restoreStale: () => Promise<OAuthSession>,
+	firstError: unknown,
+): Promise<OAuthSession> {
+	restoreWaiting.set(restoreWaitingState(firstError));
+	try {
+		return await retryRestore(restoreStale, (waiting) => restoreWaiting.set(waiting));
+	} finally {
+		restoreWaiting.set(null);
+	}
+}
+
 /** 認可の開始（AUTH-20・AUTH-21）を打ち切るまでの時間。 */
 export const AUTH_START_TIMEOUT_MS = 20_000;
 
