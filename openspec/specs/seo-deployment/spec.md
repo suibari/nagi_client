@@ -364,7 +364,7 @@ AUTH-02とAUTH-05は認証状態の復元とサインアウトの動作を、MOD
 #### Scenario: トークン更新拒否でセッションを失う
 
 - **WHEN** 更新要求に対する `invalid_grant` 応答が原因で保存済みセッションが削除される
-- **THEN** `oauth_session_refresh_rejected` を送る
+- **THEN** `oauth_session_refresh_rejected` を送る。`failure` は、同じページを開いている間に同じアカウントの更新が一時的に失敗していた（AUTH-23）なら `refresh-rejected-after-transient`、それ以外は `refresh-rejected` とする
 
 #### Scenario: その他の理由でセッションを失う
 

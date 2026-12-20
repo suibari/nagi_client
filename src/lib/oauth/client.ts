@@ -1,7 +1,9 @@
 import {
 	BrowserOAuthClient,
+	isExpectedSessionError,
 	OAuthResponseError,
 	TokenRefreshError,
+	type SessionGetter,
 	TokenRevokedError,
 	type BrowserOAuthClientOptions,
 	type OAuthSession,
@@ -15,7 +17,8 @@ import { parseSignupAuthPath, trackSignupEvent, type SignupAuthPath } from '$lib
 import { dev } from '$app/environment';
 import { env } from '$env/dynamic/public';
 import { createOAuthClientMetadata } from './deployment';
-import { reportOAuthDiagnostic } from './diagnostics';
+import { isTransientOAuthFailure, reportOAuthDiagnostic } from './diagnostics';
+import { clearRefreshDeferred, markRefreshDeferred, wasRefreshDeferred } from './refresh-retry';
 import { BLUESKY_ENTRYWAY_URL } from './signup-hosts';
 
 const LEGACY_SIGNUP_STATE = 'nagi-signup';
@@ -74,6 +77,14 @@ export function sessionDeletionDiagnostic(
 }
 
 /**
+ * ライブラリがセッションを消さずに投げた、時間をおけば通る失敗か（AUTH-23）。
+ * 消す対象のエラーは、オフラインの間に起きても一時的な失敗として扱わない。
+ */
+export function isTransientRefreshFailure(error: unknown): boolean {
+	return !isExpectedSessionError(error) && isTransientOAuthFailure(error);
+}
+
+/**
  * 取り消しを打ち切り付きで待つ。ライブラリの revoke は通信の成否にかかわらず保存したセッションを
  * 消すが、認可サーバーの情報の取得で止まったり、保存分を読む前に失敗したりすると消すところまで
  * 進まない。打ち切ったときと失敗したときは保存分だけを消す。後から revoke が消しに来ても、
@@ -100,6 +111,46 @@ export async function revokeOrDropStored(options: {
 	if (!revoked) await options.dropStored();
 }
 
+/** 保存したセッションの削除を計測する（SEO-11）。 */
+export function reportSessionDeletion(
+	sub: string,
+	cause: unknown,
+	signOutReason: SignOutReason | undefined,
+): void {
+	const event = sessionDeletionDiagnostic(cause, signOutReason);
+	// 一時的に失敗した更新が実はサーバーに届いていて、使い終えた更新トークンで試し直した場合を見分ける。
+	const afterTransient = wasRefreshDeferred(sub);
+	clearRefreshDeferred(sub);
+	if (event === 'session-lost-other') reportOAuthDiagnostic(event, { error: cause, did: sub });
+	else if (event === 'session-refresh-rejected' && afterTransient)
+		reportOAuthDiagnostic(event, { did: sub, failure: 'refresh-rejected-after-transient' });
+	else if (event) reportOAuthDiagnostic(event, { did: sub });
+}
+
+/**
+ * 期限の近いトークンを使う取得（refresh が false 以外）の成否を通知する（AUTH-23）。
+ * ライブラリは一時的な失敗では保存したセッションを残し、そのまま投げる。
+ */
+export function observeRefreshOutcome(getter: Pick<SessionGetter, 'getSession'>): void {
+	const getSession = getter.getSession.bind(getter);
+	getter.getSession = async (sub, refresh) => {
+		try {
+			const result = await getSession(sub, refresh);
+			if (refresh !== false) {
+				clearRefreshDeferred(sub);
+				emitRefreshOutcome(sub, 'succeeded');
+			}
+			return result;
+		} catch (error) {
+			if (refresh !== false && isTransientRefreshFailure(error)) {
+				markRefreshDeferred(sub);
+				emitRefreshOutcome(sub, 'deferred');
+			}
+			throw error;
+		}
+	};
+}
+
 type SessionObjectStore = {
 	getKey(key: IDBValidKey | IDBKeyRange): Promise<IDBValidKey | undefined>;
 	delete(key: IDBValidKey | IDBKeyRange): Promise<undefined>;
@@ -119,6 +170,7 @@ class NagiOAuthClient extends BrowserOAuthClient {
 	constructor(options: BrowserOAuthClientOptions) {
 		super(options);
 		this.observeLocalSessionDeletion();
+		observeRefreshOutcome(this.sessionGetter);
 	}
 
 	signOutSession(session: OAuthSession, reason: SignOutReason): Promise<void> {
@@ -217,9 +269,7 @@ class NagiOAuthClient extends BrowserOAuthClient {
 	}
 
 	private reportSessionDeletion(sub: string, cause: unknown): void {
-		const event = sessionDeletionDiagnostic(cause, this.signOuts.get(sub)?.reason);
-		if (event === 'session-lost-other') reportOAuthDiagnostic(event, { error: cause, did: sub });
-		else if (event) reportOAuthDiagnostic(event, { did: sub });
+		reportSessionDeletion(sub, cause, this.signOuts.get(sub)?.reason);
 	}
 
 	override async authorize(...args: Parameters<BrowserOAuthClient['authorize']>): Promise<URL> {
@@ -383,6 +433,24 @@ const scope = FULL_SCOPE;
 let oauthClient: NagiOAuthClient | undefined;
 type SessionDeletedHandler = (sub: string, cause: unknown) => void;
 const sessionDeletedHandlers = new Set<SessionDeletedHandler>();
+type RefreshOutcomeHandler = (sub: string, outcome: 'succeeded' | 'deferred') => void;
+const refreshOutcomeHandlers = new Set<RefreshOutcomeHandler>();
+
+/** トークンの更新が一時的に失敗した・使えるトークンを得たことを受け取る（AUTH-23）。 */
+export function onOAuthRefreshOutcome(handler: RefreshOutcomeHandler): () => void {
+	refreshOutcomeHandlers.add(handler);
+	return () => refreshOutcomeHandlers.delete(handler);
+}
+
+function emitRefreshOutcome(sub: string, outcome: 'succeeded' | 'deferred'): void {
+	for (const handler of refreshOutcomeHandlers) {
+		try {
+			handler(sub, outcome);
+		} catch {
+			// 受け手の失敗で、ライブラリの取得の結果を変えない。
+		}
+	}
+}
 
 export function onOAuthSessionDeleted(handler: SessionDeletedHandler): () => void {
 	sessionDeletedHandlers.add(handler);

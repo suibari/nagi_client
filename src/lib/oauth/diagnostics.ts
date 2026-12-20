@@ -17,6 +17,8 @@ export type OAuthFailureKind =
 	| 'storage-missing'
 	| 'storage-failed'
 	| 'refresh-rejected'
+	| 'refresh-rejected-after-transient'
+	| 'server-unavailable'
 	| 'dpop'
 	| 'revoked'
 	| 'unknown';
@@ -25,6 +27,21 @@ function errorText(error: unknown): string {
 	if (!(error instanceof Error)) return String(error ?? '');
 	const cause = (error as Error & { cause?: unknown }).cause;
 	return `${error.name} ${error.message} ${cause instanceof Error ? `${cause.name} ${cause.message}` : ''}`;
+}
+
+/** 認可サーバーや識別子の解決先が一時的に応じなかったことを示すHTTPの状態（AUTH-23）。 */
+function hasTemporaryServerStatus(error: unknown): boolean {
+	let current: unknown = error;
+	// cause を循環して持つエラーで止まらないよう、深さを区切る。
+	for (let depth = 0; depth < 6 && current && typeof current === 'object'; depth++) {
+		const node = current as { status?: unknown; statusCode?: unknown; cause?: unknown };
+		for (const value of [node.status, node.statusCode]) {
+			if (typeof value === 'number' && (value === 408 || value === 429 || value >= 500))
+				return value < 600;
+		}
+		current = node.cause;
+	}
+	return false;
 }
 
 export function classifyOAuthFailure(error: unknown): OAuthFailureKind {
@@ -39,6 +56,7 @@ export function classifyOAuthFailure(error: unknown): OAuthFailureKind {
 		return 'refresh-rejected';
 	}
 	if (/tokenrevokederror|revoked/.test(text)) return 'revoked';
+	if (hasTemporaryServerStatus(error)) return 'server-unavailable';
 	if (/dpop|proof nonce|jwk|cryptokey/.test(text)) return 'dpop';
 	if (/not found in session store|no stored session|deleted by another process/.test(text)) {
 		return 'storage-missing';
@@ -49,8 +67,10 @@ export function classifyOAuthFailure(error: unknown): OAuthFailureKind {
 	return 'unknown';
 }
 
-export const isTransientOAuthFailure = (error: unknown): boolean =>
-	classifyOAuthFailure(error) === 'network';
+export const isTransientOAuthFailure = (error: unknown): boolean => {
+	const kind = classifyOAuthFailure(error);
+	return kind === 'network' || kind === 'server-unavailable';
+};
 
 export function displayMode(): string {
 	if (typeof window === 'undefined') return 'unknown';
@@ -138,16 +158,17 @@ export type OAuthDiagnosticEvent =
 
 export function reportOAuthDiagnostic(
 	event: OAuthDiagnosticEvent,
-	options: { error?: unknown; did?: string | null } = {},
+	options: { error?: unknown; did?: string | null; failure?: OAuthFailureKind } = {},
 ): void {
-	const { error, did } = options;
+	const { error, did, failure } = options;
 	const properties = {
 		failure:
-			event === 'session-refresh-rejected'
+			failure ??
+			(event === 'session-refresh-rejected'
 				? 'refresh-rejected'
 				: error
 					? classifyOAuthFailure(error)
-					: 'none',
+					: 'none'),
 		online: typeof navigator === 'undefined' ? false : navigator.onLine,
 		locks: typeof navigator !== 'undefined' && !!navigator.locks,
 		display: displayMode(),
