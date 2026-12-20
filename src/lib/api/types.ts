@@ -42,8 +42,14 @@ export type EmojiView = {
 	/** 運営が全体非表示にした絵文字（MOD-07）。 */
 	operatorHidden?: boolean;
 };
-/** カスタム絵文字の解説（botたんのひとこと、EMOJI-09・API-32）。 */
-export type EmojiExplanationView = { uri: string; ja: string; en: string };
+/** 解説の日英の文。 */
+export type EmojiExplanationText = { ja: string; en: string };
+/**
+ * カスタム絵文字の解説（EMOJI-09・API-32）。同じ根拠から書いた2版で、short はホバー・長押し、
+ * long はえもじずかんに出す。
+ */
+export type EmojiExplanationVersions = { short: EmojiExplanationText; long: EmojiExplanationText };
+export type EmojiExplanationView = { uri: string } & EmojiExplanationVersions;
 /** 絵文字の意味検索（searchEmojis の semantic + includeUnicode）が返す Unicode 絵文字。 */
 export type UnicodeEmojiView = {
 	emoji: string;
