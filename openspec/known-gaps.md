@@ -727,3 +727,7 @@ change [keep-push-intent](changes/keep-push-intent/proposal.md)（2026-12-20、i
 [add-emoji-explanations](changes/add-emoji-explanations/design.md) で、本文とリアクションのカスタム絵文字にbotたんの解説を出すようにした（[EMOJI-09](specs/emoji-tags/spec.md#emoji-09)）。解説を書くのはAppView（bot-tan-core）で、列の追加のマイグレーション・lexiconの公開・AppViewのデプロイは、クライアントのPRとは別に行う。それまでは照会が失敗するか空になり、クライアントは解説が無いときと同じく `:名前:` だけを出す。ローカルのGemmaで20件の生成を確かめたが、本番のモデルと既存の絵文字すべてを書き終えるまでの時間は未確認。ChromiumのE2Eテストで、ホバー・キーボード・タッチの長押し（CDPのタッチ入力）、英語表示、問い合わせのまとめ、選ぶUIでの非表示を確認した。iOS Safariの実機での本文の絵文字の長押し（文字選択や画像のメニューと競合しないか）は未確認。 [API-32](specs/appview-protocol/spec.md#api-32)
 
 同じchangeで、ミュートした絵文字を投稿の本文（お知らせの本文を含む）と本人のふりかえりで `:名前:` の文字にした（[EMOJI-07](specs/emoji-tags/spec.md#emoji-07)）。それまでの主仕様は画像のまま表示するとしていた（moderation-privacy D7）。投稿欄のプレビューや共有画像など、本文の描画（`InlineRuns`）を通らない場所は対象にしていない。
+
+## えもじずかんの確認境界
+
+[reorganize-emoji-page](changes/reorganize-emoji-page/design.md) の第2段階で、絵文字ページに「えもじずかん」を加えた（[EMOJI-11](specs/emoji-tags/spec.md#emoji-11)）。一覧はAppViewの `getEmojiGuide`（[API-33](specs/appview-protocol/spec.md#api-33)）が返し、AppViewのデプロイとlexiconの公開はクライアントのPRとは別に行う。それまではずかんの取得が失敗し、失敗の文言と「もう一度」を出す。ChromiumのE2Eテストで、未ログインの表示、ログインへの導線と戻り先、お気に入りの追加・解除、ミュートの除外、引き直し、失敗、英語表示をモックで確認した。本番のAppViewでの無作為の偏りと、解説のある絵文字が30個に満たない時期の見え方は未確認。

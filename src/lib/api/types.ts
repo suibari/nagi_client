@@ -44,6 +44,8 @@ export type EmojiView = {
 };
 /** カスタム絵文字の解説（botたんのひとこと、EMOJI-09・API-32）。 */
 export type EmojiExplanationView = { uri: string; ja: string; en: string };
+/** えもじずかんの1件（API-33）。回数や順位は持たない。解説の無い絵文字は explanation を省く。 */
+export type EmojiGuideItem = { emoji: EmojiView; explanation?: { ja: string; en: string } };
 /** 絵文字の意味検索（searchEmojis の semantic + includeUnicode）が返す Unicode 絵文字。 */
 export type UnicodeEmojiView = {
 	emoji: string;

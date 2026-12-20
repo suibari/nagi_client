@@ -864,6 +864,12 @@ export const ja = {
 	emojiatAfter: '保存した絵文字は「Myえもじ」に並び、リアクションや投稿で使えます。',
 	emojiUpload: '登録する',
 	emojiDeleted: '絵文字を削除しました',
+	emojiGuideTitle: 'えもじずかん',
+	emojiGuideNote:
+		'みんながつくった絵文字から、いくつかを選んで並べています。botたんのひとことを読んで、気に入ったらお気に入りに入れてみてください。',
+	emojiGuideLoadLead: 'えもじずかんを読み込めませんでした。',
+	emojiGuideEmpty: 'いまは並べられる絵文字がありません。',
+	emojiGuideMore: 'ほかの絵文字を見る',
 	emojiMineTitle: 'Myえもじ',
 	emojiMineEmpty: 'まだ絵文字を登録していません。',
 	emojiNameInvalid: '半角英数字・アンダースコア・ハイフンで1〜32文字にしてください',

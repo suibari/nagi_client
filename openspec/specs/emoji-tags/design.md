@@ -80,7 +80,9 @@ PDS レコードは v0 と v1 を読む。既存の APNG と Lottie のインラ
 
 **採用判断**：タブを「えもじをつくる」「Myえもじ」に整理し、「えもじをつくる」の中を「えもじあっとでつくる」「AIでつくる」の見出しで区切る（[EMOJI-10](spec.md#emoji-10)、2026-12-20 オーナー決定、change `reorganize-emoji-page`）。タブ名はかわいさのためひらがなにし、本文の「My絵文字」も「Myえもじ」に揃える。ページの見出し「カスタム絵文字」は、ナビゲーション・設定・ミュートの一覧と同じ語なので変えない。`?tab=generate` は独立したタブではなく「AIでつくる」の位置を指す。通知（絵文字が描けた）と権限の更新の戻り先がこのURLを使うためである。
 
-**理由と制約**：SvelteKitは最初の表示の後でスクロール位置を戻すので、見出しへの移動は `afterNavigate` の後に行う。未ログインでは見出しが描かれないため、ログインして描かれた時点で一度だけ移る。えもじずかんのタブは第2段階で加える。
+**理由と制約**：SvelteKitは最初の表示の後でスクロール位置を戻すので、見出しへの移動は `afterNavigate` の後に行う。未ログインでは見出しが描かれないため、ログインして描かれた時点で一度だけ移る。えもじずかんは第2段階で加えた（[EMOJI-11](spec.md#emoji-11)）。
+
+**えもじずかん**：よく使われる順のランキングにはせず、判定を通った絵文字を無作為に並べる（2026-12-20 オーナー決定、計画の「上位N件」案は取り消し）。回数や順位は「数字を見せない」方針に反するためである。解説のある絵文字を先に選び、足りないときだけ解説の無い絵文字を名前だけで並べる。ミュートは本人の設定なのでAppViewでは除かず、クライアントが45個を引いてミュート・全体非表示を除いた先頭30個を出す。「ほかの絵文字を見る」は応答のキャッシュ（60秒）を避ける値を付けて引き直す。未ログインでもずかんは見せ、お気に入りのボタンはリアクションと同じくログインへ進め、戻り先をずかんにする（ボタンを隠すと、ログインすれば入れられることが伝わらないため）。
 
 ### D11: 絵文字の解説
 
@@ -103,6 +105,7 @@ PDS レコードは v0 と v1 を読む。既存の APNG と Lottie のインラ
 | [src/lib/tag-favorites/tag-menu.svelte.ts](../../../src/lib/tag-favorites/tag-menu.svelte.ts)         | タグの文脈メニュー               |
 | [src/lib/emoji/emojiSize.svelte.ts](../../../src/lib/emoji/emojiSize.svelte.ts)                       | 絵文字を選ぶときの大きさ         |
 | [src/routes/emoji/+page.svelte](../../../src/routes/emoji/+page.svelte)                               | 絵文字ページとタブ               |
+| [src/lib/components/EmojiGuide.svelte](../../../src/lib/components/EmojiGuide.svelte)                 | えもじずかん                     |
 | [src/lib/emoji/emojiPageTabs.ts](../../../src/lib/emoji/emojiPageTabs.ts)                             | `?tab=` の振り分け               |
 | [src/lib/emoji/explanations.ts](../../../src/lib/emoji/explanations.ts)                               | 解説の問い合わせとキャッシュ     |
 | [src/lib/emoji/explanationPopover.svelte.ts](../../../src/lib/emoji/explanationPopover.svelte.ts)     | 解説のホバー・フォーカス・長押し |

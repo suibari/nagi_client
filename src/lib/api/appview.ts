@@ -31,6 +31,7 @@ import type {
 	EmojiGenerationView,
 	GuestCardDrawResult,
 	EmojiExplanationView,
+	EmojiGuideItem,
 	EmojiView,
 	UnicodeEmojiView,
 	LinkCardView,
@@ -779,6 +780,17 @@ export const getEmojiExplanations = (uris: string[]) => {
 		{ quiet: true, retryRateLimit: false },
 	);
 };
+/**
+ * えもじずかんの一覧（API-33）。`draw` は「もっと見る」で応答のキャッシュ（max-age=60）を避けるための値で、
+ * AppView は読まない。
+ */
+export const getEmojiGuide = (limit: number, draw?: number) =>
+	call<{ emojis: EmojiGuideItem[] }>(
+		'com.suibari.nagi.getEmojiGuide',
+		`/xrpc/com.suibari.nagi.getEmojiGuide?limit=${limit}${draw ? `&draw=${draw}` : ''}`,
+		{},
+		'none',
+	);
 export const getNotifications = () =>
 	call<Page<NotificationView>>(
 		'com.suibari.nagi.getNotifications',

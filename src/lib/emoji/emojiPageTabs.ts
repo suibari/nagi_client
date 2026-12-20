@@ -1,5 +1,5 @@
 /** 絵文字ページのタブ（EMOJI-10）。並びは画面のタブの順。 */
-export const EMOJI_PAGE_TABS = ['create', 'mine'] as const;
+export const EMOJI_PAGE_TABS = ['create', 'guide', 'mine'] as const;
 export type EmojiPageTab = (typeof EMOJI_PAGE_TABS)[number];
 
 /**
