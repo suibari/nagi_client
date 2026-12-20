@@ -1,15 +1,18 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const calls = vi.hoisted(() => [] as string[]);
-const oauth = vi.hoisted(() => ({ forgetSession: vi.fn() }));
+const oauth = vi.hoisted(() => ({ forgetSession: vi.fn(), signOutSession: vi.fn() }));
 const push = vi.hoisted(() => ({ unsubscribeAccount: vi.fn() }));
+const diagnostics = vi.hoisted(() => ({ forgetOAuthAuthorization: vi.fn() }));
 vi.mock('./client', async (importOriginal) => ({
 	...(await importOriginal<typeof import('./client')>()),
 	getOAuthClient: () => oauth,
 }));
 vi.mock('$lib/notifications/push.svelte', () => push);
 vi.mock('./diagnostics', () => ({
+	forgetOAuthAuthorization: diagnostics.forgetOAuthAuthorization,
 	isTransientOAuthFailure: () => false,
+	rememberOAuthAuthorization: vi.fn(),
 	rememberOAuthSuccess: vi.fn(),
 	reportOAuthDiagnostic: vi.fn(),
 	requestPersistentOAuthStorage: vi.fn(),
@@ -20,6 +23,7 @@ import {
 	FORGET_ACCOUNT_STEP_TIMEOUT_MS,
 	forgetAccount,
 	session,
+	signOut,
 	type OAuthSession,
 } from './session.svelte';
 
@@ -41,6 +45,9 @@ beforeEach(() => {
 	});
 	oauth.forgetSession.mockImplementation(async (did: string) => {
 		calls.push(`revoke:${did}`);
+	});
+	diagnostics.forgetOAuthAuthorization.mockImplementation((did: string) => {
+		calls.push(`authorized-at:${did}`);
 	});
 	session.set({ did: ALICE } as unknown as OAuthSession);
 	for (const did of [ALICE, BOB]) registeredAccounts.remember({ did });
@@ -64,7 +71,7 @@ describe('forgetAccount', () => {
 	it('removes another account, then unregisters its Push before revoking its session', async () => {
 		await forgetAccount(BOB);
 		expect(listed()).toEqual([ALICE]);
-		expect(calls).toEqual([`push:${BOB}`, `revoke:${BOB}`]);
+		expect(calls).toEqual([`push:${BOB}`, `revoke:${BOB}`, `authorized-at:${BOB}`]);
 		expect(oauth.forgetSession).toHaveBeenCalledWith(BOB, FORGET_ACCOUNT_STEP_TIMEOUT_MS);
 	});
 
@@ -80,6 +87,7 @@ describe('forgetAccount', () => {
 		await expect(forgetAccount(BOB)).resolves.toBeUndefined();
 		expect(listed()).toEqual([ALICE]);
 		expect(oauth.forgetSession).toHaveBeenCalledOnce();
+		expect(diagnostics.forgetOAuthAuthorization).toHaveBeenCalledWith(BOB);
 	});
 
 	it('moves on to revoking when the Push server does not answer', async () => {
@@ -95,5 +103,21 @@ describe('forgetAccount', () => {
 		storage.set('nagi.did', BOB);
 		await forgetAccount(BOB);
 		expect(storage.has('nagi.did')).toBe(false);
+	});
+});
+
+describe('signOut', () => {
+	it('forgets the authorization time only after the session end has been reported', async () => {
+		oauth.signOutSession.mockImplementation(async () => {
+			calls.push('sign-out');
+		});
+		await signOut();
+		expect(calls).toEqual([`push:${ALICE}`, 'sign-out', `authorized-at:${ALICE}`]);
+	});
+
+	it('forgets the authorization time even when revoking fails', async () => {
+		oauth.signOutSession.mockRejectedValue(new Error('revoke failed'));
+		await expect(signOut()).rejects.toThrow('revoke failed');
+		expect(diagnostics.forgetOAuthAuthorization).toHaveBeenCalledWith(ALICE);
 	});
 });

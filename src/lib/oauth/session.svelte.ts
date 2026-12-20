@@ -19,7 +19,9 @@ import { registeredAccounts } from './accounts.svelte';
 import { i18n, m } from '$lib/i18n/i18n.svelte';
 import { failureMessage } from '$lib/errors/failure-message';
 import {
+	forgetOAuthAuthorization,
 	isTransientOAuthFailure,
+	rememberOAuthAuthorization,
 	rememberOAuthSuccess,
 	reportOAuthDiagnostic,
 	requestPersistentOAuthStorage,
@@ -129,6 +131,7 @@ export async function initOAuth() {
 			if (signup) signupCallbacks.set(result.session, signup);
 			if (result.state === privateSpaceMigrationState(result.session.did))
 				privateSpaceMigrationCallbacks.add(result.session);
+			rememberOAuthAuthorization(result.session.did);
 			rememberSession(result.session);
 			if (signup && !signup.legacy) {
 				trackSignupEvent(
@@ -147,12 +150,20 @@ export async function initOAuth() {
 		// markerは外れることがある。Nagi側markerから期限切れtokenを許容してsession objectを
 		// 復元し、次のAPI呼び出し/online復帰でrefreshを再試行する。
 		let recovered = false;
+		const callback = globalThis.location?.pathname.startsWith('/oauth/callback') ?? false;
+		let storedDid: string | null = null;
+		try {
+			storedDid = localStorage.getItem(OAUTH_DID_KEY);
+		} catch {
+			// AUTH-02
+		}
+		// SEO-14: callbackの失敗を、以前のアカウントの認可からの経過として数えない。
+		const diagnosticDid = callback ? null : storedDid;
 		if (oauthClient && isTransientOAuthFailure(e)) {
 			try {
-				const did = localStorage.getItem(OAUTH_DID_KEY);
-				if (did) {
-					rememberSession(await oauthClient.restore(did, false));
-					reportOAuthDiagnostic('restore-recovered', e);
+				if (storedDid) {
+					rememberSession(await oauthClient.restore(storedDid, false));
+					reportOAuthDiagnostic('restore-recovered', { error: e, did: diagnosticDid });
 					recovered = true;
 				}
 			} catch {
@@ -160,11 +171,9 @@ export async function initOAuth() {
 			}
 		}
 		if (!recovered) {
-			const lead = globalThis.location?.pathname.startsWith('/oauth/callback')
-				? m.oauthCompleteLead()
-				: m.oauthRestoreLead();
+			const lead = callback ? m.oauthCompleteLead() : m.oauthRestoreLead();
 			oauthError.set(failureMessage(e, lead));
-			reportOAuthDiagnostic('restore-failed', e);
+			reportOAuthDiagnostic('restore-failed', { error: e, did: diagnosticDid });
 		}
 	} finally {
 		oauthReady.set(true);
@@ -289,7 +298,12 @@ export async function signOut(reason: SignOutReason = 'manual') {
 	}
 	// 失効によるセッション削除では一覧に残し、選ばれたときに認可し直す（AUTH-12）。
 	registeredAccounts.forget(current.did);
-	await getOAuthClient().signOutSession(current, reason);
+	try {
+		await getOAuthClient().signOutSession(current, reason);
+	} finally {
+		// 終了の計測（SEO-11）が認可からの経過日数を読んだ後に消す（SEO-14）。
+		forgetOAuthAuthorization(current.did);
+	}
 	if (get(session) === current) session.set(null);
 }
 
@@ -348,6 +362,7 @@ export async function forgetAccount(did: string): Promise<void> {
 	} catch {
 		// 取り消しの失敗でも、ライブラリか forgetSession が保存分を消している。
 	}
+	forgetOAuthAuthorization(did);
 }
 
 function withStepTimeout(step: Promise<void>): Promise<void> {

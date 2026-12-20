@@ -1,7 +1,10 @@
 import { track, type BeforeSendEvent } from '@vercel/analytics';
-import { OAUTH_DIAGNOSTIC_PATH, trackUmami } from '$lib/analytics/umami';
+import { OAUTH_DIAGNOSTIC_PATH, trackUmami, type DiagnosticPath } from '$lib/analytics/umami';
 
 const LAST_SUCCESS_KEY = 'nagi.oauth.last-success-at';
+const AUTHORIZED_AT_KEY = 'nagi.oauth.authorized-at';
+const DAY_MS = 86_400_000;
+const MAX_DAYS_SINCE_AUTHORIZED = 365;
 
 export function redactOAuthAnalyticsUrl(event: BeforeSendEvent): BeforeSendEvent {
 	return event.type === 'event'
@@ -49,7 +52,7 @@ export function classifyOAuthFailure(error: unknown): OAuthFailureKind {
 export const isTransientOAuthFailure = (error: unknown): boolean =>
 	classifyOAuthFailure(error) === 'network';
 
-function displayMode(): string {
+export function displayMode(): string {
 	if (typeof window === 'undefined') return 'unknown';
 	if (window.matchMedia?.('(display-mode: standalone)').matches) return 'standalone';
 	if ((navigator as Navigator & { standalone?: boolean }).standalone === true) return 'standalone';
@@ -75,6 +78,47 @@ export function rememberOAuthSuccess(): void {
 	}
 }
 
+function readAuthorizedAt(): Record<string, number> {
+	try {
+		const parsed: unknown = JSON.parse(localStorage.getItem(AUTHORIZED_AT_KEY) ?? '{}');
+		return parsed && typeof parsed === 'object' ? (parsed as Record<string, number>) : {};
+	} catch {
+		return {};
+	}
+}
+
+function writeAuthorizedAt(update: (entries: Record<string, number>) => void): void {
+	try {
+		const entries = readAuthorizedAt();
+		update(entries);
+		if (Object.keys(entries).length)
+			localStorage.setItem(AUTHORIZED_AT_KEY, JSON.stringify(entries));
+		else localStorage.removeItem(AUTHORIZED_AT_KEY);
+	} catch {
+		// 計測用の記録を保存できなくてもsession自体の成否には影響させない。
+	}
+}
+
+/** SEO-14: callbackでセッションを得たときだけ呼ぶ。 */
+export function rememberOAuthAuthorization(did: string, now = Date.now()): void {
+	writeAuthorizedAt((entries) => (entries[did] = now));
+}
+
+export function forgetOAuthAuthorization(did: string): void {
+	writeAuthorizedAt((entries) => delete entries[did]);
+}
+
+export function daysSinceAuthorized(
+	did: string | null | undefined,
+	now = Date.now(),
+): number | null {
+	if (!did) return null;
+	const value = readAuthorizedAt()[did];
+	if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0 || value > now)
+		return null;
+	return Math.min(MAX_DAYS_SINCE_AUTHORIZED, Math.floor(((now - value) / DAY_MS) * 10) / 10);
+}
+
 export async function requestPersistentOAuthStorage(): Promise<string> {
 	try {
 		if (!navigator.storage?.persisted || !navigator.storage.persist) return 'unsupported';
@@ -85,15 +129,18 @@ export async function requestPersistentOAuthStorage(): Promise<string> {
 	}
 }
 
+export type OAuthDiagnosticEvent =
+	| 'restore-failed'
+	| 'restore-recovered'
+	| 'sign-out'
+	| 'session-refresh-rejected'
+	| 'session-lost-other';
+
 export function reportOAuthDiagnostic(
-	event:
-		| 'restore-failed'
-		| 'restore-recovered'
-		| 'sign-out'
-		| 'session-refresh-rejected'
-		| 'session-lost-other',
-	error?: unknown,
+	event: OAuthDiagnosticEvent,
+	options: { error?: unknown; did?: string | null } = {},
 ): void {
+	const { error, did } = options;
 	const properties = {
 		failure:
 			event === 'session-refresh-rejected'
@@ -105,13 +152,22 @@ export function reportOAuthDiagnostic(
 		locks: typeof navigator !== 'undefined' && !!navigator.locks,
 		display: displayMode(),
 		hoursSinceSuccess: hoursSinceLastSuccess(),
+		daysSinceAuthorized: daysSinceAuthorized(did),
 	};
 	console.warn(`[oauth] ${event}`, properties);
-	const name = `oauth_${event.replaceAll('-', '_')}`;
+	sendDiagnosticEvent(`oauth_${event.replaceAll('-', '_')}`, OAUTH_DIAGNOSTIC_PATH, properties);
+}
+
+/** SEO-08の診断と同じ条件で、VercelとUmamiへ同じ項目を送る。 */
+export function sendDiagnosticEvent(
+	name: string,
+	path: DiagnosticPath,
+	properties: Record<string, string | number | boolean | null>,
+): void {
 	try {
 		track(name, properties);
 	} catch {
 		// Vercelの送信に失敗してもUmamiへは送る。
 	}
-	trackUmami(name, OAUTH_DIAGNOSTIC_PATH, properties);
+	trackUmami(name, path, properties);
 }
