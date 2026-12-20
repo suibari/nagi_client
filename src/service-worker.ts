@@ -4,6 +4,7 @@
 import { PUBLIC_APPVIEW_URL, PUBLIC_VAPID_KEY } from '$env/static/public';
 import { isShareRequest, receiveShare } from '$lib/share-target/receive';
 import { listPushInstallations } from '$lib/notifications/push-installation';
+import { urlBase64ToUint8Array } from '$lib/notifications/push-key';
 import {
 	countsTowardBadge,
 	pushClickTarget,
@@ -17,15 +18,6 @@ sw.addEventListener('fetch', (event) => {
 });
 
 const appviewBase = PUBLIC_APPVIEW_URL || 'http://localhost:3002';
-
-function urlBase64ToUint8Array(base64String: string): Uint8Array {
-	const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
-	const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
-	const raw = atob(base64);
-	const output = new Uint8Array(raw.length);
-	for (let i = 0; i < raw.length; i++) output[i] = raw.charCodeAt(i);
-	return output;
-}
 
 function subscriptionInput(sub: PushSubscription) {
 	const keys = sub.toJSON().keys ?? {};
@@ -151,9 +143,10 @@ sw.addEventListener('notificationclick', (event) => {
 sw.addEventListener('pushsubscriptionchange', (event) => {
 	// pushsubscriptionchange は TS の SW 型定義に含まれないので手当てする。
 	const change = event as ExtendableEvent & { oldSubscription?: PushSubscription | null };
-	const applicationServerKey =
-		change.oldSubscription?.options?.applicationServerKey ??
-		(PUBLIC_VAPID_KEY ? (urlBase64ToUint8Array(PUBLIC_VAPID_KEY) as BufferSource) : undefined);
+	// 古い購読の鍵を引き継ぐと、VAPID鍵の更新前の鍵で購読し直してしまう（NOTIFY-17）。
+	const applicationServerKey = PUBLIC_VAPID_KEY
+		? (urlBase64ToUint8Array(PUBLIC_VAPID_KEY) as BufferSource)
+		: (change.oldSubscription?.options?.applicationServerKey ?? undefined);
 	if (!applicationServerKey) return;
 	change.waitUntil(
 		(async () => {

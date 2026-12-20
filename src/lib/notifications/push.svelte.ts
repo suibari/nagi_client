@@ -18,6 +18,7 @@ import {
 	savePushInstallation,
 	type PushInstallationCredential,
 } from './push-installation';
+import { subscriptionKeyMatches, urlBase64ToUint8Array } from './push-key';
 import { failedPushStatus, readyPushStatus } from './push-state';
 import { reportPushDiagnostic } from './push-diagnostics';
 import {
@@ -74,15 +75,6 @@ function subscribeBrowser(reg: ServiceWorkerRegistration): Promise<PushSubscript
 	});
 }
 
-function urlBase64ToUint8Array(base64String: string): Uint8Array {
-	const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
-	const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
-	const raw = atob(base64);
-	const output = new Uint8Array(raw.length);
-	for (let i = 0; i < raw.length; i++) output[i] = raw.charCodeAt(i);
-	return output;
-}
-
 function toInput(sub: PushSubscription) {
 	const json = sub.toJSON();
 	const keys = json.keys ?? {};
@@ -97,9 +89,14 @@ export type PushError =
 	| 'push-unavailable'
 	| 'network'
 	| 'registration-failed'
-	| 'unsubscribe-failed';
+	| 'unsubscribe-failed'
+	| 'key-repair-failed';
+
+/** 鍵の違う購読を張り替えなかった、または張り替えられなかった（NOTIFY-17）。 */
+class PushKeyRepairError extends Error {}
 
 function classifyError(error: unknown, fallback: PushError): PushError {
+	if (error instanceof PushKeyRepairError) return 'key-repair-failed';
 	const message = error instanceof Error ? error.message : '';
 	if (error instanceof ApiRequestError) {
 		if (error.status === 401 || error.status === 403 || /auth|scope/i.test(error.code ?? ''))
@@ -220,6 +217,15 @@ async function refreshPushStateOnce(): Promise<void> {
 			}
 			sub = await subscribeBrowser(reg);
 			pushState.browserSubscribed = true;
+		} else if (subscriptionKeyMatches(sub, PUBLIC_VAPID_KEY) === false) {
+			// 意思をOFFにした端末は張り替えない。記録の無い端末は購読があることをONとみなす（NOTIFY-15）。
+			if (did && loadPushIntent(did) === 'off') {
+				pushState.intentOn = false;
+				throw new PushKeyRepairError('Push intent is off');
+			}
+			// 張り替えの途中で購読が消えても、次の同期の自動修復（NOTIFY-16）で戻せるよう先に残す。
+			if (did) savePushIntent(did, 'on');
+			sub = await replaceStaleSubscription(reg, sub);
 		}
 		// 意思を記録する前から購読していた端末も、購読があればONの意思として引き継ぐ。
 		if (did) savePushIntent(did, 'on');
@@ -254,10 +260,14 @@ export async function enablePush(): Promise<boolean> {
 		}
 		const reg = await navigator.serviceWorker.ready;
 		const existing = await reg.pushManager.getSubscription();
-		const sub = existing ?? (await subscribeBrowser(reg));
-		if (!existing) created = sub;
-		pushState.browserSubscribed = true;
 		const did = get(session)?.did;
+		let sub: PushSubscription;
+		if (existing && subscriptionKeyMatches(existing, PUBLIC_VAPID_KEY) === false) {
+			// 張り替えの途中で購読が消えても、次の同期の自動修復（NOTIFY-16）で戻せるよう先に残す。
+			if (did) savePushIntent(did, 'on');
+			sub = await replaceStaleSubscription(reg, existing);
+		} else sub = existing ?? (created = await subscribeBrowser(reg));
+		pushState.browserSubscribed = true;
 		if (did) savePushIntent(did, 'on');
 		pushState.intentOn = !!did;
 		await registerCurrentSubscription(sub);
@@ -302,6 +312,39 @@ export async function disablePush(): Promise<void> {
 	} finally {
 		pushState.busy = false;
 	}
+}
+
+/**
+ * 今と違うVAPID公開鍵で作られた購読を外し、今の鍵で購読し直す（NOTIFY-17）。
+ * ほかのアカウントの登録はcapabilityで新しい購読へ移し、今のアカウントの登録は呼び出し側が行う。
+ * 許可が無い端末では購読し直せないので、元の購読に触れずに失敗とする。
+ */
+async function replaceStaleSubscription(
+	reg: ServiceWorkerRegistration,
+	stale: PushSubscription,
+): Promise<PushSubscription> {
+	if (Notification.permission !== 'granted')
+		throw new PushKeyRepairError('Notification permission is not granted');
+	// 公開鍵の違う購読があるうちは subscribe が InvalidStateError で失敗するので、先に外す。
+	const unsubscribed = await stale.unsubscribe().catch(() => false);
+	if (!unsubscribed) throw new PushKeyRepairError('Stale push subscription could not be removed');
+	pushState.browserSubscribed = false;
+	let fresh: PushSubscription;
+	try {
+		fresh = await subscribeBrowser(reg);
+	} catch (cause) {
+		throw new PushKeyRepairError('Push subscription could not be recreated', { cause });
+	}
+	pushState.browserSubscribed = true;
+	const did = get(session)?.did;
+	const others = (await listPushInstallations().catch(() => [])).filter(
+		(installation) => installation.recipientDid !== did,
+	);
+	// 移せなかったアカウントは、そのアカウントへ切り替えたときの再登録で直る（NOTIFY-03）。
+	await Promise.allSettled(
+		others.map((installation) => refreshPushSubscription({ ...installation, ...toInput(fresh) })),
+	);
+	return fresh;
 }
 
 async function forgetInstallations(
@@ -356,7 +399,8 @@ export async function refreshPushWithCapability(): Promise<boolean> {
 	if (!installation) return false;
 	const reg = await navigator.serviceWorker.ready;
 	const sub = await reg.pushManager.getSubscription();
-	if (!sub) return false;
+	// 鍵の張り替えは refreshPushState に任せる。
+	if (!sub || subscriptionKeyMatches(sub, PUBLIC_VAPID_KEY) === false) return false;
 	try {
 		await refreshPushSubscription({ ...installation, ...toInput(sub) });
 	} catch (error) {

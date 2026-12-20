@@ -1472,6 +1472,8 @@ export const en: Messages = {
 	pushRegistrationFailed: 'Notification registration failed. Please try again.',
 	pushUnsubscribeFailed:
 		'Notifications were removed from this device, but the server registration could not be fully removed.',
+	pushKeyRepairFailed:
+		'Notifications will not arrive because the notification setup on this device could not be renewed. Press “Try again”.',
 	pushRetry: 'Try again',
 	pushRefreshPermissions: 'Refresh permissions and sign in',
 	pushReauthPending: 'Opening authorization…',

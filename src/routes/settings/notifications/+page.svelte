@@ -162,13 +162,22 @@
 		}
 	}
 
-	// このページは pushState を表示・操作するだけ。購読状態の同期は +layout.svelte が
-	// セッション確立時に済ませている（ページを開かないと直らない状態を作らないため）。
-	// ここで表示されるエラーは、その起動時同期の結果であることが多い。
+	// 購読状態の同期は +layout.svelte がセッション確立時に済ませている（ページを開かないと
+	// 直らない状態を作らないため）。開いたときにも鍵の照合のため読み直す（NOTIFY-17）。
+	// 直前の同期と重なる分は refreshPushState の間引きで省かれる。
+	$effect(() => {
+		if ($session?.did) untrack(() => void refreshPushState());
+	});
 
 	async function toggle(next: boolean) {
 		if (next) await enablePush();
 		else await disablePush();
+	}
+
+	function retryPush() {
+		// 張り替えの失敗は購読を作り直す操作で直す。外したあとに失敗していると読み直しでは戻らない。
+		if (pushState.error === 'key-repair-failed') void enablePush();
+		else void refreshPushState({ force: true });
 	}
 
 	function errorMessage(error: PushError): string {
@@ -183,6 +192,8 @@
 				return m.pushUnsubscribeFailed();
 			case 'permission-denied':
 				return m.pushBlocked();
+			case 'key-repair-failed':
+				return m.pushKeyRepairFailed();
 			default:
 				return m.pushRegistrationFailed();
 		}
@@ -251,7 +262,7 @@
 									size="sm"
 									type="button"
 									disabled={pushState.busy}
-									onclick={() => void refreshPushState({ force: true })}>{m.pushRetry()}</Button
+									onclick={retryPush}>{m.pushRetry()}</Button
 								>
 							{/if}
 						</div>

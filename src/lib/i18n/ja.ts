@@ -1506,6 +1506,8 @@ export const ja = {
 	pushRegistrationFailed: '通知の登録に失敗しました。もう一度お試しください。',
 	pushUnsubscribeFailed:
 		'端末の通知は解除されましたが、サーバー側の登録を完全に削除できませんでした。',
+	pushKeyRepairFailed:
+		'この端末の通知の受け取り設定を新しくできなかったため、通知が届きません。「もう一度試す」を押してください。',
 	pushRetry: 'もう一度試す',
 	pushRefreshPermissions: '権限を更新して再ログイン',
 	pushReauthPending: '認証画面へ移動しています…',

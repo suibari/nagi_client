@@ -670,7 +670,7 @@ change [add-announcements](changes/add-announcements/proposal.md)（2026-12-16�
 
 - 未反映：AppViewでの理由の保存（[bot-tan-core#340](https://github.com/suibari/bot-tan-core/issues/340)）。反映までは、クライアントが理由を送ってもAppViewは無視し、クライアントからの解除はどれも `explicit_unsubscribe` で記録される。
 - 残した項目：理由を送らない旧クライアントの解除は、経路にかかわらず `explicit_unsubscribe` になる。
-- 残した項目：VAPID鍵の不一致は今は無効化の経路ではなく、理由の値も無い（issue #464 で扱う）。
+- 残した項目：VAPID鍵の不一致の張り替え（NOTIFY-17、issue #464）は登録を解除せずに移すので、理由の値は無い。張り替えの途中で購読が消えた端末は、次の同期で `subscription_lost` として記録される。
 - 残した項目：計測（SEO-15）のイベントには理由コードを載せない。`push_subscription_lost` の `permission` で、`subscription_lost` と `permission_revoked` と同じ区別ができる。
 - 残した項目：起動時の購読消失は、その時点の `Notification.permission` で `subscription_lost` と `permission_revoked` を分ける。許可を取り消して戻した後に初めて開いた場合は `subscription_lost` になる。
 - 確認した範囲：経路ごとの理由・端末の記録・送る本文は単体テストで確かめた。
@@ -687,3 +687,13 @@ change [keep-push-intent](changes/keep-push-intent/proposal.md)（2026-12-20、i
 - 残した項目：`push_subscription_repaired` には同期の契機（起動・ログイン・アカウントの切り替え・画面の復帰）を付けない。同期は契機を受け取らず、前の3つは同じ読み込みの経路を通るため。修復の失敗は計測しない（別に判断する）。
 - 未確認：実機のブラウザで、許可がある状態に利用者の操作なしで購読し直せるか（特にiOSのホーム画面のアプリとmacOSのSafari）。失敗した場合は登録失敗の表示になり、「もう一度試す」で購読できる。本番での修復の件数は計測していない。
 - 残した項目：VAPID鍵の不一致の張り替え（#464）は含めない。この変更より前に購読が消えて、すでにOFFになっている端末は、意思の記録が無いので自動では戻らない（利用者がオンにし直す必要がある）。
+
+## VAPID鍵の違うPush購読の張り替え（NOTIFY-17）
+
+確認：2026-12-20、change `repair-push-vapid-mismatch`（issue #464）
+
+- 残した項目：古い購読を外したあとに作り直せなかった端末は、張り替えの前に意思をONで残しているので、次の同期で `subscription_lost` として解除・記録してから購読し直す（NOTIFY-14・NOTIFY-16）。張り替えの失敗とブラウザによる購読の消失は、記録の上では区別できない。ほかのアカウントの登録もいったん解除され、そのアカウントへ切り替えたときの同期で戻る。
+- 残した項目：意思がOFFで古い鍵の購読が残っている端末（オフの操作で購読を外せなかったときなど）は張り替えず、通知設定の画面に張り替えの失敗を出す。「もう一度試す」は通知をオンにする操作になる。
+- 残した項目：installationを持たない旧クライアントの、使用中でないアカウントの行は新しい購読へ移せない。外した古い購読への配信の404/410で止まり、そのアカウントへ切り替えたときの再登録で戻る。
+- 確認した範囲：鍵の照合、張り替えと各アカウントの移し替え、購読の無い端末・意思がOFFの端末・許可が無い端末・照合できない端末で張り替えないこと、意思の記録が無い端末をONとみなすこと、失敗の状態、失敗後の次の同期での自動修復は単体テストで確かめた。設定の画面での張り替え・失敗の表示・もう一度試すは、購読をモックしたChromiumのE2E（`PUBLIC_VAPID_KEY` を設定した開発サーバー）で確かめた。
+- 未確認：実際のVAPID鍵の入れ替え後の端末での張り替えと、プッシュサービスの応答。SafariとFirefoxが `PushSubscription.options.applicationServerKey` を返すか。SWの `pushsubscriptionchange` の実機での発火。
