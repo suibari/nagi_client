@@ -21,7 +21,7 @@
 
 ### Modified Capabilities
 
-- `notifications-unread` — NOTIFY-14（Pushの意思の保存）とNOTIFY-15（購読の自動修復と許可の案内）を追加し、NOTIFY-03のオフの操作に意思の記録を加える。
+- `notifications-unread` — NOTIFY-15（Pushの意思の保存）とNOTIFY-16（購読の自動修復と許可の案内）を追加し、NOTIFY-03のオフの操作に意思の記録を加える。
 
 ## Impact
 

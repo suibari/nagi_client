@@ -130,6 +130,14 @@ Bluesky AppViewは、記録したseenAtより厳密に前の通知だけを既�
 
 **理由と制約**：#462 が起動時に知りたいのは端末全体の性質なので、DIDを端末に残さない。ログアウトや一覧から外したアカウントのDIDを残すと、端末から外す（AUTH-11）と合わない。登録が無い端末で購読が無いのは「消えた」ではないので記録しない。VAPID鍵の不一致は今は無効化の経路ではないため値を加えず、#464 で張り替えを作るときに加える。AppViewは本文の未知の項目を無視するので、クライアントとAppViewのどちらが先に出ても壊れない。change [record-push-disable-reason](../../changes/record-push-disable-reason/design.md)（2026-12-20）。
 
+### D14: Pushの意思を購読とは別に端末へ残す
+
+**課題**：設定画面のスイッチはブラウザの購読を映していた。購読はブラウザやOSの都合、ログアウトで消え、起動時の同期は購読が無いと登録を片付けて終わるので、一度消えると利用者がオンにし直すまで戻らなかった（issue #462）。 [NOTIFY-15](spec.md#notify-15) [NOTIFY-16](spec.md#notify-16)
+
+**採用判断**：端末・アカウント（DID）ごとの意思を、localStorageの `nagi.push-intent.v1` に `on`・`off` で保存する。オンにしたとき、または同期で購読を見つけたときに今のアカウントをONにし、オフにしたときは全アカウントをOFFにする。記録が無ければONとみなさない。同期で購読が無く、意思がONで、通知が許可されていれば購読し直して登録する。許可が無ければ確認を出さず、設定画面で案内する。ログアウトでは意思を残し、この端末からのアカウントの削除（AUTH-11）では消す。change [keep-push-intent](../../changes/keep-push-intent/design.md)（2026-12-20）。
+
+**理由と制約**：購読は端末ごとで、AppViewは購読の無い端末を識別できないので、サーバーには置かない。installationのIndexedDBは、ログアウトやオフで消す資格情報の置き場所なので分ける。オフで全アカウントをOFFにするのは、一部をONに残すと、そのアカウントへ切り替えた時点で利用者がオフにした端末が購読し直すため。許可の確認は利用者の操作に結び付けるべきで、起動時に出すと拒否されてブロックに変わりうる。許可がある状態で利用者の操作なしに購読できるかはブラウザに依存し、失敗しても意思は残して登録失敗の表示から再試行できる。localStorageを消すと意思も消え、従来どおり戻らない。端末の解除の理由（D13、NOTIFY-14）は修復の条件に使わない。`explicit_unsubscribe` はオフの操作で意思がOFFになっているので意思だけで足り、`permission_revoked` は許可が無いので購読しない。理由を条件にすると、オフの後にオンにして登録だけ失敗した端末（記録が `explicit_unsubscribe` のまま残る）の購読が後で消えたとき、利用者がオンにしたのに戻らなくなる。購読が無いときは、D13の解除と記録を先に行い、その後に購読し直す。登録に成功すると記録は消える。VAPID鍵の不一致での張り替え（#464）でも、意思がONでないアカウントでは購読し直さない。
+
 ## 実装の入口
 
 現在のコードを調べるための入口。行番号は管理せず、ファイル内の処理名・責務で探す。ファイル移動時はこの一覧を更新する。
@@ -138,6 +146,7 @@ Bluesky AppViewは、記録したseenAtより厳密に前の通知だけを既�
 | ------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
 | [src/lib/notifications/push.svelte.ts](../../../src/lib/notifications/push.svelte.ts)                               | 購読と修復、アカウントごとの解除                          |
 | [src/lib/notifications/push-installation.ts](../../../src/lib/notifications/push-installation.ts)                   | アカウントごとのinstallationの保存                        |
+| [src/lib/notifications/push-intent.ts](../../../src/lib/notifications/push-intent.ts)                               | アカウントごとのPushの意思の保存                          |
 | [src/lib/notifications/push-disable-reason.ts](../../../src/lib/notifications/push-disable-reason.ts)               | 解除の理由コードと端末の記録                              |
 | [src/lib/notifications/push-display.ts](../../../src/lib/notifications/push-display.ts)                             | 宛先の表示と開き先の判断                                  |
 | [src/service-worker.ts](../../../src/service-worker.ts)                                                             | 受信・クリック・購読更新                                  |

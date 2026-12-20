@@ -363,6 +363,8 @@ export async function forgetAccount(did: string): Promise<void> {
 		// AUTH-02
 	}
 	try {
+		const { forgetPushIntent } = await import('$lib/notifications/push-intent');
+		forgetPushIntent(did);
 		const { unsubscribeAccount } = await import('$lib/notifications/push.svelte');
 		await withStepTimeout(unsubscribeAccount(did, 'account_removed'));
 	} catch {
