@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { OAuthResponseError, TokenRefreshError } from '@atproto/oauth-client-browser';
 
 const vercel = vi.hoisted(() => ({ track: vi.fn() }));
 vi.mock('@vercel/analytics', () => vercel);
@@ -7,10 +8,14 @@ import {
 	classifyOAuthFailure,
 	daysSinceAuthorized,
 	forgetOAuthAuthorization,
+	isTransientOAuthFailure,
 	redactOAuthAnalyticsUrl,
 	rememberOAuthAuthorization,
 	reportOAuthDiagnostic,
 } from './diagnostics';
+
+const oauthResponse = (status: number, error?: string) =>
+	new OAuthResponseError(new Response(null, { status }), error ? { error } : {});
 
 afterEach(() => {
 	vi.unstubAllGlobals();
@@ -27,6 +32,25 @@ describe('classifyOAuthFailure', () => {
 		expect(classifyOAuthFailure(new Error('OAuth invalid_grant during refresh'))).toBe(
 			'refresh-rejected',
 		);
+	});
+
+	it('treats temporary server failures as transient and explicit rejection as final (AUTH-23)', () => {
+		for (const status of [500, 502, 503, 429, 408]) {
+			expect(classifyOAuthFailure(oauthResponse(status))).toBe('server-unavailable');
+			expect(isTransientOAuthFailure(oauthResponse(status))).toBe(true);
+		}
+		// 識別子の解決などで包まれた応答の状態も見る。
+		const wrapped = new Error('Failed to resolve identity', {
+			cause: Object.assign(new Error('Service Unavailable'), { statusCode: 503 }),
+		});
+		expect(isTransientOAuthFailure(wrapped)).toBe(true);
+		const rejected = new TokenRefreshError('did:plc:alice', 'The session was revoked', {
+			cause: oauthResponse(400, 'invalid_grant'),
+		});
+		expect(classifyOAuthFailure(rejected)).toBe('refresh-rejected');
+		expect(isTransientOAuthFailure(rejected)).toBe(false);
+		expect(isTransientOAuthFailure(oauthResponse(400, 'invalid_request'))).toBe(false);
+		expect(isTransientOAuthFailure(new TypeError('Failed to fetch'))).toBe(true);
 	});
 
 	it('recognizes missing browser storage and DPoP failures', () => {
@@ -139,5 +163,26 @@ describe('daysSinceAuthorized (SEO-14)', () => {
 			expect.objectContaining({ daysSinceAuthorized: null }),
 		);
 		expect(JSON.stringify(vercel.track.mock.calls)).not.toMatch(/did:plc|17\d{11}/);
+	});
+
+	it('keeps the elapsed days when the rejection follows a transient failure (AUTH-23)', () => {
+		vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+		vi.useFakeTimers({ now: Date.UTC(2026, 11, 20) });
+		try {
+			rememberOAuthAuthorization(ALICE, Date.now() - 3 * DAY);
+			reportOAuthDiagnostic('session-refresh-rejected', {
+				did: ALICE,
+				failure: 'refresh-rejected-after-transient',
+			});
+		} finally {
+			vi.useRealTimers();
+		}
+		expect(vercel.track).toHaveBeenCalledWith(
+			'oauth_session_refresh_rejected',
+			expect.objectContaining({
+				failure: 'refresh-rejected-after-transient',
+				daysSinceAuthorized: 3,
+			}),
+		);
 	});
 });

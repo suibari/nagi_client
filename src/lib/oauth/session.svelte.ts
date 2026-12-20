@@ -5,6 +5,7 @@ import type { BrowserOAuthClient } from '@atproto/oauth-client-browser';
 import {
 	buildScope,
 	getOAuthClient,
+	onOAuthRefreshOutcome,
 	onOAuthSessionDeleted,
 	createSignupOAuthState,
 	parseSignupOAuthState,
@@ -17,6 +18,7 @@ import { BLUESKY_ENTRYWAY_URL, NAGI_SIGNUP_URL, type SignupHost } from './signup
 import { rememberedPrivateSpaceAccounts } from '$lib/private-space/remembered';
 import { registeredAccounts } from './accounts.svelte';
 import { sessionExpiry } from './session-expiry.svelte';
+import { createRefreshRetry } from './refresh-retry';
 import { i18n, m } from '$lib/i18n/i18n.svelte';
 import { failureMessage } from '$lib/errors/failure-message';
 import {
@@ -51,6 +53,24 @@ export function consumeSignupCallback(value: OAuthSession): SignupOAuthData | un
 export function onOAuthSessionReady(listener: (value: OAuthSession) => void): () => void {
 	sessionReadyListeners.add(listener);
 	return () => sessionReadyListeners.delete(listener);
+}
+
+// AUTH-23。更新が一時的に失敗したら、使っているセッションの更新を間をおいて試し直す。
+const refreshRetry = createRefreshRetry(async () => {
+	await get(session)?.getTokenInfo('auto');
+});
+
+// アカウントが替わったら、前のアカウントの再試行を持ち越さない。
+session.subscribe(() => refreshRetry.reset());
+
+onOAuthRefreshOutcome((sub, outcome) => {
+	if (get(session)?.did !== sub) return;
+	if (outcome === 'deferred') refreshRetry.schedule();
+	else refreshRetry.reset();
+});
+
+if (typeof window !== 'undefined') {
+	window.addEventListener('online', () => refreshRetry.retryNow());
 }
 
 onOAuthSessionDeleted((sub) => {

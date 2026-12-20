@@ -1,6 +1,7 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 
-type Failure = 'invalid-grant' | 'network' | 'revoke';
+type Failure =
+	'invalid-grant' | 'network' | 'revoke' | 'unavailable' | 'network-then-invalid-grant';
 type Event = {
 	name?: string;
 	data?: Record<string, string | number | boolean | null>;
@@ -19,6 +20,7 @@ declare global {
 			refresh: () => Promise<unknown>;
 			restore: () => Promise<void>;
 			remove: () => Promise<void>;
+			refreshes: () => number;
 		};
 	}
 }
@@ -43,12 +45,16 @@ async function openTab(
 		await page.addInitScript(() => Object.defineProperty(navigator, 'locks', { value: undefined }));
 	}
 	await page.route('**/__oauth_probe/**', (route) =>
-		route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>OAuth test</title>' }),
+		route.fulfill({
+			contentType: 'text/html',
+			// アプリのHTMLを通らないので、$app/environment が読む値をここで置く。
+			body: "<!doctype html><title>OAuth test</title><script>Object.assign(globalThis, { __SVELTEKIT_APP_VERSION__: 'test', __SVELTEKIT_EXPERIMENTAL_EXPLICIT_ENVIRONMENT_VARIABLES__: false, __SVELTEKIT_DEV__: true, __SVELTEKIT_PATHS_BASE__: '', __SVELTEKIT_PATHS_ASSETS__: '', __SVELTEKIT_PATHS_RELATIVE__: true, __SVELTEKIT_APP_DIR__: '_app', __SVELTEKIT_EMBEDDED__: false, __SVELTEKIT_CLIENT_ROUTING__: true, __SVELTEKIT_HASH_ROUTING__: false, __SVELTEKIT_APP_VERSION_POLL_INTERVAL__: 0, __sveltekit_dev: { env: {} } }); globalThis.__SVELTEKIT_PAYLOAD__ = globalThis.__sveltekit_dev;</script>",
+		}),
 	);
 	await page.route('**/src/lib/notifications/push.svelte.ts*', (route) =>
 		route.fulfill({
 			contentType: 'text/javascript',
-			body: "export async function unsubscribeCurrent() { window.oauthProbe.order.push('push'); throw Error('Push unavailable'); }",
+			body: "export async function unsubscribeAccount() { window.oauthProbe.order.push('push'); throw Error('Push unavailable'); }",
 		}),
 	);
 	await page.goto(probePath);
@@ -86,17 +92,30 @@ async function openTab(
 						refresh_token: 'test-refresh',
 						scope: 'atproto',
 						token_type: 'DPoP',
-						expires_at: failure === 'network' ? '2000-01-01T00:00:00Z' : undefined,
+						expires_at:
+							failure === 'network' || failure === 'network-then-invalid-grant'
+								? '2000-01-01T00:00:00Z'
+								: undefined,
 					},
 				});
 				localStorage.setItem('nagi.did', viewer);
 			}
+			let refreshes = 0;
 			const server = {
 				dpopKey: key,
 				serverMetadata: {},
 				runtime,
 				refresh: async () => {
+					refreshes++;
 					if (failure === 'network') throw new Error('Failed to fetch');
+					if (failure === 'unavailable') {
+						throw new OAuthResponseError(new Response('', { status: 503 }), {
+							error: 'server_error',
+						});
+					}
+					if (failure === 'network-then-invalid-grant' && refreshes === 1) {
+						throw new Error('Failed to fetch');
+					}
 					throw new OAuthResponseError(new Response('', { status: 400 }), {
 						error: 'invalid_grant',
 						error_description: 'did:plc:private secret',
@@ -141,6 +160,7 @@ async function openTab(
 				refresh: () => getter.getSession(viewer, true),
 				restore: initOAuth,
 				remove: () => getter.delStored(viewer, new TokenInvalidError(viewer)),
+				refreshes: () => refreshes,
 			};
 		},
 		{ viewer, seed, failure } as const,
@@ -198,6 +218,34 @@ test('refresh rejection sends one classified event from the source', async ({ co
 	const [event] = await source.evaluate(() => window.oauthProbe.events);
 	expect(event.data?.failure).toBe('refresh-rejected');
 	await expectEvents(receiver, []);
+});
+
+for (const failure of ['network', 'unavailable'] as const) {
+	test(`a temporary refresh failure keeps the session in every tab (${failure})`, async ({
+		context,
+	}) => {
+		const source = await openTab(context, { seed: true, failure });
+		const receiver = await openTab(context);
+		await source.evaluate(() => window.oauthProbe.refresh().catch(() => undefined));
+		expect(await source.evaluate(() => window.oauthProbe.saved())).toBe(true);
+		expect(await source.evaluate(() => window.oauthProbe.did())).toBe(viewer);
+		expect(await receiver.evaluate(() => window.oauthProbe.did())).toBe(viewer);
+		await expectEvents(source, []);
+		await expectEvents(receiver, []);
+	});
+}
+
+test('a rejection after a temporary failure is reported separately', async ({ context }) => {
+	const source = await openTab(context, { seed: true, failure: 'network-then-invalid-grant' });
+	await source.evaluate(() => window.oauthProbe.refresh().catch(() => undefined));
+	expect(await source.evaluate(() => window.oauthProbe.saved())).toBe(true);
+	// 通信の復帰で、待たずに試し直す。
+	await source.evaluate(() => window.dispatchEvent(new Event('online')));
+	await source.waitForFunction(() => !window.oauthProbe.did());
+	expect(await source.evaluate(() => window.oauthProbe.refreshes())).toBe(2);
+	await expectEvents(source, ['oauth_session_refresh_rejected']);
+	const [event] = await source.evaluate(() => window.oauthProbe.events);
+	expect(event.data?.failure).toBe('refresh-rejected-after-transient');
 });
 
 test('concurrent deletions without Web Locks count only the committed removal', async ({

@@ -82,6 +82,8 @@ SEO-11では、ローカル削除の実行元で理由を判定する。削除�
 
 ログアウト操作の種類は呼び出し元が渡し、SDKの失効エラーと同一アカウントのサインアウト処理を照合する。更新拒否はSDKのエラー型とOAuth応答の `invalid_grant` で判定する。発生画面のURLにアカウント情報が含まれ得るため、両送信先のOAuth診断のページ欄には固定パス `/oauth` を使う。 [VercelのbeforeSend](https://vercel.com/docs/analytics/package#beforesend)
 
+更新拒否の `failure` は、同じページを開いている間に同じアカウントの更新が一時的に失敗していたかで `refresh-rejected-after-transient` と `refresh-rejected` に分ける。更新が認可サーバーに届いて回され、応答だけが失われると、手元の更新トークンは使い終えたものになり、次の更新が拒否される。この経路を、最初から拒否された場合（約14日の上限による満了を含む）と分けて見るためである。記録は端末に保存しないので、読み込み直した後の拒否は `refresh-rejected` に数える。イベントと項目の種類は増やさない。 [Issue #465](https://github.com/suibari/nagi_client/issues/465)
+
 ### D6c. シェア操作は押した回数を許可値だけで数える
 
 SEO-12では、シェアの操作を押した時点で `share_click` を送る。X・Blueskyのタブを開いたあと実際に投稿されたかは分からないため、シェアの成立数ではなく押した回数として扱う。宛先とシェアの種類は許可値だけに絞り、共有するURL・文・DIDを送らない。URL欄は他のイベントと同じく固定のルートIDにする。送信条件はSEO-08の登録イベントと同じ判定（`activeUmamiScript`）を使う（change [unify-share-actions](../../changes/unify-share-actions/proposal.md)）。
