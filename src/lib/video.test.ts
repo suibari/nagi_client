@@ -1,4 +1,5 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { failureMessage } from '$lib/errors/failure-message';
 import {
 	blobExistsOnPds,
 	blueskyVideoUrls,
@@ -7,6 +8,7 @@ import {
 	isMissingScopeError,
 	jobStatusOf,
 	phaseOfJobState,
+	uploadVideo,
 	VideoUploadError,
 	waitForVideoJob,
 } from './video';
@@ -154,5 +156,63 @@ describe('blobExistsOnPds', () => {
 		await expect(
 			blobExistsOnPds('https://pds.example', 'did:plc:a', 'x', undefined, broken),
 		).resolves.toBe(false);
+	});
+});
+
+describe('uploadVideo の送信の失敗（UI-24）', () => {
+	const agent = {
+		com: {
+			atproto: {
+				server: { getServiceAuth: async () => ({ data: { token: 'test-placeholder' } }) },
+			},
+		},
+	};
+	const file = new File(['x'], 'a.mp4', { type: 'video/mp4' });
+
+	function stubXhr(respond: (xhr: Record<string, unknown>) => void) {
+		vi.stubGlobal(
+			'XMLHttpRequest',
+			class {
+				upload = {};
+				status = 0;
+				response: unknown = null;
+				open() {}
+				setRequestHeader() {}
+				send() {
+					queueMicrotask(() => respond(this as unknown as Record<string, unknown>));
+				}
+			},
+		);
+		vi.stubGlobal('fetch', async () => Response.json({ canUpload: true }));
+	}
+
+	afterEach(() => vi.unstubAllGlobals());
+
+	it('届かなければ、動画サービスを名指しできる', async () => {
+		stubXhr((xhr) => (xhr.onerror as () => void)());
+		vi.spyOn(console, 'error').mockImplementation(() => {});
+		const error = await uploadVideo(agent, 'did:plc:a', 'https://pds.example.com', file).catch(
+			(cause: unknown) => cause,
+		);
+		expect(error).toBeInstanceOf(VideoUploadError);
+		expect((error as VideoUploadError).code).toBe('upload');
+		expect(failureMessage(error, '動画を送信できませんでした。')).toBe(
+			'動画を送信できませんでした。Blueskyのサーバー（video.bsky.app）に接続できないため、時間をおいて、もう一度お試しください。',
+		);
+	});
+
+	it('5xx も接続できない失敗として扱う', async () => {
+		stubXhr((xhr) => {
+			xhr.status = 503;
+			xhr.response = { message: 'down' };
+			(xhr.onload as () => void)();
+		});
+		vi.spyOn(console, 'error').mockImplementation(() => {});
+		const error = await uploadVideo(agent, 'did:plc:a', 'https://pds.example.com', file).catch(
+			(cause: unknown) => cause,
+		);
+		expect(failureMessage(error, 'X。')).toBe(
+			'X。Blueskyのサーバー（video.bsky.app）に接続できないため、時間をおいて、もう一度お試しください。',
+		);
 	});
 });

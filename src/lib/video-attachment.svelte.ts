@@ -25,6 +25,8 @@ export class VideoAttachment {
 	progress = $state(0);
 	error = $state<VideoErrorCode>();
 	errorDetail = $state<string>();
+	/** 送信の失敗の元のエラー。文言で接続できないサーバーを名指しするのに使う（UI-24）。 */
+	failure = $state.raw<unknown>();
 	blob = $state<VideoBlobRef>();
 	alt = $state('');
 	contentWarning = $state(false);
@@ -68,6 +70,7 @@ export class VideoAttachment {
 			this.status = 'error';
 			this.error = cause instanceof VideoUploadError ? cause.code : 'upload';
 			this.errorDetail = cause instanceof VideoUploadError ? cause.detail : undefined;
+			this.failure = cause;
 		}
 	}
 

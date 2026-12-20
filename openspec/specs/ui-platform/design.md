@@ -148,6 +148,20 @@ Misskeyと同じく、別のタブや別のアプリを見ている間も鳴ら�
 
 **理由と制約**：応答が無い失敗は利用者の回線が原因のこともあるので、5xxと同じ「サーバーに接続できないため、時間をおいて」にして断定しない。取るべき行動はどちらも同じである。「接続を確認」は、ほぼ確実にオフラインと分かるときだけにする（`onLine` の true は当てにならない）。ライブラリのクラスを `instanceof` で見ないのは、E2EでOAuthクライアントを差し替えるとクラスが無くなり、本番の圧縮ではクラス名も当てにならないためで、`status`・`statusCode`・OAuthの `error`・トークンエラーの `sub` で見分ける。`XRPCError` は未知の4xxを400に丸めるので、PDSが返した408は内容の拒否に分類される。分類できない失敗も操作ごとの汎用の文言になり、無表示にはならない。画面下の通知は1件しか出ないので、投稿した投稿への導線を出しているときはエラーで置き換えない。通知はモーダル（z-indexが140以上）の裏に隠れるため、ダイアログの中の操作はダイアログ内の欄に出す。障害中に連打しても通知は1回で、閉じたあとも60秒は出し直さない。
 
+### D15: 接続できないサーバーは、確かに分かるときだけ名指しする
+
+**課題**：D14の文言は「サーバーに接続できないため」とだけ言い、Nagiのサーバーの障害か、利用者のサーバー（Blueskyや自分で選んだ登録先）の障害かを切り分けられなかった。2026-12-20、オーナーは、初見向けの文言では「PDS」と書かないが、詳細なエラー情報は例外とし、接続できないサーバーのホスト名や正確な用語を含めると決めた。起動時の復元の案内（auth-session D17）だけが先に名指ししていた（issue #478、change [name-unreachable-servers-in-errors](../../changes/name-unreachable-servers-in-errors/design.md)）。
+
+**採用判断**：文言の生成（`failureMessage()`）に操作ごとの接続先を渡せるようにし、「接続できない」の分類のときだけ名指しする（[UI-26](spec.md#ui-26)）。接続先は、失敗したエラーが持つ要求先のURL（`FetchRequestError` の `request`、応答の `response`、`cause` の `Request`）→ 操作の接続先の順に決める。ホスト名でNagi（登録先とAppView、ホスト名を出さない）・Bluesky（`bsky.social`・`plc.directory`・`bsky.app` 系・`bsky.network` 系）・それ以外（ご利用のサーバー）に振り分ける（オーナー判断、2026-12-20）。
+
+**理由と制約**：
+
+- 推測で名指しすると、障害の無いサーバーを疑わせる。そのため、決まらないときはD14の汎用の文言に落とす。
+- ログイン中のAppViewへの呼び出しは利用者のPDSを経由する。応答が無ければPDSのURLがエラーに残るので利用者のサーバーと分かるが、応答のある5xx・429はPDS自身のもの（メンテナンス中の503など）かAppViewの応答の中継かを見分けられない。経由先に届かなかったという応答（`UpstreamFailure`・`UpstreamTimeout`）だけをNagiとし、ほかは名指ししない（オーナー判断、2026-12-20）。`ApiRequestError` に経由したか（`viaPds`）を持たせて見分ける。
+- PDSの5xx（`XRPCError`）は宛先を持たないので、操作の接続先として利用者のPDSを使う。OAuthセッションの `aud` を、セッションのstoreの購読でメモリに覚える。端末には保存しない。
+- ログインでNagiのアカウントの人も `bsky.social`（ハンドルの解決）と `plc.directory`（DIDの解決）を使うので、これらを「ご利用のサーバー」と書くと事実と合わない。Bluesky系のホストは「Blueskyのサーバー」と書く。ハンドルの解決はライブラリが宛先を残さないので、「Failed to resolve identity: {ハンドル}」で宛先が無いときに限り、解決先を名指しする。
+- 動画の送信はXHRで、失敗しても宛先も理由も残らない。`fetch` の失敗と同じ形の `cause`（宛先付き）を付けて分類させる。
+
 ## 実装の入口
 
 現在のコードを調べるための入口。行番号は管理せず、ファイル内の処理名・責務で探す。ファイル移動時はこの一覧を更新する。
@@ -181,6 +195,7 @@ Misskeyと同じく、別のタブや別のアプリを見ている間も鳴ら�
 | [src/lib/announcements/body.ts](../../../src/lib/announcements/body.ts)                                 | お知らせの本文の解析                          |
 | [src/lib/errors/failure-kind.ts](../../../src/lib/errors/failure-kind.ts)                               | 失敗の分類（classifyFailure）                 |
 | [src/lib/errors/failure-message.ts](../../../src/lib/errors/failure-message.ts)                         | 分類に合った文言の組み立て                    |
+| [src/lib/errors/failure-server.ts](../../../src/lib/errors/failure-server.ts)                           | 接続できなかったサーバーの判定と振り分け      |
 | [src/lib/errors/failure-notice.ts](../../../src/lib/errors/failure-notice.ts)                           | エラーの欄が無い操作の失敗を通知へ            |
 | [src/lib/feed/post-follow.svelte.ts](../../../src/lib/feed/post-follow.svelte.ts)                       | 画面下の通知とエラーのまとめ（notifyError）   |
 

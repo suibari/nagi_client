@@ -14,7 +14,8 @@ const NETWORK_TEXT =
 
 type Node = Record<string, unknown> & { message?: unknown; name?: unknown };
 
-function chain(error: unknown): Node[] {
+/** エラーと、その `cause` の連なり。 */
+export function errorChain(error: unknown): Node[] {
 	const nodes: Node[] = [];
 	let current: unknown = error;
 	// cause を循環して持つエラーで止まらないよう、深さを区切る。
@@ -52,7 +53,7 @@ function isAuthFailure(node: Node): boolean {
 
 /** 更新の拒否や失効など、やり直しても通らない認証の失敗を含むか。 */
 export function hasAuthFailure(error: unknown): boolean {
-	return chain(error).some(isAuthFailure);
+	return errorChain(error).some(isAuthFailure);
 }
 
 export function isOffline(): boolean {
@@ -62,7 +63,7 @@ export function isOffline(): boolean {
 export function classifyFailure(error: unknown): FailureKind {
 	// onLine が false なのは、ほぼ確実に端末がオフラインのとき。true は当てにならない。
 	if (isOffline()) return 'offline';
-	const nodes = chain(error);
+	const nodes = errorChain(error);
 	if (nodes.some(isNetworkFailure)) return 'unavailable';
 	if (nodes.some(isAuthFailure)) return 'auth';
 	const status = nodes.map(httpStatus).find((value) => value !== undefined);

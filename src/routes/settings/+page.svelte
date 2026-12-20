@@ -6,7 +6,12 @@
 	import Avatar from '$lib/components/Avatar.svelte';
 	import Icon from '$lib/components/shell/Icon.svelte';
 	import { registeredAccounts } from '$lib/oauth/accounts.svelte';
-	import { addAccount, chooseAccount, logOutCurrent } from '$lib/oauth/account-actions';
+	import {
+		accountSwitchFailureMessage,
+		addAccount,
+		chooseAccount,
+		logOutCurrent,
+	} from '$lib/oauth/account-actions';
 	import { forgetAccount, session } from '$lib/oauth/session.svelte';
 	import { welcomeTutorial } from '$lib/onboarding/tutorial.svelte';
 
@@ -16,15 +21,15 @@
 		...registeredAccounts.list.filter((account) => account.did === currentDid),
 		...registeredAccounts.list.filter((account) => account.did !== currentDid),
 	]);
-	let switchFailed = $state(false);
+	let switchFailure = $state('');
 	const removable = $derived(accounts.some((account) => account.did !== currentDid));
 
 	async function choose(did: string) {
-		switchFailed = false;
+		switchFailure = '';
 		try {
 			await chooseAccount(did);
-		} catch {
-			switchFailed = true;
+		} catch (error) {
+			switchFailure = accountSwitchFailureMessage(error);
 		}
 	}
 </script>
@@ -217,8 +222,8 @@
 				{#if removable}<p id="settings-account-forget-note" class="settings-account-note">
 						{m.accountForgetNote()}
 					</p>{/if}
-				{#if switchFailed}<p class="settings-account-error" role="alert">
-						{m.accountSwitchError()}
+				{#if switchFailure}<p class="settings-account-error" role="alert">
+						{switchFailure}
 					</p>{/if}
 				<SettingsCategoryCard
 					icon="plus"

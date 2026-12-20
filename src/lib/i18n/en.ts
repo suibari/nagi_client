@@ -363,7 +363,7 @@ export const en: Messages = {
 	addAccountDescription: 'Sign in with another account and switch between them',
 	accountSwitching: 'Switching accounts',
 	accountSwitchFailed: 'Could not switch accounts',
-	accountSwitchError: 'Could not switch accounts. Check your connection and try again.',
+	accountSwitchLead: 'Could not switch accounts.',
 	accountForget: 'Remove from this device',
 	accountForgetAria: (p: { name: string }) => `Remove ${p.name} from this device's account list`,
 	accountForgetNote: 'This only removes it from this device. The account itself is not deleted.',
@@ -484,7 +484,7 @@ export const en: Messages = {
 	videoErrorMetadata: 'Could not read this video',
 	videoErrorLimit: 'You have reached today’s video upload limit. Please try again tomorrow',
 	videoErrorScope: 'Update permissions and sign in again to upload videos',
-	videoErrorUpload: 'Could not upload the video. Check your connection and try again',
+	videoUploadLead: 'Could not upload the video.',
 	videoErrorProcessing: 'Could not process the video. Please try another one',
 	videoErrorDuplicate:
 		'This video was uploaded before and cannot be sent again. Choose an edited or different video',
@@ -1173,6 +1173,12 @@ export const en: Messages = {
 	reauthLead: 'Could not update permissions.',
 	failureUnavailable: (p: { lead: string }) =>
 		`${p.lead} The server could not be reached. Please wait a while and try again.`,
+	failureUnavailableNagi: (p: { lead: string }) =>
+		`${p.lead} The Nagi server could not be reached. Please wait a while and try again.`,
+	failureUnavailableHost: (p: { lead: string; host: string }) =>
+		`${p.lead} Your server (${p.host}) could not be reached. Please wait a while and try again.`,
+	failureUnavailableBluesky: (p: { lead: string; host: string }) =>
+		`${p.lead} The Bluesky server (${p.host}) could not be reached. Please wait a while and try again.`,
 	failureOffline: (p: { lead: string }) =>
 		`${p.lead} You appear to be offline. Check your connection and try again.`,
 	failureAuth: (p: { lead: string }) => `${p.lead} Please log in again and try again.`,
@@ -1194,6 +1200,8 @@ export const en: Messages = {
 		'Could not reach the Nagi server to check your login status. Please wait a while for it to recover. We will keep trying automatically.',
 	oauthRestoreWaitingHost: (p: { host: string }) =>
 		`Could not reach your server (${p.host}) to check your login status. Please wait a while for it to recover. We will keep trying automatically.`,
+	oauthRestoreWaitingBluesky: (p: { host: string }) =>
+		`Could not reach the Bluesky server (${p.host}) to check your login status. Please wait a while for it to recover. We will keep trying automatically.`,
 	oauthRestoreWaitingOffline:
 		'You seem to be offline, so your login status could not be checked. We will keep trying when you are back online.',
 	oauthRestoreRetryNow: 'Check again',

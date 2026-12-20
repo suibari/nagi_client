@@ -41,8 +41,9 @@ export class VideoUploadError extends Error {
 		message: string,
 		readonly code: VideoErrorCode,
 		readonly detail?: string,
+		options?: { cause?: unknown },
 	) {
-		super(message);
+		super(message, options);
 	}
 }
 
@@ -156,6 +157,7 @@ async function serviceAuth(agent: ServiceAuthAgent, aud: string, lxm: string) {
 			'Could not get service auth',
 			isMissingScopeError(cause) ? 'scope' : 'upload',
 			cause instanceof Error ? cause.message : undefined,
+			{ cause },
 		);
 	}
 }
@@ -253,7 +255,13 @@ function postVideo(
 			if (event.lengthComputable) onProgress(Math.round((event.loaded / event.total) * 100));
 		};
 		xhr.onload = () => resolve({ status: xhr.status, body: xhr.response });
-		xhr.onerror = () => reject(new VideoUploadError('Video upload failed', 'upload'));
+		// XHR の失敗は理由も宛先も持たないので、fetch の失敗と同じ形にして分類させる（UI-24）。
+		xhr.onerror = () =>
+			reject(
+				new VideoUploadError('Video upload failed', 'upload', undefined, {
+					cause: Object.assign(new Error('Network error'), { request: { url: String(url) } }),
+				}),
+			);
 		xhr.onabort = () => reject(new VideoUploadError('Aborted', 'aborted'));
 		signal?.addEventListener('abort', () => xhr.abort(), { once: true });
 		xhr.send(file);
@@ -301,14 +309,18 @@ export async function uploadVideo(
 	);
 	const job = jobStatusOf(body);
 	const detail = (body as { message?: string } | null)?.message;
+	const cause = Object.assign(new Error(`Video upload failed (${status})`), {
+		status,
+		request: { url: String(url) },
+	});
 	// 409 は同じ動画を以前にも送ったとき。サービスは変換し直さず、前回の blob を返す。
 	const duplicate = status === 409;
 	if (!job?.jobId) {
 		if (duplicate) throw new VideoUploadError('Video was already uploaded', 'duplicate', detail);
-		throw new VideoUploadError('Video upload failed', 'upload', detail);
+		throw new VideoUploadError('Video upload failed', 'upload', detail, { cause });
 	}
 	if (status >= 400 && !duplicate)
-		throw new VideoUploadError('Video upload failed', 'upload', detail);
+		throw new VideoUploadError('Video upload failed', 'upload', detail, { cause });
 	let blob: VideoBlobRef;
 	if (job.state === 'JOB_STATE_COMPLETED' && job.blob?.ref?.$link) blob = job.blob;
 	else {

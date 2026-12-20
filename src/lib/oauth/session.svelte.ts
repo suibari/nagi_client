@@ -14,7 +14,7 @@ import {
 	type SignupOAuthData,
 } from './client';
 import { normalizeHandle } from '$lib/atproto/handle';
-import { BLUESKY_ENTRYWAY_URL, NAGI_SIGNUP_URL, type SignupHost } from './signup-hosts';
+import { signupHostUrl, type SignupHost } from './signup-hosts';
 import { rememberedPrivateSpaceAccounts } from '$lib/private-space/remembered';
 import { registeredAccounts } from './accounts.svelte';
 import { sessionExpiry } from './session-expiry.svelte';
@@ -22,6 +22,7 @@ import { createRefreshRetry } from './refresh-retry';
 import { i18n, m } from '$lib/i18n/i18n.svelte';
 import { failureMessage } from '$lib/errors/failure-message';
 import { hasAuthFailure } from '$lib/errors/failure-kind';
+import { serverForUrl, type FailureServer } from '$lib/errors/failure-server';
 import {
 	forgetOAuthAuthorization,
 	isTransientOAuthFailure,
@@ -90,6 +91,32 @@ onOAuthSessionDeleted((sub) => {
 		// session store側の削除は完了しているのでmarker削除失敗は無視する。
 	}
 });
+
+/** アカウントごとの PDS の URL。PDS の 5xx はエラーに宛先が残らないので、名指しに使う（UI-24）。 */
+const pdsUrls = new Map<string, string>();
+
+function rememberPdsUrl(value: OAuthSession): void {
+	// 差し替えたセッション（E2E・単体テスト）は getTokenInfo や aud を持たないことがある。
+	if (typeof value.getTokenInfo !== 'function') return;
+	Promise.resolve()
+		.then(() => value.getTokenInfo(false))
+		.then((info) => {
+			if (typeof info?.aud === 'string') pdsUrls.set(value.did, info.aud);
+		})
+		.catch(() => {
+			// 名指しできないだけで、操作は続けられる。
+		});
+}
+
+session.subscribe((value) => {
+	if (value && !pdsUrls.has(value.did)) rememberPdsUrl(value);
+});
+
+/** ログイン中のアカウントの PDS。失敗の文言で接続先として名指しする（UI-24）。 */
+export function userPdsServer(): FailureServer | null {
+	const url = pdsUrls.get(get(session)?.did ?? '');
+	return url ? serverForUrl(url) : null;
+}
 
 function rememberSession(value: OAuthSession): void {
 	// 通常のstore購読者が通信を始める前に、優先取得を起動する（NOTIFY-06）。
@@ -327,7 +354,7 @@ export async function signUp(
 ) {
 	const analytics = signupOAuthOptions('create_account', ctaPageType);
 	await withAuthStartTimeout((signal) =>
-		getOAuthClient().signIn(host === 'nagi' ? NAGI_SIGNUP_URL : BLUESKY_ENTRYWAY_URL, {
+		getOAuthClient().signIn(signupHostUrl(host), {
 			scope: buildScope(options),
 			// Nagi の登録先は、create を指定しないとログイン画面を開く。
 			...(host === 'nagi' ? { prompt: 'create' as const } : {}),

@@ -3,7 +3,7 @@
 	import type { BookmarkSubjectType } from '$lib/api/types';
 	import ReactionBar from './ReactionBar.svelte';
 	import AvatarLink from './AvatarLink.svelte';
-	import { session } from '$lib/oauth/session.svelte';
+	import { session, userPdsServer } from '$lib/oauth/session.svelte';
 	import { privateList } from '$lib/private-list/private-list.svelte';
 	import { m, dateLocale, i18n } from '$lib/i18n/i18n.svelte';
 	import TranslateToggle from './TranslateToggle.svelte';
@@ -475,7 +475,7 @@
 			editImageProcessing = false;
 		} catch (error) {
 			// FEED-27
-			editError = failureMessage(error, m.editPostLead());
+			editError = failureMessage(error, m.editPostLead(), { server: userPdsServer });
 		} finally {
 			editBusy = false;
 		}
@@ -501,7 +501,7 @@
 			deleteOpen = false;
 			ondeleted?.(post.uri);
 		} catch (error) {
-			deleteError = failureMessage(error, m.deletePostLead());
+			deleteError = failureMessage(error, m.deletePostLead(), { server: userPdsServer });
 		} finally {
 			deleting = false;
 		}

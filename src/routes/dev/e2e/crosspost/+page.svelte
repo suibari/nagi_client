@@ -50,7 +50,8 @@
 		session.set({
 			did,
 			fetchHandler: (url: string | URL, init?: RequestInit) => fetch(url, init),
-			getTokenInfo: async () => ({ scope }),
+			// 失敗の文言で名指しする利用者の PDS（UI-24）。
+			getTokenInfo: async () => ({ scope, aud: 'https://pds.example.com' }),
 		} as unknown as OAuthSession);
 		ready = true;
 		return () => session.set(null);

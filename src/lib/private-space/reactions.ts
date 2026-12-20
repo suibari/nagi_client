@@ -3,7 +3,7 @@ import type { EmojiView } from '$lib/api/types';
 import { bluemojiRefOf } from '$lib/atproto/bluemoji';
 import { createReaction, deleteRecord as deletePublicRecord } from '$lib/atproto/records';
 import { session, type OAuthSession } from '$lib/oauth/session.svelte';
-import { handOffPrivateSpace, loadPrivateStorage } from './controller';
+import { handOffPrivateSpace, loadPrivateStorage, privateStorageLoadFailure } from './controller';
 import { deleteRecord, putRecord, SpaceCallError } from './pds';
 import { PRIVATE, parsePrivateRecordUri, privateRecordUri, reactionRkey, record } from './records';
 import { privateStorage } from './state.svelte';
@@ -37,7 +37,10 @@ export async function reactionDestination(current: OAuthSession): Promise<Reacti
 		if (privateStorage.mode === 'migrating') return 'migrating';
 		if (privateStorage.mode === 'appview') return 'public';
 	}
-	throw new Error('Private storage status is unavailable');
+	// UI-24: 確かめられなかった理由（AppView に届かない等）で失敗を分類する。
+	throw new Error('Private storage status is unavailable', {
+		cause: privateStorageLoadFailure(current),
+	});
 }
 
 const markReauth = (current: OAuthSession, error: unknown) => {

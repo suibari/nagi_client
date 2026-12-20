@@ -1,5 +1,5 @@
 import { postFollowNotice } from '$lib/feed/post-follow.svelte';
-import { describeFailure, type FailureOverrides } from './failure-message';
+import { describeFailure, type FailureOptions } from './failure-message';
 
 /**
  * エラーの欄が無い操作の失敗を、画面下の通知で伝える（UI-25）。
@@ -9,8 +9,8 @@ export function notifyFailure(
 	operation: string,
 	error: unknown,
 	lead: string,
-	overrides: FailureOverrides = {},
+	options: FailureOptions = {},
 ): void {
-	const { kind, message } = describeFailure(error, lead, overrides);
+	const { kind, message } = describeFailure(error, lead, options);
 	postFollowNotice.notifyError(`${operation}:${kind}`, message);
 }
