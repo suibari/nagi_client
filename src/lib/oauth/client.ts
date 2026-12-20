@@ -381,7 +381,7 @@ export const FULL_SCOPE = buildScope({ crosspost: true, standardSite: true, priv
 const scope = FULL_SCOPE;
 
 let oauthClient: NagiOAuthClient | undefined;
-type SessionDeletedHandler = (sub: string) => void;
+type SessionDeletedHandler = (sub: string, cause: unknown) => void;
 const sessionDeletedHandlers = new Set<SessionDeletedHandler>();
 
 export function onOAuthSessionDeleted(handler: SessionDeletedHandler): () => void {
@@ -413,8 +413,8 @@ export function getOAuthClient(): NagiOAuthClient {
 	}
 
 	oauthClient = new NagiOAuthClient({
-		onSessionDeleted: (sub) => {
-			for (const handler of sessionDeletedHandlers) handler(sub);
+		onSessionDeleted: (sub, cause) => {
+			for (const handler of sessionDeletedHandlers) handler(sub, cause);
 		},
 		// 本番だけでなく preview(develop) でもサインインできるよう、client metadata は
 		// デプロイ先から組み立てる。ローカル開発だけは loopback client を使う。

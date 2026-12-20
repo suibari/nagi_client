@@ -1212,6 +1212,18 @@ export const ja = {
 	signupStartLead: '登録を始められませんでした。',
 	oauthCompleteLead: 'ログインを完了できませんでした。',
 	oauthRestoreLead: 'ログイン状態を確認できませんでした。',
+	sessionExpiredTitle: 'ログインの有効期限が切れました',
+	sessionExpiredTitleFor: (p: { handle: string }) =>
+		`@${p.handle} のログインの有効期限が切れました`,
+	sessionExpiringTitle: 'ログインの有効期限が近づいています',
+	sessionExpiryReason:
+		'ご利用のサーバーの決まりで、ログインは約2週間ごとに確認し直す必要があります。',
+	sessionExpiredNext: 'もう一度ログインすると、今の画面に戻ります。',
+	sessionExpiringNext: '今ログインし直すと、そこからまた約2週間使えます。',
+	sessionRelogin: 'もう一度ログイン',
+	sessionReloginNow: '今ログインし直す',
+	sessionExpiryClose: '閉じる',
+	sessionExpiryLater: 'あとで',
 	loginBrowse: 'ログインせずに見る',
 	// クロスポストとブログ公開の権限は入口でまとめて渡し、どちらを実際に使うかは
 	// 設定画面で切り替える。入口でスイッチを2つ並べない。

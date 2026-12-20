@@ -26,6 +26,7 @@
 	import RateLimitNotice from '$lib/components/RateLimitNotice.svelte';
 	import PostFollowNotice from '$lib/components/PostFollowNotice.svelte';
 	import PrivateSpaceReauthNotice from '$lib/components/PrivateSpaceReauthNotice.svelte';
+	import SessionExpiryNotice from '$lib/components/SessionExpiryNotice.svelte';
 	import { postFollow } from '$lib/feed/post-follow.svelte';
 	import PostFab from '$lib/components/PostFab.svelte';
 	import PostModal from '$lib/components/PostModal.svelte';
@@ -367,13 +368,15 @@
 <svelte:document onclick={interceptSiblingLinkClick} />
 
 {#if landing}
-	<main class="landing-main">{@render children()}</main>
+	<main class="landing-main"><SessionExpiryNotice landing />{@render children()}</main>
 {:else}
 	{#if barAnnouncement}<AnnouncementBar announcement={barAnnouncement} />{/if}
 	<MobileHeader />
 	<div class="shell" class:shell-wide={wideMain} class:shell-blog-directory={blogDirectory}>
 		<SidebarLeft />
-		<main><PrivateSpaceReauthNotice />{@render children()}</main>
+		<main>
+			<SessionExpiryNotice /><PrivateSpaceReauthNotice />{@render children()}
+		</main>
 		{#if hasRail}<SidebarRight />{/if}
 	</div>
 	<MobileNav />
