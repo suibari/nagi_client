@@ -1,20 +1,21 @@
 import { expect, test, type Page } from '@playwright/test';
 
-async function open(page: Page, state: 'expired' | 'reminder') {
+async function open(page: Page, query = '') {
 	await page.addInitScript(() => localStorage.setItem('nagi-locale', 'ja'));
 	await page.route('**/xrpc/**', (route) => route.fulfill({ json: {} }));
-	await page.goto(`/dev/e2e/session-expiry?state=${state}`);
+	await page.goto(`/dev/e2e/session-expiry${query}`);
 }
 
-test('explains an expired login and offers to log in again (AUTH-22)', async ({ page }) => {
-	await open(page, 'expired');
+test('quietly offers to log in again after the login ends (AUTH-22)', async ({ page }) => {
+	await open(page);
 	const notice = page.getByRole('complementary', {
-		name: '@alice.test のログインの有効期限が切れました',
+		name: 'もう一度ログインすると、続きからお使いいただけます。',
 	});
 	await expect(notice).toBeVisible({ timeout: 20_000 });
-	await expect(notice).toContainText('ご利用のサーバーの決まりで');
-	await expect(notice).toContainText('今の画面に戻ります');
-	await expect(notice).not.toContainText('PDS');
+	// 期限や理由を告げない。
+	await expect(notice).not.toContainText('有効期限');
+	await expect(notice).not.toContainText('2週間');
+	await expect(notice).not.toContainText('alice.test');
 	await expect(notice.getByRole('button', { name: 'もう一度ログイン' })).toBeVisible();
 
 	await notice.getByRole('button', { name: '閉じる' }).click();
@@ -26,14 +27,10 @@ test('explains an expired login and offers to log in again (AUTH-22)', async ({ 
 	);
 });
 
-test('reminds before the login expires and hides it after dismissing (AUTH-23)', async ({
-	page,
-}) => {
-	await open(page, 'reminder');
-	const notice = page.getByRole('complementary', { name: 'ログインの有効期限が近づいています' });
+test('names the account when the device has several (AUTH-22)', async ({ page }) => {
+	await open(page, '?accounts=2');
+	const notice = page.getByRole('complementary', {
+		name: '@alice.test でもう一度ログインすると、続きからお使いいただけます。',
+	});
 	await expect(notice).toBeVisible({ timeout: 20_000 });
-	await expect(notice.getByRole('button', { name: '今ログインし直す' })).toBeVisible();
-
-	await notice.getByRole('button', { name: 'あとで' }).click();
-	await expect(notice).toHaveCount(0);
 });
