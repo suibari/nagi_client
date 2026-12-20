@@ -19,6 +19,7 @@ import {
 	type PushInstallationCredential,
 } from './push-installation';
 import { failedPushStatus, readyPushStatus } from './push-state';
+import { reportPushDiagnostic } from './push-diagnostics';
 
 /**
  * Web Push の購読状態と購読/解除の操作をまとめたモジュール。
@@ -182,7 +183,10 @@ async function refreshPushStateOnce(): Promise<void> {
 		const sub = await reg.pushManager.getSubscription();
 		pushState.browserSubscribed = !!sub;
 		if (!sub) {
-			await forgetInstallations(await listPushInstallations().catch(() => []));
+			const installations = await listPushInstallations().catch(() => []);
+			if (installations.length)
+				reportPushDiagnostic({ event: 'subscription-lost', installations: installations.length });
+			await forgetInstallations(installations);
 			setReady(false);
 			return;
 		}
@@ -225,6 +229,7 @@ export async function enablePush(): Promise<boolean> {
 		pushState.browserSubscribed = true;
 		await registerCurrentSubscription(sub);
 		setReady(true);
+		reportPushDiagnostic({ event: 'subscribed', created: !existing });
 		return true;
 	} catch (error) {
 		console.error('[push] enable failed', error);
@@ -296,6 +301,7 @@ async function removeCurrentSubscription(): Promise<void> {
 	for (const result of results) if (result.status === 'rejected') serverError ??= result.reason;
 	const unsubscribed = await sub.unsubscribe();
 	if (!unsubscribed) throw new Error('Browser push subscription could not be removed');
+	reportPushDiagnostic({ event: 'unsubscribed', trigger: 'settings' });
 	await clearAllPushInstallations().catch(() => undefined);
 	if (serverError) throw serverError;
 }
@@ -310,7 +316,18 @@ export async function refreshPushWithCapability(): Promise<boolean> {
 	const reg = await navigator.serviceWorker.ready;
 	const sub = await reg.pushManager.getSubscription();
 	if (!sub) return false;
-	await refreshPushSubscription({ ...installation, ...toInput(sub) });
+	try {
+		await refreshPushSubscription({ ...installation, ...toInput(sub) });
+	} catch (error) {
+		// AppViewはプッシュサービスの404/410で購読行のcapabilityを消す。
+		if (
+			error instanceof ApiRequestError &&
+			error.status === 401 &&
+			error.code === 'invalid_capability'
+		)
+			reportPushDiagnostic({ event: 'server-invalidated' });
+		throw error;
+	}
 	pushState.browserSubscribed = true;
 	setReady(true);
 	return true;
@@ -334,7 +351,8 @@ export async function unsubscribeAccount(did: string): Promise<void> {
 			await deletePushSubscription(sub.endpoint).catch(() => undefined);
 		const remaining = await listPushInstallations().catch(() => []);
 		// 使用中のアカウントが旧クライアントの登録だけを持つことがあるので、ログイン中は外さない。
-		if (sub && !remaining.length && (!current || current === did)) await sub.unsubscribe();
+		if (sub && !remaining.length && (!current || current === did) && (await sub.unsubscribe()))
+			reportPushDiagnostic({ event: 'unsubscribed', trigger: 'account_removed' });
 	} catch {
 		// 未ログイン・SW未登録などは無視。
 	}

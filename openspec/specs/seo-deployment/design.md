@@ -90,6 +90,16 @@ SEO-12では、シェアの操作を押した時点で `share_click` を送る�
 
 2026-12-10に、いまのbotたんの画像（UI-18）の「Nagiに投稿」「画像を保存」も同じ `share_click` で数えるようにした。新しいイベント名を作らず、シェアの種類 `bot_now` と宛先 `save_image` を許可値に足して、既存の集計の形に合わせた（オーナーの指示）。「Nagiに投稿」は投稿欄を開く操作で「Nagiでシェア」と同じ意味なので、既存の `nagi` で数える。最初は端末の共有シートを使い宛先 `share_sheet` を足していたが、共有シートが Nagi へ届かないためオーナーの決定で外し、許可値からも除いた。画像・状態のラベル・時刻・本文は送らない（change [add-bot-now-image-share](../../changes/add-bot-now-image-share/proposal.md)、[#375](https://github.com/suibari/nagi_client/issues/375)）。
 
+### D6d. ログアウトと通知OFFは認可からの経過日数とPush購読の遷移で見分ける
+
+毎日使っていても突然ログアウトされる主因は、public clientのOAuthセッション全体の約14日の上限だと推定している。既存の `hoursSinceSuccess` は復元のたびに改まるため、上限による満了と異常を区別できなかった。通知OFFも、購読が外れた時点と経路が記録されていなかった。 [Issue #459](https://github.com/suibari/nagi_client/issues/459)
+
+SEO-14では、callbackでセッションを得た時刻を、DIDをキーとして端末の `nagi.oauth.authorized-at` に保存する。SDKの保存するセッションには認可時刻が無いためである。複数アカウントの端末（AUTH-12）があるので、端末全体で1つの値にはしない。復元とトークン更新では改めない。ログアウト・データ削除・取り外しでは、終了の計測を送った後に消す。経過日数は14日の境界の前後を見分けられるよう0.1日単位で切り捨て、365日を上限とし、記録が無ければ `null` とする。callbackの失敗では、マーカーが以前のアカウントを指し得るので `null` にする。
+
+SEO-15では、Pushの購読・解除・消失の検出・サーバー側の無効化の検出を、OAuth診断と同じ `sendDiagnosticEvent` で送る。Umamiのページ欄は `/push` とする。Vercelは既存の `redactOAuthAnalyticsUrl` で全カスタムイベントが `/oauth` になるが、イベント名で区別できる。サーバー側の無効化は、AppViewがプッシュサービスの404・410で購読行のcapabilityを消した後、クライアントのcapabilityでの更新が `401 invalid_capability` で拒否されたことで検出する。AppView側の理由とは突き合わせない（理由コードは #461）。消失は登録の解除を始める前に1回送り、Service Workerの `pushsubscriptionchange` は画面が無いと送れないので計測しない。
+
+各イベントの読み方（期待どおりの満了と異常の見分け方）は change [measure-session-and-push-lifecycle](../../changes/measure-session-and-push-lifecycle/design.md) の「計測の見方」にまとめた。
+
 ### D7. Nagi Space とブラウザ用 favicon の角丸を揃える
 
 共通 HTML の `rel="icon"` でブラウザ用の透過 PNG を参照する。既存の 96 × 96 px のアイコンから半径 21 px の角丸を作り、輪郭の透明度に中間値を付けて縮小表示でも滑らかにする。半径の比率は Nagi Space の元画像（512 × 512、`rx="112"`）に基づく。 [Nagi Space の元画像](https://github.com/suibari/nagi_space/blob/78889fcc33af040db14facd036b1181d049307b1/static/icons/icon.svg) [favicon 生成処理](https://github.com/suibari/nagi_space/blob/78889fcc33af040db14facd036b1181d049307b1/scripts/build-icons.mjs)
@@ -128,6 +138,8 @@ SEO-12では、シェアの操作を押した時点で `share_click` を送る�
 | [scripts/check-share-images.mjs](../../../scripts/check-share-images.mjs)                          | 本番の共有画像の毎日の点検      |
 | [vite.config.ts](../../../vite.config.ts)                                                          | 静的生成とCSP                   |
 | [src/lib/analytics/umami.ts](../../../src/lib/analytics/umami.ts)                                  | Umamiの読み込み条件と送信属性   |
+| [src/lib/oauth/diagnostics.ts](../../../src/lib/oauth/diagnostics.ts)                              | OAuth診断と認可からの経過日数   |
+| [src/lib/notifications/push-diagnostics.ts](../../../src/lib/notifications/push-diagnostics.ts)    | Push購読の状態遷移の計測        |
 | [src/app.html](../../../src/app.html)、[static/nagi-favicon.png](../../../static/nagi-favicon.png) | ブラウザ用 favicon の指定と画像 |
 
 ## 出典と変更時の扱い

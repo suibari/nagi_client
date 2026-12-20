@@ -636,3 +636,15 @@ change [add-announcements](changes/add-announcements/proposal.md)（2026-12-16�
 - 残した項目：旧クライアントで登録した、使用中でないアカウントのPushは、一覧から外しても解除できない（notifications-unread の設計D11）。
 - 確認した範囲：一覧からの削除・別タブとの同期・後始末の順序と打ち切り・計測の分類は単体テスト、設定画面の操作と表示できない投稿の印はChromiumのE2Eテストと、PC・スマホの幅、ライト・ダークの画面で確かめた。
 - 未確認：実際に削除・停止したアカウントのサーバーへの取り消しの通信と、本番での計測。SafariとFirefoxでの見た目。
+
+## ログアウトと通知OFFの計測（SEO-14・SEO-15）
+
+確認：2026-12-20、change `measure-session-and-push-lifecycle`（issue #459）
+
+- 未確認：public clientのOAuthセッション全体の上限が約14日であること、更新トークン単体の期限、Bluesky公式PDSとNagiのPDSで値が同じか。計測の `daysSinceAuthorized` の分布で確かめる。
+- 残した項目：この変更より前に認可したセッションには認可時刻の記録が無く、`daysSinceAuthorized` が `null` になる。デプロイから約14日は判定から外す。
+- 残した項目：Service Workerの `pushsubscriptionchange` での購読の差し替えと、その失敗は計測しない。画面を開いたときの `push_subscription_lost`・`push_server_invalidated` で後から分かる。
+- 残した項目：VercelのPush診断のURLは、既存の書き換えで `/oauth` になる。Umamiでは `/push` になる。
+- 残した項目：`push_server_invalidated` は、AppViewが購読を失効させた場合と、installationがAppViewに無い場合を区別しない。理由はAppView側の記録（#461）で扱う。
+- 確認した範囲：経過日数の記録・計算・消去の順序、Pushの各経路でのイベントと項目は単体テストで確かめた。
+- 未確認：本番での送信と集計画面での見え方。OAuthセッション終了のE2E（`tests/e2e/oauth-session-analytics.spec.ts`）は、2026-12-20時点でmainでもテストの準備段階（`__SVELTEKIT_APP_VERSION__` が未定義）で失敗しており、実ブラウザーでの経過日数の付与は確かめていない。

@@ -218,8 +218,8 @@ class NagiOAuthClient extends BrowserOAuthClient {
 
 	private reportSessionDeletion(sub: string, cause: unknown): void {
 		const event = sessionDeletionDiagnostic(cause, this.signOuts.get(sub)?.reason);
-		if (event === 'session-lost-other') reportOAuthDiagnostic(event, cause);
-		else if (event) reportOAuthDiagnostic(event);
+		if (event === 'session-lost-other') reportOAuthDiagnostic(event, { error: cause, did: sub });
+		else if (event) reportOAuthDiagnostic(event, { did: sub });
 	}
 
 	override async authorize(...args: Parameters<BrowserOAuthClient['authorize']>): Promise<URL> {

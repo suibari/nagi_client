@@ -8,6 +8,8 @@ export const UMAMI_SCRIPT_SRC = `${UMAMI_SCRIPT_ORIGIN}/script.js`;
 const UMAMI_SCRIPT_SELECTOR = `script[src="${UMAMI_SCRIPT_SRC}"]`;
 const PRODUCTION_HOSTNAME = new URL(NAGI_PUBLIC_ORIGIN).hostname;
 export const OAUTH_DIAGNOSTIC_PATH = '/oauth';
+export const PUSH_DIAGNOSTIC_PATH = '/push';
+export type DiagnosticPath = typeof OAUTH_DIAGNOSTIC_PATH | typeof PUSH_DIAGNOSTIC_PATH;
 
 type UmamiEventData = Record<string, string | number | boolean | null>;
 type UmamiPayload = {
@@ -138,7 +140,7 @@ export function trackSignupEvent(
 
 export function trackUmami(
 	name: string,
-	path: RouteId | typeof OAUTH_DIAGNOSTIC_PATH,
+	path: RouteId | DiagnosticPath,
 	data: UmamiEventData,
 ): void {
 	if (typeof window === 'undefined') return;
