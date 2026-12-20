@@ -2,7 +2,7 @@
 	import { notifyReauthFailure } from '$lib/oauth/reauthorize-failure';
 	import Button from '$lib/components/Button.svelte';
 	import Spinner from '$lib/components/Spinner.svelte';
-	import { onMount } from 'svelte';
+	import { onMount, untrack } from 'svelte';
 	import { getPreferences, putPreferences } from '$lib/api/appview';
 	import type { NotificationPreferenceCategory, NotificationPreferences } from '$lib/api/types';
 	import { m } from '$lib/i18n/i18n.svelte';
@@ -40,6 +40,11 @@
 	let notificationPreferences = $state<NotificationPreferences>({});
 	let preferencesLoading = $state(true);
 	let preferencesLoadFailed = $state(false);
+	/** 読み込みに成功したDID。これと今のDIDが一致するまで保存しない（未取得の既定値で上書きしないため）。 */
+	let preferencesLoadedFor = $state<string | null>(null);
+	/** 読み込みを始めたDID。DIDごとに1回だけ読む。 */
+	let preferencesRequestedFor: string | null = null;
+	let preferencesLoadSeq = 0;
 	let preferencesSaving = $state(false);
 	let preferencesSaveFailed = $state(false);
 
@@ -82,24 +87,42 @@
 
 	onMount(() => {
 		needsStandalone = needsStandaloneForPush();
-		void loadNotificationPreferences();
-		void hasBlueskyViewScope().then((linked) => (blueskyLinked = linked));
 	});
 
-	async function loadNotificationPreferences() {
-		if (!$session) {
-			preferencesLoading = false;
-			return;
-		}
+	// OAuthの復元より先に開かれることがあるので、セッション（DID）が決まってから、DIDごとに1回読む。
+	$effect(() => {
+		const did = $session?.did ?? null;
+		if (!did || did === preferencesRequestedFor) return;
+		preferencesRequestedFor = did;
+		untrack(() => {
+			notificationPreferences = {};
+			preferencesLoadedFor = null;
+			preferencesSaving = false;
+			preferencesSaveFailed = false;
+			blueskyLinked = false;
+			void loadNotificationPreferences(did);
+			void hasBlueskyViewScope().then((linked) => {
+				if (currentDid() === did) blueskyLinked = linked;
+			});
+		});
+	});
+
+	const currentDid = () => $session?.did ?? null;
+
+	async function loadNotificationPreferences(did: string) {
+		const seq = ++preferencesLoadSeq;
+		const isCurrent = () => seq === preferencesLoadSeq && currentDid() === did;
 		preferencesLoading = true;
 		preferencesLoadFailed = false;
 		try {
 			const view = await getPreferences();
+			if (!isCurrent()) return;
 			notificationPreferences = view.notificationPreferences ?? {};
+			preferencesLoadedFor = did;
 		} catch {
-			preferencesLoadFailed = true;
+			if (isCurrent()) preferencesLoadFailed = true;
 		} finally {
-			preferencesLoading = false;
+			if (isCurrent()) preferencesLoading = false;
 		}
 	}
 
@@ -115,7 +138,9 @@
 	}
 
 	async function savePreferences(next: NotificationPreferences) {
-		if (preferencesSaving) return;
+		const did = currentDid();
+		// 設定全体を送るので、今のアカウントの設定を読めていなければ送らない。
+		if (preferencesSaving || !did || preferencesLoadedFor !== did) return;
 		const previous = notificationPreferences;
 		// 先に見た目を変え、失敗したら戻す。保存中は他のトグルを止めて送信を直列にする。
 		notificationPreferences = next;
@@ -126,12 +151,14 @@
 				notificationPreferences: next,
 				notificationPreferencesUpdatedAt: new Date().toISOString(),
 			});
+			if (currentDid() !== did) return;
 			notificationPreferences = view.notificationPreferences ?? next;
 		} catch {
+			if (currentDid() !== did) return;
 			notificationPreferences = previous;
 			preferencesSaveFailed = true;
 		} finally {
-			preferencesSaving = false;
+			if (currentDid() === did) preferencesSaving = false;
 		}
 	}
 
@@ -179,7 +206,9 @@
 <SettingsPage title={m.settingsNotificationsTitle()}>
 	{#if !$session && $oauthReady}
 		<SignedOutNotice message={m.pushSignInRequired()} />
-	{:else if $session}
+	{:else if !$session}
+		<Spinner />
+	{:else}
 		<SettingsSection title={m.pushLegend()} description={m.pushHelp()}>
 			{#if needsStandalone}
 				<SettingRow description={m.pushIosInstallNote()} />
@@ -239,7 +268,10 @@
 						variant="secondary"
 						size="sm"
 						type="button"
-						onclick={() => void loadNotificationPreferences()}>{m.pushRetry()}</Button
+						onclick={() => {
+							const did = currentDid();
+							if (did) void loadNotificationPreferences(did);
+						}}>{m.pushRetry()}</Button
 					>
 				</div>
 			{:else}
