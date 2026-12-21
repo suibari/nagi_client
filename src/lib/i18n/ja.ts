@@ -2400,8 +2400,10 @@ export const ja = {
 	wrappedNeedsAuth: 'ふりかえりを見るには、Nagiの権限の更新が必要です。',
 	wrappedProfileButton: (p: { year: number }) => `${p.year}年のふりかえりを見る`,
 	hatsunagiTitle: '初凪',
-	hatsunagiDescription:
-		'おみくじを引いて、好きな場所に結べます。結ばれたおみくじは、みんなで読めます。',
+	hatsunagiIntro:
+		'初凪は、新年に神社へお参りする「初詣」をもとにした催しです。おみくじを引いて、好きな場所に結べます。結ばれたおみくじは、みんなで読めます。',
+	hatsunagiIntroShort:
+		'初凪は、新年に神社へお参りする「初詣」をもとにした、Nagiのおみくじの催しです。',
 	hatsunagiNotStarted: '1月1日 0:00 から、おみくじを引けます。',
 	hatsunagiClosed: 'おみくじを引けるのは1月1日〜7日です。結ばれたおみくじは、いつでも読めます。',
 	hatsunagiDraw: 'おみくじを引く',

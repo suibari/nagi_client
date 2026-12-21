@@ -2379,8 +2379,10 @@ export const en: Messages = {
 	wrappedNeedsAuth: 'To see your year in review, Nagi needs updated permissions.',
 	wrappedProfileButton: (p: { year: number }) => `See ${p.year} in review`,
 	hatsunagiTitle: 'Hatsunagi',
-	hatsunagiDescription:
-		'Draw an omikuji fortune and tie it wherever you like. Everyone can read the fortunes tied here.',
+	hatsunagiIntro:
+		'Hatsunagi is inspired by hatsumōde, the Japanese custom of visiting a shrine in the first days of the new year. Many visitors draw an omikuji, a paper fortune, and tie it to a rope or tree branch at the shrine, often as a small wish for the year. Here, you draw one from Bot-tan and tie it on a shared rope where everyone can read it.',
+	hatsunagiIntroShort:
+		"This is an omikuji, a paper fortune, drawn at Nagi's Hatsunagi. It's inspired by hatsumōde, the Japanese New Year shrine visit, where many people draw a fortune and tie it to a rope.",
 	hatsunagiNotStarted: 'Fortunes open on January 1 at midnight (JST).',
 	hatsunagiClosed: 'Fortunes can be drawn January 1–7. The tied fortunes can be read anytime.',
 	hatsunagiDraw: 'Draw a fortune',

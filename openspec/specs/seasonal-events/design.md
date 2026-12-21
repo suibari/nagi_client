@@ -189,6 +189,14 @@
 
 2026-12-15のオーナー判定で、もっと面白い言葉（語尾・略し方・崩したあいさつ・顔文字のような）を選ぶこと、英語で投稿する人にも出すこと、「多々」「にぎやか」のような普通の言葉を外すことが示され、オーナー本人の結果だけが微妙な原因も調べた（[wrapped-buzzword-quirky-tags](../../changes/archive/2026-12-15-wrapped-buzzword-quirky-tags/design.md)）。原因は取りこぼしではなかった。本人の投稿はマイナス（25%）と、開発報告などの中立（31%）の割合が高い。いちばん多いハッシュタグはNagi・botたんの開発報告で、唯一の口ぐせらしい言い回しはつらい時期の投稿にしか出ず、うれしい場面での書き方がもともと平らだった。対応として、独自のハッシュタグ（1つまで。Nagiの部活のタグは残し、「開発」を含むNagi・botたんのタグと人の名前入りのタグは除く）と、括弧を使わない顔文字を候補にした。また、並べた上位8つを抜粋つきで別に尋ね、辞書どおりの普通の言葉を外すようにした（作品名・顔文字・ハッシュタグは尋ねない。失敗したら外さない）。ポジティブな投稿が150件より少ない人は、中立の投稿も材料にして2件の投稿から拾う（ポジティブな投稿に一度は出た言葉に限る）。ありふれた英単語の一覧も広げた。Gemmaが指示より長く書いて検査に落ちていたため、指示する長さを日本語110文字・英語200文字に縮め、受賞した言葉そのものの記号・数字は検査で見逃す。版は `nagi-wrapped-buzzword-v7`。見直し後、オーナー本人の3回では大賞が3回とも「#Nagi工作部」で、ノミネートは「超かぐ」「遊戯王」「お絵描き」だった。ほかの4人では、ハッシュタグ・口ぐせ・フレーズ・顔文字が選ばれた。英語で投稿する1人では2回とも欄が出て、顔文字「=w=」・ソフトの名前・ゲームの拠点の名前が選ばれた。
 
+### D19: 初凪の冒頭で、初詣をもとにした催しであることを紹介する
+
+**課題**：英語圏の利用者から、Nagiは自動翻訳があってもどこか「異質（foreign）」に感じるという声があった（2026-12-18、issue #443）。初凪は初詣をもとにした催しだが、画面は「おみくじを引いて結ぶ」と説明するだけで、初詣・おみくじを知らない人には何の催しか伝わらなかった。
+
+**採用判断**：異質さを消すのではなく、他国の暮らしをのぞける場所として紹介を足す（2026-12-19、[SEASON-26](spec.md#season-26)）。英語では初詣・おみくじ・結ぶ習慣を英語で書いた3文を、日本語では「初詣をもとにした催し」の1文を、これまでの説明と1つの段落（`hatsunagiIntro`）にまとめて冒頭に出す。シェアされた公開ページには短い文言（`hatsunagiIntroShort`）を紙の上に出す。折りたたまず、紐と操作より上に置く。開発用デモにも同じ段落を出す。
+
+**理由と制約**：紹介と仕組みの説明を別の文言にして並べると、英語では「ここで引いて結ぶ」が2度出る。言語ごとに区切りの扱いも違うため、段落ごと1つの文言にした。折りたたむと説明を必要とする初見の人が開かないため、常に見せ、その分文量を絞ってモバイルで操作が押し出されすぎないようにした。日本語の利用者は初詣を知っているので1文にとどめた。おみくじを結ぶ意味は地域や神社、運勢によって異なり、悪い運勢を置いていくとする説明もあるため、英語の紹介は「多くの人が」「〜として」と幅を持たせて書いた。OGPと共有画像は変えていない（[add-hatsunagi-culture-note](../../changes/archive/2026-12-19-add-hatsunagi-culture-note/proposal.md)）。
+
 ## 実装の入口
 
 アドベントカレンダー・ふりかえり・初凪の暦・画面・状態管理・共有画像の実装である。AppView・botたんの側は別リポジトリ（bsky-affirmative-bot）の `queries/advent.ts`・`services/deleteAccountData.ts`・`NagiAdventWorker.ts`・`nagiAdventOrnaments.ts`・`nagiAdventPresents.ts`・`bot_brain/generateAdventPresent.ts`・`shared-configs/adventOrnaments.ts`・`queries/wrapped.ts`・`queries/omikuji.ts`・`NagiWrappedFeature.ts`・`NagiSeasonalWorker.ts`・`shared-configs/seasonalEvents.ts`・`wrappedStats.ts`・`wrappedBuzzword.ts`（流行語大賞の材料と、拾った言葉のまとめ）・`bot_brain/generateWrappedBuzzwords.ts`（拾う・選ぶ・選評）にある。
@@ -210,7 +218,7 @@
 | [src/lib/components/seasonal/WrappedBuzzwords.svelte](../../../src/lib/components/seasonal/WrappedBuzzwords.svelte) | 全肯定流行語大賞（大賞・ノミネートと一言） |
 | [src/lib/components/seasonal/WrappedPeople.svelte](../../../src/lib/components/seasonal/WrappedPeople.svelte)       | よく関わった人のアバター（本人だけ）       |
 | [src/routes/wrapped/[did]/[year]/+page.svelte](../../../src/routes/wrapped/[did]/[year]/+page.svelte)               | シェアしたふりかえりの公開ページ           |
-| [src/routes/hatsunagi/+page.svelte](../../../src/routes/hatsunagi/+page.svelte)                                     | 初凪のページ（引く・結ぶ）                 |
+| [src/routes/hatsunagi/+page.svelte](../../../src/routes/hatsunagi/+page.svelte)                                     | 初凪のページ（紹介・引く・結ぶ）           |
 | [src/lib/components/seasonal/OmikujiRope.svelte](../../../src/lib/components/seasonal/OmikujiRope.svelte)           | 段で重なる紐と結び目                       |
 | [src/routes/hatsunagi/[did]/+page.svelte](../../../src/routes/hatsunagi/[did]/+page.svelte)                         | おみくじ1枚の公開ページ                    |
 | [api/wrapped-card.tsx](../../../api/wrapped-card.tsx)・[api/omikuji-card.tsx](../../../api/omikuji-card.tsx)        | ふりかえりとおみくじの共有画像             |
