@@ -82,7 +82,9 @@ PDS レコードは v0 と v1 を読む。既存の APNG と Lottie のインラ
 
 **理由と制約**：SvelteKitは最初の表示の後でスクロール位置を戻すので、見出しへの移動は `afterNavigate` の後に行う。未ログインでは見出しが描かれないため、ログインして描かれた時点で一度だけ移る。えもじずかんは第2段階で加えた（[EMOJI-11](spec.md#emoji-11)）。
 
-**えもじずかん**：よく使われる順のランキングにはせず、判定を通った絵文字を無作為に並べる（2026-12-20 オーナー決定、計画の「上位N件」案は取り消し）。回数や順位は「数字を見せない」方針に反するためである。解説のある絵文字を先に選び、足りないときだけ解説の無い絵文字を名前だけで並べる。ミュートは本人の設定なのでAppViewでは除かず、クライアントが45個を引いてミュート・全体非表示を除いた先頭30個を出す。「ほかの絵文字を見る」は応答のキャッシュ（60秒）を避ける値を付けて引き直す。未ログインでもずかんは見せ、お気に入りのボタンはリアクションと同じくログインへ進め、戻り先をずかんにする（ボタンを隠すと、ログインすれば入れられることが伝わらないため）。
+**えもじずかん**：よく使われる順のランキングにはしない。回数や順位は「数字を見せない」方針に反するためである。いちばん上に検索、その下に新着、最後によく使われている絵文字を置く（[EMOJI-11](spec.md#emoji-11)・[EMOJI-13](spec.md#emoji-13)、2026-12-21 オーナー決定、change `add-emoji-guide-search`）。よく使われている絵文字は上位100件を一度に受け取り、混ぜて8個ずつ見せる。シャッフルのたびに引き直さないのは、応答が共有キャッシュ（60秒）に載り、引き直しても顔ぶれが変わらないためである。AppViewの上限が60のままでも動くよう、100件が失敗したら60件で引き直す。ミュートは本人の設定なのでAppViewでは除かず、クライアントが除く。未ログインでもずかんは見せ、お気に入りのボタンはリアクションと同じくログインへ進め、戻り先をずかんにする（ボタンを隠すと、ログインすれば入れられることが伝わらないため）。
+
+検索はピッカーと同じ `searchEmojis` を使うが、本人のPDSの絵文字は補わない。ずかんは判定を通った絵文字を見る場所で、補うと自分にしか見えない絵文字が混ざる。AppViewに届かないときも手元の候補で代えず、見つからないことと区別して失敗を示す。解説は見つかった絵文字のURIでまとめて1回引き、これだけが失敗したら解説の枠なしで出す。解説は枠で囲むだけにし、botたんの絵や吹き出しの矢印は付けない。カードごとに繰り返されてくどいためである（2026-12-21 オーナー決定）。
 
 ### D11: 絵文字の解説
 
@@ -106,21 +108,23 @@ PDS レコードは v0 と v1 を読む。既存の APNG と Lottie のインラ
 
 現在のコードを調べるための入口。行番号は管理せず、ファイル内の処理名・責務で探す。ファイル移動時はこの一覧を更新する。
 
-| ファイル                                                                                                                  | 探す処理・責務                   |
-| ------------------------------------------------------------------------------------------------------------------------- | -------------------------------- |
-| [src/lib/emoji/unicodeSearch.ts](../../../src/lib/emoji/unicodeSearch.ts)                                                 | Unicodeの検索索引                |
-| [src/lib/emoji/emojiSearch.ts](../../../src/lib/emoji/emojiSearch.ts)                                                     | カスタムとUnicodeの統合          |
-| [src/lib/components/EmojiGeneratePanel.svelte](../../../src/lib/components/EmojiGeneratePanel.svelte)                     | 生成結果と登録フォーム           |
-| [src/lib/atproto/bluemoji.ts](../../../src/lib/atproto/bluemoji.ts)                                                       | Bluemoji保存                     |
-| [src/lib/tag-favorites/tag-menu.svelte.ts](../../../src/lib/tag-favorites/tag-menu.svelte.ts)                             | タグの文脈メニュー               |
-| [src/lib/emoji/emojiSize.svelte.ts](../../../src/lib/emoji/emojiSize.svelte.ts)                                           | 絵文字を選ぶときの大きさ         |
-| [src/routes/emoji/+page.svelte](../../../src/routes/emoji/+page.svelte)                                                   | 絵文字ページとタブ               |
-| [src/lib/components/EmojiGuide.svelte](../../../src/lib/components/EmojiGuide.svelte)                                     | えもじずかん                     |
-| [src/lib/emoji/emojiPageTabs.ts](../../../src/lib/emoji/emojiPageTabs.ts)                                                 | `?tab=` の振り分け               |
-| [src/lib/emoji/explanations.ts](../../../src/lib/emoji/explanations.ts)                                                   | 解説の問い合わせとキャッシュ     |
-| [src/lib/emoji/explanationPopover.svelte.ts](../../../src/lib/emoji/explanationPopover.svelte.ts)                         | 解説のホバー・フォーカス・タップ |
-| [src/lib/components/EmojiExplanationLayer.svelte](../../../src/lib/components/EmojiExplanationLayer.svelte)               | 解説のポップオーバーの表示       |
-| [src/lib/components/EmojiExplanationReportDialog.svelte](../../../src/lib/components/EmojiExplanationReportDialog.svelte) | 解説の報告                       |
+| ファイル                                                                                                                  | 探す処理・責務                       |
+| ------------------------------------------------------------------------------------------------------------------------- | ------------------------------------ |
+| [src/lib/emoji/unicodeSearch.ts](../../../src/lib/emoji/unicodeSearch.ts)                                                 | Unicodeの検索索引                    |
+| [src/lib/emoji/emojiSearch.ts](../../../src/lib/emoji/emojiSearch.ts)                                                     | カスタムとUnicodeの統合              |
+| [src/lib/components/EmojiGeneratePanel.svelte](../../../src/lib/components/EmojiGeneratePanel.svelte)                     | 生成結果と登録フォーム               |
+| [src/lib/atproto/bluemoji.ts](../../../src/lib/atproto/bluemoji.ts)                                                       | Bluemoji保存                         |
+| [src/lib/tag-favorites/tag-menu.svelte.ts](../../../src/lib/tag-favorites/tag-menu.svelte.ts)                             | タグの文脈メニュー                   |
+| [src/lib/emoji/emojiSize.svelte.ts](../../../src/lib/emoji/emojiSize.svelte.ts)                                           | 絵文字を選ぶときの大きさ             |
+| [src/routes/emoji/+page.svelte](../../../src/routes/emoji/+page.svelte)                                                   | 絵文字ページとタブ                   |
+| [src/lib/components/EmojiGuide.svelte](../../../src/lib/components/EmojiGuide.svelte)                                     | えもじずかん                         |
+| [src/lib/emoji/emojiGuide.ts](../../../src/lib/emoji/emojiGuide.ts)                                                       | えもじずかんの取得・並び・シャッフル |
+| [src/lib/emoji/guideSearch.ts](../../../src/lib/emoji/guideSearch.ts)                                                     | えもじずかんの検索と解説の結び付け   |
+| [src/lib/emoji/emojiPageTabs.ts](../../../src/lib/emoji/emojiPageTabs.ts)                                                 | `?tab=` の振り分け                   |
+| [src/lib/emoji/explanations.ts](../../../src/lib/emoji/explanations.ts)                                                   | 解説の問い合わせとキャッシュ         |
+| [src/lib/emoji/explanationPopover.svelte.ts](../../../src/lib/emoji/explanationPopover.svelte.ts)                         | 解説のホバー・フォーカス・タップ     |
+| [src/lib/components/EmojiExplanationLayer.svelte](../../../src/lib/components/EmojiExplanationLayer.svelte)               | 解説のポップオーバーの表示           |
+| [src/lib/components/EmojiExplanationReportDialog.svelte](../../../src/lib/components/EmojiExplanationReportDialog.svelte) | 解説の報告                           |
 
 ## 出典と変更時の扱い
 

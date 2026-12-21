@@ -2863,6 +2863,41 @@ button.reaction-emoji:active {
 	display: grid;
 	gap: 16px;
 }
+.emoji-guide-search {
+	position: relative;
+	color: var(--text-muted);
+}
+.emoji-guide-search svg {
+	position: absolute;
+	top: 50%;
+	left: 14px;
+	transform: translateY(-50%);
+	pointer-events: none;
+}
+.emoji-guide-search input {
+	box-sizing: border-box;
+	width: 100%;
+	min-height: 44px;
+	padding: 8px 12px 8px 42px;
+	border: 1px solid var(--line-strong);
+	border-radius: var(--radius-m);
+	background: var(--bg-inset);
+	color: var(--text);
+	font: inherit;
+	/* iOS は16px未満の入力欄にフォーカスすると画面を拡大する。 */
+	font-size: 16px;
+}
+.emoji-guide-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+}
+.emoji-guide-more {
+	display: flex;
+	justify-content: center;
+	padding-top: 4px;
+}
 .emoji-guide-intro,
 .emoji-guide-empty,
 .emoji-guide-message {
@@ -2891,7 +2926,8 @@ button.reaction-emoji:active {
 .emoji-guide-item {
 	display: grid;
 	grid-template-columns: 48px minmax(0, 1fr) auto;
-	align-items: start;
+	align-content: start;
+	align-items: center;
 	gap: 12px;
 	padding: 12px;
 	border-radius: var(--radius-m);
@@ -2901,23 +2937,22 @@ button.reaction-emoji:active {
 	width: 48px;
 	height: 48px;
 }
-.emoji-guide-meta {
-	display: grid;
-	min-width: 0;
-	gap: 4px;
-}
-.emoji-guide-meta strong {
+.emoji-guide-name {
 	overflow: hidden;
 	color: var(--text-strong);
-	font-size: 13px;
+	font-size: 14px;
 	font-weight: 500;
 	text-overflow: ellipsis;
 	white-space: nowrap;
 }
-.emoji-guide-meta p {
-	margin: 0;
+.emoji-page .emoji-guide-explanation {
+	grid-column: 1 / -1;
+	padding: 10px 12px;
+	border: 1px solid var(--line-strong);
+	border-radius: var(--radius-m);
+	background: var(--bg-raised);
 	color: var(--text);
-	font-size: 13px;
+	font-size: 14px;
 	line-height: 1.6;
 	overflow-wrap: anywhere;
 }
@@ -2926,7 +2961,7 @@ button.reaction-emoji:active {
 	place-items: center;
 	width: 36px;
 	height: 36px;
-	margin: -6px -6px 0 0;
+	margin-right: -6px;
 	border: 0;
 	border-radius: 50%;
 	background: transparent;
@@ -2945,6 +2980,9 @@ button.reaction-emoji:active {
 	display: grid;
 	gap: 8px;
 }
+.emoji-guide-section + .emoji-guide-section {
+	margin-top: 16px;
+}
 .emoji-guide-heading {
 	margin: 0;
 	color: var(--text-strong);
@@ -2952,8 +2990,9 @@ button.reaction-emoji:active {
 	font-weight: 600;
 }
 .emoji-guide-report {
+	grid-column: 1 / -1;
 	justify-self: start;
-	margin: 2px 0 0;
+	margin: -4px 0 0;
 	padding: 2px 0;
 	border: 0;
 	background: transparent;
