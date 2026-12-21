@@ -9,7 +9,7 @@ const CDN_AVATAR =
 	/^\/img\/avatar\/plain\/(did:[a-z]+:[a-zA-Z0-9._:%-]+)\/([a-zA-Z0-9]+)(@[a-z]+)?$/;
 
 const cdnUrl = (preset: ThumbnailPreset, did: string, cid: string) =>
-	`${CDN_ORIGIN}/img/${preset}/plain/${did}/${cid}@jpeg`;
+	`${CDN_ORIGIN}/img/${preset}/plain/${did}/${cid}@webp`;
 
 /**
  * AppView の blob（`/api/blob/<did>/<cid>`）を指す画像 URL を、Bluesky CDN の縮小版の URL にする。

@@ -7,20 +7,20 @@ const cid = 'bafkreia536j63i5wzjwj3uahidhbipbvzfcmbr47wfwuvhv55hhytuuhv4';
 describe('thumbnailUrl', () => {
 	it('AppView の blob を CDN の縮小版にする', () => {
 		expect(thumbnailUrl(`/api/blob/${encodeURIComponent(did)}/${cid}`, 'feed_thumbnail')).toBe(
-			`https://cdn.bsky.app/img/feed_thumbnail/plain/${did}/${cid}@jpeg`,
+			`https://cdn.bsky.app/img/feed_thumbnail/plain/${did}/${cid}@webp`,
 		);
 		expect(thumbnailUrl(`/api/blob/${did}/${cid}`, 'avatar_thumbnail')).toBe(
-			`https://cdn.bsky.app/img/avatar_thumbnail/plain/${did}/${cid}@jpeg`,
+			`https://cdn.bsky.app/img/avatar_thumbnail/plain/${did}/${cid}@webp`,
 		);
 		expect(thumbnailUrl(`https://nagi.suibari.com/api/blob/${did}/${cid}`, 'avatar')).toBe(
-			`https://cdn.bsky.app/img/avatar/plain/${did}/${cid}@jpeg`,
+			`https://cdn.bsky.app/img/avatar/plain/${did}/${cid}@webp`,
 		);
 	});
 
 	it('Bluesky CDN のアバターは avatar_thumbnail のときだけ置き換える', () => {
 		const avatar = `https://cdn.bsky.app/img/avatar/plain/${did}/${cid}@jpeg`;
 		expect(thumbnailUrl(avatar, 'avatar_thumbnail')).toBe(
-			`https://cdn.bsky.app/img/avatar_thumbnail/plain/${did}/${cid}@jpeg`,
+			`https://cdn.bsky.app/img/avatar_thumbnail/plain/${did}/${cid}@webp`,
 		);
 		expect(thumbnailUrl(avatar, 'avatar')).toBeUndefined();
 		expect(
