@@ -386,9 +386,10 @@
 	explanation rewritten, <strong
 		>part of it (up to 80 characters, excluding URLs and @mentions)</strong
 	> may be sent as a search query to external search services through the operator-managed search system.
-	The full text is never sent as is. The query never includes the name, handle, or DID of the person who
-	reported it. However, if what you write itself contains personal information, part of that may end up
-	in the query, so please do not include personal information.
+	We never send the full text of a longer entry, but a short entry of up to 80 characters may be used
+	almost in full. The query never includes the name, handle, or DID of the person who reported it. However,
+	if what you write itself contains personal information, part of that may end up in the query, so please
+	do not include personal information.
 </p>
 <h3>How OpenAI handles it</h3>
 <ul>
