@@ -137,7 +137,7 @@ async function signIn(page: Page) {
 	await expect(page.locator('.emoji-custom-section .signed-out-notice')).toHaveCount(0);
 }
 
-test('未ログインでもずかんを見られ、検索・よく使われている絵文字・新着の順に、8個ずつ順位や回数なしで並べる（EMOJI-11）', async ({
+test('未ログインでもずかんを見られ、検索・新着・よく使われている絵文字の順に、8個ずつ順位や回数なしで並べる（EMOJI-11）', async ({
 	page,
 }) => {
 	const { guideRequests } = await mock(page);
@@ -149,7 +149,7 @@ test('未ログインでもずかんを見られ、検索・よく使われて�
 	await expect(page.getByRole('heading', { name: '最近登録された絵文字' })).toBeVisible();
 	await expect(page.getByRole('heading', { name: 'よく使われている絵文字' })).toBeVisible();
 	const order = await Promise.all(
-		[searchBox(page), guideItems(page).first(), recentItems(page).first()].map(
+		[searchBox(page), recentItems(page).first(), guideItems(page).first()].map(
 			async (part) => (await part.boundingBox())?.y ?? 0,
 		),
 	);
@@ -159,6 +159,16 @@ test('未ログインでもずかんを見られ、検索・よく使われて�
 	await expect(recentItems(page).first()).toContainText(':new0:');
 	await expect(recentItems(page).first()).toContainText('new0の解説だよ');
 	await expect(guideItems(page)).toHaveCount(8);
+	// 解説は枠だけで見せ、botたんの絵や矢印は付けない。
+	const explanation = recentItems(page).first().locator('.emoji-guide-explanation');
+	await expect(explanation).toHaveCSS('border-top-width', '1px');
+	expect(
+		await explanation.evaluate((el) => [
+			getComputedStyle(el, '::before').content,
+			getComputedStyle(el, '::after').content,
+		]),
+	).toEqual(['none', 'none']);
+	await expect(recentItems(page).first().locator('img')).toHaveCount(1);
 	// ずかんには長い版を出し、ホバー用の短い版は出さない（API-35）。
 	await expect(page.locator('#emoji-panel-guide')).not.toContainText('の短い解説');
 	// 順位・回数・人気を出さない。
@@ -204,8 +214,7 @@ test('ログイン中はお気に入りに追加・解除でき、ミュート�
 		'aria-pressed',
 		'true',
 	);
-	// 上のお気に入りの編集にも並ぶ（画像は画面に近づいてから読み込む）。
-	await page.locator('.emoji-favorites-section').scrollIntoViewIfNeeded();
+	// 上のお気に入りの編集にも並ぶ。
 	await expect(page.locator('.emoji-favorites-section img[alt="new0"]')).toBeVisible();
 	await first.getByRole('button', { name: /お気に入りから外す/ }).click();
 	await expect(first.getByRole('button', { name: /お気に入りに追加/ })).toBeVisible();
@@ -352,8 +361,8 @@ test('検索結果に解説カードを出し、空に戻すと元の一覧に�
 	expect(explanationRequests).toHaveLength(1);
 	// 並びは応答のまま。ミュートした絵文字は除き、解説の無い絵文字は名前だけを出す。
 	await expect(resultItems(page).nth(0)).toContainText(':foundplain:');
-	await expect(resultItems(page).nth(0).locator('.emoji-guide-bubble')).toHaveCount(0);
-	await expect(resultItems(page).nth(1).locator('.emoji-guide-bubble')).toHaveText(
+	await expect(resultItems(page).nth(0).locator('.emoji-guide-explanation')).toHaveCount(0);
+	await expect(resultItems(page).nth(1).locator('.emoji-guide-explanation')).toHaveText(
 		'found0の解説だよ',
 	);
 	await expect(page.locator('[data-section="results"]')).not.toContainText(':guide1:');

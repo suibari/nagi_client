@@ -180,18 +180,15 @@
 			<Icon name={favorite ? 'starFilled' : 'star'} size={18} />
 		</button>
 		{#if item.explanation}
-			<div class="emoji-guide-talk">
-				<p class="emoji-guide-bubble" lang={i18n.locale}>
-					{explanationText(item.explanation.long, i18n.locale)}
-				</p>
-				<button
-					type="button"
-					class="emoji-guide-report"
-					aria-label={`${m.emojiExplanationReport()} ${name}`}
-					onclick={() => report(item.emoji)}>{m.emojiExplanationReport()}</button
-				>
-				<img class="emoji-guide-bot" src="/bot_icon_trans.png" alt="" width="381" height="464" />
-			</div>
+			<p class="emoji-guide-explanation" lang={i18n.locale}>
+				{explanationText(item.explanation.long, i18n.locale)}
+			</p>
+			<button
+				type="button"
+				class="emoji-guide-report"
+				aria-label={`${m.emojiExplanationReport()} ${name}`}
+				onclick={() => report(item.emoji)}>{m.emojiExplanationReport()}</button
+			>
 		{/if}
 	</li>
 {/snippet}
@@ -243,6 +240,14 @@
 		{:else if empty}
 			<p class="emoji-guide-empty">{m.emojiGuideEmpty()}</p>
 		{:else}
+			{#if sections.recent.length}
+				<section class="emoji-guide-section" aria-labelledby="emoji-guide-recent">
+					<h2 id="emoji-guide-recent" class="emoji-guide-heading">{m.emojiGuideRecentTitle()}</h2>
+					<ul class="emoji-guide-list" data-section="recent">
+						{#each sections.recent as item (item.emoji.uri)}{@render card(item)}{/each}
+					</ul>
+				</section>
+			{/if}
 			{#if popular.length}
 				<section class="emoji-guide-section" aria-labelledby="emoji-guide-popular">
 					<div class="emoji-guide-head">
@@ -265,14 +270,6 @@
 							>
 						</div>
 					{/if}
-				</section>
-			{/if}
-			{#if sections.recent.length}
-				<section class="emoji-guide-section" aria-labelledby="emoji-guide-recent">
-					<h2 id="emoji-guide-recent" class="emoji-guide-heading">{m.emojiGuideRecentTitle()}</h2>
-					<ul class="emoji-guide-list" data-section="recent">
-						{#each sections.recent as item (item.emoji.uri)}{@render card(item)}{/each}
-					</ul>
 				</section>
 			{/if}
 		{/if}

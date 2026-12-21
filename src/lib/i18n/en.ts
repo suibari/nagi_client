@@ -870,7 +870,7 @@ export const en: Messages = {
 	emojiDeleted: 'Emoji deleted',
 	emojiGuideTitle: 'Emoji guide',
 	emojiGuideNote:
-		"Emoji often used on Nagi and recently added emoji. Read Bot-tan's notes and add the ones you like to your favorites.",
+		"Recently added emoji and emoji often used on Nagi. Read Bot-tan's notes and add the ones you like to your favorites.",
 	emojiGuideSearchLabel: 'Find emoji by name or meaning',
 	emojiGuideSearchResults: 'Search results',
 	emojiGuideSearchEmpty: 'No emoji found. Try another word.',

@@ -2945,16 +2945,7 @@ button.reaction-emoji:active {
 	text-overflow: ellipsis;
 	white-space: nowrap;
 }
-/* 吹き出しの下に、左へ報告・右へbotたんを置く。botたんは左向きなので右に置いて文の側を向かせる。 */
-.emoji-guide-talk {
-	display: grid;
-	grid-column: 1 / -1;
-	grid-template-columns: minmax(0, 1fr) auto;
-	align-items: end;
-	gap: 8px;
-}
-.emoji-page .emoji-guide-bubble {
-	position: relative;
+.emoji-page .emoji-guide-explanation {
 	grid-column: 1 / -1;
 	padding: 10px 12px;
 	border: 1px solid var(--line-strong);
@@ -2964,24 +2955,6 @@ button.reaction-emoji:active {
 	font-size: 14px;
 	line-height: 1.6;
 	overflow-wrap: anywhere;
-}
-/* 枠と同じ線を2辺だけ持つ四角を回し、下の枠線に重ねてしっぽにする。 */
-.emoji-guide-bubble::after {
-	position: absolute;
-	right: 13px;
-	bottom: -6px;
-	width: 10px;
-	height: 10px;
-	border: solid var(--line-strong);
-	border-width: 0 1px 1px 0;
-	background: var(--bg-raised);
-	content: '';
-	transform: rotate(45deg);
-}
-.emoji-guide-bot {
-	width: auto;
-	height: 34px;
-	margin-right: 4px;
 }
 .emoji-guide-favorite {
 	display: inline-grid;
@@ -3017,8 +2990,9 @@ button.reaction-emoji:active {
 	font-weight: 600;
 }
 .emoji-guide-report {
+	grid-column: 1 / -1;
 	justify-self: start;
-	margin: 2px 0 0;
+	margin: -4px 0 0;
 	padding: 2px 0;
 	border: 0;
 	background: transparent;

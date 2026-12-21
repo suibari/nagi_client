@@ -885,7 +885,7 @@ export const ja = {
 	emojiDeleted: '絵文字を削除しました',
 	emojiGuideTitle: 'えもじずかん',
 	emojiGuideNote:
-		'Nagiでよく使われている絵文字と、最近登録された絵文字を並べています。botたんの解説を読んで、気に入ったらお気に入りに入れてみてください。',
+		'最近登録された絵文字と、Nagiでよく使われている絵文字を並べています。botたんの解説を読んで、気に入ったらお気に入りに入れてみてください。',
 	emojiGuideSearchLabel: '絵文字を名前や意味で探す',
 	emojiGuideSearchResults: '検索結果',
 	emojiGuideSearchEmpty: '絵文字が見つかりませんでした。別の言葉でお試しください。',
