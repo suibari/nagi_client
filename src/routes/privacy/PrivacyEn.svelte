@@ -373,6 +373,23 @@
 	reported as one of your mutes once the report is delivered. Neither the person you muted nor the
 	person you reported is told.
 </p>
+<h3>
+	The origin you write when reporting an emoji explanation may be used in external search queries
+</h3>
+<p>
+	When you report the explanation of a custom emoji, you can optionally add its "correct origin". We
+	send what you write to an operator-only Discord channel, together with your DID, the emoji, and
+	the reason you chose, and we also store it on our servers.
+</p>
+<p>
+	Only when the operator has reviewed what you wrote, edited it if necessary, and has the
+	explanation rewritten, <strong
+		>part of it (up to 80 characters, excluding URLs and @mentions)</strong
+	> may be sent as a search query to external search services through the operator-managed search system.
+	The full text is never sent as is. The query never includes the name, handle, or DID of the person who
+	reported it. However, if what you write itself contains personal information, part of that may end up
+	in the query, so please do not include personal information.
+</p>
 <h3>How OpenAI handles it</h3>
 <ul>
 	<li>OpenAI does <strong>not use what we send to train its models</strong>.</li>
@@ -396,10 +413,12 @@
 				></tr
 			>
 			<tr>
-				<td>External search engines (Bing, Wikipedia, and Wikidata)</td>
+				<td>External search engines (Bing, Wikipedia, Wikidata, Exa, and Tavily)</td>
 				<td>
-					As set out in Section 5 (queries about the research subject only; the full post, name,
-					handle, DID, and conversation history are excluded)
+					As set out in Section 5 (queries about the research subject only, including checks on the
+					origin of an emoji for its explanation; the full post, name, handle, DID, and conversation
+					history are excluded. However, part of the origin written in a report on an emoji
+					explanation, up to 80 characters, may be included in the query)
 				</td>
 			</tr>
 			<tr>
@@ -426,8 +445,8 @@
 			<tr>
 				<td>Discord (operator-only reports and feedback)</td>
 				<td>
-					The text or emoji you reported, the author's and your DID, the URI, the reason, and your
-					comment
+					The text or emoji you reported, the author's and your DID, the URI, the reason, your
+					comment, and the origin you wrote when reporting an emoji explanation
 				</td>
 			</tr>
 			<tr>
