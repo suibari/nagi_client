@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
-	import { getEmojiGuide } from '$lib/api/appview';
 	import type { EmojiGuideItem, EmojiGuideView, EmojiView } from '$lib/api/types';
 	import { displayEmojiName } from '$lib/atproto/bluemoji';
 	import BluemojiMedia from '$lib/components/BluemojiMedia.svelte';
@@ -9,10 +8,17 @@
 	import Icon from '$lib/components/shell/Icon.svelte';
 	import {
 		guideSections,
-		POPULAR_REQUEST,
-		RECENT_REQUEST,
-		type GuideSections,
+		loadGuide,
+		reshuffled,
+		SECTION_SIZE,
+		shuffled,
 	} from '$lib/emoji/emojiGuide';
+	import {
+		SEARCH_DEBOUNCE_MS,
+		SEARCH_QUERY_MAX,
+		SEARCH_SIZE,
+		searchGuideEmojis,
+	} from '$lib/emoji/guideSearch';
 	import EmojiExplanationReportDialog from '$lib/components/EmojiExplanationReportDialog.svelte';
 	import { explanationText } from '$lib/emoji/explanations';
 	import { addFavorite, isFavorite, loadFavorites, removeFavorite } from '$lib/emoji/favorites';
@@ -22,6 +28,7 @@
 	import { NAGI_SERVER } from '$lib/errors/failure-server';
 	import { i18n, m } from '$lib/i18n/i18n.svelte';
 	import { session, setOAuthReturnTo } from '$lib/oauth/session.svelte';
+	import { withoutMutedEmojis } from '$lib/mute/mutes.svelte';
 	import { preferences } from '$lib/preferences/preferences.svelte';
 	import { untrack } from 'svelte';
 
@@ -34,19 +41,59 @@
 	let message = $state('');
 	let favorites = $state<ReactionChoice[]>([]);
 	let request = 0;
-	/** 読み込むたびに変える。よく使われている絵文字の並びを、開くたびに混ぜ直す。 */
-	let seed = $state(Math.random());
+	/** よく使われている絵文字のうち、いま見せている数。 */
+	let shown = $state(SECTION_SIZE);
 
-	// ミュートの一覧が後から届いても、その時点で除く。並びは同じ読み込みの間は変えない。
-	const sections = $derived.by((): GuideSections => {
-		let state = Math.floor(seed * 2 ** 31) || 1;
-		const random = () => {
-			state = (state * 48271) % 2147483647;
-			return state / 2147483647;
-		};
-		return guideSections(view, hiddenReactionEmoji, random);
-	});
+	// ミュートの一覧が後から届いても、その時点で除く。混ぜた並びは変えない。
+	const sections = $derived(guideSections(view, hiddenReactionEmoji));
+	const popular = $derived(sections.popular.slice(0, shown));
 	const empty = $derived(!sections.recent.length && !sections.popular.length);
+
+	let query = $state('');
+	let results = $state<EmojiGuideItem[]>([]);
+	let searchLoading = $state(false);
+	let searchError = $state('');
+	/** 「もう一度」で同じ語を探し直すための印。 */
+	let searchAttempt = $state(0);
+	const searchQuery = $derived(query.trim());
+	const visibleResults = $derived.by(() => {
+		const allowed = new Set(
+			withoutMutedEmojis(results.map((item) => item.emoji)).map((emoji) => emoji.uri),
+		);
+		return results
+			.filter((item) => allowed.has(item.emoji.uri) && !hiddenReactionEmoji(item.emoji))
+			.slice(0, SEARCH_SIZE);
+	});
+
+	$effect(() => {
+		const q = searchQuery;
+		searchAttempt;
+		searchError = '';
+		if (!q) {
+			results = [];
+			searchLoading = false;
+			return;
+		}
+		const controller = new AbortController();
+		searchLoading = true;
+		const timer = setTimeout(async () => {
+			try {
+				const found = await searchGuideEmojis(q, controller.signal);
+				if (!controller.signal.aborted) results = found;
+			} catch (cause) {
+				if (controller.signal.aborted) return;
+				searchError = failureMessage(cause, m.emojiGuideSearchLoadLead(), {
+					server: NAGI_SERVER,
+				});
+			} finally {
+				if (!controller.signal.aborted) searchLoading = false;
+			}
+		}, SEARCH_DEBOUNCE_MS);
+		return () => {
+			clearTimeout(timer);
+			controller.abort();
+		};
+	});
 
 	$effect(() => {
 		preferences.cacheVersion;
@@ -60,10 +107,10 @@
 		error = '';
 		message = '';
 		try {
-			const result = await getEmojiGuide(RECENT_REQUEST, POPULAR_REQUEST);
+			const result = await loadGuide();
 			if (current !== request) return;
-			view = result ?? {};
-			seed = Math.random();
+			view = { ...result, popular: shuffled(result.popular ?? []) };
+			shown = SECTION_SIZE;
 		} catch (cause) {
 			if (current !== request) return;
 			error = failureMessage(cause, m.emojiGuideLoadLead(), { server: NAGI_SERVER });
@@ -73,6 +120,11 @@
 	}
 
 	untrack(() => void load());
+
+	function shuffle() {
+		view = { ...view, popular: reshuffled(view?.popular ?? [], popular) };
+		shown = SECTION_SIZE;
+	}
 
 	function goLogin() {
 		// 未ログインのお気に入り・報告は、リアクションと同じくログインへ進め、ずかんに戻す。
@@ -115,18 +167,7 @@
 	{@const favorite = Boolean($session) && isFavorite(favorites, item.emoji)}
 	<li class="emoji-guide-item">
 		<BluemojiMedia emoji={item.emoji} nameTitle={false} />
-		<div class="emoji-guide-meta">
-			<strong>{name}</strong>
-			{#if item.explanation}<p lang={i18n.locale}>
-					{explanationText(item.explanation.long, i18n.locale)}
-				</p>
-				<button
-					type="button"
-					class="emoji-guide-report"
-					aria-label={`${m.emojiExplanationReport()} ${name}`}
-					onclick={() => report(item.emoji)}>{m.emojiExplanationReport()}</button
-				>{/if}
-		</div>
+		<strong class="emoji-guide-name">{name}</strong>
 		<button
 			type="button"
 			class="emoji-guide-favorite"
@@ -138,37 +179,102 @@
 		>
 			<Icon name={favorite ? 'starFilled' : 'star'} size={18} />
 		</button>
+		{#if item.explanation}
+			<div class="emoji-guide-talk">
+				<p class="emoji-guide-bubble" lang={i18n.locale}>
+					{explanationText(item.explanation.long, i18n.locale)}
+				</p>
+				<button
+					type="button"
+					class="emoji-guide-report"
+					aria-label={`${m.emojiExplanationReport()} ${name}`}
+					onclick={() => report(item.emoji)}>{m.emojiExplanationReport()}</button
+				>
+				<img class="emoji-guide-bot" src="/bot_icon_trans.png" alt="" width="381" height="464" />
+			</div>
+		{/if}
 	</li>
 {/snippet}
 
 <div class="emoji-guide">
-	<p class="emoji-guide-intro">{m.emojiGuideNote()}</p>
+	<div class="emoji-guide-search" role="search">
+		<Icon name="search" size={18} />
+		<input
+			type="search"
+			bind:value={query}
+			maxlength={SEARCH_QUERY_MAX}
+			autocomplete="off"
+			placeholder={m.emojiGuideSearchLabel()}
+			aria-label={m.emojiGuideSearchLabel()}
+		/>
+	</div>
 	{#if message}<p class="emoji-guide-message" role="status">{message}</p>{/if}
-	{#if loading && empty}
-		<Spinner />
-	{:else if error}
-		<div class="emoji-guide-error" role="alert">
-			<p>{error}</p>
-			<Button onclick={() => void load()}>{m.retry()}</Button>
-		</div>
-	{:else if empty}
-		<p class="emoji-guide-empty">{m.emojiGuideEmpty()}</p>
+	{#if searchQuery}
+		<section
+			class="emoji-guide-section"
+			aria-labelledby="emoji-guide-results"
+			aria-busy={searchLoading}
+		>
+			<h2 id="emoji-guide-results" class="emoji-guide-heading">{m.emojiGuideSearchResults()}</h2>
+			{#if searchError}
+				<div class="emoji-guide-error" role="alert">
+					<p>{searchError}</p>
+					<Button onclick={() => searchAttempt++}>{m.retry()}</Button>
+				</div>
+			{:else if visibleResults.length}
+				<ul class="emoji-guide-list" data-section="results">
+					{#each visibleResults as item (item.emoji.uri)}{@render card(item)}{/each}
+				</ul>
+			{:else if searchLoading}
+				<Spinner />
+			{:else}
+				<p class="emoji-guide-empty" role="status">{m.emojiGuideSearchEmpty()}</p>
+			{/if}
+		</section>
 	{:else}
-		{#if sections.recent.length}
-			<section class="emoji-guide-section" aria-labelledby="emoji-guide-recent">
-				<h2 id="emoji-guide-recent" class="emoji-guide-heading">{m.emojiGuideRecentTitle()}</h2>
-				<ul class="emoji-guide-list" data-section="recent">
-					{#each sections.recent as item (item.emoji.uri)}{@render card(item)}{/each}
-				</ul>
-			</section>
-		{/if}
-		{#if sections.popular.length}
-			<section class="emoji-guide-section" aria-labelledby="emoji-guide-popular">
-				<h2 id="emoji-guide-popular" class="emoji-guide-heading">{m.emojiGuidePopularTitle()}</h2>
-				<ul class="emoji-guide-list" data-section="popular">
-					{#each sections.popular as item (item.emoji.uri)}{@render card(item)}{/each}
-				</ul>
-			</section>
+		<p class="emoji-guide-intro">{m.emojiGuideNote()}</p>
+		{#if loading && empty}
+			<Spinner />
+		{:else if error}
+			<div class="emoji-guide-error" role="alert">
+				<p>{error}</p>
+				<Button onclick={() => void load()}>{m.retry()}</Button>
+			</div>
+		{:else if empty}
+			<p class="emoji-guide-empty">{m.emojiGuideEmpty()}</p>
+		{:else}
+			{#if popular.length}
+				<section class="emoji-guide-section" aria-labelledby="emoji-guide-popular">
+					<div class="emoji-guide-head">
+						<h2 id="emoji-guide-popular" class="emoji-guide-heading">
+							{m.emojiGuidePopularTitle()}
+						</h2>
+						{#if sections.popular.length > SECTION_SIZE}
+							<Button size="sm" aria-label={m.emojiGuideShuffleAria()} onclick={shuffle}
+								>{m.emojiGuideShuffle()}</Button
+							>
+						{/if}
+					</div>
+					<ul class="emoji-guide-list" data-section="popular">
+						{#each popular as item (item.emoji.uri)}{@render card(item)}{/each}
+					</ul>
+					{#if sections.popular.length > shown}
+						<div class="emoji-guide-more">
+							<Button aria-label={m.emojiGuideMoreAria()} onclick={() => (shown += SECTION_SIZE)}
+								>{m.emojiGuideMore()}</Button
+							>
+						</div>
+					{/if}
+				</section>
+			{/if}
+			{#if sections.recent.length}
+				<section class="emoji-guide-section" aria-labelledby="emoji-guide-recent">
+					<h2 id="emoji-guide-recent" class="emoji-guide-heading">{m.emojiGuideRecentTitle()}</h2>
+					<ul class="emoji-guide-list" data-section="recent">
+						{#each sections.recent as item (item.emoji.uri)}{@render card(item)}{/each}
+					</ul>
+				</section>
+			{/if}
 		{/if}
 	{/if}
 </div>

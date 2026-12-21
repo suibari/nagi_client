@@ -768,13 +768,13 @@ export const getOperatorHiddenEmojis = (uris: string[]) => {
  * 渡した絵文字の解説（API-32）。解説のある絵文字の分だけ返る。1回に50件まで。
  * ホバーのたびに引くので、回数制限の案内は出さない（解説が出ないだけにする）。
  */
-export const getEmojiExplanations = (uris: string[]) => {
+export const getEmojiExplanations = (uris: string[], signal?: AbortSignal) => {
 	const params = new URLSearchParams();
 	for (const uri of uris) params.append('uris', uri);
 	return call<{ explanations: EmojiExplanationView[] }>(
 		'com.suibari.nagi.getEmojiExplanations',
 		`/xrpc/com.suibari.nagi.getEmojiExplanations?${params}`,
-		{},
+		{ signal },
 		'none',
 		undefined,
 		{ quiet: true, retryRateLimit: false },

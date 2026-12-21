@@ -1,6 +1,14 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { ApiRequestError } from '$lib/api/appview';
 import type { EmojiGuideItem, EmojiView } from '$lib/api/types';
-import { guideSections, POPULAR_SIZE, RECENT_SIZE, shuffled } from './emojiGuide';
+import {
+	guideSections,
+	loadGuide,
+	POPULAR_REQUEST,
+	reshuffled,
+	SECTION_SIZE,
+	shuffled,
+} from './emojiGuide';
 
 const emoji = (name: string): EmojiView =>
 	({
@@ -26,22 +34,12 @@ const names = (items: EmojiGuideItem[]) => items.map((v) => v.emoji.name);
 const none = () => false;
 
 describe('guideSections (EMOJI-11)', () => {
-	it('新着は新しい順のまま6個、よく使われている絵文字は30個にする', () => {
-		const recent = Array.from({ length: 9 }, (_, i) => item(`new${i}`));
-		const popular = Array.from({ length: 40 }, (_, i) => item(`pop${i}`));
+	it('新着は新しい順のまま8個、よく使われている絵文字は手元の100個まで返す', () => {
+		const recent = Array.from({ length: 12 }, (_, i) => item(`new${i}`));
+		const popular = Array.from({ length: 120 }, (_, i) => item(`pop${i}`));
 		const sections = guideSections({ recent, popular }, none);
-		expect(sections.recent).toHaveLength(RECENT_SIZE);
-		expect(names(sections.recent)).toEqual(names(recent.slice(0, RECENT_SIZE)));
-		expect(sections.popular).toHaveLength(POPULAR_SIZE);
-	});
-
-	it('よく使われている絵文字は応答の順（使われた順）のままにしない', () => {
-		const popular = Array.from({ length: 30 }, (_, i) => item(`pop${i}`));
-		let state = 7;
-		const random = () => (state = (state * 48271) % 2147483647) / 2147483647;
-		const sections = guideSections({ recent: [], popular }, none, random);
-		expect(names(sections.popular)).not.toEqual(names(popular));
-		expect([...names(sections.popular)].sort()).toEqual([...names(popular)].sort());
+		expect(names(sections.recent)).toEqual(names(recent.slice(0, SECTION_SIZE)));
+		expect(names(sections.popular)).toEqual(names(popular.slice(0, POPULAR_REQUEST)));
 	});
 
 	it('ミュート・全体非表示を除き、新着に出した絵文字はよく使われている側に重ねない', () => {
@@ -64,5 +62,62 @@ describe('guideSections (EMOJI-11)', () => {
 		const list = [1, 2, 3, 4];
 		shuffled(list);
 		expect(list).toEqual([1, 2, 3, 4]);
+	});
+});
+
+describe('reshuffled (EMOJI-11)', () => {
+	const pool = Array.from({ length: 100 }, (_, i) => item(`pop${i}`));
+
+	it('先頭の8個は、いま見えている絵文字と重ならない。顔ぶれは減らない', () => {
+		const visible = pool.slice(0, SECTION_SIZE);
+		const next = reshuffled(pool, visible);
+		const shown = new Set(names(visible));
+		expect(names(next.slice(0, SECTION_SIZE)).some((name) => shown.has(name))).toBe(false);
+		expect(names(next).sort()).toEqual(names(pool).sort());
+	});
+
+	it('残りが8個に満たないときは、見えていた絵文字で埋める', () => {
+		const small = pool.slice(0, 10);
+		const next = reshuffled(small, small.slice(0, SECTION_SIZE));
+		expect(names(next.slice(0, 2)).sort()).toEqual([':pop8:', ':pop9:']);
+		expect(next).toHaveLength(10);
+	});
+});
+
+describe('loadGuide (EMOJI-11)', () => {
+	const view = { recent: [], popular: [item('a')] };
+
+	it('よく使われている絵文字を100件引く', async () => {
+		const fetchGuide = vi.fn(async () => view);
+		expect(await loadGuide(fetchGuide)).toEqual(view);
+		expect(fetchGuide.mock.calls).toEqual([[12, 100]]);
+	});
+
+	it('100件が断られたら60件で引き直す', async () => {
+		const fetchGuide = vi.fn(async (_recent: number, popular: number) => {
+			if (popular > 60) throw new ApiRequestError(400, 'invalid_request', 'popularLimit');
+			return view;
+		});
+		expect(await loadGuide(fetchGuide)).toEqual(view);
+		expect(fetchGuide.mock.calls).toEqual([
+			[12, 100],
+			[12, 60],
+		]);
+	});
+
+	it('60件でも失敗したら、その失敗を投げる', async () => {
+		const fetchGuide = vi.fn(async () => {
+			throw new ApiRequestError(500, undefined, 'down');
+		});
+		await expect(loadGuide(fetchGuide)).rejects.toThrow('down');
+		expect(fetchGuide).toHaveBeenCalledTimes(2);
+	});
+
+	it('回数制限では引き直さない', async () => {
+		const fetchGuide = vi.fn(async () => {
+			throw new ApiRequestError(429, undefined, 'limited');
+		});
+		await expect(loadGuide(fetchGuide)).rejects.toThrow('limited');
+		expect(fetchGuide).toHaveBeenCalledTimes(1);
 	});
 });
