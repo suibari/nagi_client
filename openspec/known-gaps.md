@@ -363,6 +363,7 @@ change [add-blob-thumbnails](changes/add-blob-thumbnails/proposal.md) で、ブ�
 
 - 確認済み：本番のブログ一覧に載る全記事のカバーと著者アバター（BlueskyホストのPDS）、Nagi PDS（`pds.nagi.nexus`）上のbot-tanの記事カバー・投稿画像・アバターが、CDNから200で取れることをHTTPで確かめた。本番のAppViewにつないだ開発サーバーで、1件のカバーのCDN応答を502にし、その画像だけが `/api/blob` の原寸に切り替わり、他はCDNのままであることをブラウザで確かめた。CDNの失敗と原寸への切り替えはAppViewとPDSをモックしたChromiumのE2Eでも確かめた。
 - 未確認：CDNが実際に配信を拒むblob（Blueskyのモデレーションで止められたもの、CDNから届かないPDSのもの）での本番の切り替え。2026-12-09時点で該当するカバーは見つからなかった。
+- 2026-12-21に縮小版の形式をJPEGからWebPに変えた。本番のブログ一覧のカバー24枚と著者アバター4件（2プリセット）が、CDNから `image/webp` で返ることをHTTPで確かめた。未確認：アニメーションGIF・WebPを元にした縮小版が動くか止まるか。
 - 既存の不具合（今回は対象外）：`onerror`・`onload` 属性や `use:` を付けた他の `<img>`（`LinkCard`、`AdventCard`、`BluemojiMedia`、`AffirmationCard` など）は、SSRが出力するインラインハンドラ（`onerror="this.__e=event"`）が本番のCSPで止められ、コンソールにCSP違反が出る。hydration前に起きた読み込み失敗はそれらの部品のハンドラに届かない。今回の2部品はattachmentに替えて避けた。
 
 ## Blueskyからの引き継ぎの確認境界（DIARY-09〜11、PROFILE-11・12、API-22〜24）

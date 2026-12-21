@@ -136,7 +136,7 @@ MSE対応ブラウザはhls.jsを優先し、MSE無しだけ組み込みHLSを�
 
 ### Requirement: MEDIA-07 一覧の画像は縮小版で読む
 
-ブログカードのカバーとアバターは、AppView の blob（`/api/blob/<did>/<cid>`）を指すとき、Bluesky の画像CDNの縮小版（`https://cdn.bsky.app/img/<preset>/plain/<did>/<cid>@jpeg`）で表示しなければならない（MUST）。カバーは `feed_thumbnail`、アバターは大サイズで `avatar`、それ以外で `avatar_thumbnail` を使う。Bluesky の API が返す原寸寄りのアバター（`cdn.bsky.app/img/avatar/…`）も、大サイズ以外では `avatar_thumbnail` で表示する。縮小版を取得できなければ、その画像だけ元の URL に切り替える。記事ページの本文・カバー、投稿の画像と拡大表示、編集、クロスポスト、カード画像の描画には縮小版を使わず、元の URL のままにする。
+ブログカードのカバーとアバターは、AppView の blob（`/api/blob/<did>/<cid>`）を指すとき、Bluesky の画像CDNの縮小版（`https://cdn.bsky.app/img/<preset>/plain/<did>/<cid>@webp`）で表示しなければならない（MUST）。カバーは `feed_thumbnail`、アバターは大サイズで `avatar`、それ以外で `avatar_thumbnail` を使う。Bluesky の API が返す原寸寄りのアバター（`cdn.bsky.app/img/avatar/…`）も、大サイズ以外では `avatar_thumbnail` で表示する。縮小版を取得できなければ、その画像だけ元の URL に切り替える。記事ページの本文・カバー、投稿の画像と拡大表示、編集、クロスポスト、カード画像の描画には縮小版を使わず、元の URL のままにする。
 
 #### Scenario: ブログ一覧のカバー
 

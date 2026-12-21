@@ -93,7 +93,7 @@ test('blog cards and avatars load CDN thumbnails and fall back to the original (
 	const brokenImage = list.locator('[data-post-uri$="/broken"] .blog-card-cover img');
 	await expect(okImage).toHaveAttribute(
 		'src',
-		`https://cdn.bsky.app/img/feed_thumbnail/plain/${did}/${okCover}@jpeg`,
+		`https://cdn.bsky.app/img/feed_thumbnail/plain/${did}/${okCover}@webp`,
 	);
 	// 縮小版が取れない記事だけ原寸に切り替わる。
 	await expect(brokenImage).toHaveAttribute('src', new RegExp(`/api/blob/[^/]+/${brokenCover}$`));
@@ -101,7 +101,7 @@ test('blog cards and avatars load CDN thumbnails and fall back to the original (
 	expect(await brokenImage.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(1);
 	await expect(list.locator('[data-post-uri$="/ok"] .avatar img')).toHaveAttribute(
 		'src',
-		`https://cdn.bsky.app/img/avatar_thumbnail/plain/${did}/${avatarCid}@jpeg`,
+		`https://cdn.bsky.app/img/avatar_thumbnail/plain/${did}/${avatarCid}@webp`,
 	);
 
 	expect(requests.originalRequests.some((url) => url.includes(okCover))).toBe(false);
