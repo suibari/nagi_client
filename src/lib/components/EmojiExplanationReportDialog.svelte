@@ -3,6 +3,7 @@
 	import { get } from 'svelte/store';
 	import {
 		ApiRequestError,
+		EMOJI_EXPLANATION_HINT_MAX,
 		isAuthorizationError,
 		reportEmojiExplanation,
 		type EmojiExplanationReportReason,
@@ -23,6 +24,7 @@
 		{ id: 'other', label: m.emojiExplanationReportOther },
 	];
 	let reason = $state<EmojiExplanationReportReason>();
+	let hint = $state('');
 	let busy = $state(false);
 	let sent = $state(false);
 	let error = $state('');
@@ -48,7 +50,7 @@
 		busy = true;
 		error = '';
 		try {
-			await reportEmojiExplanation({ emoji: emoji.uri, reason });
+			await reportEmojiExplanation({ emoji: emoji.uri, reason, hint });
 			sent = true;
 		} catch (cause) {
 			if (isAuthorizationError(cause)) error = m.reportAuthorizationNeeded();
@@ -63,15 +65,27 @@
 	}
 
 	function keydown(event: KeyboardEvent) {
+		// 変換の取り消しの Esc で、書きかけの記入ごと閉じない。
+		if (event.isComposing) return;
 		if (event.key === 'Escape' && !busy) onclose();
 	}
+	// 記入欄の文字を選ぶドラッグが外側で終わると click は背景に届くので、押し始めも背景のときだけ閉じる。
+	let pressedBackdrop = false;
+	function backdropPointerDown(event: PointerEvent) {
+		pressedBackdrop = event.target === event.currentTarget;
+	}
 	function backdropClick(event: MouseEvent) {
-		if (event.target === event.currentTarget && !busy) onclose();
+		if (pressedBackdrop && event.target === event.currentTarget && !busy) onclose();
 	}
 </script>
 
 <svelte:window onkeydown={keydown} />
-<div class="report-backdrop" role="presentation" onclick={backdropClick}>
+<div
+	class="report-backdrop"
+	role="presentation"
+	onpointerdown={backdropPointerDown}
+	onclick={backdropClick}
+>
 	<div
 		class="report-dialog"
 		role="dialog"
@@ -109,6 +123,19 @@
 					</label>
 				{/each}
 			</fieldset>
+			<div class="hint">
+				<label for="explanation-report-hint">{m.emojiExplanationReportHintLabel()}</label>
+				<p class="note" id="explanation-report-hint-note">{m.emojiExplanationReportHintNote()}</p>
+				<textarea
+					id="explanation-report-hint"
+					bind:value={hint}
+					rows="3"
+					maxlength={EMOJI_EXPLANATION_HINT_MAX}
+					placeholder={m.emojiExplanationReportHintPlaceholder()}
+					aria-describedby="explanation-report-hint-note"
+					disabled={busy}
+				></textarea>
+			</div>
 			{#if error}<p class="error" role="alert">{error}</p>{/if}
 			<div class="actions">
 				<Button variant="secondary" type="button" disabled={busy} onclick={onclose}
@@ -231,6 +258,35 @@
 	.report-dialog .option input:focus-visible {
 		outline: 2px solid var(--accent-strong);
 		outline-offset: 2px;
+	}
+	.hint {
+		display: grid;
+		gap: 4px;
+	}
+	.report-dialog .hint label {
+		display: block;
+		margin: 0;
+		color: var(--text-sub);
+		font-size: 0.82rem;
+		font-weight: 700;
+	}
+	.report-dialog .hint textarea {
+		inline-size: 100%;
+		min-block-size: 80px;
+		margin-block-start: 4px;
+		padding: 8px 12px;
+		border: 1px solid var(--line);
+		border-radius: 10px;
+		background: var(--bg);
+		color: var(--text);
+		font: inherit;
+		/* 16px 未満だと iOS Safari がフォーカス時に画面を拡大する。 */
+		font-size: 16px;
+		resize: vertical;
+	}
+	.report-dialog .hint textarea:focus-visible {
+		outline: 2px solid var(--focus-ring);
+		outline-offset: 1px;
 	}
 	.error {
 		margin: 0;

@@ -807,6 +807,10 @@ export const en: Messages = {
 	emojiExplanationReportWrongOrigin: 'The origin is wrong',
 	emojiExplanationReportHurtful: 'It could hurt someone',
 	emojiExplanationReportOther: 'Something else',
+	emojiExplanationReportHintLabel: 'Correct origin (optional)',
+	emojiExplanationReportHintNote:
+		'If you know it, please share the exact title or phrase. The Nagi team will check it and use it as a reference when rewriting the explanation.',
+	emojiExplanationReportHintPlaceholder: 'e.g. The title of the final episode of the anime “…”',
 	emojiExplanationReportSubmit: 'Report',
 	emojiExplanationReportSending: 'Sending…',
 	emojiExplanationReportDoneTitle: 'Thank you for your report',

@@ -782,18 +782,29 @@ export const getEmojiExplanations = (uris: string[]) => {
 };
 /** 絵文字の解説の報告の理由（EMOJI-12・API-36）。AppView の EXPLANATION_REPORT_REASONS と揃えること。 */
 export type EmojiExplanationReportReason = 'wrongOrigin' | 'hurtful' | 'other';
+/** 報告に添える正しい元ネタの上限（API-36）。AppView と揃えること。 */
+export const EMOJI_EXPLANATION_HINT_MAX = 500;
 /**
  * 絵文字の解説を運営に報告する（EMOJI-12・API-36）。解説は消えず、運営の確認の一覧に載る。
  * 1人が同じ解説に送れるのは1件で、送り直すと理由を置き換える。
+ * `hint`（正しい元ネタ）は任意。前後の空白を除き、空なら送らない。
  */
-export const reportEmojiExplanation = (input: {
+export const reportEmojiExplanation = ({
+	emoji,
+	reason,
+	hint,
+}: {
 	emoji: string;
 	reason: EmojiExplanationReportReason;
+	hint?: string;
 }) =>
 	call<Record<string, never>>(
 		'com.suibari.nagi.reportEmojiExplanation',
 		'/xrpc/com.suibari.nagi.reportEmojiExplanation',
-		{ method: 'POST', body: JSON.stringify(input) },
+		{
+			method: 'POST',
+			body: JSON.stringify({ emoji, reason, hint: hint?.trim() || undefined }),
+		},
 		'required',
 	);
 /** えもじずかんの一覧（API-33）。最近登録された絵文字と、よく使われている絵文字。 */
