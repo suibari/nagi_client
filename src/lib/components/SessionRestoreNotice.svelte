@@ -1,10 +1,12 @@
 <script lang="ts">
+	import { errorTextMessage, type ErrorText } from '$lib/errors/failure-message';
+	import ServiceStatusLink from '$lib/components/ServiceStatusLink.svelte';
 	import { onMount } from 'svelte';
 	import Button from '$lib/components/Button.svelte';
 	import Spinner from '$lib/components/Spinner.svelte';
 	import { m } from '$lib/i18n/i18n.svelte';
 	import { hadRecentSession, oauthReady, restoreWaiting } from '$lib/oauth/session.svelte';
-	import { restoreWaitingMessage, retryRestoreNow } from '$lib/oauth/restore-retry';
+	import { describeRestoreWaiting, retryRestoreNow } from '$lib/oauth/restore-retry';
 
 	/** 直近にログインしていた端末で、確認中と出すまでの時間（AUTH-02）。 */
 	const SLOW_CHECK_MS = 2_000;
@@ -14,11 +16,11 @@
 		const timer = setTimeout(() => (slow = true), SLOW_CHECK_MS);
 		return () => clearTimeout(timer);
 	});
-	const message = $derived(
+	const notice = $derived<ErrorText | undefined>(
 		$oauthReady
 			? undefined
 			: $restoreWaiting
-				? restoreWaitingMessage($restoreWaiting)
+				? describeRestoreWaiting($restoreWaiting)
 				: slow
 					? m.oauthRestoreChecking()
 					: undefined,
@@ -27,10 +29,13 @@
 
 <!-- 読み上げに変化が伝わるよう、枠は常に置く。 -->
 <div class="session-restore-region" aria-live="polite">
-	{#if message}
+	{#if notice}
 		<div class="session-restore-notice">
 			<Spinner inline size="sm" decorative />
-			<span class="message">{message}</span>
+			<div class="message">
+				<span>{errorTextMessage(notice)}</span>
+				<ServiceStatusLink failure={notice} />
+			</div>
 			{#if $restoreWaiting}
 				<span class="action"
 					><Button size="sm" onclick={retryRestoreNow}>{m.oauthRestoreRetryNow()}</Button></span
@@ -68,6 +73,8 @@
 		pointer-events: auto;
 	}
 	.message {
+		display: grid;
+		gap: 4px;
 		min-inline-size: 0;
 	}
 	.action {
@@ -76,6 +83,18 @@
 	@media (max-width: 767px) {
 		.session-restore-region {
 			inset-block: auto calc(82px + env(safe-area-inset-bottom));
+		}
+	}
+	/* 狭い幅では文言が縦に細長くならないよう、ボタンを次の行へ送る。 */
+	@media (max-width: 480px) {
+		.session-restore-notice {
+			flex-wrap: wrap;
+		}
+		.message {
+			flex: 1 1 calc(100% - 48px);
+		}
+		.action {
+			margin-inline-start: auto;
 		}
 	}
 </style>

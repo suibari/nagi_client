@@ -1,4 +1,4 @@
-import { failureMessage } from '$lib/errors/failure-message';
+import { describeFailure, type FailureText } from '$lib/errors/failure-message';
 import { m } from '$lib/i18n/i18n.svelte';
 import { userPdsServer } from '$lib/oauth/session.svelte';
 
@@ -19,15 +19,15 @@ export class PostSubmissionError extends Error {
  * POST-09: 段階ごとの1文目に、失敗の分類（UI-24）に合った理由と次の行動を続ける。
  * 画像・リンクカード・投稿の保存は利用者の PDS へ送る（こっそりの AppView はエラーから分かる）。
  */
-export function postSubmissionErrorMessage(error: unknown): string {
+export function postSubmissionFailure(error: unknown): FailureText {
 	const server = userPdsServer;
 	if (!(error instanceof PostSubmissionError))
-		return failureMessage(error, m.postFailedLead(), { server });
+		return describeFailure(error, m.postFailedLead(), { server });
 	if (error.stage === 'image-upload')
-		return failureMessage(error, m.postImageUploadLead(), { server });
+		return describeFailure(error, m.postImageUploadLead(), { server });
 	if (error.stage === 'link-card-upload')
-		return failureMessage(error, m.postLinkCardUploadLead(), { server });
-	return failureMessage(error, m.postRecordCreateLead(), {
+		return describeFailure(error, m.postLinkCardUploadLead(), { server });
+	return describeFailure(error, m.postRecordCreateLead(), {
 		rejected: m.postRecordRejected(),
 		server,
 	});

@@ -2,6 +2,7 @@
 	import { postFollowNotice } from '$lib/feed/post-follow.svelte';
 	import { m } from '$lib/i18n/i18n.svelte';
 	import { page } from '$app/state';
+	import ServiceStatusLink from './ServiceStatusLink.svelte';
 	import Icon from './shell/Icon.svelte';
 
 	let lastUrl = $state('');
@@ -21,15 +22,25 @@
 			role={postFollowNotice.current.error ? 'alert' : 'status'}
 			aria-live={postFollowNotice.current.error ? 'assertive' : 'polite'}
 		>
-			<span
-				>{postFollowNotice.current.message
-					? postFollowNotice.current.message
-					: postFollowNotice.current.warning
-						? m.postedWithWarning({ reason: postFollowNotice.current.warning })
-						: postFollowNotice.current.bluesky
-							? m.bskyPosted()
-							: m.postCreated()}</span
-			>
+			<div class="body">
+				<span class="message"
+					>{postFollowNotice.current.message
+						? postFollowNotice.current.message
+						: postFollowNotice.current.warning
+							? m.postedWithWarning({ reason: postFollowNotice.current.warning })
+							: postFollowNotice.current.bluesky
+								? m.bskyPosted()
+								: m.postCreated()}</span
+				>
+				{#if postFollowNotice.current.error}
+					<ServiceStatusLink
+						failure={{
+							message: postFollowNotice.current.message ?? '',
+							statusLink: Boolean(postFollowNotice.current.statusLink),
+						}}
+					/>
+				{/if}
+			</div>
 			{#if !postFollowNotice.current.href}
 				<!-- 導線の無いお知らせ。 -->
 			{:else if postFollowNotice.current.bluesky}
@@ -74,17 +85,21 @@
 		color: var(--text);
 		font-size: 13px;
 	}
-	.post-follow-notice > span {
+	.body {
+		display: grid;
+		gap: 4px;
+		min-width: 0;
 		margin-right: auto;
+		overflow-wrap: anywhere;
 	}
 	.post-follow-notice.error {
 		border-color: var(--danger);
 	}
-	.post-follow-notice.error > span {
+	.post-follow-notice.error .message {
 		color: var(--danger);
 		font-weight: 600;
 	}
-	.post-follow-notice a {
+	.post-follow-notice > a {
 		margin-left: auto;
 		color: var(--accent-strong);
 		font-weight: 800;

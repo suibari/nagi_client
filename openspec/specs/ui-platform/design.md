@@ -162,42 +162,58 @@ Misskeyと同じく、別のタブや別のアプリを見ている間も鳴ら�
 - ログインでNagiのアカウントの人も `bsky.social`（ハンドルの解決）と `plc.directory`（DIDの解決）を使うので、これらを「ご利用のサーバー」と書くと事実と合わない。Bluesky系のホストは「Blueskyのサーバー」と書く。ハンドルの解決はライブラリが宛先を残さないので、「Failed to resolve identity: {ハンドル}」で宛先が無いときに限り、解決先を名指しする。
 - 動画の送信はXHRで、失敗しても宛先も理由も残らない。`fetch` の失敗と同じ形の `cause`（宛先付き）を付けて分類させる。
 
+### D16: Nagiのサーバーが原因の失敗から、ステータスページへ案内する
+
+**課題**：接続できないサーバーを名指ししても（D15）、Nagiの障害なのか、いつ直ったのかを利用者が確かめる場所が無かった。change [name-unreachable-servers-in-errors](../../changes/name-unreachable-servers-in-errors/design.md) では「障害情報へのリンクは置かない」としていた。2026-12-21にステータスページ（bot-tan.com/status/）ができたので、この方針を変えた（オーナー承認、issue #488、change [add-status-page-links](../../changes/add-status-page-links/design.md)）。
+
+**採用判断**：フッター3か所に常に置き、失敗の表示ではNagiのサーバーを名指しするときだけ添える（[UI-27](spec.md#ui-27)）。`describeFailure()` が文言とリンクの要否を1つの値（`FailureText`）で返し、画面はその値をそのまま持つ。固定の文言も出る欄は、文字列も入る型（`ErrorText`）にする。
+
+**理由と制約**：
+
+- 文言とリンクを別々の状態にすると、前の失敗のリンクが次の失敗に残る。文言の照合で判定すると、文言や表示言語の変更で壊れる。
+- 決めきれない失敗に付けると、障害の無いページを見せることがある。ログイン中のAppViewの5xxの多くはこれに当たり（D15）、リンクは出ない。
+- リンクは `role="alert"` の外に置き、割り込んで読み上げるのは文言だけにする。画面下の通知は枠全体が `role="alert"` で閉じるボタンも中にあるので、例外としてリンクも中に置く。メニューの中では、矢印キーで選べるよう `role="menuitem"` にする。
+- 画面下の通知の `href` は投稿した投稿への導線で、あるあいだエラーで置き換えない（D14）。リンクの要否は別の項目に持つ。
+- Nagiの配信自体が止まっているときはこのリンクも開けない。フッターのリンクは、平時に存在を知ってもらうための導線である。
+
 ## 実装の入口
 
 現在のコードを調べるための入口。行番号は管理せず、ファイル内の処理名・責務で探す。ファイル移動時はこの一覧を更新する。
 
-| ファイル                                                                                                | 探す処理・責務                                |
-| ------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
-| [src/lib/dnd/sortable.svelte.ts](../../../src/lib/dnd/sortable.svelte.ts)                               | 共通の並べ替え                                |
-| [src/lib/layout/floating-menu.ts](../../../src/lib/layout/floating-menu.ts)                             | 表示領域へ収める計算                          |
-| [src/lib/polling.ts](../../../src/lib/polling.ts)                                                       | startVisiblePolling                           |
-| [src/lib/components/shell/nav.ts](../../../src/lib/components/shell/nav.ts)                             | ナビ表示                                      |
-| [src/lib/components/shell/SidebarMore.svelte](../../../src/lib/components/shell/SidebarMore.svelte)     | もっと見るのポップアップ                      |
-| [src/lib/space/live-notice.ts](../../../src/lib/space/live-notice.ts)                                   | Spaceの開催状況の取得                         |
-| [src/lib/landing/showcase-posts.ts](../../../src/lib/landing/showcase-posts.ts)                         | 公開見本の選定                                |
-| [src/lib/sound/sound.svelte.ts](../../../src/lib/sound/sound.svelte.ts)                                 | サウンドの再生と、鳴らすかの判断              |
-| [src/lib/sound/settings.ts](../../../src/lib/sound/settings.ts)                                         | サウンドの設定と既定値                        |
-| [src/lib/sound/synth.ts](../../../src/lib/sound/synth.ts)                                               | 効果音の合成                                  |
-| [src/routes/dev/sound/+page.svelte](../../../src/routes/dev/sound/+page.svelte)                         | 音の聞き比べと、実際の条件での再生（開発用）  |
-| [src/lib/components/share/ShareActions.svelte](../../../src/lib/components/share/ShareActions.svelte)   | シェアの操作の共通部品                        |
-| [src/lib/share/share.ts](../../../src/lib/share/share.ts)                                               | シェア先のURLとシェア操作の計測               |
-| [src/lib/components/shell/SidebarBotNow.svelte](../../../src/lib/components/shell/SidebarBotNow.svelte) | 右サイドバーのいまのbotたんを出す幅           |
-| [src/lib/bot-now/bot-now.svelte.ts](../../../src/lib/bot-now/bot-now.svelte.ts)                         | いまのbotたんの取得と取り直し（枠と帯で共有） |
-| [src/lib/bot-now/BotNowCompact.svelte](../../../src/lib/bot-now/BotNowCompact.svelte)                   | フィードの帯を出す幅と、展開・畳む切り替え    |
-| [src/lib/bot-now/BotNowStrip.svelte](../../../src/lib/bot-now/BotNowStrip.svelte)                       | フィードの畳んだ帯の見た目                    |
-| [src/lib/bot-now/BotNowStage.svelte](../../../src/lib/bot-now/BotNowStage.svelte)                       | 空とbotたんのシーン（枠と帯で共有）           |
-| [src/lib/bot-now/weather.ts](../../../src/lib/bot-now/weather.ts)                                       | いまのbotたんの天気の区分と雨・雪の粒の配置   |
-| [src/lib/bot-now/BotNowContent.svelte](../../../src/lib/bot-now/BotNowContent.svelte)                   | いまのbotたんの枠の見た目                     |
-| [src/lib/bot-now/BotNowShareDialog.svelte](../../../src/lib/bot-now/BotNowShareDialog.svelte)           | いまのbotたんの画像の見本・Nagiに投稿・保存   |
-| [src/lib/bot-now/share-image.ts](../../../src/lib/bot-now/share-image.ts)                               | いまのbotたんの画像の描画とファイル名         |
-| [src/lib/announcements/announcements.ts](../../../src/lib/announcements/announcements.ts)               | お知らせの型、出す1件と過去分の選び方         |
-| [src/lib/announcements/center.svelte.ts](../../../src/lib/announcements/center.svelte.ts)               | お知らせの取得・閉じた記録・出し分け          |
-| [src/lib/announcements/body.ts](../../../src/lib/announcements/body.ts)                                 | お知らせの本文の解析                          |
-| [src/lib/errors/failure-kind.ts](../../../src/lib/errors/failure-kind.ts)                               | 失敗の分類（classifyFailure）                 |
-| [src/lib/errors/failure-message.ts](../../../src/lib/errors/failure-message.ts)                         | 分類に合った文言の組み立て                    |
-| [src/lib/errors/failure-server.ts](../../../src/lib/errors/failure-server.ts)                           | 接続できなかったサーバーの判定と振り分け      |
-| [src/lib/errors/failure-notice.ts](../../../src/lib/errors/failure-notice.ts)                           | エラーの欄が無い操作の失敗を通知へ            |
-| [src/lib/feed/post-follow.svelte.ts](../../../src/lib/feed/post-follow.svelte.ts)                       | 画面下の通知とエラーのまとめ（notifyError）   |
+| ファイル                                                                                                | 探す処理・責務                                 |
+| ------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| [src/lib/dnd/sortable.svelte.ts](../../../src/lib/dnd/sortable.svelte.ts)                               | 共通の並べ替え                                 |
+| [src/lib/layout/floating-menu.ts](../../../src/lib/layout/floating-menu.ts)                             | 表示領域へ収める計算                           |
+| [src/lib/polling.ts](../../../src/lib/polling.ts)                                                       | startVisiblePolling                            |
+| [src/lib/components/shell/nav.ts](../../../src/lib/components/shell/nav.ts)                             | ナビ表示                                       |
+| [src/lib/components/shell/SidebarMore.svelte](../../../src/lib/components/shell/SidebarMore.svelte)     | もっと見るのポップアップ                       |
+| [src/lib/space/live-notice.ts](../../../src/lib/space/live-notice.ts)                                   | Spaceの開催状況の取得                          |
+| [src/lib/landing/showcase-posts.ts](../../../src/lib/landing/showcase-posts.ts)                         | 公開見本の選定                                 |
+| [src/lib/sound/sound.svelte.ts](../../../src/lib/sound/sound.svelte.ts)                                 | サウンドの再生と、鳴らすかの判断               |
+| [src/lib/sound/settings.ts](../../../src/lib/sound/settings.ts)                                         | サウンドの設定と既定値                         |
+| [src/lib/sound/synth.ts](../../../src/lib/sound/synth.ts)                                               | 効果音の合成                                   |
+| [src/routes/dev/sound/+page.svelte](../../../src/routes/dev/sound/+page.svelte)                         | 音の聞き比べと、実際の条件での再生（開発用）   |
+| [src/lib/components/share/ShareActions.svelte](../../../src/lib/components/share/ShareActions.svelte)   | シェアの操作の共通部品                         |
+| [src/lib/share/share.ts](../../../src/lib/share/share.ts)                                               | シェア先のURLとシェア操作の計測                |
+| [src/lib/components/shell/SidebarBotNow.svelte](../../../src/lib/components/shell/SidebarBotNow.svelte) | 右サイドバーのいまのbotたんを出す幅            |
+| [src/lib/bot-now/bot-now.svelte.ts](../../../src/lib/bot-now/bot-now.svelte.ts)                         | いまのbotたんの取得と取り直し（枠と帯で共有）  |
+| [src/lib/bot-now/BotNowCompact.svelte](../../../src/lib/bot-now/BotNowCompact.svelte)                   | フィードの帯を出す幅と、展開・畳む切り替え     |
+| [src/lib/bot-now/BotNowStrip.svelte](../../../src/lib/bot-now/BotNowStrip.svelte)                       | フィードの畳んだ帯の見た目                     |
+| [src/lib/bot-now/BotNowStage.svelte](../../../src/lib/bot-now/BotNowStage.svelte)                       | 空とbotたんのシーン（枠と帯で共有）            |
+| [src/lib/bot-now/weather.ts](../../../src/lib/bot-now/weather.ts)                                       | いまのbotたんの天気の区分と雨・雪の粒の配置    |
+| [src/lib/bot-now/BotNowContent.svelte](../../../src/lib/bot-now/BotNowContent.svelte)                   | いまのbotたんの枠の見た目                      |
+| [src/lib/bot-now/BotNowShareDialog.svelte](../../../src/lib/bot-now/BotNowShareDialog.svelte)           | いまのbotたんの画像の見本・Nagiに投稿・保存    |
+| [src/lib/bot-now/share-image.ts](../../../src/lib/bot-now/share-image.ts)                               | いまのbotたんの画像の描画とファイル名          |
+| [src/lib/announcements/announcements.ts](../../../src/lib/announcements/announcements.ts)               | お知らせの型、出す1件と過去分の選び方          |
+| [src/lib/announcements/center.svelte.ts](../../../src/lib/announcements/center.svelte.ts)               | お知らせの取得・閉じた記録・出し分け           |
+| [src/lib/announcements/body.ts](../../../src/lib/announcements/body.ts)                                 | お知らせの本文の解析                           |
+| [src/lib/errors/failure-kind.ts](../../../src/lib/errors/failure-kind.ts)                               | 失敗の分類（classifyFailure）                  |
+| [src/lib/errors/failure-message.ts](../../../src/lib/errors/failure-message.ts)                         | 分類に合った文言の組み立てと、リンクを添えるか |
+| [src/lib/service-status.ts](../../../src/lib/service-status.ts)                                         | 表示言語に合ったステータスページのURL          |
+| [src/lib/components/ServiceStatusLink.svelte](../../../src/lib/components/ServiceStatusLink.svelte)     | 失敗の文言に添えるリンク                       |
+| [src/lib/errors/failure-server.ts](../../../src/lib/errors/failure-server.ts)                           | 接続できなかったサーバーの判定と振り分け       |
+| [src/lib/errors/failure-notice.ts](../../../src/lib/errors/failure-notice.ts)                           | エラーの欄が無い操作の失敗を通知へ             |
+| [src/lib/feed/post-follow.svelte.ts](../../../src/lib/feed/post-follow.svelte.ts)                       | 画面下の通知とエラーのまとめ（notifyError）    |
 
 ## 出典と変更時の扱い
 

@@ -10,23 +10,37 @@ export type FailureOptions = Partial<Record<'rejected' | 'auth' | 'unknown', str
 	server?: FailureServerHint;
 };
 
+/** 失敗の文言と、稼働状況へのリンクを添えるか（UI-27）。前の失敗のリンクが残らないよう1つの値で持つ。 */
+export type FailureText = { message: string; statusLink: boolean };
+
+/** エラーの欄が持つ値。入力の誤りなど、固定の文言は文字列のまま入れる。 */
+export type ErrorText = string | FailureText;
+
+export const errorTextMessage = (error: ErrorText | null | undefined): string =>
+	typeof error === 'string' ? error : (error?.message ?? '');
+
+export const linksToServiceStatus = (error: ErrorText | null | undefined): boolean =>
+	typeof error === 'object' && error !== null && error.statusLink;
+
+/** Nagi のサーバーを名指しするときだけ、稼働状況へのリンクを添える（UI-27）。 */
+export const failureText = (message: string, server: FailureServer | null): FailureText => ({
+	message,
+	statusLink: server?.kind === 'nagi',
+});
+
 /**
  * 失敗を、何ができなかったか（lead）と分類ごとの理由・次の行動を組み合わせた文言にする（UI-24）。
  * 画面には分類した文言だけを出すので、元のエラーはコンソールに残す。
  */
-export function failureMessage(error: unknown, lead: string, options: FailureOptions = {}): string {
-	return describeFailure(error, lead, options).message;
-}
-
 export function describeFailure(
 	error: unknown,
 	lead: string,
 	options: FailureOptions = {},
-): { kind: FailureKind; message: string } {
+): FailureText & { kind: FailureKind } {
 	const kind = classifyFailure(error);
 	console.error(`[failure] ${kind}`, error, (error as { cause?: unknown } | null)?.cause);
 	const server = kind === 'unavailable' ? resolveFailureServer(error, options.server) : null;
-	return { kind, message: failureMessageFor(kind, lead, options, server) };
+	return { kind, ...failureText(failureMessageFor(kind, lead, options, server), server) };
 }
 
 /** 接続できないときの文言。サーバーが分からなければ名指ししない。 */

@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { errorTextMessage, type ErrorText } from '$lib/errors/failure-message';
+	import ServiceStatusLink from '$lib/components/ServiceStatusLink.svelte';
 	import Spinner from '$lib/components/Spinner.svelte';
 	import { onMount } from 'svelte';
 	import { m } from '$lib/i18n/i18n.svelte';
@@ -12,7 +14,7 @@
 	}: {
 		hasMore: boolean;
 		loading: boolean;
-		error?: string;
+		error?: ErrorText;
 		onload: () => void | Promise<void>;
 	} = $props();
 
@@ -46,8 +48,11 @@
 
 {#if hasMore}
 	{#if error}
-		<div class="infinite-scroll-error" role="alert">
-			<span>{error}</span>
+		<div class="infinite-scroll-error">
+			<div class="reason">
+				<span role="alert">{errorTextMessage(error)}</span>
+				<ServiceStatusLink failure={error} />
+			</div>
 			<button
 				class="more icon-action"
 				type="button"
@@ -90,6 +95,10 @@
 		font-size: 13px;
 		text-align: start;
 		overflow-wrap: anywhere;
+	}
+	.reason {
+		display: grid;
+		gap: 6px;
 	}
 	.infinite-scroll-error .more {
 		margin: 0;

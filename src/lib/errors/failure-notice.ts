@@ -11,6 +11,6 @@ export function notifyFailure(
 	lead: string,
 	options: FailureOptions = {},
 ): void {
-	const { kind, message } = describeFailure(error, lead, options);
-	postFollowNotice.notifyError(`${operation}:${kind}`, message);
+	const failure = describeFailure(error, lead, options);
+	postFollowNotice.notifyError(`${operation}:${failure.kind}`, failure);
 }

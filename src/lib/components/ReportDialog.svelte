@@ -1,5 +1,7 @@
 <script lang="ts">
-	import { reauthFailureMessage } from '$lib/oauth/reauthorize-failure';
+	import { errorTextMessage, type ErrorText } from '$lib/errors/failure-message';
+	import ServiceStatusLink from './ServiceStatusLink.svelte';
+	import { reauthFailure } from '$lib/oauth/reauthorize-failure';
 	import { page } from '$app/state';
 	import { onMount } from 'svelte';
 	import { get } from 'svelte/store';
@@ -108,7 +110,7 @@
 	let reactorDid = $state<string | undefined>(undefined);
 	let comment = $state('');
 	let busy = $state(false);
-	let error = $state('');
+	let error = $state<ErrorText>('');
 	let needsAuthorization = $state(false);
 	let sent = $state(false);
 	let dialog = $state<HTMLElement>();
@@ -210,7 +212,7 @@
 			const optIns = await grantedOptIns();
 			if (isCurrent()) await signIn(owner.did, { ...optIns, refreshPermissions: true });
 		} catch (cause) {
-			if (isCurrent()) error = reauthFailureMessage(cause);
+			if (isCurrent()) error = reauthFailure(cause);
 		} finally {
 			if (isCurrent()) busy = false;
 		}
@@ -312,7 +314,8 @@
 			{#if needsAuthorization}
 				<p class="error" role="alert">{m.reportAuthorizationNeeded()}</p>
 			{:else if error}
-				<p class="error" role="alert">{error}</p>
+				<p class="error" role="alert">{errorTextMessage(error)}</p>
+				<ServiceStatusLink failure={error} />
 			{/if}
 			<div class="actions">
 				<Button variant="secondary" type="button" disabled={busy} onclick={onclose}

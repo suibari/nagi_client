@@ -1,4 +1,6 @@
 <script lang="ts">
+	import type { FailureText } from '$lib/errors/failure-message';
+	import ServiceStatusLink from './ServiceStatusLink.svelte';
 	import Button from '$lib/components/Button.svelte';
 	import { onDestroy, onMount } from 'svelte';
 	import { m, dateLocale } from '$lib/i18n/i18n.svelte';
@@ -19,7 +21,7 @@
 	}: {
 		cansave: boolean;
 		restoringid?: string | null;
-		restoreError?: { id: string; message: string } | null;
+		restoreError?: ({ id: string } & FailureText) | null;
 		onsavecurrent: () => void | Promise<void>;
 		onrestore: (id: string) => void;
 		onclose: () => void;
@@ -162,6 +164,7 @@
 							</p>
 						{:else if restoreError?.id === draft.id}
 							<p class="draft-restore-error error" role="alert">{restoreError.message}</p>
+							<ServiceStatusLink failure={restoreError} />
 						{/if}
 					</li>
 				{/each}

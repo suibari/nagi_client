@@ -1,4 +1,5 @@
 <script lang="ts">
+	import FeedLoadError from './FeedLoadError.svelte';
 	import Spinner from '$lib/components/Spinner.svelte';
 	import { APPVIEW_URL } from '$lib/api/appview';
 	import type { Feed } from '$lib/feed/feed.svelte';
@@ -20,15 +21,7 @@
 {#if !feed || (feed.loading && !tiles.length)}
 	<Spinner />
 {:else if feed.error && !tiles.length}
-	<div class="state error">
-		{feed.error}<button
-			class="icon-action"
-			type="button"
-			aria-label={m.retry()}
-			title={m.retry()}
-			onclick={() => feed?.load()}><Icon name="refresh" size={18} /></button
-		>
-	</div>
+	<FeedLoadError error={feed.error} onretry={() => feed?.load()} />
 {:else if !tiles.length}
 	<div class="state">{emptyLabel}</div>
 {:else}

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ServiceStatusLink from './ServiceStatusLink.svelte';
 	import { goto } from '$app/navigation';
 	import { getEmojiGuide } from '$lib/api/appview';
 	import type { EmojiGuideItem, EmojiGuideView, EmojiView } from '$lib/api/types';
@@ -18,7 +19,7 @@
 	import { addFavorite, isFavorite, loadFavorites, removeFavorite } from '$lib/emoji/favorites';
 	import { hiddenReactionEmoji } from '$lib/emoji/hiddenEmoji';
 	import { reactionChoiceKey, type ReactionChoice } from '$lib/emoji/reactionUsage';
-	import { failureMessage } from '$lib/errors/failure-message';
+	import { describeFailure, errorTextMessage, type ErrorText } from '$lib/errors/failure-message';
 	import { NAGI_SERVER } from '$lib/errors/failure-server';
 	import { i18n, m } from '$lib/i18n/i18n.svelte';
 	import { session, setOAuthReturnTo } from '$lib/oauth/session.svelte';
@@ -30,7 +31,7 @@
 	let view = $state<Partial<EmojiGuideView>>();
 	let reportTarget = $state<EmojiView>();
 	let loading = $state(true);
-	let error = $state('');
+	let error = $state<ErrorText>('');
 	let message = $state('');
 	let favorites = $state<ReactionChoice[]>([]);
 	let request = 0;
@@ -66,7 +67,7 @@
 			seed = Math.random();
 		} catch (cause) {
 			if (current !== request) return;
-			error = failureMessage(cause, m.emojiGuideLoadLead(), { server: NAGI_SERVER });
+			error = describeFailure(cause, m.emojiGuideLoadLead(), { server: NAGI_SERVER });
 		} finally {
 			if (current === request) loading = false;
 		}
@@ -147,8 +148,9 @@
 	{#if loading && empty}
 		<Spinner />
 	{:else if error}
-		<div class="emoji-guide-error" role="alert">
-			<p>{error}</p>
+		<div class="emoji-guide-error">
+			<p role="alert">{errorTextMessage(error)}</p>
+			<ServiceStatusLink failure={error} />
 			<Button onclick={() => void load()}>{m.retry()}</Button>
 		</div>
 	{:else if empty}

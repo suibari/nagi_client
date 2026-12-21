@@ -1,9 +1,11 @@
 <script lang="ts">
+	import { errorTextMessage, type ErrorText } from '$lib/errors/failure-message';
+	import ServiceStatusLink from '$lib/components/ServiceStatusLink.svelte';
 	import { tick } from 'svelte';
 	import { m } from '$lib/i18n/i18n.svelte';
 	import { registeredAccounts } from '$lib/oauth/accounts.svelte';
 	import {
-		accountSwitchFailureMessage,
+		accountSwitchFailure,
 		addAccount,
 		chooseAccount,
 		logOutCurrent,
@@ -14,7 +16,7 @@
 	let { currentDid }: { currentDid: string } = $props();
 
 	let open = $state(false);
-	let failure = $state('');
+	let failure = $state<ErrorText>('');
 	let trigger = $state<HTMLButtonElement>();
 	let popup = $state<HTMLDivElement>();
 	let wrap = $state<HTMLDivElement>();
@@ -84,7 +86,7 @@
 		try {
 			await chooseAccount(did);
 		} catch (error) {
-			failure = accountSwitchFailureMessage(error);
+			failure = accountSwitchFailure(error);
 		}
 	}
 </script>
@@ -132,7 +134,8 @@
 						>{/if}
 				</button>
 			{/each}
-			{#if failure}<p class="account-menu-error" role="alert">{failure}</p>{/if}
+			{#if failure}<p class="account-menu-error" role="alert">{errorTextMessage(failure)}</p>
+				<ServiceStatusLink {failure} role="menuitem" />{/if}
 			<hr />
 			<button
 				type="button"

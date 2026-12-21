@@ -1,6 +1,12 @@
 <script lang="ts">
-	import { reauthFailureMessage } from '$lib/oauth/reauthorize-failure';
-	import { failureMessage } from '$lib/errors/failure-message';
+	import {
+		describeFailure,
+		errorTextMessage,
+		type ErrorText,
+		type FailureText,
+	} from '$lib/errors/failure-message';
+	import ServiceStatusLink from './ServiceStatusLink.svelte';
+	import { reauthFailure } from '$lib/oauth/reauthorize-failure';
 	import { NAGI_SERVER } from '$lib/errors/failure-server';
 	import { tagFavorites } from '$lib/tag-favorites/tag-favorites.svelte';
 	import Button from '$lib/components/Button.svelte';
@@ -97,7 +103,7 @@
 	import ComposerArticleMeta from './ComposerArticleMeta.svelte';
 	import { isPlainPostMode, isWideComposer, type ComposerMode } from '$lib/post/composer-mode';
 	import { hasContentWarning, validContentWarningSyntax } from '$lib/atproto/contentWarning';
-	import { postSubmissionErrorMessage } from '$lib/post/submission-error';
+	import { postSubmissionFailure } from '$lib/post/submission-error';
 	import { postSilentFlags } from '$lib/post/silent-flags';
 	import { replyGatePreference } from '$lib/post/reply-gate-preference.svelte';
 	import {
@@ -151,7 +157,7 @@
 	const replyTarget = $derived(mode === 'blog' ? undefined : composerHost.replyTarget);
 	const quoteTarget = $derived(mode === 'blog' ? undefined : composerHost.quoteTarget);
 	let busy = $state(false);
-	let error = $state('');
+	let error = $state<ErrorText>('');
 	let warning = $state('');
 	let attachments = $state<ImageAttachment[]>(editing ? [...editing.images] : []);
 	// 動画は1本まで、画像と併用できる。添付した時点で送信と変換が始まる。
@@ -178,7 +184,7 @@
 	let lastAttemptedDraftKey = $state('');
 	let pendingRestoreId = $state<string | null>(null);
 	let restoringDraftId = $state<string | null>(null);
-	let restoreError = $state<{ id: string; message: string } | null>(null);
+	let restoreError = $state<({ id: string } & FailureText) | null>(null);
 	let loadedDid = $state<string | undefined>(undefined);
 	let crosspostReady = $state(false);
 	/** Nagi で返信できる人（POST-10）。3行日記と同じ選択を使い、前回の値を引き継ぐ。 */
@@ -888,7 +894,7 @@
 			if ($session === current)
 				restoreError = {
 					id,
-					message: failureMessage(error, m.draftRestoreLead(), { server: NAGI_SERVER }),
+					...describeFailure(error, m.draftRestoreLead(), { server: NAGI_SERVER }),
 				};
 		} finally {
 			restoringDraftId = null;
@@ -996,7 +1002,7 @@
 			saved = true;
 			await Promise.resolve(onposted(target.uri)).catch(() => undefined);
 		} catch (e) {
-			error = postSubmissionErrorMessage(e);
+			error = postSubmissionFailure(e);
 		} finally {
 			busy = false;
 			onsendingchange?.(false);
@@ -1239,7 +1245,7 @@
 		} catch (e) {
 			optimisticPosts.remove(optimisticId);
 			if (!blog) postFollow.fail();
-			error = postSubmissionErrorMessage(e);
+			error = postSubmissionFailure(e);
 		} finally {
 			busy = false;
 			onsendingchange?.(false);
@@ -1287,7 +1293,7 @@
 		try {
 			await signIn($session.did, { ...(await grantedOptIns()), refreshPermissions: true });
 		} catch (cause) {
-			error = reauthFailureMessage(cause);
+			error = reauthFailure(cause);
 		} finally {
 			reauthorizingArticle = false;
 		}
@@ -1680,7 +1686,8 @@
 	{#if kossoriReplyBlockedReason}<p class="error" role="status">
 			{kossoriReplyBlockedReason}
 		</p>{/if}
-	{#if error}<p class="error" role="alert">{error}</p>{/if}{#if draftError}<p class="error">
+	{#if error}<p class="error" role="alert">{errorTextMessage(error)}</p>
+		<ServiceStatusLink failure={error} />{/if}{#if draftError}<p class="error">
 			{draftError}
 		</p>{/if}{#if warning}<p class="error">
 			{m.postedWithWarning({ reason: warning })}

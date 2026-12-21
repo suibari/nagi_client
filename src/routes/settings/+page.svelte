@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { errorTextMessage, type ErrorText } from '$lib/errors/failure-message';
+	import ServiceStatusLink from '$lib/components/ServiceStatusLink.svelte';
 	import PageHeader from '$lib/components/PageHeader.svelte';
 	import SettingsCategoryCard from '$lib/components/SettingsCategoryCard.svelte';
 	import PreferencesSyncNotice from '$lib/components/PreferencesSyncNotice.svelte';
@@ -7,7 +9,7 @@
 	import Icon from '$lib/components/shell/Icon.svelte';
 	import { registeredAccounts } from '$lib/oauth/accounts.svelte';
 	import {
-		accountSwitchFailureMessage,
+		accountSwitchFailure,
 		addAccount,
 		chooseAccount,
 		logOutCurrent,
@@ -21,7 +23,7 @@
 		...registeredAccounts.list.filter((account) => account.did === currentDid),
 		...registeredAccounts.list.filter((account) => account.did !== currentDid),
 	]);
-	let switchFailure = $state('');
+	let switchFailure = $state<ErrorText>('');
 	const removable = $derived(accounts.some((account) => account.did !== currentDid));
 
 	async function choose(did: string) {
@@ -29,7 +31,7 @@
 		try {
 			await chooseAccount(did);
 		} catch (error) {
-			switchFailure = accountSwitchFailureMessage(error);
+			switchFailure = accountSwitchFailure(error);
 		}
 	}
 </script>
@@ -223,8 +225,9 @@
 						{m.accountForgetNote()}
 					</p>{/if}
 				{#if switchFailure}<p class="settings-account-error" role="alert">
-						{switchFailure}
-					</p>{/if}
+						{errorTextMessage(switchFailure)}
+					</p>
+					<ServiceStatusLink failure={switchFailure} />{/if}
 				<SettingsCategoryCard
 					icon="plus"
 					title={m.addAccount()}

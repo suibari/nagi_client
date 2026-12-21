@@ -1657,6 +1657,12 @@
 	gap: 8px;
 	margin-top: 7px;
 }
+.post-composer-foot .edit-failure {
+	display: grid;
+	gap: 4px;
+	min-width: 0;
+	margin-right: auto;
+}
 .post-composer-foot .error {
 	margin-right: auto;
 	font-size: 12px;

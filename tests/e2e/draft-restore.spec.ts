@@ -1,4 +1,5 @@
 import { expect, test, type Page, type Route } from '@playwright/test';
+import { expectNoStatusLink, expectStatusLink } from './fixtures/service-status';
 
 // 下書きの復元中の表示と失敗（POST-15）。`getDraft` の応答を手で返し、復元中の状態を観察する。
 test.use({ locale: 'ja-JP' });
@@ -114,11 +115,13 @@ test('失敗したら表示を止めて理由を出し、もう一度復元で�
 	await expect(row(page, draft.text).getByRole('alert')).toHaveText(
 		'下書きを復元できませんでした。Nagiのサーバーに接続できないため、時間をおいて、もう一度お試しください。',
 	);
+	await expectStatusLink(row(page, draft.text));
 	await expect(page.getByRole('button', { name: '下書き一覧を閉じる' })).toBeEnabled();
 	expect(deleted).toEqual([]);
 
 	await restoreButton(page, draft.text).click();
 	await expect(row(page, draft.text).getByRole('alert')).toHaveCount(0);
+	await expectNoStatusLink(row(page, draft.text));
 	await expect(row(page, draft.text).getByRole('status')).toBeVisible();
 	await reply('ok');
 	await expect(dialog(page)).toHaveCount(0);

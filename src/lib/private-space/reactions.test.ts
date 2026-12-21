@@ -4,7 +4,7 @@ import { mirrorWrites } from './pds';
 import { PRIVATE, parsePrivateRecordUri, privateRecordUri, reactionRkey, record } from './records';
 import { ReactionMigratingError, sendReaction, withdrawReaction } from './reactions';
 import { privateStorage } from './state.svelte';
-import { failureMessage } from '$lib/errors/failure-message';
+import { describeFailure } from '$lib/errors/failure-message';
 
 const createReaction = vi.hoisted(() => vi.fn());
 const deletePublicRecord = vi.hoisted(() => vi.fn());
@@ -164,7 +164,7 @@ describe('sendReaction (FEED-13)', () => {
 		vi.spyOn(console, 'error').mockImplementation(() => {});
 		const error = await sendReaction(SUBJECT, '🌸').catch((cause: unknown) => cause);
 		expect(createReaction).not.toHaveBeenCalled();
-		expect(failureMessage(error, 'リアクションできませんでした。')).toBe(
+		expect(describeFailure(error, 'リアクションできませんでした。').message).toBe(
 			'リアクションできませんでした。Nagiのサーバーに接続できないため、時間をおいて、もう一度お試しください。',
 		);
 	});

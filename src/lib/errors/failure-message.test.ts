@@ -3,7 +3,13 @@ import { XRPCError } from '@atproto/xrpc';
 import { setLocalePreference } from '$lib/i18n/i18n.svelte';
 import { ja } from '$lib/i18n/ja';
 import { en } from '$lib/i18n/en';
-import { failureMessage, failureMessageFor } from './failure-message';
+import {
+	describeFailure,
+	errorTextMessage,
+	failureMessageFor,
+	linksToServiceStatus,
+} from './failure-message';
+import { NAGI_SERVER, type FailureServer } from './failure-server';
 import type { FailureKind } from './failure-kind';
 
 const kinds: FailureKind[] = ['offline', 'unavailable', 'rejected', 'auth', 'unknown'];
@@ -18,10 +24,10 @@ afterEach(() => {
 	setLocalePreference('ja');
 });
 
-describe('failureMessage', () => {
+describe('describeFailure', () => {
 	it('サーバー障害では時間をおくよう案内し、通信状態のせいにしない', () => {
 		setLocalePreference('ja');
-		const message = failureMessage(new XRPCError(503), '投稿を保存できませんでした。');
+		const message = describeFailure(new XRPCError(503), '投稿を保存できませんでした。').message;
 		expect(message).toBe(
 			'投稿を保存できませんでした。サーバーに接続できないため、時間をおいて、もう一度お試しください。',
 		);
@@ -37,8 +43,8 @@ describe('failureMessage', () => {
 	});
 
 	it('内容の拒否などは操作に固有の文言で置き換えられる', () => {
-		expect(failureMessage(new XRPCError(400), 'X。', { rejected: '固有' })).toBe('固有');
-		expect(failureMessage(new Error('?'), 'X。', { unknown: '汎用' })).toBe('汎用');
+		expect(describeFailure(new XRPCError(400), 'X。', { rejected: '固有' }).message).toBe('固有');
+		expect(describeFailure(new Error('?'), 'X。', { unknown: '汎用' }).message).toBe('汎用');
 	});
 
 	it('生のエラー文・ステータス・NSID・PDS を画面に出さない（日本語・英語）', () => {
@@ -52,9 +58,38 @@ describe('failureMessage', () => {
 
 	it('英語でも分類ごとの文言を組み立てる', () => {
 		setLocalePreference('en');
-		expect(failureMessage(new TypeError('Failed to fetch'), 'Could not start login.')).toBe(
+		expect(
+			describeFailure(new TypeError('Failed to fetch'), 'Could not start login.').message,
+		).toBe(
 			'Could not start login. The server could not be reached. Please wait a while and try again.',
 		);
+	});
+});
+
+describe('稼働状況へのリンク（UI-27）', () => {
+	const link = (error: unknown, server?: FailureServer) =>
+		describeFailure(error, 'X。', { server }).statusLink;
+
+	it('Nagiのサーバーを名指しするときだけ添える', () => {
+		expect(link(new XRPCError(503), NAGI_SERVER)).toBe(true);
+		expect(link(new XRPCError(503), { kind: 'user', host: 'pds.example.com' })).toBe(false);
+		expect(link(new XRPCError(503), { kind: 'bluesky', host: 'bsky.social' })).toBe(false);
+		expect(link(new XRPCError(503))).toBe(false);
+	});
+
+	it('Nagiへの操作でも、接続の失敗でなければ添えない', () => {
+		expect(link(new XRPCError(401), NAGI_SERVER)).toBe(false);
+		expect(link(new XRPCError(400), NAGI_SERVER)).toBe(false);
+		expect(link(new Error('?'), NAGI_SERVER)).toBe(false);
+		vi.stubGlobal('navigator', { onLine: false });
+		expect(link(new TypeError('Failed to fetch'), NAGI_SERVER)).toBe(false);
+	});
+
+	it('固定の文言の文字列も受け取り、リンクは添えない', () => {
+		expect(errorTextMessage('固定')).toBe('固定');
+		expect(errorTextMessage(null)).toBe('');
+		expect(linksToServiceStatus('Nagiのサーバーに接続できない')).toBe(false);
+		expect(linksToServiceStatus(null)).toBe(false);
 	});
 });
 

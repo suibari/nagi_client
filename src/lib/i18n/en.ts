@@ -94,6 +94,7 @@ export const en: Messages = {
 	feedReadDivider: "You've read up to here",
 	feedContinue: 'Continue where you left off',
 	feedContinueDismiss: 'Dismiss the prompt to continue where you left off',
+	feedLoadLead: "Couldn't load posts.",
 	feedContinueLead: "Couldn't load back to where you left off.",
 	feedContinueMoveToLoaded: 'Go to the oldest loaded post',
 	feedGapLoad: 'Load the posts in between',
@@ -227,6 +228,8 @@ export const en: Messages = {
 	termsLink: 'Terms of Service',
 	privacyLink: 'Privacy Policy',
 	aboutLink: 'About Nagi',
+	serviceStatusLink: 'Service status',
+	serviceStatusView: 'View service status',
 
 	aboutHeroEyebrow: 'A fully affirming social network on the AT Protocol',
 	aboutHeroTitle: 'A place that makes you want to write more',
