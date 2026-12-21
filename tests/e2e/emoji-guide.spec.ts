@@ -189,6 +189,11 @@ test('ずかんから解説を報告できる。解説の無い絵文字には�
 	expect(
 		await radio.evaluate((el) => getComputedStyle(el.closest('label') as Element).marginTop),
 	).toBe('0px');
+	const hint = dialog.getByRole('textbox', { name: '正しい元ネタ（任意）' });
+	expect(
+		await dialog.getByText('正しい元ネタ（任意）').evaluate((el) => getComputedStyle(el).marginTop),
+	).toBe('0px');
+	expect(await hint.evaluate((el) => getComputedStyle(el).paddingTop)).toBe('8px');
 	await radio.check();
 	await dialog.getByRole('button', { name: '報告する' }).click();
 	await expect(dialog).toContainText('報告を受け付けました');

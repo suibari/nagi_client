@@ -817,11 +817,15 @@ export const ja = {
 	emojiExplanationReport: '解説を報告',
 	emojiExplanationReportTitle: 'この絵文字の解説を報告',
 	emojiExplanationReportNote:
-		'運営にだけ届きます。報告しても解説はすぐには消えず、運営が確認してから直します。',
+		'報告は運営に届きます。解説はすぐには消えず、運営が確認してから直します。',
 	emojiExplanationReportReasonLabel: '理由',
 	emojiExplanationReportWrongOrigin: '元ネタが違う',
 	emojiExplanationReportHurtful: '人を傷つける内容',
 	emojiExplanationReportOther: 'その他',
+	emojiExplanationReportHintLabel: '正しい元ネタ（任意）',
+	emojiExplanationReportHintNote:
+		'ご存じでしたら、作品名やフレーズの正確な表記を教えてください。運営が確認のうえ、解説の作り直しの参考にします。作り直すときのWeb検索に使うことがあるため、個人情報は書かないでください。',
+	emojiExplanationReportHintPlaceholder: '例：アニメ「〇〇」の最終話のタイトルです',
 	emojiExplanationReportSubmit: '報告する',
 	emojiExplanationReportSending: '送信しています…',
 	emojiExplanationReportDoneTitle: '報告を受け付けました',

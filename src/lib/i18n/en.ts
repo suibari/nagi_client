@@ -802,11 +802,15 @@ export const en: Messages = {
 	emojiExplanationReport: 'Report explanation',
 	emojiExplanationReportTitle: "Report this emoji's explanation",
 	emojiExplanationReportNote:
-		'Only the Nagi team will see this. The explanation stays up until the team has checked it.',
+		'Your report goes to the Nagi team. The explanation stays up until the team has checked it.',
 	emojiExplanationReportReasonLabel: 'Reason',
 	emojiExplanationReportWrongOrigin: 'The origin is wrong',
 	emojiExplanationReportHurtful: 'It could hurt someone',
 	emojiExplanationReportOther: 'Something else',
+	emojiExplanationReportHintLabel: 'Correct origin (optional)',
+	emojiExplanationReportHintNote:
+		'If you know it, please share the exact title or phrase. The Nagi team will check it and use it as a reference when rewriting the explanation. It may be used in a web search, so please leave out personal information.',
+	emojiExplanationReportHintPlaceholder: 'e.g. The title of the final episode of the anime “…”',
 	emojiExplanationReportSubmit: 'Report',
 	emojiExplanationReportSending: 'Sending…',
 	emojiExplanationReportDoneTitle: 'Thank you for your report',

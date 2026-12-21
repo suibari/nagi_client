@@ -322,11 +322,92 @@ test('リアクションのメニューから解説を報告でき、解説は�
 	await dialog.getByRole('radio', { name: '元ネタが違う' }).check();
 	await submit.click();
 	await expect(dialog).toContainText('報告を受け付けました');
+	// 正しい元ネタを書かなければ、hint は送らない。
 	expect(reports).toEqual([{ emoji: NEKO, reason: 'wrongOrigin' }]);
 	await dialog.getByRole('button', { name: '閉じる' }).click();
 	// 報告しても解説は出たまま。
 	await bodyEmoji(page, 'neko').hover();
 	await expect(tooltip(page)).toContainText(NEKO_JA);
+});
+
+async function openReport(page: Page, reaction = /neko/, item = '解説を報告') {
+	await page.goto('/dev/e2e/emoji-explanations');
+	await post(page).getByRole('button', { name: reaction }).click({ button: 'right' });
+	await page.getByRole('menuitem', { name: item }).click();
+	return page.getByRole('dialog');
+}
+
+test('報告に正しい元ネタを添えられる。前後の空白は除き、500文字までにする（EMOJI-12）', async ({
+	page,
+}) => {
+	const { reports } = await mock(page);
+	const dialog = await openReport(page);
+	const hint = dialog.getByRole('textbox', { name: '正しい元ネタ（任意）' });
+	await expect(hint).toHaveAccessibleDescription(
+		/運営が確認のうえ.*Web検索に使うことがあるため、個人情報は書かないでください/,
+	);
+	// 記入は検索に使うことがあるので、運営にだけ届くとは書かない。
+	await expect(dialog).not.toContainText('運営にだけ');
+	await expect(hint).toHaveAttribute('maxlength', '500');
+	// 記入だけでは送れない。理由はどれを選んでも記入できる。
+	await hint.fill('  アニメ「ねこ」の主題歌\n「ねこのうた」です \n');
+	await expect(dialog.getByRole('button', { name: '報告する' })).toBeDisabled();
+	await dialog.getByRole('radio', { name: 'その他' }).check();
+	await dialog.getByRole('button', { name: '報告する' }).click();
+	await expect(dialog).toContainText('報告を受け付けました');
+	expect(reports).toEqual([
+		{ emoji: NEKO, reason: 'other', hint: 'アニメ「ねこ」の主題歌\n「ねこのうた」です' },
+	]);
+});
+
+test('正しい元ネタが空白だけなら送らない（EMOJI-12）', async ({ page }) => {
+	const { reports } = await mock(page);
+	const dialog = await openReport(page);
+	await dialog.getByRole('radio', { name: '元ネタが違う' }).check();
+	await dialog.getByRole('textbox').fill(' 　\n ');
+	await dialog.getByRole('button', { name: '報告する' }).click();
+	await expect(dialog).toContainText('報告を受け付けました');
+	expect(reports).toEqual([{ emoji: NEKO, reason: 'wrongOrigin' }]);
+});
+
+test('送れなかったときは、書いた元ネタを残す（EMOJI-12）', async ({ page }) => {
+	await mock(page);
+	await page.route('**/xrpc/com.suibari.nagi.reportEmojiExplanation', (route) =>
+		route.fulfill({ status: 500, json: { error: 'InternalServerError' } }),
+	);
+	const dialog = await openReport(page);
+	await dialog.getByRole('radio', { name: '元ネタが違う' }).check();
+	await dialog.getByRole('textbox').fill('ねこのうた');
+	await dialog.getByRole('button', { name: '報告する' }).click();
+	await expect(dialog.getByRole('alert')).toBeVisible();
+	await expect(dialog.getByRole('textbox')).toHaveValue('ねこのうた');
+});
+
+test('記入中の変換の取り消しや、外側で終わる文字選択では報告を閉じない', async ({ page }) => {
+	await mock(page);
+	const dialog = await openReport(page);
+	const hint = dialog.getByRole('textbox');
+	await hint.fill('ねこのうた');
+	await hint.dispatchEvent('keydown', { key: 'Escape', isComposing: true, bubbles: true });
+	await expect(hint).toHaveValue('ねこのうた');
+	const box = await hint.boundingBox();
+	if (!box) throw new Error('hint is not visible');
+	await page.mouse.move(box.x + 40, box.y + 20);
+	await page.mouse.down();
+	await page.mouse.move(5, 5);
+	await page.mouse.up();
+	await expect(hint).toHaveValue('ねこのうた');
+	// 外側を押せば閉じる。
+	await page.mouse.click(5, 5);
+	await expect(dialog).toHaveCount(0);
+});
+
+test('英語表示でも正しい元ネタの欄を出す（EMOJI-12）', async ({ page }) => {
+	await mock(page, 'en');
+	const dialog = await openReport(page, /neko/, 'Report explanation');
+	const hint = dialog.getByRole('textbox', { name: 'Correct origin (optional)' });
+	await expect(hint).toHaveAccessibleDescription(/web search.*leave out personal information/);
+	await expect(dialog).not.toContainText('Only the Nagi team');
 });
 
 test('解説の無い絵文字のメニューには「解説を報告」を出さない', async ({ page }) => {
