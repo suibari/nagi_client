@@ -343,7 +343,11 @@ test('報告に正しい元ネタを添えられる。前後の空白は除き�
 	const { reports } = await mock(page);
 	const dialog = await openReport(page);
 	const hint = dialog.getByRole('textbox', { name: '正しい元ネタ（任意）' });
-	await expect(hint).toHaveAccessibleDescription(/運営が確認のうえ/);
+	await expect(hint).toHaveAccessibleDescription(
+		/運営が確認のうえ.*Web検索に使うことがあるため、個人情報は書かないでください/,
+	);
+	// 記入は検索に使うことがあるので、運営にだけ届くとは書かない。
+	await expect(dialog).not.toContainText('運営にだけ');
 	await expect(hint).toHaveAttribute('maxlength', '500');
 	// 記入だけでは送れない。理由はどれを選んでも記入できる。
 	await hint.fill('  アニメ「ねこ」の主題歌\n「ねこのうた」です \n');
@@ -401,7 +405,9 @@ test('記入中の変換の取り消しや、外側で終わる文字選択で�
 test('英語表示でも正しい元ネタの欄を出す（EMOJI-12）', async ({ page }) => {
 	await mock(page, 'en');
 	const dialog = await openReport(page, /neko/, 'Report explanation');
-	await expect(dialog.getByRole('textbox', { name: 'Correct origin (optional)' })).toBeVisible();
+	const hint = dialog.getByRole('textbox', { name: 'Correct origin (optional)' });
+	await expect(hint).toHaveAccessibleDescription(/web search.*leave out personal information/);
+	await expect(dialog).not.toContainText('Only the Nagi team');
 });
 
 test('解説の無い絵文字のメニューには「解説を報告」を出さない', async ({ page }) => {
