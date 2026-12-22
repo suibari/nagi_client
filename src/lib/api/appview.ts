@@ -1015,6 +1015,14 @@ export const appviewPutPreferences = async (
 	}
 };
 /**
+ * ポストおたすけの応答。emojis は書き進めているときに添える絵文字の候補（0〜1件、POST-16・API-39）。
+ * 項目を返さない AppView もあるので任意にする（API-38）。
+ */
+export type PostAssistView = {
+	message: string;
+	emojis?: { emoji: EmojiView; explanation?: EmojiExplanationText }[];
+};
+/**
  * ポストおたすけ。書きかけの本文から botたんのひとことを生成する。
  * 本文を URL に載せないよう procedure で送り、本人の日記を材料にするので認証必須。
  */
@@ -1028,7 +1036,7 @@ export const generatePostAssist = (
 	},
 	signal?: AbortSignal,
 ) =>
-	call<{ message: string }>(
+	call<PostAssistView>(
 		'com.suibari.nagi.generatePostAssist',
 		'/xrpc/com.suibari.nagi.generatePostAssist',
 		{ method: 'POST', body: JSON.stringify(input), signal },

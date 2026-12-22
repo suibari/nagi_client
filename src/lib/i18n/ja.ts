@@ -412,6 +412,8 @@ export const ja = {
 	assistThinking: 'botたんが考え中…',
 	assistClose: 'おたすけを閉じる',
 	assistPet: 'botたんをなでる',
+	assistEmojiAdd: '本文に入れる',
+	assistEmojiInsert: (p: { emoji: string }) => `${p.emoji} を本文に入れる`,
 	markdownPalette: '文字装飾',
 	markdownPaletteAria: '文字装飾パレット',
 	markdownHeading: '見出し',

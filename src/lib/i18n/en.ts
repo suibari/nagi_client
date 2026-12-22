@@ -397,6 +397,8 @@ export const en: Messages = {
 	assistThinking: 'Bot-tan is thinking…',
 	assistClose: 'Close writing help',
 	assistPet: 'Pet Bot-tan',
+	assistEmojiAdd: 'Add to your post',
+	assistEmojiInsert: (p: { emoji: string }) => `Add ${p.emoji} to your post`,
 	markdownPalette: 'Formatting',
 	markdownPaletteAria: 'Text formatting palette',
 	markdownHeading: 'Heading',

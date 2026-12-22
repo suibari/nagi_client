@@ -19,7 +19,7 @@
 	} from '$lib/atproto/records';
 	import { toPostEditImage, type BlogEditTarget } from '$lib/blog/edit-target';
 	import { createdArticleView, savedArticles } from '$lib/blog/saved-articles.svelte';
-	import type { PostView, StrongRef } from '$lib/api/types';
+	import type { EmojiView, PostView, StrongRef } from '$lib/api/types';
 	import { hasRadioScope } from '$lib/radio/share';
 	import { computeBlobCid } from '$lib/atproto/cid';
 	import {
@@ -200,6 +200,7 @@
 	let composerEditor = $state<{
 		insertBlock: (text: string) => void;
 		insertAtCaret: (text: string) => void;
+		insertEmojiAfterSelection: (emoji: EmojiView) => void;
 	}>();
 	/**
 	 * ブログ本文に差し込んだ画像の CID（添付の id ごと）。本文の URL に CID が要るが、
@@ -1293,6 +1294,11 @@
 		}
 	}
 	const appliedShareParts = new Set<string>();
+
+	/** おたすけの絵文字候補を本文へ入れる（POST-17）。 */
+	export function insertEmojiAfterSelection(emoji: EmojiView) {
+		composerEditor?.insertEmojiAfterSelection(emoji);
+	}
 
 	export function getShareState(): ShareComposerState {
 		return {
