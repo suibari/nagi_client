@@ -349,7 +349,7 @@ export const STANDARD_SITE_COLLECTION_SCOPES = [
 export const TRILINES_COLLECTION_SCOPE = 'repo:com.suibari.trilinesat.diary';
 // botたんラジオの公開。permission set にも入れたが、古いキャッシュでも再認可で取れるよう明示する。
 export const RADIO_COLLECTION_SCOPE = 'repo:com.suibari.nagi.radio';
-// えもじずかんのコメント（AUTH-03・EMOJI-19）。permission set にも入れたが、古いキャッシュでも再認可で取れるよう明示する。
+// えもじずかんのコメント（AUTH-03・EMOJI-20）。permission set にも入れたが、古いキャッシュでも再認可で取れるよう明示する。
 export const EMOJI_COMMENT_COLLECTION_SCOPE = 'repo:com.suibari.nagi.emojiExplanationComment';
 // Nagi namespace の repo/rpc 権限は permission set に集約し、公開済み lexicon を真実源にする。
 // 定義: bsky-affirmative-bot/packages/nagi-lexicon/lexicons/com/suibari/nagi/appviewAccess.json

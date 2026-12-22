@@ -822,7 +822,7 @@ export const reportEmojiExplanation = ({
 		'required',
 	);
 /**
- * えもじずかんのコメント一覧（API-40）。古い順で、解説の更新の区切りが混ざる。
+ * えもじずかんのコメント一覧（API-41）。古い順で、解説の更新の区切りが混ざる。
  * ログイン中は認証付き（AppView がミュートを除く）で読み、認証だけ断られたら公開へ落とす。
  */
 export const getEmojiComments = (uri: string, cursor?: string) => {
@@ -833,7 +833,7 @@ export const getEmojiComments = (uri: string, cursor?: string) => {
 		`/xrpc/com.suibari.nagi.getEmojiComments?${params}`,
 	);
 };
-/** 区切りから開く以前の解説（API-41）。認証不要。取り下げた版は本文を返さない。 */
+/** 区切りから開く以前の解説（API-42）。認証不要。取り下げた版は本文を返さない。 */
 export const getEmojiExplanationHistory = (uri: string, cid: string) =>
 	call<EmojiExplanationHistoryView>(
 		'com.suibari.nagi.getEmojiExplanationHistory',

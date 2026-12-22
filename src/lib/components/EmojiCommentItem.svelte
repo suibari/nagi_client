@@ -9,7 +9,7 @@
 	import Icon from './shell/Icon.svelte';
 
 	/**
-	 * えもじずかんのコメント1件（EMOJI-17）。自分のものは削除だけ、他人のものは通報だけを出す（EMOJI-19・MOD-11）。
+	 * えもじずかんのコメント1件（EMOJI-18）。自分のものは削除だけ、他人のものは通報だけを出す（EMOJI-20・MOD-11）。
 	 */
 	let {
 		comment,
@@ -85,7 +85,7 @@
 		{/if}
 	</div>
 	<div class="comment-body">
-		<!-- コメントはプレーンテキスト。URL もリンクにしない（EMOJI-17）。仮のコメントは訳さない。 -->
+		<!-- コメントはプレーンテキスト。URL もリンクにしない（EMOJI-18）。仮のコメントは訳さない。 -->
 		<TranslateToggle
 			uri={comment.uri}
 			cid={comment.cid}

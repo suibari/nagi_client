@@ -21,10 +21,10 @@
 ## What Changes
 
 - `emoji-tags`
-  - EMOJI-17（えもじずかんのコメント）と EMOJI-19（書く・消す）を加える。書かれた順だけで並べ、件数・順位を出さない。今公開している解説が無い絵文字にはコメント欄を出さない。本人の PDS に `com.suibari.nagi.emojiExplanationComment` を作り、本文は150書記素まで（1500バイトまで）・プレーンテキスト・投稿言語の `langs` を付ける。自動翻訳は既存の `TranslateToggle`（`plain`）で出す。自分のコメントは削除だけ、他人のコメントは通報できる。未ログイン・権限不足・書いた直後の扱いを決める。
-  - EMOJI-18（以前の解説）を加える。解説が更新された時点に「解説が更新されました」の区切りを出し、置き換わった前の解説を開ける（既定は閉じる）。見出し「以前の解説」・表示期間・「いまの解説ではありません」を出し、運営が取り下げた版は本文を出さず「運営が取り下げた解説です」とだけ出す。画像が違う版はその旨を添える。
+  - EMOJI-18（えもじずかんのコメント）と EMOJI-20（書く・消す）を加える。書かれた順だけで並べ、件数・順位を出さない。今公開している解説が無い絵文字にはコメント欄を出さない。本人の PDS に `com.suibari.nagi.emojiExplanationComment` を作り、本文は150書記素まで（1500バイトまで）・プレーンテキスト・投稿言語の `langs` を付ける。自動翻訳は既存の `TranslateToggle`（`plain`）で出す。自分のコメントは削除だけ、他人のコメントは通報できる。未ログイン・権限不足・書いた直後の扱いを決める。
+  - EMOJI-19（以前の解説）を加える。解説が更新された時点に「解説が更新されました」の区切りを出し、置き換わった前の解説を開ける（既定は閉じる）。見出し「以前の解説」・表示期間・「いまの解説ではありません」を出し、運営が取り下げた版は本文を出さず「運営が取り下げた解説です」とだけ出す。画像が違う版はその旨を添える。
 - `appview-protocol`
-  - API-40（コメント一覧の取得）・API-41（以前の解説の取得）・API-42（書き込みと翻訳）を加える。応答の形は bot-tan-core の lexicon（`getEmojiComments`・`getEmojiExplanationHistory`）に合わせる。
+  - API-41（コメント一覧の取得）・API-42（以前の解説の取得）・API-43（書き込みと翻訳）を加える。応答の形は bot-tan-core の lexicon（`getEmojiComments`・`getEmojiExplanationHistory`）に合わせる。
 - `moderation-privacy`
   - MOD-11（えもじずかんのコメントの通報）を加える。
 - `auth-session`
@@ -40,15 +40,15 @@
 
 ### Modified Capabilities
 
-- `emoji-tags` — EMOJI-17・EMOJI-18・EMOJI-19 を加える。
-- `appview-protocol` — API-40・API-41・API-42 を加える。
+- `emoji-tags` — EMOJI-18・EMOJI-19・EMOJI-20 を加える。
+- `appview-protocol` — API-41・API-42・API-43 を加える。
 - `moderation-privacy` — MOD-11 を加える。
 - `auth-session` — AUTH-03 にシナリオを足す。
 
 ## Impact
 
 - クライアント：コメント欄の部品（`EmojiComments.svelte` ほか）、文字数の関数の写し、AppView の呼び出しと型、スコープ、翻訳の対象、通報ダイアログ、全データ削除、i18n（日本語・英語、UI文言は敬語、入力欄まわりは「PDS」と書かず「サーバー」）。
-- #494 の詳細ダイアログ：この change の時点ではダイアログがまだ実装されていない。コメント欄は `EmojiComments` を1つ差し込めば動く独立した部品にし、ダイアログへの組み込みは #494 の実装に合わせて行う（tasks.md 5）。
+- #494 の詳細ダイアログ（PR #504、develop に未マージ）：`EmojiCardDialog` にコメント欄の置き場所（`comments` の snippet。引数は表示中の `EmojiView`）がある。コメント欄は `EmojiComments` を1つ差し込めば動く独立した部品にした。組み込みは #504 のマージ後に行う（tasks.md 5）。
 - 保存されるデータ：本人の PDS にコメントのレコードが増える。Nagi で表示しなくなっても、本人の PDS には残る。プライバシーポリシーの追記はオーナーの確認待ち（tasks.md 6）。
-- 要件IDは、#494 の change（EMOJI-14・EMOJI-15・API-37）と、並行する #493（EMOJI-15）・#500（API-37）と重ならない番号を選んだ。マージの順によって番号を振り直すときは、この change の差分ごと直す。
+- 要件IDは、並行する change と重ならない番号にした。#494 の実装（PR #504）は EMOJI-16・EMOJI-17・API-40 に振り直しており、develop には #492（API-39）・#493（EMOJI-15）が入っている。そのため、この change は一度付けた EMOJI-17〜19・API-40〜42 を EMOJI-18〜20・API-41〜43 に振り直した（2026-12-22）。
 - お知らせは同梱しない。

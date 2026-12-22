@@ -24,7 +24,7 @@ const MAX_EXPANDED_ORIGINALS = 100;
 // 提出の URI を受け取り、判定済みの意図だけを訳す（キャッシュと生成枠は投稿と共通）。
 // ブログ記事（site.standard.document）も AppView が投稿と同じく英訳を事前生成している。
 // 3行日記（com.suibari.trilinesat.diary）は行を改行でつないだ本文を訳す。
-// えもじずかんのコメント（EMOJI-17）は、AppView が表示してよいものだけを訳す。
+// えもじずかんのコメント（EMOJI-18）は、AppView が表示してよいものだけを訳す。
 const POST_URI =
 	/^at:\/\/did:(?:plc|web):[^/]+\/(?:com\.suibari\.nagi\.(?:post|zenkatsu|emojiExplanationComment)|site\.standard\.document|com\.suibari\.trilinesat\.diary)\/[^/]+$/;
 const keyOf = (uri: string, cid: string, target: SupportedLanguage) => `${uri}\n${cid}\n${target}`;

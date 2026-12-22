@@ -12,7 +12,7 @@ AppView 側（bot-tan-core #386）は次を用意した（main にマージ済�
 - permission set（`appviewAccess`）にコメントの collection と `getEmojiComments` を追加。
 - 文字数の関数 `emojiCommentText.ts` と共通ケース `emojiCommentTextCases.ts`（nagi-lexicon）。
 
-コメント欄の置き場所である #494 の詳細ダイアログは、この change の時点でまだ実装されていない（仕様の change `add-emoji-guide-details` のみ）。
+コメント欄の置き場所である #494 の詳細ダイアログ（`EmojiCardDialog`）は PR #504 で実装中で、develop には未マージである。ダイアログには `comments` の snippet（引数は表示中の `EmojiView`）が用意されている。
 
 ## Goals / Non-Goals
 
@@ -41,7 +41,7 @@ AppView 側（bot-tan-core #386）は次を用意した（main にマージ済�
 
 ## Risks / Trade-offs
 
-- #494 のダイアログの構造がこの部品の前提（URI と解説の有無を渡せる、似た絵文字の後に置ける）と合わなければ、組み込みのときに部品の受け取り方を直す。
+- #504 の snippet は `EmojiView` だけを渡し、今の解説があるかを渡さない。組み込みのときに、snippet の引数を広げるか、呼び出し側で解説の有無を渡す必要がある（tasks.md 5.2）。
 - 文字数の数え方が AppView とずれると、書けたのに出ないコメントが生まれる。共通ケースで両方を確かめるが、ケースの追加は両方のリポジトリに同時に入れる必要がある。
 - レートリミットが無い（AppView 決定8）ので、連投で一覧が埋まりうる。通報と運営の非表示で対応する。
 - 仮の表示は自分の画面だけのもので、自動判定で隠されたコメントは、画面を開き直すと出なくなる。理由は示さない（判定の内容を書いた人に伝えない既存の方針どおり）。

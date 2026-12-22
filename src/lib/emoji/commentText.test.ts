@@ -9,7 +9,7 @@ import {
 import { EMOJI_COMMENT_TEXT_CASES } from './commentTextCases';
 
 // AppView（nagi-lexicon の emojiCommentText.test.ts）と同じケースを全件通し、数え方の一致を確かめる。
-describe('emoji comment text (EMOJI-19)', () => {
+describe('emoji comment text (EMOJI-20)', () => {
 	for (const testCase of EMOJI_COMMENT_TEXT_CASES) {
 		it(`共通ケース: ${testCase.name}`, () => {
 			expect(countEmojiCommentGraphemes(testCase.text)).toBe(testCase.graphemes);

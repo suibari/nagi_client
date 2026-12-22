@@ -1,5 +1,5 @@
 /**
- * えもじずかんのコメントの文字数（EMOJI-19）。
+ * えもじずかんのコメントの文字数（EMOJI-20）。
  *
  * bot-tan-core の packages/nagi-lexicon/src/emojiCommentText.ts（8236872e）の写し。
  * npm パッケージにせず両方に同じ関数を置き、共通ケース（commentTextCases.ts）を両方で通して

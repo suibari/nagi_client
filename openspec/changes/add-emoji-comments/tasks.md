@@ -2,8 +2,9 @@
 
 ## 1. 仕様
 
-- [x] 1.1 EMOJI-17〜19・API-40〜42・MOD-11 と AUTH-03 のシナリオを差分仕様に書き、厳格検証する。
+- [x] 1.1 EMOJI-18〜20・API-41〜43・MOD-11 と AUTH-03 のシナリオを差分仕様に書き、厳格検証する。
 - [x] 1.2 オーナー決定（2026-12-22：書いた直後は自分にだけ仮表示、コメントの通報では「自分には表示しない」を出さない）を差分仕様に反映する。
+- [x] 1.3 #504（EMOJI-16・EMOJI-17・API-40）と重ならないよう、要件IDを EMOJI-18〜20・API-41〜43 に振り直す。
 
 ## 2. AppView（bot-tan-core #386、別リポジトリ）
 
@@ -25,7 +26,8 @@
 
 ## 5. #494 の詳細ダイアログへの組み込み
 
-- [ ] 5.1 #494 のダイアログで、似た絵文字の後に `<EmojiComments emojiUri={…} hasExplanation={…} />` を置く。ダイアログがまだ無いため、この PR では本番の画面に差し込んでいない（確認は `/dev/e2e/emoji-comments` で行った）。
+- [ ] 5.1 #504 のマージ後、`EmojiGuide.svelte` の `EmojiCardDialog` に `comments` の snippet を渡し、`<EmojiComments emojiUri={emoji.uri} hasExplanation={…} loginReturnTo="/emoji?tab=guide" />` を置く。この PR では、#504 が develop に無いため本番の画面に差し込んでいない（確認は `/dev/e2e/emoji-comments` で行った）。
+- [ ] 5.2 #504 の snippet は表示中の `EmojiView` だけを渡すので、今公開している解説があるか（`hasExplanation`）が分からない。snippet の引数を `EmojiGuideItem`（または `{ emoji, hasExplanation }`）にするか、呼び出し側で表示中の解説の有無を受け取れるようにする。どちらにするかは組み込みのときに #504 側と合わせる。
 
 ## 6. オーナーの確認待ち
 

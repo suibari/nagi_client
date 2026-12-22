@@ -39,7 +39,7 @@
 | `com.suibari.nagi.cardGet`                 | すべて                                                                                     |
 | `com.suibari.nagi.radio`                   | すべて                                                                                     |
 | `com.suibari.nagi.omikuji`                 | すべて                                                                                     |
-| `com.suibari.nagi.emojiExplanationComment` | すべて（えもじずかんのコメント。EMOJI-19）                                                 |
+| `com.suibari.nagi.emojiExplanationComment` | すべて（えもじずかんのコメント。EMOJI-20）                                                 |
 | `com.suibari.nagi.bluemoji`                | すべて（Bluemojiの作成元を示すサイドカー）                                                 |
 | `blue.moji.collection.item`                | サイドカーが指す絵文字だけ。他アプリと共有のコレクションなので、ほかは消さない（EMOJI-04） |
 | `site.standard.publication`                | Nagiのpublicationだけ。standard.siteの権限があるときだけ                                   |

@@ -14,7 +14,7 @@
 	import PermissionRefreshButton from './PermissionRefreshButton.svelte';
 
 	/**
-	 * えもじずかんのコメントの入力欄（EMOJI-19）。ログイン中だけ出す。
+	 * えもじずかんのコメントの入力欄（EMOJI-20）。ログイン中だけ出す。
 	 * 権限は本文を打つ前に確かめ、無ければ再認可を促す（リダイレクトで本文を失わないため）。
 	 */
 	let { emojiUri, onposted }: { emojiUri: string; onposted: (comment: EmojiCommentView) => void } =

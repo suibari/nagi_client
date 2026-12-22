@@ -847,7 +847,7 @@ describe('attachCrosspost', () => {
 	});
 });
 
-describe('emoji guide comments (EMOJI-19・API-42)', () => {
+describe('emoji guide comments (EMOJI-20・API-43)', () => {
 	const emoji = 'at://did:plc:maker/blue.moji.collection.item/neko';
 	beforeEach(() => {
 		createRecord.mockReset();

@@ -38,7 +38,7 @@ const shape = (entries: ReturnType<typeof buildCommentEntries>) =>
 			: `update:${entry.update.replaced.map((v) => v.cid).join(',')}`,
 	);
 
-describe('buildCommentEntries (EMOJI-17・EMOJI-18)', () => {
+describe('buildCommentEntries (EMOJI-18・EMOJI-19)', () => {
 	it('keeps the AppView order with separators between and after comments', () => {
 		const entries = buildCommentEntries([
 			{ items: [comment('a'), update('2026-12-10', version('v1')), comment('b')] },

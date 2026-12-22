@@ -994,7 +994,7 @@ export async function putProfile(displayName: string, description: string, draft
 }
 
 /**
- * えもじずかんのコメントを本人の PDS に書く（EMOJI-19・API-42）。
+ * えもじずかんのコメントを本人の PDS に書く（EMOJI-20・API-43）。
  * 長さは呼び出し側で emojiCommentTextStatus を確かめてから渡すこと（AppView は超えたものを出さない）。
  */
 export async function createEmojiComment(subject: string, text: string) {
@@ -1015,7 +1015,7 @@ export async function createEmojiComment(subject: string, text: string) {
 	);
 }
 
-/** 自分のコメントを消す（EMOJI-19）。他人の URI は消そうとしない。 */
+/** 自分のコメントを消す（EMOJI-20）。他人の URI は消そうとしない。 */
 export async function deleteEmojiComment(uri: string, cid?: string) {
 	const s = current();
 	const prefix = `at://${s.did}/${EMOJI_COMMENT}/`;

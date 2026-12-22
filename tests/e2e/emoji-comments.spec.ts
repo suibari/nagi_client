@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
-// えもじずかんのコメント（EMOJI-17〜19）・以前の解説（EMOJI-18）・通報（MOD-11）。
+// えもじずかんのコメント（EMOJI-18〜19）・以前の解説（EMOJI-19）・通報（MOD-11）。
 // #494 の詳細ダイアログが無いので /dev/e2e/emoji-comments の枠で確かめる。AppView と PDS はすべてモック。
 test.use({ locale: 'ja-JP' });
 
@@ -174,7 +174,7 @@ async function mock(
 const section = (page: Page) => page.getByTestId('emoji-comments');
 const comments = (page: Page) => section(page).getByTestId('emoji-comment');
 
-test('未ログインでは書かれた順に読め、入力欄の代わりにログインを案内する（EMOJI-17）', async ({
+test('未ログインでは書かれた順に読め、入力欄の代わりにログインを案内する（EMOJI-18）', async ({
 	page,
 }) => {
 	const state = await mock(page);
@@ -206,7 +206,7 @@ test('未ログインでは書かれた順に読め、入力欄の代わりに�
 	);
 });
 
-test('今の解説が無い絵文字にはコメント欄を出さず、問い合わせない（EMOJI-17）', async ({ page }) => {
+test('今の解説が無い絵文字にはコメント欄を出さず、問い合わせない（EMOJI-18）', async ({ page }) => {
 	const state = await mock(page);
 	await page.goto('/dev/e2e/emoji-comments?explanation=0&login=1');
 	await expect(page.getByRole('heading', { name: ':neko:' })).toBeVisible();
@@ -215,7 +215,7 @@ test('今の解説が無い絵文字にはコメント欄を出さず、問い�
 	expect(state.listCalls).toEqual([]);
 });
 
-test('もっと見るで続きを末尾に足し、続きが無くなったら出さない（EMOJI-17）', async ({ page }) => {
+test('もっと見るで続きを末尾に足し、続きが無くなったら出さない（EMOJI-18）', async ({ page }) => {
 	const state = await mock(page);
 	await page.goto('/dev/e2e/emoji-comments');
 	await expect(comments(page)).toHaveCount(5);
@@ -227,7 +227,7 @@ test('もっと見るで続きを末尾に足し、続きが無くなったら�
 	expect(state.listCalls).toEqual(['', 'page-2']);
 });
 
-test('以前の解説は既定で閉じ、開いたときだけ引く。取り下げた版は開けない（EMOJI-18）', async ({
+test('以前の解説は既定で閉じ、開いたときだけ引く。取り下げた版は開けない（EMOJI-19）', async ({
 	page,
 }) => {
 	const state = await mock(page);
@@ -254,7 +254,7 @@ test('以前の解説は既定で閉じ、開いたときだけ引く。取り�
 	await expect(previous).toHaveCount(0);
 });
 
-test('コメントを書くと自分にだけ仮に出し、削除できる（EMOJI-19・API-42）', async ({ page }) => {
+test('コメントを書くと自分にだけ仮に出し、削除できる（EMOJI-20・API-43）', async ({ page }) => {
 	const state = await mock(page);
 	await page.goto('/dev/e2e/emoji-comments?login=1');
 	const form = section(page).getByTestId('emoji-comment-form');
@@ -291,7 +291,7 @@ test('コメントを書くと自分にだけ仮に出し、削除できる（EM
 	await expect(section(page).getByText('ねむそうでかわいい')).toHaveCount(0);
 });
 
-test('既存の自分のコメントには削除だけ、他人のコメントには通報だけを出す（EMOJI-19・MOD-11）', async ({
+test('既存の自分のコメントには削除だけ、他人のコメントには通報だけを出す（EMOJI-20・MOD-11）', async ({
 	page,
 }) => {
 	const state = await mock(page);
@@ -316,7 +316,7 @@ test('既存の自分のコメントには削除だけ、他人のコメント�
 	await expect(comments(page).first()).toContainText('まるくなってるのがかわいい');
 });
 
-test('151書記素とバイト数の上限超えは送れない（EMOJI-19）', async ({ page }) => {
+test('151書記素とバイト数の上限超えは送れない（EMOJI-20）', async ({ page }) => {
 	const state = await mock(page);
 	await page.goto('/dev/e2e/emoji-comments?login=1');
 	const form = section(page).getByTestId('emoji-comment-form');
@@ -340,7 +340,7 @@ test('151書記素とバイト数の上限超えは送れない（EMOJI-19）', 
 	expect(state.created).toEqual([]);
 });
 
-test('コメントの権限が無いセッションには、書く前に再認可を促す（EMOJI-19・AUTH-03）', async ({
+test('コメントの権限が無いセッションには、書く前に再認可を促す（EMOJI-20・AUTH-03）', async ({
 	page,
 }) => {
 	const state = await mock(page);
@@ -355,7 +355,7 @@ test('コメントの権限が無いセッションには、書く前に再認�
 	expect(state.created).toEqual([]);
 });
 
-test('書き込みが権限不足で断られたら、本文を残して再認可を促す（EMOJI-19）', async ({ page }) => {
+test('書き込みが権限不足で断られたら、本文を残して再認可を促す（EMOJI-20）', async ({ page }) => {
 	await mock(page, {
 		createStatus: {
 			status: 403,
@@ -371,7 +371,7 @@ test('書き込みが権限不足で断られたら、本文を残して再認�
 	await expect(comments(page).filter({ hasText: '確認が済むと' })).toHaveCount(0);
 });
 
-test('送信に失敗したら本文を残して失敗を示す（EMOJI-19）', async ({ page }) => {
+test('送信に失敗したら本文を残して失敗を示す（EMOJI-20）', async ({ page }) => {
 	await mock(page, { createStatus: { status: 500, json: { error: 'InternalServerError' } } });
 	await page.goto('/dev/e2e/emoji-comments?login=1');
 	const form = section(page).getByTestId('emoji-comment-form');
@@ -381,7 +381,7 @@ test('送信に失敗したら本文を残して失敗を示す（EMOJI-19）', 
 	await expect(form.getByRole('textbox')).toHaveValue('かわいい');
 });
 
-test('翻訳先と違う langs のコメントだけを訳し、自動翻訳と明記する（EMOJI-17・I18N-03〜05）', async ({
+test('翻訳先と違う langs のコメントだけを訳し、自動翻訳と明記する（EMOJI-18・I18N-03〜05）', async ({
 	page,
 }) => {
 	const state = await mock(page);
@@ -397,7 +397,7 @@ test('翻訳先と違う langs のコメントだけを訳し、自動翻訳と�
 	);
 });
 
-test('アバターにホバーで名刺、クリックでプロフィールへ移る（EMOJI-17）', async ({ page }) => {
+test('アバターにホバーで名刺、クリックでプロフィールへ移る（EMOJI-18）', async ({ page }) => {
 	await mock(page);
 	await page.goto('/dev/e2e/emoji-comments');
 	const avatar = comments(page).first().locator('a.avatar-link');
@@ -409,7 +409,7 @@ test('アバターにホバーで名刺、クリックでプロフィールへ�
 	await expect(page).toHaveURL(/\/profile\/did:plc:aoi$/);
 });
 
-test('ミュートした人のコメントは出さず、続いた区切りは1つにまとめる（EMOJI-17・EMOJI-18）', async ({
+test('ミュートした人のコメントは出さず、続いた区切りは1つにまとめる（EMOJI-18・EMOJI-19）', async ({
 	page,
 }) => {
 	await mock(page, { mutedDid: 'did:plc:aoi' });
@@ -424,7 +424,7 @@ test('ミュートした人のコメントは出さず、続いた区切りは1�
 	expect(first).toBe('emoji-comment');
 });
 
-test('英語表示（EMOJI-17）', async ({ page }) => {
+test('英語表示（EMOJI-18）', async ({ page }) => {
 	await page.addInitScript(() => localStorage.setItem('nagi-locale', 'en'));
 	await mock(page);
 	await page.goto('/dev/e2e/emoji-comments');
@@ -436,7 +436,7 @@ test('英語表示（EMOJI-17）', async ({ page }) => {
 test.describe('タッチ', () => {
 	test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
 
-	test('アバターをタップするとプロフィールへ移る（EMOJI-17）', async ({ page }) => {
+	test('アバターをタップするとプロフィールへ移る（EMOJI-18）', async ({ page }) => {
 		await mock(page);
 		await page.goto('/dev/e2e/emoji-comments');
 		await comments(page).first().locator('a.avatar-link').tap();

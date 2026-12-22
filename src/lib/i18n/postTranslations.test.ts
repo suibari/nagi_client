@@ -62,7 +62,7 @@ describe('translation candidates', () => {
 		expect(isTranslationCandidate(post(uri, ['ja']), 'ja')).toBe(false);
 	});
 
-	it('translates emoji guide comments only when they carry langs (EMOJI-17)', () => {
+	it('translates emoji guide comments only when they carry langs (EMOJI-18)', () => {
 		const uri = 'at://did:plc:alice/com.suibari.nagi.emojiExplanationComment/3mcomment';
 		expect(isTranslationCandidate(post(uri, ['ja']), 'en')).toBe(true);
 		expect(isTranslationCandidate(post(uri, ['ja']), 'ja')).toBe(false);

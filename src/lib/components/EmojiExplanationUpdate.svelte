@@ -10,7 +10,7 @@
 	import Icon from './shell/Icon.svelte';
 
 	/**
-	 * コメント一覧の「解説が更新されました」の区切り（EMOJI-18）。置き換わった版ごとに、
+	 * コメント一覧の「解説が更新されました」の区切り（EMOJI-19）。置き換わった版ごとに、
 	 * 開いたときに初めて本文を引く。今の解説と取り違えないよう、控えめな見た目で出す。
 	 */
 	let { emojiUri, update }: { emojiUri: string; update: EmojiExplanationUpdateView } = $props();

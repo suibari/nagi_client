@@ -10,7 +10,7 @@ import { repoScopesCover } from '$lib/optin/scope-optin';
 const COMMENT_TYPE = 'com.suibari.nagi.getEmojiComments#commentView';
 const UPDATE_TYPE = 'com.suibari.nagi.getEmojiComments#explanationUpdate';
 
-/** 一覧の1行。仮のコメントは書いた本人の画面にだけ出す（EMOJI-19）。 */
+/** 一覧の1行。仮のコメントは書いた本人の画面にだけ出す（EMOJI-20）。 */
 export type EmojiCommentEntry =
 	| { kind: 'comment'; comment: EmojiCommentView; pending: boolean }
 	| { kind: 'update'; update: EmojiExplanationUpdateView };
@@ -21,7 +21,7 @@ export const isExplanationUpdate = (item: { $type?: string }): item is EmojiExpl
 	item.$type === UPDATE_TYPE;
 
 /**
- * AppView の一覧（ページをつないだもの）と仮のコメントから、出す並びを作る（EMOJI-17・EMOJI-18）。
+ * AppView の一覧（ページをつないだもの）と仮のコメントから、出す並びを作る（EMOJI-18・EMOJI-19）。
  *
  * - 並びは AppView のまま（古い順）。知らない $type は落とす。
  * - hides が真のコメントを除く（公開の読み出しに落ちたときのミュート、この画面で消したもの）。

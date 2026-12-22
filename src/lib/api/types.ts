@@ -72,7 +72,7 @@ export type EmojiCardView = {
 	explanation?: EmojiExplanationVersions;
 	similar: EmojiGuideItem[];
 };
-/** えもじずかんのコメント1件（API-40、getEmojiComments#commentView）。 */
+/** えもじずかんのコメント1件（API-41、getEmojiComments#commentView）。 */
 export type EmojiCommentView = {
 	$type: 'com.suibari.nagi.getEmojiComments#commentView';
 	uri: string;
@@ -82,7 +82,7 @@ export type EmojiCommentView = {
 	langs?: string[];
 	createdAt: string;
 };
-/** 区切りで置き換わった前の解説の版（API-40）。本文は getEmojiExplanationHistory で取る。 */
+/** 区切りで置き換わった前の解説の版（API-41）。本文は getEmojiExplanationHistory で取る。 */
 export type ReplacedEmojiExplanation = {
 	cid: string;
 	publishedAt: string;
@@ -92,18 +92,18 @@ export type ReplacedEmojiExplanation = {
 	/** 今と違う画像について書いた版。 */
 	previousImage: boolean;
 };
-/** 「解説が更新されました」の区切り（API-40）。replaced は新しい順。 */
+/** 「解説が更新されました」の区切り（API-41）。replaced は新しい順。 */
 export type EmojiExplanationUpdateView = {
 	$type: 'com.suibari.nagi.getEmojiComments#explanationUpdate';
 	updatedAt: string;
 	replaced: ReplacedEmojiExplanation[];
 };
-/** getEmojiComments の応答（API-40）。古い順。件数は持たない。 */
+/** getEmojiComments の応答（API-41）。古い順。件数は持たない。 */
 export type EmojiCommentsView = {
 	items: (EmojiCommentView | EmojiExplanationUpdateView | { $type?: string })[];
 	cursor?: string;
 };
-/** getEmojiExplanationHistory の応答（API-41）。withdrawn のときは short・long を持たない。 */
+/** getEmojiExplanationHistory の応答（API-42）。withdrawn のときは short・long を持たない。 */
 export type EmojiExplanationHistoryView = {
 	uri: string;
 	cid: string;
