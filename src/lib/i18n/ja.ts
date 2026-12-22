@@ -806,6 +806,10 @@ export const ja = {
 	emojiTabFavorites: 'お気に入り',
 	quickReactionFavorites: 'お気に入り',
 	quickReactionRecent: '最近使った絵文字',
+	quickReactionSuggested: 'おすすめ',
+	quickReactionSuggestLoading: 'おすすめを読み込んでいます',
+	quickReactionSuggestEmpty: 'この投稿に合う絵文字は見つかりませんでした',
+	quickReactionSuggestFailed: 'おすすめを読み込めませんでした',
 	emojiFavoriteReorder: (p: { index: number }) =>
 		`${p.index}番目のお気に入り。ドラッグまたは矢印キーで並び替え`,
 	emojiFavoriteMoved: (p: { position: number }) => `${p.position}番目に移動しました`,

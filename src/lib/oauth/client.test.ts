@@ -25,6 +25,9 @@ describe('buildScope', () => {
 		expect(base).toContain(TRILINES_COLLECTION_SCOPE);
 		expect(base).toContain('rpc:com.suibari.nagi.generateTrilinesAssist?aud=*');
 	});
+	it('includes the reaction emoji suggestions RPC (EMOJI-15)', () => {
+		expect(buildScope().split(' ')).toContain('rpc:com.suibari.nagi.suggestEmojis?aud=*');
+	});
 
 	it('always includes standard.site and keeps Bluesky crossposting optional', () => {
 		const base = buildScope().split(' ');

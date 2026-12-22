@@ -30,6 +30,7 @@ import type {
 	DrawCardResult,
 	EmojiGenerationView,
 	GuestCardDrawResult,
+	EmojiExplanationText,
 	EmojiExplanationView,
 	EmojiGuideView,
 	EmojiView,
@@ -744,6 +745,16 @@ export const searchEmojis = (
 		{ quiet: true },
 	);
 };
+/** 投稿の URI から、意味の合うカスタム絵文字の候補を引く（EMOJI-15）。本文は AppView が引く。 */
+export const suggestEmojis = (input: { uri: string; limit: number }, signal?: AbortSignal) =>
+	call<{ emojis: Array<{ emoji: EmojiView; explanation?: EmojiExplanationText }> }>(
+		'com.suibari.nagi.suggestEmojis',
+		'/xrpc/com.suibari.nagi.suggestEmojis',
+		{ method: 'POST', body: JSON.stringify(input), signal },
+		'required',
+		undefined,
+		{ quiet: true },
+	);
 export const getEmoji = (uri: string) =>
 	call<{ emoji: EmojiView }>(
 		'com.suibari.nagi.getEmoji',

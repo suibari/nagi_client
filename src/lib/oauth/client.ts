@@ -400,6 +400,8 @@ const baseScopes = [
 	...STANDARD_SITE_COLLECTION_SCOPES,
 	TRILINES_COLLECTION_SCOPE,
 	'rpc:com.suibari.nagi.generateTrilinesAssist?aud=*',
+	// リアクションのおすすめ絵文字（EMOJI-15）。permission set にも入っている。
+	'rpc:com.suibari.nagi.suggestEmojis?aud=*',
 ];
 /**
  * 非公開データの space（AUTH-09）。移行を選んだ人と、保存先がすでに自分の PDS の人にだけ要求する。
