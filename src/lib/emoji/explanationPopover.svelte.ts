@@ -15,6 +15,8 @@ export type ExplanationPopoverState = {
 };
 
 const HOVER_DELAY_MS = 200;
+/** ホバーが外れてから閉じるまでの猶予。この間に吹き出しへ移れば閉じない（WCAG 1.4.13）。 */
+const LEAVE_DELAY_MS = 300;
 const LONG_PRESS_MS = 500;
 const MOVE_TOLERANCE = 10;
 
@@ -22,10 +24,18 @@ class ExplanationPopover {
 	current = $state<ExplanationPopoverState>();
 	#request = 0;
 	#owner: HTMLElement | undefined;
+	#leaveTimer: ReturnType<typeof setTimeout> | undefined;
+	/** 吹き出しの要素。EmojiExplanationLayer が登録する。 */
+	surface: HTMLElement | undefined;
+	/** 吹き出しの「くわしく見る」へフォーカスを移す。EmojiExplanationLayer が登録する。 */
+	focusDetails: (() => boolean) | undefined;
+	/** スクリプトで対象へフォーカスを戻している間。そのフォーカスでは出し直さない。 */
+	quiet = false;
 
 	/** 解説を引いてから出す（解説が無ければ名前だけ）。引いている間に対象が変わったら出さない。 */
 	show(anchor: HTMLElement, emoji: EmojiView) {
 		if (hiddenReactionEmoji(emoji)) return;
+		this.stay();
 		const request = ++this.#request;
 		this.#owner = anchor;
 		void emojiExplanations.get(emoji.uri).then((explanation) => {
@@ -39,9 +49,43 @@ class ExplanationPopover {
 		return this.#owner === anchor;
 	}
 
+	/** 吹き出しの中か。 */
+	contains(node: unknown) {
+		return node instanceof Node && Boolean(this.surface?.contains(node));
+	}
+
+	/** ホバーが外れたら、少し待って閉じる。その間に対象か吹き出しへ戻れば stay() で取り消す。 */
+	leave(anchor?: HTMLElement) {
+		if (anchor && this.#owner !== anchor) return;
+		this.stay();
+		const owner = this.#owner;
+		this.#leaveTimer = setTimeout(() => {
+			this.#leaveTimer = undefined;
+			// キーボードのフォーカスが対象か「くわしく見る」にある間は閉じない。
+			if (this.contains(document.activeElement) || owner?.matches(':focus-visible')) return;
+			if (this.#owner === owner) this.hide();
+		}, LEAVE_DELAY_MS);
+	}
+
+	stay() {
+		if (this.#leaveTimer) clearTimeout(this.#leaveTimer);
+		this.#leaveTimer = undefined;
+	}
+
+	/** 対象へフォーカスを戻す。戻したフォーカスでは出し直さない。 */
+	refocus(anchor: HTMLElement) {
+		this.quiet = true;
+		try {
+			anchor.focus({ preventScroll: true });
+		} finally {
+			this.quiet = false;
+		}
+	}
+
 	/** anchor を渡したら、その対象のポップオーバーのときだけ閉じる。 */
 	hide(anchor?: HTMLElement) {
 		if (anchor && this.#owner !== anchor) return;
+		this.stay();
 		this.#request++;
 		this.#owner = undefined;
 		this.current = undefined;
@@ -76,12 +120,17 @@ export function emojiExplanationTrigger(node: HTMLElement, params: EmojiExplanat
 
 	const pointerenter = (event: PointerEvent) => {
 		if (!current || event.pointerType !== 'mouse') return;
+		if (explanationPopover.owns(node)) {
+			explanationPopover.stay();
+			return;
+		}
 		hoverTimer = setTimeout(show, HOVER_DELAY_MS);
 	};
 	const pointerleave = (event: PointerEvent) => {
 		if (hoverTimer) clearTimeout(hoverTimer);
 		hoverTimer = undefined;
-		if (event.pointerType === 'mouse') hide();
+		// すぐには閉じず、吹き出しの「くわしく見る」へ移れるようにする。
+		if (event.pointerType === 'mouse') explanationPopover.leave(node);
 	};
 	const pointerdown = (event: PointerEvent) => {
 		tapped = false;
@@ -124,7 +173,18 @@ export function emojiExplanationTrigger(node: HTMLElement, params: EmojiExplanat
 	};
 	// タップで付いたフォーカスでは出さない（キーボードで移ったときだけ）。
 	const focus = () => {
-		if (current && node.matches(':focus-visible')) show();
+		if (current && !explanationPopover.quiet && node.matches(':focus-visible')) show();
+	};
+	// 吹き出しの「くわしく見る」へ移るときは閉じない。
+	const blur = (event: FocusEvent) => {
+		if (!explanationPopover.contains(event.relatedTarget)) hide();
+	};
+	// 吹き出しは文書の末尾にあるので、出ている間の Tab は「くわしく見る」へ移す。
+	const keydown = (event: KeyboardEvent) => {
+		if (event.key !== 'Tab' || event.shiftKey || event.altKey || event.ctrlKey || event.metaKey)
+			return;
+		if (explanationPopover.current?.anchor !== node) return;
+		if (explanationPopover.focusDetails?.()) event.preventDefault();
 	};
 
 	node.addEventListener('pointerenter', pointerenter);
@@ -134,7 +194,8 @@ export function emojiExplanationTrigger(node: HTMLElement, params: EmojiExplanat
 	node.addEventListener('pointercancel', pointercancel);
 	node.addEventListener('click', click, true);
 	node.addEventListener('focus', focus);
-	node.addEventListener('blur', hide);
+	node.addEventListener('blur', blur);
+	node.addEventListener('keydown', keydown);
 	return {
 		update(next: EmojiExplanationParams) {
 			current = next;
@@ -150,7 +211,8 @@ export function emojiExplanationTrigger(node: HTMLElement, params: EmojiExplanat
 			node.removeEventListener('pointercancel', pointercancel);
 			node.removeEventListener('click', click, true);
 			node.removeEventListener('focus', focus);
-			node.removeEventListener('blur', hide);
+			node.removeEventListener('blur', blur);
+			node.removeEventListener('keydown', keydown);
 		},
 	};
 }

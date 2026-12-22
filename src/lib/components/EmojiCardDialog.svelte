@@ -10,7 +10,7 @@
 	import Spinner from '$lib/components/Spinner.svelte';
 	import Icon from '$lib/components/shell/Icon.svelte';
 	import { cardDetail } from '$lib/emoji/emojiCard';
-	import { explanationText } from '$lib/emoji/explanations';
+	import { explanationText, type EmojiExplanation } from '$lib/emoji/explanations';
 	import { isFavorite } from '$lib/emoji/favorites';
 	import { hiddenReactionEmoji } from '$lib/emoji/hiddenEmoji';
 	import type { ReactionChoice } from '$lib/emoji/reactionUsage';
@@ -23,6 +23,8 @@
 	/** えもじずかんの詳細（EMOJI-16・EMOJI-17）。開いた絵文字の分だけを1回引く（API-40）。 */
 	let {
 		item,
+		fromPost = false,
+		fallback,
 		favorites,
 		message = '',
 		ontogglefavorite,
@@ -31,6 +33,10 @@
 		comments,
 	}: {
 		item: EmojiGuideItem;
+		/** 本文・リアクションから開いた（開いた絵文字の解説を持っていない）。 */
+		fromPost?: boolean;
+		/** 開いた絵文字の詳細が取れないときに出す短い版の解説（本文・リアクションから開いたとき）。 */
+		fallback?: EmojiExplanation | null;
 		favorites: ReactionChoice[];
 		/** お気に入りが満杯のときなどの知らせ。 */
 		message?: string;
@@ -61,6 +67,15 @@
 				mutedActor: (did) => mutes.hasActor(did),
 				hidden: (emoji) => hiddenReactionEmoji(emoji) || mutes.hasActor(emoji.did),
 			}),
+	);
+	// 本文・リアクションから開いた絵文字は解説を持っていないので、詳細の応答で届いた分を使う。
+	const opened = $derived(current.emoji.uri === item.emoji.uri);
+	const explanation = $derived(
+		current.explanation ?? (fromPost && opened ? shown?.explanation : undefined),
+	);
+	const shownItem = $derived<EmojiGuideItem>({ emoji: current.emoji, explanation });
+	const fallbackText = $derived(
+		!explanation && error && fromPost && opened ? (fallback ?? undefined) : undefined,
 	);
 
 	$effect(() => {
@@ -174,10 +189,10 @@
 				</p>
 			{/if}
 			{#if message}<p class="emoji-guide-message" role="status">{message}</p>{/if}
-			{#if current.explanation}
+			{#if explanation || fallbackText}
 				<div class="explanation" data-part="explanation">
 					<p class="emoji-guide-explanation" lang={i18n.locale}>
-						{explanationText(current.explanation.long, i18n.locale)}
+						{explanationText((explanation?.long ?? fallbackText)!, i18n.locale)}
 					</p>
 					<button
 						type="button"
@@ -215,7 +230,7 @@
 				</section>
 			{/if}
 			{#if comments}
-				<div class="comments" data-part="comments">{@render comments(current)}</div>
+				<div class="comments" data-part="comments">{@render comments(shownItem)}</div>
 			{/if}
 		</div>
 	</div>

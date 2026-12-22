@@ -739,6 +739,10 @@ change [keep-push-intent](changes/keep-push-intent/proposal.md)（2026-12-20、i
 
 ChromiumのE2Eテストで、矢印キーとホバーでの追随、Enterでの確定、英語表示と英語の解説が無いときの名前だけ、取得中・取得の失敗で高さが変わらないこと、Unicode絵文字で下端を出さないこと、Escで閉じること、ホイールでのスクロールがホバーで戻らないこと、止まったカーソルの上に候補が出ても最初の候補のままであること、@メンションの候補がホバーで動かないこと、タッチのタップで即確定することを確認した。スクリーンリーダー（VoiceOver・NVDA・TalkBack）の実機での読み上げ（`aria-live="polite"` と `aria-busy`）、iOS Safari・Android Chromeの実機でのタップ、英語の短い版が3行に収まらないときの省略の見え方の評価は未確認。
 
+## 解説から詳細への入口の確認境界
+
+[link-emoji-explanation-to-guide-details](changes/link-emoji-explanation-to-guide-details/design.md)（2026-12-22、issue #507）で、解説のポップオーバーとリアクションの文脈メニューから、えもじずかんの詳細を開けるようにした（[EMOJI-09](specs/emoji-tags/spec.md#emoji-09)・[EMOJI-16](specs/emoji-tags/spec.md#emoji-16)）。ChromiumのE2Eで、ホバーからボタンへ移る猶予・キーボードの移動・タッチの単タップ（本文）と長押し（リアクション）（CDPのタッチ入力）を確認した。iOS Safari・Android Chrome の実機での、吹き出しのボタンのタップと長押しメニューの項目は未確認。
+
 ## リアクションのおすすめ絵文字の確認境界
 
 [add-reaction-emoji-suggestions](changes/add-reaction-emoji-suggestions/design.md)（2026-12-22、issue #493）で、ポストとブログのリアクションのパレット最上部に「おすすめ」1行を加えた（[EMOJI-15](specs/emoji-tags/spec.md#emoji-15)）。候補は AppView の `com.suibari.nagi.suggestEmojis`（bot-tan-core #393）から引く。lexicon と permission set への追加は公開済みであることを、lexicon の権威の PDS で確かめた（2026-12-22）。本番の AppView にデプロイ済みか、本番のセッションで実際に候補が返るかは、このリポジトリからは確かめていない。権限を持たない既存のセッションでは、ログインし直すまで行が出ない（API-38）。
