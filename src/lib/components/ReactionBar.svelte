@@ -31,6 +31,7 @@
 		explanationPopover,
 	} from '$lib/emoji/explanationPopover.svelte';
 	import { emojiExplanations, type EmojiExplanation } from '$lib/emoji/explanations';
+	import { emojiCardHost } from '$lib/emoji/emojiCardHost.svelte';
 	import { TRILINES_HEART, TRILINES_HEARTS } from '$lib/trilines/records';
 	import { notifyFailure } from '$lib/errors/failure-notice';
 	let {
@@ -470,6 +471,14 @@
 			? () => {
 					if (menu?.reaction.bluemoji) reportExplanation = menu.reaction.bluemoji;
 					menu = undefined;
+				}
+			: undefined}
+		ondetails={menu.reaction.bluemoji
+			? () => {
+					const emoji = menu?.reaction.bluemoji;
+					const fallback = menu?.explanation;
+					menu = undefined;
+					if (emoji) emojiCardHost.open({ item: { emoji }, fallback });
 				}
 			: undefined}
 		onclose={() => (menu = undefined)}

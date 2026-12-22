@@ -820,6 +820,7 @@ export const ja = {
 	quickReactionDropFavorite: 'お気に入りに追加',
 	quickReactionDropRemove: 'お気に入りから外す',
 	emojiExplanationTitle: 'えもじずかん',
+	emojiExplanationDetails: 'くわしく見る',
 	emojiExplanationReport: '解説を報告',
 	emojiExplanationReportTitle: 'この絵文字の解説を報告',
 	emojiExplanationReportNote:

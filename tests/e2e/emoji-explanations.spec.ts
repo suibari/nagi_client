@@ -186,7 +186,7 @@ test('タッチでリアクションを長押しすると、メニューの先�
 	await expect(menu).toContainText(NEKO_JA);
 	await expect(menu).toContainText('えもじずかん');
 	await expect(menu.locator('img[alt="neko"]')).toBeVisible();
-	await expect(menu.getByRole('menuitem').first()).toHaveText('お気に入りから外す');
+	await expect(menu.getByRole('menuitem').first()).toHaveText('くわしく見る');
 	expect(calls.some((call) => /putRecord|createRecord|deleteRecord/.test(call))).toBe(false);
 	await context.close();
 });

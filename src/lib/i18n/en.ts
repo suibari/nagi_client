@@ -805,6 +805,7 @@ export const en: Messages = {
 	quickReactionDropFavorite: 'Add to favorites',
 	quickReactionDropRemove: 'Remove from favorites',
 	emojiExplanationTitle: 'Emoji guide',
+	emojiExplanationDetails: 'See details',
 	emojiExplanationReport: 'Report explanation',
 	emojiExplanationReportTitle: "Report this emoji's explanation",
 	emojiExplanationReportNote:
