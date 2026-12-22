@@ -23,20 +23,31 @@ const suggestions = [
 	{ emoji: emoji('hinata'), explanation: { ja: 'ひなたぼっこ。', en: '' } },
 	{ emoji: emoji('suya') },
 	{ emoji: emoji('yoru') },
+	{ emoji: emoji('hoshi') },
+	{ emoji: emoji('tsuki') },
+	// 7つ目は1行（最大6つ）に入らない。
+	{ emoji: emoji('sora') },
 ];
 
 type SuggestHandler = (route: Route) => Promise<void>;
 
-async function open(page: Page, options: { locale?: 'ja' | 'en'; suggest?: SuggestHandler } = {}) {
+async function open(
+	page: Page,
+	options: { locale?: 'ja' | 'en'; emojiSize?: 'small' | 'large'; suggest?: SuggestHandler } = {},
+) {
 	const requests: unknown[] = [];
-	await page.addInitScript((locale) => {
-		localStorage.setItem('nagi-locale', locale);
-		localStorage.setItem('nagi:emoji-favorites:v1', JSON.stringify([]));
-		localStorage.setItem(
-			'nagi:reaction-usage:v2',
-			JSON.stringify([{ kind: 'unicode', emoji: '😊', count: 3, lastUsedAt: 2 }]),
-		);
-	}, options.locale ?? 'ja');
+	await page.addInitScript(
+		({ locale, emojiSize }) => {
+			localStorage.setItem('nagi-locale', locale);
+			localStorage.setItem('nagi-emoji-size', emojiSize);
+			localStorage.setItem('nagi:emoji-favorites:v1', JSON.stringify([]));
+			localStorage.setItem(
+				'nagi:reaction-usage:v2',
+				JSON.stringify([{ kind: 'unicode', emoji: '😊', count: 3, lastUsedAt: 2 }]),
+			);
+		},
+		{ locale: options.locale ?? 'ja', emojiSize: options.emojiSize ?? 'small' },
+	);
 	await page.route('**/api/emoji-asset/**', (route) =>
 		route.fulfill({
 			contentType: 'image/svg+xml',
@@ -73,7 +84,9 @@ const openPalette = async (page: Page, testId: string, label = 'リアクショ�
 	return page.locator('.reaction-quick-picker');
 };
 
-test('パレットを開いたときだけ、URIでおすすめを引いて3つ出す（EMOJI-15）', async ({ page }) => {
+test('パレットを開いたときだけ、URIでおすすめを引いて1行に6つ出す（EMOJI-15）', async ({
+	page,
+}) => {
 	const requests = await open(page);
 	await expect(page.getByTestId('nagi-post')).toBeVisible({ timeout: 30_000 });
 	expect(requests).toEqual([]);
@@ -81,14 +94,20 @@ test('パレットを開いたときだけ、URIでおすすめを引いて3つ�
 	const palette = await openPalette(page, 'nagi-post');
 	const row = palette.locator('.reaction-suggest');
 	await expect(row.locator('.reaction-quick-label')).toContainText('おすすめ');
-	await expect(row.locator('.reaction-quick-item')).toHaveCount(3);
+	await expect(row.locator('.reaction-quick-item')).toHaveCount(6);
 	const names = row.getByRole('button');
 	await expect(names.nth(0)).toHaveAccessibleName('neko でリアクション');
 	await expect(names.nth(1)).toHaveAccessibleName('hinata でリアクション');
 	await expect(names.nth(2)).toHaveAccessibleName('suya でリアクション');
+	await expect(names.nth(5)).toHaveAccessibleName('tsuki でリアクション');
+	// 1行に収まり、折り返さない。
+	const tops = await row
+		.locator('.reaction-quick-item')
+		.evaluateAll((items) => new Set(items.map((item) => item.getBoundingClientRect().top)).size);
+	expect(tops).toBe(1);
 	// 本文は送らない。自分のリアクション1つ分を見込んで多めに頼む。
 	expect(requests).toEqual([
-		{ uri: 'at://did:plc:suggest-author/com.suibari.nagi.post/3post', limit: 9 },
+		{ uri: 'at://did:plc:suggest-author/com.suibari.nagi.post/3post', limit: 12 },
 	]);
 	// おすすめは最上部。
 	const labels = await palette.locator('.reaction-quick-label').allTextContents();
@@ -142,7 +161,7 @@ test('候補を押すとすぐにリアクションを送ってパレットを�
 test('ブログにも出し、こっそりには出さず問い合わせもしない', async ({ page }) => {
 	const requests = await open(page);
 	let palette = await openPalette(page, 'blog-post');
-	await expect(palette.locator('.reaction-suggest .reaction-quick-item')).toHaveCount(3);
+	await expect(palette.locator('.reaction-suggest .reaction-quick-item')).toHaveCount(6);
 	await page.keyboard.press('Escape');
 	await expect(palette).toHaveCount(0);
 
@@ -152,7 +171,9 @@ test('ブログにも出し、こっそりには出さず問い合わせもし�
 	expect(requests).toHaveLength(1);
 });
 
-test('読み込み中は空の枠、失敗と候補なしは同じ高さの1行で示す', async ({ page }) => {
+test('読み込み中はスピナーを出し、失敗は同じ高さの1行で示してスピナーを残さない', async ({
+	page,
+}) => {
 	let release: () => void = () => undefined;
 	const gate = new Promise<void>((resolve) => (release = resolve));
 	await open(page, {
@@ -164,10 +185,12 @@ test('読み込み中は空の枠、失敗と候補なしは同じ高さの1行�
 	const palette = await openPalette(page, 'nagi-post');
 	const row = palette.locator('.reaction-suggest');
 	await expect(row).toHaveAttribute('aria-busy', 'true');
-	await expect(row.locator('.reaction-suggest-placeholder')).toHaveCount(3);
+	await expect(row.locator('.loading-indicator')).toBeVisible();
+	await expect(row).toContainText('おすすめを読み込んでいます');
 	const loading = await row.boundingBox();
 	release();
 	await expect(row).toContainText('おすすめを読み込めませんでした');
+	await expect(row.locator('.loading-indicator')).toHaveCount(0);
 	expect((await row.boundingBox())?.height).toBe(loading?.height);
 	// ほかの操作は続けられる。
 	await expect(palette.getByRole('button', { name: '😊 でリアクション' })).toBeVisible();
@@ -181,6 +204,7 @@ test('候補が無いときは、見つからなかったことを示す', async
 	await expect(palette.locator('.reaction-suggest')).toContainText(
 		'この投稿に合う絵文字は見つかりませんでした',
 	);
+	await expect(palette.locator('.reaction-suggest .loading-indicator')).toHaveCount(0);
 });
 
 test('AppViewにAPIが無いときと権限が無いときは行ごと出さない（API-38）', async ({ page }) => {
@@ -201,5 +225,37 @@ test('候補の文脈メニューから絵文字ミュートすると、その�
 	await row.getByRole('button', { name: 'neko でリアクション' }).click({ button: 'right' });
 	await page.getByRole('menuitem', { name: '絵文字ミュート' }).click();
 	await expect(row.getByRole('button', { name: 'neko でリアクション' })).toHaveCount(0);
-	await expect(row.locator('.reaction-quick-item')).toHaveCount(2);
+	await expect(row.locator('.reaction-quick-item')).toHaveCount(5);
+});
+
+test('読み込み中のスピナーは、届いた候補に差し替える', async ({ page }) => {
+	let release: () => void = () => undefined;
+	const gate = new Promise<void>((resolve) => (release = resolve));
+	await open(page, {
+		suggest: async (route) => {
+			await gate;
+			await route.fulfill({ json: { emojis: suggestions } });
+		},
+	});
+	const palette = await openPalette(page, 'nagi-post');
+	const row = palette.locator('.reaction-suggest');
+	await expect(row.locator('.loading-indicator')).toBeVisible();
+	const loading = await row.boundingBox();
+	release();
+	await expect(row.locator('.reaction-quick-item')).toHaveCount(6);
+	await expect(row.locator('.loading-indicator')).toHaveCount(0);
+	expect((await row.boundingBox())?.height).toBe(loading?.height);
+});
+
+test('スマホ幅で絵文字を大きくして列が減ると、おすすめも1行に収まる数にする', async ({ page }) => {
+	await page.setViewportSize({ width: 375, height: 812 });
+	await open(page, { emojiSize: 'large' });
+	const palette = await openPalette(page, 'nagi-post');
+	const row = palette.locator('.reaction-suggest');
+	// 375px 幅・大では1行4列。
+	await expect(row.locator('.reaction-quick-item')).toHaveCount(4);
+	const tops = await row
+		.locator('.reaction-quick-item')
+		.evaluateAll((items) => new Set(items.map((item) => item.getBoundingClientRect().top)).size);
+	expect(tops).toBe(1);
 });

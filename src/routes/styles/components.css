@@ -2253,16 +2253,16 @@ button.reaction-emoji:active {
 	color: var(--text);
 	font-weight: 700;
 }
-.reaction-suggest-placeholder {
-	background: var(--bg-inset);
-}
-.reaction-suggest-placeholder:hover {
-	background: var(--bg-inset);
-}
 .reaction-suggest-note {
 	overflow: hidden;
 	white-space: nowrap;
 	text-overflow: ellipsis;
+}
+.reaction-quick-loading.reaction-suggest-loading {
+	display: flex;
+	gap: 6px;
+	align-items: center;
+	justify-content: center;
 }
 .reaction-quick-results {
 	max-height: 126px;

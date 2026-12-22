@@ -10,11 +10,11 @@ import { isAppviewOwnedUri } from '$lib/post/appview-uri';
 import { emojiExplanations } from './explanations';
 import { withoutHiddenEmojis } from './hiddenEmoji';
 
-/** リアクションのパレットの「おすすめ」に出す数（EMOJI-15）。 */
-export const SUGGESTION_COUNT = 3;
+/** リアクションのパレットの「おすすめ」に出す数の上限。実際はパレットの1行の列数までに切る（EMOJI-15）。 */
+export const SUGGESTION_COUNT = 6;
 /** 同じ投稿の候補を手元に持つ時間。開き直すたびに AppView の埋め込みを回さない。 */
 export const SUGGESTION_TTL_MS = 5 * 60_000;
-/** 除いた後に3つ残るよう、多めに頼む分。 */
+/** 除いた後に上限まで残るよう、多めに頼む分。列数で変えないのは、応答を同じ投稿で使い回すため。 */
 const SUGGESTION_SPARE = 5;
 const SUGGESTION_LIMIT_MAX = 20;
 
@@ -22,7 +22,7 @@ export type ReactionSuggestion = { emoji: EmojiView; explanation?: EmojiExplanat
 
 /**
  * 「おすすめ」の行の状態。`unavailable` は行ごと出さない（API が無い・権限の無いセッション、API-38）。
- * `ready` の items は除いた後の全件で、表示側が画像を読めない分を除いてから3つに切る。
+ * `ready` の items は除いた後の全件で、表示側が画像を読めない分を除いてから列数に切る。
  */
 export type ReactionSuggestionState =
 	| { kind: 'loading' }
