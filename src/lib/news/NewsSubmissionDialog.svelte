@@ -477,7 +477,7 @@
 		display: grid;
 		place-items: center;
 		padding: 16px;
-		background: color-mix(in srgb, var(--bg) 82%, #000);
+		background: var(--scrim);
 	}
 	.news-submit-dialog {
 		display: flex;
