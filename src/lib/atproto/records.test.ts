@@ -45,7 +45,11 @@ import {
 	preparePostDraft,
 	updatePost,
 	attachCrosspost,
+	createEmojiComment,
+	deleteEmojiComment,
+	EMOJI_COMMENT,
 } from './records';
+import { languagePreferences } from '$lib/i18n/languagePreferences.svelte';
 
 const reply = {
 	root: { uri: 'at://did:plc:root/com.suibari.nagi.post/root', cid: 'bafyroot' },
@@ -623,6 +627,7 @@ describe('deleteAllNagiRecords', () => {
 			'com.suibari.nagi.radio',
 			// 初凪のおみくじの控え。消せば紐からも外れる。
 			'com.suibari.nagi.omikuji',
+			'com.suibari.nagi.emojiExplanationComment',
 		]);
 
 		await deleteAllNagiRecords();
@@ -839,5 +844,59 @@ describe('attachCrosspost', () => {
 		putRecord.mockRejectedValue(network);
 		await expect(attachCrosspost(uri, ref)).rejects.toBe(network);
 		expect(putRecord).toHaveBeenCalledTimes(1);
+	});
+});
+
+describe('emoji guide comments (EMOJI-20・API-43)', () => {
+	const emoji = 'at://did:plc:maker/blue.moji.collection.item/neko';
+	beforeEach(() => {
+		createRecord.mockReset();
+		deleteRecord.mockReset();
+		getRecord.mockReset();
+		ensureRecord.mockReset();
+		ensureRecord.mockResolvedValue({});
+		(languagePreferences as { postLanguage?: string }).postLanguage = 'ja';
+	});
+
+	it('writes a plain comment with the posting language and asks the AppView to index it', async () => {
+		const uri = `at://${did}/${EMOJI_COMMENT}/3mcomment`;
+		createRecord.mockResolvedValue({ data: { uri, cid: 'bafycomment' } });
+		ensureRecord.mockRejectedValue(new Error('offline'));
+
+		const result = await createEmojiComment(emoji, '  かわいい https://example.com \n');
+
+		expect(result.data.uri).toBe(uri);
+		const call = createRecord.mock.calls[0][0];
+		expect(call).toMatchObject({ repo: did, collection: EMOJI_COMMENT });
+		expect(call.record).toEqual({
+			$type: EMOJI_COMMENT,
+			subject: emoji,
+			text: 'かわいい https://example.com',
+			langs: ['ja'],
+			createdAt: expect.any(String),
+		});
+		// facet は付けない（URL もリンクにしない）。
+		expect(call.record).not.toHaveProperty('facets');
+		expect(ensureRecord).toHaveBeenCalledWith(uri, 'bafycomment');
+	});
+
+	it('deletes only the viewer own comment', async () => {
+		deleteRecord.mockResolvedValue({});
+		await deleteEmojiComment(`at://${did}/${EMOJI_COMMENT}/3mmine`, 'bafymine');
+		expect(deleteRecord).toHaveBeenCalledWith({
+			repo: did,
+			collection: EMOJI_COMMENT,
+			rkey: '3mmine',
+		});
+		expect(ensureRecord).toHaveBeenCalledWith(`at://${did}/${EMOJI_COMMENT}/3mmine`, 'bafymine');
+
+		await expect(
+			deleteEmojiComment(`at://did:plc:someone/${EMOJI_COMMENT}/3mother`),
+		).rejects.toThrow();
+		expect(deleteRecord).toHaveBeenCalledTimes(1);
+	});
+
+	it('removes comments in the full data deletion', () => {
+		expect(NAGI_ACCOUNT_DATA_COLLECTIONS).toContain(EMOJI_COMMENT);
 	});
 });

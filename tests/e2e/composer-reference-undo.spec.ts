@@ -98,7 +98,7 @@ async function insertReferences(page: Page) {
 	// 候補を選んだ後、入力欄へフォーカスが戻るのを待つ。
 	await expect(input).toBeFocused();
 	await input.pressSequentially(':sta');
-	await page.locator('.mention-suggestions-portal').getByText('star').click();
+	await page.locator('.mention-suggestions-portal').getByRole('option', { name: /star/ }).click();
 	await expect(input).toBeFocused();
 	// 入力欄は500ms以内の続いた編集を1回の取り消しにまとめるので、入力と削除を分ける。
 	await page.waitForTimeout(600);

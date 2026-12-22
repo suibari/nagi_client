@@ -23,6 +23,66 @@ describe('resolveOAuthDeployment', () => {
 		});
 	});
 
+	it('keeps the production origin even when NAGI_CLIENT_ORIGIN is set', () => {
+		for (const env of [
+			{ VERCEL_ENV: 'production', NAGI_CLIENT_ORIGIN: 'https://nagi-dev.suibari.com' },
+			{ NAGI_CLIENT_ORIGIN: 'https://nagi-dev.suibari.com' },
+		]) {
+			expect(resolveOAuthDeployment(env)).toEqual({
+				clientOrigin: 'https://nagi.suibari.com',
+				clientId: 'https://nagi.suibari.com/client-metadata.json',
+				redirectUri: 'https://nagi.suibari.com/oauth/callback',
+			});
+		}
+	});
+
+	it('uses NAGI_CLIENT_ORIGIN for the develop Preview instead of the branch URL', () => {
+		expect(
+			resolveOAuthDeployment({
+				VERCEL_ENV: 'preview',
+				VERCEL_BRANCH_URL: 'nagi-client-git-develop-suibari.vercel.app',
+				NAGI_CLIENT_ORIGIN: 'https://nagi-dev.suibari.com',
+			}),
+		).toEqual({
+			clientOrigin: 'https://nagi-dev.suibari.com',
+			clientId: 'https://nagi-dev.suibari.com/client-metadata.json',
+			redirectUri: 'https://nagi-dev.suibari.com/oauth/callback',
+		});
+	});
+
+	it('accepts a trailing slash and treats a blank NAGI_CLIENT_ORIGIN as unset', () => {
+		const branch = { VERCEL_ENV: 'preview', VERCEL_BRANCH_URL: 'nagi-client-git-x.vercel.app' };
+		expect(
+			resolveOAuthDeployment({ ...branch, NAGI_CLIENT_ORIGIN: 'https://nagi-dev.suibari.com/' })
+				.clientOrigin,
+		).toBe('https://nagi-dev.suibari.com');
+		expect(resolveOAuthDeployment({ ...branch, NAGI_CLIENT_ORIGIN: ' ' }).clientOrigin).toBe(
+			'https://nagi-client-git-x.vercel.app',
+		);
+	});
+
+	it.each([
+		'nagi-dev.suibari.com',
+		'http://nagi-dev.suibari.com',
+		'https://nagi-dev.suibari.com/oauth/callback',
+		'https://nagi-dev.suibari.com?x=1',
+		'https://nagi-dev.suibari.com:8443',
+		'https://user@nagi-dev.suibari.com',
+	])('rejects NAGI_CLIENT_ORIGIN=%s', (value) => {
+		expect(() =>
+			resolveOAuthDeployment({ VERCEL_ENV: 'preview', NAGI_CLIENT_ORIGIN: value }),
+		).toThrow('NAGI_CLIENT_ORIGIN must be an https origin');
+	});
+
+	it('refuses to point a Preview at the production origin', () => {
+		expect(() =>
+			resolveOAuthDeployment({
+				VERCEL_ENV: 'preview',
+				NAGI_CLIENT_ORIGIN: 'https://nagi.suibari.com',
+			}),
+		).toThrow('must not be the production origin');
+	});
+
 	it('fails Preview builds that cannot determine the stable branch URL', () => {
 		expect(() => resolveOAuthDeployment({ VERCEL_ENV: 'preview' })).toThrow(
 			'VERCEL_BRANCH_URL is required',
@@ -40,6 +100,43 @@ describe('resolveOAuthDeployment', () => {
 });
 
 describe('createOAuthClientMetadata', () => {
+	it('keeps the production metadata unchanged', () => {
+		expect(createOAuthClientMetadata(resolveOAuthDeployment({}), 'atproto')).toEqual({
+			client_id: 'https://nagi.suibari.com/client-metadata.json',
+			client_name: 'Nagi',
+			client_uri: 'https://nagi.suibari.com',
+			tos_uri: 'https://nagi.suibari.com/terms',
+			policy_uri: 'https://nagi.suibari.com/privacy',
+			redirect_uris: ['https://nagi.suibari.com/oauth/callback'],
+			grant_types: ['authorization_code', 'refresh_token'],
+			response_types: ['code'],
+			scope: 'atproto',
+			token_endpoint_auth_method: 'none',
+			application_type: 'web',
+			dpop_bound_access_tokens: true,
+		});
+	});
+
+	it('describes the develop Preview on nagi-dev with the production scope', () => {
+		const deployment = resolveOAuthDeployment({
+			VERCEL_ENV: 'preview',
+			VERCEL_BRANCH_URL: 'nagi-client-git-develop-suibari.vercel.app',
+			NAGI_CLIENT_ORIGIN: 'https://nagi-dev.suibari.com',
+		});
+		const scope = 'atproto repo:example.record';
+		const production = createOAuthClientMetadata(resolveOAuthDeployment({}), scope);
+
+		expect(createOAuthClientMetadata(deployment, scope)).toEqual({
+			...production,
+			client_id: 'https://nagi-dev.suibari.com/client-metadata.json',
+			client_name: 'Nagi Preview',
+			client_uri: 'https://nagi-dev.suibari.com',
+			tos_uri: 'https://nagi-dev.suibari.com/terms',
+			policy_uri: 'https://nagi-dev.suibari.com/privacy',
+			redirect_uris: ['https://nagi-dev.suibari.com/oauth/callback'],
+		});
+	});
+
 	it('keeps the client ID and callback on the resolved origin', () => {
 		const deployment = resolveOAuthDeployment({
 			VERCEL_ENV: 'preview',

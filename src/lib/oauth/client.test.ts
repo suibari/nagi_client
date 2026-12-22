@@ -5,6 +5,7 @@ import {
 	BLUESKY_VIEW_SCOPES,
 	buildScope,
 	CROSSPOST_SCOPE,
+	EMOJI_COMMENT_COLLECTION_SCOPE,
 	revokeOrDropStored,
 	sessionDeletionDiagnostic,
 	STANDARD_SITE_COLLECTION_SCOPES,
@@ -24,6 +25,18 @@ describe('buildScope', () => {
 		expect(TRILINES_COLLECTION_SCOPE).toBe('repo:com.suibari.trilinesat.diary');
 		expect(base).toContain(TRILINES_COLLECTION_SCOPE);
 		expect(base).toContain('rpc:com.suibari.nagi.generateTrilinesAssist?aud=*');
+	});
+	it('includes the reaction emoji suggestions RPC (EMOJI-15)', () => {
+		expect(buildScope().split(' ')).toContain('rpc:com.suibari.nagi.suggestEmojis?aud=*');
+	});
+
+	it('always includes the emoji comment collection and its list RPC (AUTH-03)', () => {
+		const base = buildScope().split(' ');
+		expect(EMOJI_COMMENT_COLLECTION_SCOPE).toBe('repo:com.suibari.nagi.emojiExplanationComment');
+		expect(base).toContain(EMOJI_COMMENT_COLLECTION_SCOPE);
+		expect(base).toContain('rpc:com.suibari.nagi.getEmojiComments?aud=*');
+		// 以前の解説は認証不要なので要求しない。
+		expect(base.some((scope) => scope.includes('getEmojiExplanationHistory'))).toBe(false);
 	});
 
 	it('always includes standard.site and keeps Bluesky crossposting optional', () => {

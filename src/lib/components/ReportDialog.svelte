@@ -13,6 +13,7 @@
 	import type {
 		ActorView,
 		ContentMuteType,
+		EmojiCommentView,
 		EmojiView,
 		PostView,
 		ReactionSenderView,
@@ -32,6 +33,7 @@
 	let {
 		post,
 		emoji,
+		emojiComment,
 		reactionMode = false,
 		onclose,
 	}: {
@@ -39,13 +41,25 @@
 		post?: PostView;
 		/** カスタム絵文字そのものの通報（MOD-08）。 */
 		emoji?: EmojiView;
+		/** えもじずかんのコメントの通報（MOD-11）。「自分には表示しない」は出さない。 */
+		emojiComment?: EmojiCommentView;
 		/** リアクションの通報（自分の投稿に付いたもの）。送り手は AppView の全件から選ぶ（MOD-04）。 */
 		reactionMode?: boolean;
 		onclose: () => void;
 	} = $props();
 
 	const COMMENT_MAX = 1000;
-	const kind = $derived(emoji ? 'emoji' : reactionMode ? 'reaction' : post?.isBot ? 'bot' : 'post');
+	const kind = $derived(
+		emoji
+			? 'emoji'
+			: emojiComment
+				? 'emojiComment'
+				: reactionMode
+					? 'reaction'
+					: post?.isBot
+						? 'bot'
+						: 'post',
+	);
 
 	// 表示中の reactions は5人までしか入らず、ミュートした相手も除かれているので使わない。
 	let senders = $state<ReactionSenderView[] | undefined>();
@@ -93,8 +107,10 @@
 
 	let reason = $state<ReportReason | undefined>(undefined);
 	// MOD-06: botたんの返答へのFBは改善の材料を送る用途なので、最初は表示したままにする。
+	// コメント単位のミュートは無いので、コメントの通報では非表示の選択肢を出さない（MOD-11）。
+	const canHideForMe = $derived(kind !== 'emojiComment');
 	// svelte-ignore state_referenced_locally
-	let hideForMe = $state(kind !== 'bot');
+	let hideForMe = $state(kind !== 'bot' && kind !== 'emojiComment');
 	let muteFailed = $state(false);
 
 	/** リアクションのミュートは送り手と投稿の組に結び付ける。 */
@@ -137,11 +153,13 @@
 	const title = $derived(
 		kind === 'emoji'
 			? m.reportTitleEmoji()
-			: kind === 'reaction'
-				? m.reportTitleReaction()
-				: kind === 'bot'
-					? m.reportTitleBot()
-					: m.reportTitlePost(),
+			: kind === 'emojiComment'
+				? m.reportTitleEmojiComment()
+				: kind === 'reaction'
+					? m.reportTitleReaction()
+					: kind === 'bot'
+						? m.reportTitleBot()
+						: m.reportTitlePost(),
 	);
 
 	async function loadSenders() {
@@ -170,14 +188,16 @@
 
 	async function submit() {
 		if (!canSubmit || !reason || !isCurrent()) return;
-		const target = hideForMe ? muteTarget() : undefined;
+		const target = hideForMe && canHideForMe ? muteTarget() : undefined;
 		busy = true;
 		error = '';
 		needsAuthorization = false;
 		try {
 			const subject = emoji
 				? { emoji: emoji.uri }
-				: { uri: post!.uri, ...(reactionMode && reactorDid ? { reactor: reactorDid } : {}) };
+				: emojiComment
+					? { emojiComment: emojiComment.uri }
+					: { uri: post!.uri, ...(reactionMode && reactorDid ? { reactor: reactorDid } : {}) };
 			await createReport({
 				subject,
 				reason,
@@ -284,21 +304,21 @@
 						</label>
 					{/each}
 				</fieldset>
-				<label class="hide-for-me">
-					<input type="checkbox" bind:checked={hideForMe} />
-					<span class="option-text">
-						<span class="option-name"
-							>{kind === 'emoji'
-								? m.emojiMenuMute()
-								: kind === 'reaction'
-									? m.reportMuteReaction()
-									: m.reportMutePost()}</span
-						>
-						<span class="option-meta"
-							>{kind === 'emoji' ? m.reportMuteEmojiNote() : m.reportHideForMeNote()}</span
-						>
-					</span>
-				</label>
+				{#if canHideForMe}<label class="hide-for-me">
+						<input type="checkbox" bind:checked={hideForMe} />
+						<span class="option-text">
+							<span class="option-name"
+								>{kind === 'emoji'
+									? m.emojiMenuMute()
+									: kind === 'reaction'
+										? m.reportMuteReaction()
+										: m.reportMutePost()}</span
+							>
+							<span class="option-meta"
+								>{kind === 'emoji' ? m.reportMuteEmojiNote() : m.reportHideForMeNote()}</span
+							>
+						</span>
+					</label>{/if}
 				<label class="comment">
 					<span class="legend">{m.reportCommentLabel()}</span>
 					<textarea
@@ -341,7 +361,7 @@
 		display: grid;
 		place-items: center;
 		padding: 16px;
-		background: color-mix(in srgb, var(--bg) 82%, #000);
+		background: var(--scrim);
 	}
 	.report-dialog {
 		display: grid;

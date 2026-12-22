@@ -48,6 +48,8 @@
 	--advent-shadow: rgba(0, 0, 0, 0.35);
 	--advent-glow: rgba(243, 201, 107, 0.45);
 	--advent-veil: rgba(4, 10, 18, 0.82);
+	/* 標準ダイアログの外側（UI-03）。テーマで変えない。 */
+	--scrim: rgb(0 0 0 / 0.45);
 	/* 初凪（SEASON-08〜12）。紙は紙の色のまま、テーマで反転させない。 */
 	--hatsunagi-paper: #fbf7ee;
 	--hatsunagi-paper-edge: #e8dfcc;
@@ -84,7 +86,6 @@
 	--bg-inset: var(--surface-2);
 	--bg-hover: var(--surface-3);
 	--bg-pressed: #d3dddd;
-	--bg-veil: var(--bg);
 
 	/* semantic: content */
 	--text: var(--color-text-main);
@@ -256,7 +257,6 @@
 	--bg-inset: var(--surface-2);
 	--bg-hover: var(--surface-3);
 	--bg-pressed: #3b4545;
-	--bg-veil: var(--bg);
 
 	--text: var(--color-text-main);
 	--text-strong: var(--text);
@@ -385,7 +385,6 @@
 		--bg-inset: var(--surface-2);
 		--bg-hover: var(--surface-3);
 		--bg-pressed: #3b4545;
-		--bg-veil: var(--bg);
 		--text: var(--color-text-main);
 		--text-strong: var(--text);
 		--text-muted: var(--color-text-sub);
@@ -899,7 +898,6 @@
 	--bg-inset: var(--theme-surface-2);
 	--bg-hover: var(--theme-surface-3);
 	--bg-pressed: var(--theme-bg-pressed);
-	--bg-veil: var(--theme-bg);
 	--text: var(--theme-text);
 	--text-strong: var(--theme-text-strong);
 	--text-muted: var(--theme-text-muted);

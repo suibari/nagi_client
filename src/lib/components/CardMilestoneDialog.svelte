@@ -51,7 +51,7 @@
 		display: grid;
 		place-items: center;
 		padding: 20px;
-		background: rgb(0 0 0 / 0.62);
+		background: var(--scrim);
 	}
 	.milestone-dialog {
 		display: grid;

@@ -186,7 +186,7 @@ test('タッチでリアクションを長押しすると、メニューの先�
 	await expect(menu).toContainText(NEKO_JA);
 	await expect(menu).toContainText('えもじずかん');
 	await expect(menu.locator('img[alt="neko"]')).toBeVisible();
-	await expect(menu.getByRole('menuitem').first()).toHaveText('お気に入りから外す');
+	await expect(menu.getByRole('menuitem').first()).toHaveText('くわしく見る');
 	expect(calls.some((call) => /putRecord|createRecord|deleteRecord/.test(call))).toBe(false);
 	await context.close();
 });
@@ -416,4 +416,252 @@ test('解説の無い絵文字のメニューには「解説を報告」を出�
 	await post(page).getByRole('button', { name: /🎉/ }).click({ button: 'right' });
 	await expect(page.getByRole('menu')).toBeVisible();
 	await expect(page.getByRole('menuitem', { name: '解説を報告' })).toHaveCount(0);
+});
+
+// ---- `:` 候補の下端の意味（EMOJI-14） ----
+
+const SUGGEST_MAKER = 'did:plc:emoji-maker';
+const suggestEmoji = (name: string) => ({
+	uri: `at://${SUGGEST_MAKER}/blue.moji.collection.item/${name}`,
+	cid: `bafy-${name}`,
+	did: SUGGEST_MAKER,
+	name: `:${name}:`,
+	url: `/api/emoji-asset/${SUGGEST_MAKER}/${name}/bafy-${name}`,
+	mediaType: 'image/png',
+});
+const SUGGEST_NEKO = suggestEmoji('neko');
+const SUGGEST_NEMUI = suggestEmoji('nemui');
+/** 英語の解説だけが無い絵文字。 */
+const SUGGEST_NEJI = suggestEmoji('neji');
+const NEJI_JA = 'ねじを巻くように、気合を入れ直したいときに使う絵文字だよ。';
+const SUGGEST_ACTORS = [
+	{ did: 'did:plc:alice', handle: 'alice.test', displayName: 'アリス' },
+	{ did: 'did:plc:alina', handle: 'alina.test', displayName: 'アリナ' },
+];
+
+async function mockSuggest(
+	page: Page,
+	{
+		locale = 'ja',
+		explanations = 'ok',
+		emojis = [SUGGEST_NEKO, SUGGEST_NEMUI, SUGGEST_NEJI],
+		delayMs = 0,
+		unicode = [],
+	}: {
+		locale?: string;
+		explanations?: 'ok' | 'fail';
+		emojis?: ReturnType<typeof suggestEmoji>[];
+		delayMs?: number;
+		unicode?: { emoji: string; labelJa: string; labelEn: string }[];
+	} = {},
+) {
+	const explanationRequests: string[][] = [];
+	await page.addInitScript((locale) => localStorage.setItem('nagi-locale', locale), locale);
+	await page.route('**/api/emoji-asset/**', (route) =>
+		route.fulfill({
+			status: 200,
+			contentType: 'image/svg+xml',
+			body: '<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><rect width="8" height="8" fill="#8ce"/></svg>',
+		}),
+	);
+	await page.route('**/xrpc/**', async (route) => {
+		const url = new URL(route.request().url());
+		const method = url.pathname.split('/').pop() ?? '';
+		if (method === 'com.suibari.nagi.searchEmojis')
+			return route.fulfill({ json: { emojis, unicode } });
+		if (method === 'com.suibari.nagi.searchActors')
+			return route.fulfill({ json: { actors: SUGGEST_ACTORS } });
+		if (method === 'com.suibari.nagi.getEmojiExplanations') {
+			const uris = url.searchParams.getAll('uris');
+			explanationRequests.push(uris);
+			if (delayMs) await new Promise((resolve) => setTimeout(resolve, delayMs));
+			if (explanations === 'fail') return route.fulfill({ status: 500, json: { error: 'x' } });
+			return route.fulfill({
+				json: {
+					explanations: uris.flatMap((uri) =>
+						uri === SUGGEST_NEKO.uri
+							? [{ uri, short: { ja: NEKO_JA, en: NEKO_EN }, long: { ja: NEKO_JA, en: NEKO_EN } }]
+							: uri === SUGGEST_NEJI.uri
+								? [{ uri, short: { ja: NEJI_JA, en: '' }, long: { ja: NEJI_JA, en: '' } }]
+								: [],
+					),
+				},
+			});
+		}
+		return route.fulfill({
+			json: { items: [], folders: [], uris: [], records: [], drafts: [], emojis: [] },
+		});
+	});
+	return { explanationRequests };
+}
+
+async function openSuggest(page: Page, query = ':ne', beforeType?: () => Promise<void>) {
+	await page.goto('/dev/e2e/post-edit');
+	const fixture = page.getByTestId('post-edit-fixture');
+	await fixture.getByRole('button', { name: /その他の投稿操作|More post actions/ }).click();
+	await fixture.getByRole('menuitem', { name: /^(編集|Edit)$/ }).click();
+	const input = fixture.locator('.inline-edit').locator('.cm-content, textarea.composer-input');
+	await input.fill('');
+	await beforeType?.();
+	await input.pressSequentially(query);
+	await expect(suggestOptions(page).first()).toBeVisible();
+	return input;
+}
+
+const suggestPortal = (page: Page) => page.locator('.mention-suggestions-portal');
+const suggestOptions = (page: Page) => suggestPortal(page).getByRole('option');
+const suggestOption = (page: Page, name: string) =>
+	suggestOptions(page).filter({ hasText: `:${name}:` });
+const meaning = (page: Page) => page.getByTestId('emoji-suggestion-meaning');
+const meaningHeight = async (page: Page) =>
+	(await meaning(page).boundingBox())?.height ?? Number.NaN;
+
+test('`:` 候補の下端に、選ばれている絵文字の名前と意味を出し、矢印キーで追随する（EMOJI-14）', async ({
+	page,
+}) => {
+	const { explanationRequests } = await mockSuggest(page);
+	await openSuggest(page);
+	await expect(meaning(page)).toContainText(':neko:');
+	await expect(meaning(page)).toContainText(NEKO_JA);
+	await expect(meaning(page)).toHaveAttribute('aria-live', 'polite');
+	const withMeaning = await meaningHeight(page);
+	await page.keyboard.press('ArrowDown');
+	await expect(suggestOption(page, 'nemui')).toHaveAttribute('aria-selected', 'true');
+	await expect(meaning(page)).toHaveText(':nemui:');
+	// 解説が無くても高さを変えない。
+	expect(await meaningHeight(page)).toBe(withMeaning);
+	await page.keyboard.press('ArrowUp');
+	await expect(meaning(page)).toContainText(NEKO_JA);
+	// 一度引いた解説は問い直さない。NSID などは出さない。
+	expect(explanationRequests.flat().filter((uri) => uri === SUGGEST_NEKO.uri)).toHaveLength(1);
+	await expect(suggestPortal(page)).not.toContainText(/com\.suibari|blue\.moji|at:\/\//);
+	// Enter は今までどおり選ばれている候補を入れる。
+	await page.keyboard.press('Enter');
+	await expect(suggestPortal(page)).toHaveCount(0);
+	await expect(page.locator('.inline-edit')).toContainText(':neko:');
+});
+
+test('`:` 候補にマウスを乗せると選択が動き、下端が追随し、Enterでその行を入れる（EMOJI-14）', async ({
+	page,
+}) => {
+	await mockSuggest(page);
+	await openSuggest(page);
+	await suggestOption(page, 'nemui').hover();
+	await expect(suggestOption(page, 'nemui')).toHaveAttribute('aria-selected', 'true');
+	await expect(suggestOption(page, 'neko')).toHaveAttribute('aria-selected', 'false');
+	await expect(meaning(page)).toHaveText(':nemui:');
+	await suggestOption(page, 'neko').hover();
+	await expect(meaning(page)).toContainText(NEKO_JA);
+	await suggestOption(page, 'nemui').hover();
+	await page.keyboard.press('Enter');
+	await expect(page.locator('.inline-edit')).toContainText(':nemui:');
+	await expect(page.locator('.inline-edit')).not.toContainText(':neko:');
+});
+
+test('英語表示では英語の意味を出し、英語の解説が無ければ名前だけにする（EMOJI-14）', async ({
+	page,
+}) => {
+	await mockSuggest(page, { locale: 'en' });
+	await openSuggest(page);
+	await expect(meaning(page)).toContainText(NEKO_EN);
+	await expect(meaning(page)).not.toContainText(NEKO_JA);
+	await suggestOption(page, 'neji').hover();
+	await expect(meaning(page)).toHaveText(':neji:');
+});
+
+test('取得中と取得の失敗では、同じ高さのまま名前だけを出す（EMOJI-14）', async ({ page }) => {
+	await mockSuggest(page, { explanations: 'fail', delayMs: 600 });
+	await openSuggest(page);
+	await expect(meaning(page)).toHaveAttribute('aria-busy', 'true');
+	await expect(meaning(page)).toHaveText(':neko:');
+	const loading = await meaningHeight(page);
+	await expect(meaning(page)).toHaveAttribute('aria-busy', 'false');
+	await expect(meaning(page)).toHaveText(':neko:');
+	expect(await meaningHeight(page)).toBe(loading);
+	expect(loading).toBeGreaterThan(40);
+});
+
+test('Unicode 絵文字が選ばれているときは下端を出さず、Escで候補を閉じる（EMOJI-14）', async ({
+	page,
+}) => {
+	const { explanationRequests } = await mockSuggest(page, {
+		emojis: [SUGGEST_NEKO],
+		unicode: [{ emoji: '🐱', labelJa: 'ねこ', labelEn: 'cat' }],
+	});
+	await openSuggest(page, ':cat');
+	const unicode = suggestOptions(page)
+		.filter({ hasNot: page.locator('img') })
+		.first();
+	await expect(unicode).toBeVisible();
+	await unicode.hover();
+	await expect(unicode).toHaveAttribute('aria-selected', 'true');
+	await expect(meaning(page)).toBeHidden();
+	expect(explanationRequests.flat().every((uri) => uri === SUGGEST_NEKO.uri)).toBe(true);
+	await page.keyboard.press('Escape');
+	await expect(suggestPortal(page)).toHaveCount(0);
+});
+
+test('候補が多いときはホイールで一覧をスクロールでき、ホバーで勝手に戻らない（EMOJI-14）', async ({
+	page,
+}) => {
+	const many = Array.from({ length: 14 }, (_, index) => suggestEmoji(`ne${index}`));
+	await mockSuggest(page, { emojis: many });
+	await openSuggest(page);
+	const list = suggestPortal(page).getByRole('listbox');
+	await list.hover();
+	await page.mouse.wheel(0, 400);
+	await expect.poll(() => list.evaluate((el) => el.scrollTop)).toBeGreaterThan(100);
+	const scrolled = await list.evaluate((el) => el.scrollTop);
+	await page.mouse.move(10, 10);
+	await list.hover({ position: { x: 40, y: 10 } });
+	await page.waitForTimeout(300);
+	expect(await list.evaluate((el) => el.scrollTop)).toBe(scrolled);
+	await expect(meaning(page)).toBeVisible();
+});
+
+test('@メンションの候補はホバーで選択を動かさず、下端も出さない（EMOJI-14）', async ({ page }) => {
+	await mockSuggest(page);
+	await openSuggest(page, '@ali');
+	const options = suggestOptions(page);
+	await expect(options).toHaveCount(2);
+	await options.nth(1).hover();
+	await page.waitForTimeout(200);
+	await expect(options.nth(0)).toHaveAttribute('aria-selected', 'true');
+	await expect(options.nth(1)).toHaveAttribute('aria-selected', 'false');
+	await expect(meaning(page)).toHaveCount(0);
+});
+
+test('タッチでは最初の候補の意味を出し、タップですぐに確定する（EMOJI-14）', async ({
+	browser,
+}) => {
+	const context = await browser.newContext({
+		hasTouch: true,
+		isMobile: true,
+		viewport: { width: 390, height: 800 },
+	});
+	const page = await context.newPage();
+	await mockSuggest(page);
+	await openSuggest(page);
+	await expect(meaning(page)).toContainText(NEKO_JA);
+	await suggestOption(page, 'nemui').tap();
+	await expect(suggestPortal(page)).toHaveCount(0);
+	await expect(page.locator('.inline-edit')).toContainText(':nemui:');
+	await context.close();
+});
+
+test('止まったカーソルの上に `:` 候補が出ても、最初の候補を選んだままにする（EMOJI-14）', async ({
+	page,
+}) => {
+	await mockSuggest(page);
+	await openSuggest(page, ':ne', async () => {
+		// 候補の2行目あたりにカーソルを置いたまま打つ。
+		const box = await page.locator('.inline-edit').boundingBox();
+		if (!box) throw new Error('editor is not visible');
+		await page.mouse.move(box.x + 120, box.y + 160);
+	});
+	await page.waitForTimeout(300);
+	await expect(suggestOption(page, 'neko')).toHaveAttribute('aria-selected', 'true');
+	await expect(meaning(page)).toContainText(NEKO_JA);
+	await page.keyboard.press('Enter');
+	await expect(page.locator('.inline-edit')).toContainText(':neko:');
 });

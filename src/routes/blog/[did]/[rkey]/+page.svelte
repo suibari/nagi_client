@@ -321,6 +321,7 @@
 				showReactors={$session?.did === post.author.did}
 				bind:pickerOpen={bottomPickerOpen}
 				pickerAnchor={bottomReactionButton}
+				suggest
 			/>
 			<div class="blog-action-buttons">
 				<Button

@@ -1,18 +1,62 @@
 <script lang="ts">
 	import { i18n, m } from '$lib/i18n/i18n.svelte';
 	import BluemojiMedia from '$lib/components/BluemojiMedia.svelte';
+	import { emojiCardHost } from '$lib/emoji/emojiCardHost.svelte';
 	import { explanationPopover } from '$lib/emoji/explanationPopover.svelte';
 	import { explanationText } from '$lib/emoji/explanations';
 
 	/**
 	 * 絵文字の解説のポップオーバー（EMOJI-09）。ルートのレイアウトに1つだけ置く。
-	 * 触れない吹き出しなので、ポインタの操作は下の要素へ通す。
+	 * 説明の部分だけを tooltip とし、詳細（EMOJI-16）への入口はその外に置く（tooltip は操作要素を持てない）。
+	 * 近くの絵文字やリアクションを隠さないよう、ポインタを受けるのは入口のボタンだけにする。
 	 */
 	const ID = 'emoji-explanation-popover';
 	const MARGIN = 8;
 	let popup = $state<HTMLDivElement>();
+	let details = $state<HTMLButtonElement>();
 	let style = $state('');
 	const current = $derived(explanationPopover.current);
+
+	$effect(() => {
+		explanationPopover.surface = popup;
+		explanationPopover.focusDetails = () => {
+			if (!details) return false;
+			details.focus({ preventScroll: true });
+			return true;
+		};
+		return () => {
+			explanationPopover.surface = undefined;
+			explanationPopover.focusDetails = undefined;
+		};
+	});
+
+	function openDetails() {
+		const state = current;
+		if (!state) return;
+		explanationPopover.hide();
+		// 詳細を閉じたら、開いた絵文字へフォーカスを戻す。
+		if (state.anchor.isConnected) explanationPopover.refocus(state.anchor);
+		emojiCardHost.open({ item: { emoji: state.emoji }, fallback: state.explanation });
+	}
+
+	function detailsKeydown(event: KeyboardEvent) {
+		const anchor = current?.anchor;
+		if (!anchor || event.key !== 'Tab' || event.altKey || event.ctrlKey || event.metaKey) return;
+		if (event.shiftKey) {
+			event.preventDefault();
+			explanationPopover.refocus(anchor);
+			return;
+		}
+		// 対象へフォーカスを戻してから既定の Tab を進めれば、対象の次の要素へ移る。
+		explanationPopover.hide();
+		explanationPopover.refocus(anchor);
+	}
+
+	function focusout(event: FocusEvent) {
+		const next = event.relatedTarget;
+		if (explanationPopover.contains(next) || next === current?.anchor) return;
+		explanationPopover.hide();
+	}
 
 	$effect(() => {
 		const state = current;
@@ -38,10 +82,15 @@
 		if (!current) return;
 		const close = () => explanationPopover.hide();
 		const keydown = (event: KeyboardEvent) => {
-			if (event.key === 'Escape') close();
+			if (event.key !== 'Escape') return;
+			const anchor = current?.anchor;
+			const inside = explanationPopover.contains(document.activeElement);
+			close();
+			if (inside && anchor?.isConnected) explanationPopover.refocus(anchor);
 		};
 		const outside = (event: PointerEvent) => {
-			if (!current?.anchor.contains(event.target as Node)) close();
+			const target = event.target as Node;
+			if (!current?.anchor.contains(target) && !explanationPopover.contains(target)) close();
 		};
 		window.addEventListener('scroll', close, { capture: true, passive: true });
 		document.addEventListener('keydown', keydown);
@@ -55,20 +104,36 @@
 </script>
 
 {#if current}
-	<div class="emoji-explanation" id={ID} role="tooltip" bind:this={popup} {style}>
-		<span class="emoji-explanation-title">{m.emojiExplanationTitle()}</span>
-		<div class="emoji-explanation-head">
-			<BluemojiMedia
-				class="emoji-explanation-image"
-				emoji={current.emoji}
-				loading="eager"
-				nameTitle={false}
-			/>
-			<strong class="emoji-explanation-name">{current.name}</strong>
+	<div class="emoji-explanation" bind:this={popup} {style} onfocusout={focusout}>
+		<div class="emoji-explanation-body" id={ID} role="tooltip">
+			<span class="emoji-explanation-title">{m.emojiExplanationTitle()}</span>
+			<div class="emoji-explanation-head">
+				<BluemojiMedia
+					class="emoji-explanation-image"
+					emoji={current.emoji}
+					loading="eager"
+					nameTitle={false}
+				/>
+				<strong class="emoji-explanation-name">{current.name}</strong>
+			</div>
+			{#if current.explanation}<p class="emoji-explanation-text" lang={i18n.locale}>
+					{explanationText(current.explanation, i18n.locale)}
+				</p>{/if}
 		</div>
-		{#if current.explanation}<p class="emoji-explanation-text" lang={i18n.locale}>
-				{explanationText(current.explanation, i18n.locale)}
-			</p>{/if}
+		<button
+			type="button"
+			class="emoji-explanation-details"
+			bind:this={details}
+			aria-label={m.emojiGuideDetailsAria({ name: current.name })}
+			onpointerenter={(event) => {
+				if (event.pointerType === 'mouse') explanationPopover.stay();
+			}}
+			onpointerleave={(event) => {
+				if (event.pointerType === 'mouse') explanationPopover.leave();
+			}}
+			onclick={openDetails}
+			onkeydown={detailsKeydown}>{m.emojiExplanationDetails()}</button
+		>
 	</div>
 {/if}
 
@@ -88,6 +153,32 @@
 		font-size: 0.85rem;
 		line-height: 1.6;
 		pointer-events: none;
+	}
+	.emoji-explanation-body {
+		display: grid;
+		gap: 4px;
+	}
+	.emoji-explanation-details {
+		justify-self: end;
+		min-block-size: 32px;
+		padding: 4px 12px;
+		border: 1px solid var(--line-strong);
+		border-radius: 999px;
+		background: transparent;
+		color: var(--text-sub);
+		font: inherit;
+		font-size: 0.8rem;
+		font-weight: 600;
+		cursor: pointer;
+		pointer-events: auto;
+	}
+	.emoji-explanation-details:hover {
+		background: var(--bg-hover);
+		color: var(--text);
+	}
+	.emoji-explanation-details:focus-visible {
+		outline: 2px solid var(--accent-strong);
+		outline-offset: 2px;
 	}
 	.emoji-explanation-title {
 		color: var(--text-faint);

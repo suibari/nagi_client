@@ -66,7 +66,7 @@
 		overscroll-behavior: contain;
 	}
 	dialog::backdrop {
-		background: rgb(0 0 0 / 0.72);
+		background: var(--scrim);
 	}
 	.panel {
 		display: flex;

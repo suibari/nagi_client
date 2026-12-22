@@ -624,6 +624,15 @@
 		);
 	}
 
+	/** おたすけの絵文字候補（POST-17）。insertEmoji と違い、選択範囲を消さない。 */
+	export function insertEmojiAfterSelection(emoji: EmojiView) {
+		if (disabled) return;
+		const at = selectionEnd();
+		const end = at + emoji.name.length;
+		insertText([{ at, text: emoji.name }], end, end);
+		emojis = [...emojis, { start: at, end, emoji }].sort((a, b) => a.start - b.start);
+	}
+
 	/**
 	 * `#tag ` を差し込む。タグ facet は直前が空白か行頭のときだけ付くので、
 	 * 文字に続いていれば空白を補う。後ろに空白が無ければ1つ足して続けて打てるようにする。
@@ -846,6 +855,7 @@
 					pending={emojiSuggest.pending}
 					{activeIndex}
 					onchoose={chooseEmoji}
+					onactivate={(index) => (activeIndex = index)}
 				/>
 			{/if}
 		</div>
