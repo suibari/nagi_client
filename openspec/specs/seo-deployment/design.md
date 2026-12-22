@@ -126,23 +126,32 @@ SEO-15では、Pushの購読・解除・消失の検出・サーバー側の無�
 
 **理由と制約**：1.0.1 が依存する satori 0.29.0 には、SVG のエスケープ不備（GHSA-wx4j-mvgx-mqwp、moderate）が残る。共有画像は SVG を外に出さず、resvg で PNG にしてから返す。1.1.0 以降（satori 0.65 以降）は読み込めるが、描画の変化を確かめていないので、上げるときは実描画テストと本番の点検に加え、各カードの見た目を確かめる。Vercel の関数は Node で動くため、点検は workerd ではなく Node の実行で行う。ふりかえりとおみくじは、期間外やデータが無い時期には読み込みの点検だけになる。
 
+### D10. developのPreviewは公開のまま索引から外し、Pushを止める
+
+**課題**：`develop` のPreviewを固定ドメイン `nagi-dev.suibari.com` で公開すると、検索エンジンに拾われうる。本番と同じAppViewにつながるので、Pushを購読すると本番の通知と重なり、共有URLや解析もPreviewの値になりうる。 [SEO-16](spec.md#seo-16) / [SEO-17](spec.md#seo-17)
+
+**採用判断**：`vercel.json` にホスト条件（`has` の `host`）付きの規則を置き、`nagi-dev.suibari.com` の全パスに `X-Robots-Tag: noindex, nofollow` を付ける。PushはPreviewの `PUBLIC_VAPID_KEY` を空にして、既存の判定で購読を作らない。開いているoriginから作る共有URLはnagi-devになるのを許容し、canonical・OGP・sitemapは定数の本番originのままにする。UmamiはSEO-08の条件（本番ビルドかつ本番ホスト）のまま（2026-12-22 オーナー決定、change [add-develop-preview-origin](../../changes/add-develop-preview-origin/design.md)）。
+
+**理由と制約**：Previewはアクセス制限をかけない方針で、noindexは索引の除外だけを担う。同じキーのヘッダーが複数の規則に当たったときの優先はVercelの文書に無いので、X-Robots-Tagを返す規則はすべてnoindexを含める（テストで固定）。どれが勝ってもnagi-devはnoindexになる。Pushを環境変数で止めるのは、コードに環境の分岐を増やさないため。共有URLは開いているoriginで作る作りで、Previewだけ本番へ書き換えると検証中のリンクが本番へ飛ぶ。Vercel Web AnalyticsはPreviewを本番と別の環境として記録する。
+
 ## 実装の入口
 
 現在のコードを調べるための入口。行番号は管理せず、ファイル内の処理名・責務で探す。ファイル移動時はこの一覧を更新する。
 
-| ファイル                                                                                           | 探す処理・責務                  |
-| -------------------------------------------------------------------------------------------------- | ------------------------------- |
-| [src/lib/seo/seo.ts](../../../src/lib/seo/seo.ts)                                                  | PageSeo / SITE_ORIGIN           |
-| [src/routes/sitemap.xml/+server.ts](../../../src/routes/sitemap.xml/+server.ts)                    | 公開URL集合                     |
-| [api/spa.ts](../../../api/spa.ts)                                                                  | shell取得と索引制御             |
-| [api/post-card.tsx](../../../api/post-card.tsx)                                                    | 投稿OGPの非公開境界と添付の選択 |
-| [api/\_card-render.test.ts](../../../api/_card-render.test.ts)                                     | 共有画像の実描画テスト          |
-| [scripts/check-share-images.mjs](../../../scripts/check-share-images.mjs)                          | 本番の共有画像の毎日の点検      |
-| [vite.config.ts](../../../vite.config.ts)                                                          | 静的生成とCSP                   |
-| [src/lib/analytics/umami.ts](../../../src/lib/analytics/umami.ts)                                  | Umamiの読み込み条件と送信属性   |
-| [src/lib/oauth/diagnostics.ts](../../../src/lib/oauth/diagnostics.ts)                              | OAuth診断と認可からの経過日数   |
-| [src/lib/notifications/push-diagnostics.ts](../../../src/lib/notifications/push-diagnostics.ts)    | Push購読の状態遷移の計測        |
-| [src/app.html](../../../src/app.html)、[static/nagi-favicon.png](../../../static/nagi-favicon.png) | ブラウザ用 favicon の指定と画像 |
+| ファイル                                                                                           | 探す処理・責務                      |
+| -------------------------------------------------------------------------------------------------- | ----------------------------------- |
+| [src/lib/seo/seo.ts](../../../src/lib/seo/seo.ts)                                                  | PageSeo / SITE_ORIGIN               |
+| [src/routes/sitemap.xml/+server.ts](../../../src/routes/sitemap.xml/+server.ts)                    | 公開URL集合                         |
+| [api/spa.ts](../../../api/spa.ts)                                                                  | shell取得と索引制御                 |
+| [api/post-card.tsx](../../../api/post-card.tsx)                                                    | 投稿OGPの非公開境界と添付の選択     |
+| [api/\_card-render.test.ts](../../../api/_card-render.test.ts)                                     | 共有画像の実描画テスト              |
+| [scripts/check-share-images.mjs](../../../scripts/check-share-images.mjs)                          | 本番の共有画像の毎日の点検          |
+| [vite.config.ts](../../../vite.config.ts)                                                          | 静的生成とCSP                       |
+| [vercel.json](../../../vercel.json)                                                                | ヘッダー・rewrite・Previewのnoindex |
+| [src/lib/analytics/umami.ts](../../../src/lib/analytics/umami.ts)                                  | Umamiの読み込み条件と送信属性       |
+| [src/lib/oauth/diagnostics.ts](../../../src/lib/oauth/diagnostics.ts)                              | OAuth診断と認可からの経過日数       |
+| [src/lib/notifications/push-diagnostics.ts](../../../src/lib/notifications/push-diagnostics.ts)    | Push購読の状態遷移の計測            |
+| [src/app.html](../../../src/app.html)、[static/nagi-favicon.png](../../../static/nagi-favicon.png) | ブラウザ用 favicon の指定と画像     |
 
 ## 出典と変更時の扱い
 

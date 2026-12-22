@@ -23,7 +23,11 @@ const vercel = JSON.parse(
 	readFileSync(new URL('../../../vercel.json', import.meta.url), 'utf8'),
 ) as {
 	rewrites: { source: string; destination: string }[];
-	headers: { source: string; headers: { key: string; value: string }[] }[];
+	headers: {
+		source: string;
+		has?: { type: string; value: string }[];
+		headers: { key: string; value: string }[];
+	}[];
 };
 
 type Prerender = 'all' | 'entries' | false;
@@ -72,7 +76,9 @@ const routes = collectRoutes();
 const shellRoutes = routes.filter((r) => r.prerendered === false);
 const entryRoutes = routes.filter((r) => r.prerendered === 'entries');
 const rewriteMatchers = vercel.rewrites.map((r) => matcher(r.source));
+// 本番ホストに効く規則だけ。ホスト条件付きの規則は Preview 専用（SEO-16）。
 const noindexMatchers = vercel.headers
+	.filter((h) => !h.has)
 	.filter((h) => h.headers.some((v) => v.key === 'X-Robots-Tag' && /noindex/.test(v.value)))
 	.map((h) => matcher(h.source));
 
@@ -138,6 +144,25 @@ describe('vercel SPA rewrites', () => {
 			.map((r) => r.path)
 			.filter((path) => !NO_SEO_ALLOWLIST.includes(path));
 		expect(missing).toEqual([]);
+	});
+});
+
+describe('develop Preview host (SEO-16)', () => {
+	it('marks every path on nagi-dev as noindex', () => {
+		const hostRules = vercel.headers.filter((h) => h.has);
+		expect(hostRules).toEqual([
+			{
+				source: '/(.*)',
+				has: [{ type: 'host', value: 'nagi-dev.suibari.com' }],
+				headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }],
+			},
+		]);
+		// 同じキーが重なったときの優先はVercelの文書に無い。どれが勝っても noindex になるよう、
+		// X-Robots-Tag を返す規則はすべて noindex を含める。
+		const robots = vercel.headers.flatMap((h) =>
+			h.headers.filter((v) => v.key.toLowerCase() === 'x-robots-tag').map((v) => v.value),
+		);
+		expect(robots.filter((value) => !/noindex/.test(value))).toEqual([]);
 	});
 });
 
