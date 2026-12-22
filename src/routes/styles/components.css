@@ -6540,13 +6540,14 @@ a.about-feature:focus-visible {
 	display: grid;
 	gap: 4px;
 }
-.emoji-page h2 {
+/* .emoji-page の要素向けの規則は、ページ内に開くダイアログの中には当てない（base.css と同じ。#497）。 */
+.emoji-page h2:where(:not(dialog *, [role='dialog'] *)) {
 	margin: 0;
 	font-size: 16px;
 	font-weight: 500;
 	color: var(--text-strong);
 }
-.emoji-page p {
+.emoji-page p:where(:not(dialog *, [role='dialog'] *)) {
 	margin: 0;
 	font-size: 14px;
 }
@@ -6561,11 +6562,11 @@ a.about-feature:focus-visible {
 .emoji-custom-section > [role='alert'] {
 	margin-bottom: 12px;
 }
-.emoji-page label {
+.emoji-page label:where(:not(dialog *, [role='dialog'] *)) {
 	gap: 8px;
 	font-weight: 600;
 }
-.emoji-page label input {
+.emoji-page label input:where(:not(dialog *, [role='dialog'] *)) {
 	min-width: 0;
 	width: 100%;
 	padding: 12px;
