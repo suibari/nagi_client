@@ -133,15 +133,28 @@ Svelteコンポーネントではrunesモードを使用しています。ユニ
 
 ## Vercelへのデプロイ
 
-`develop` ブランチのPreviewでは、Vercelが生成する固定ブランチURLをOAuthの `client_id` とcallbackに自動利用します。現在の固定URLは `https://nagi-client-git-develop-suibaris-projects.vercel.app` です。一般には `<project>-git-develop-<scope>.vercel.app` という形式で、VercelのDeployment画面、GitHubのPreviewリンク、またはビルドログの `VERCEL_BRANCH_URL` でも確認できます。
+OAuthの `client_id` とcallbackは、デプロイ先ごとに次のoriginから組み立てます。
+
+| デプロイ先                  | 正規origin                                                                 |
+| --------------------------- | -------------------------------------------------------------------------- |
+| 本番                        | `https://nagi.suibari.com`（コード内の定数。環境変数は不要で、読みません） |
+| `develop` ブランチのPreview | `https://nagi-dev.suibari.com`（環境変数 `NAGI_CLIENT_ORIGIN` で指定）     |
+| その他のPreview             | Vercelの固定ブランチURL（`VERCEL_BRANCH_URL`）                             |
+
+固定ブランチURLは `<project>-git-<branch>-<scope>.vercel.app` という形式で、VercelのDeployment画面、GitHubのPreviewリンク、またはビルドログの `VERCEL_BRANCH_URL` で確認できます。コミット固有URLや固定ブランチURLから開いた場合は、OAuth stateとcallbackのoriginを一致させるため、パス・クエリ・ハッシュを保って正規originへ自動的に移動します。
 
 VercelのProject Settingsでは次を設定してください。
 
 - Environment Variablesで **Automatically expose System Environment Variables** を有効化する。Previewビルドには `VERCEL_ENV` と `VERCEL_BRANCH_URL` が必要です。
+- `NAGI_CLIENT_ORIGIN=https://nagi-dev.suibari.com` を、Preview環境の `develop` ブランチにだけ設定する。本番と他のブランチには設定しません。値はhttpsのoriginだけで、パス付きや本番のoriginを入れるとビルドが失敗します。
+- Domainsで `nagi-dev.suibari.com` を `develop` ブランチへ割り当てる。
 - Preview環境の `PUBLIC_APPVIEW_URL` を `https://nagi-api.suibari.com` にする。
-- Project Settings > Deployment Protection > Vercel AuthenticationでPreviewの保護を無効化する。OAuthの認可サーバーはVercelへログインできないため、固定ブランチURLの `/client-metadata.json` が未認証で `200 application/json` を返す必要があります。Vercel既定のPreview URLには、公開後も `X-Robots-Tag: noindex` が自動付与されます。
+- Preview環境の `PUBLIC_VAPID_KEY` を空にする（キーは残す）。PreviewではPush通知を無効にし、本番の通知との重複を防ぎます。
+- Project Settings > Deployment Protection > Vercel AuthenticationでPreviewの保護を無効化する。OAuthの認可サーバーはVercelへログインできないため、`/client-metadata.json` が未認証で `200 application/json` を返す必要があります。
 
-コミット固有URLから開いた場合は、OAuth stateとcallbackのoriginを一致させるため、同じパスの固定ブランチURLへ自動的に移動します。本番ビルドでは `https://nagi.suibari.com` を使用します。
+`develop` のPreviewは本番のAppView・PDS・データに接続します。投稿やリアクションは本番のデータに書き込まれ、OAuthのセッションは本番とは別になります（初回は同意し直しになります）。Previewは公開で到達できますが、`nagi-dev.suibari.com` には `vercel.json` で `X-Robots-Tag: noindex` を付けて検索結果から外しています。Previewでシェアしたリンクは `nagi-dev.suibari.com` になりますが、canonicalとOGPは本番のURLのままです。
+
+AppView API・lexicon・DBの変更は後方互換を原則とし、AppViewを先にデプロイしてからクライアントが追います。常設のPreview AppViewは置きません。原則と手順は [AppView通信の仕様（API-37・API-38）](./openspec/specs/appview-protocol/spec.md#api-37) と [設計判断D15](./openspec/specs/appview-protocol/design.md) にまとめています。
 
 ## UI変更時の確認
 

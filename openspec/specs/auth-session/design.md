@@ -22,6 +22,8 @@
 
 **理由と制約**：デプロイごとにoriginが変わると保存先と戻り先が分かれる。固定ホストの未設定・不正値は黙って本番へ流さず構成エラーとして扱う。
 
+`develop` のPreviewは `https://nagi-dev.suibari.com` で開く（issue #500、2026-12-22 オーナー決定、change [add-develop-preview-origin](../../changes/add-develop-preview-origin/design.md)）。Previewのビルドで環境変数 `NAGI_CLIENT_ORIGIN` があれば固定ブランチURLより優先する。Vercelの環境変数はPreviewのブランチ単位で設定できるので、ブランチ名をコードで判定せず、ドメインの割り当てと同じ場所（Vercel）で切り替える。本番は環境変数を読まずに定数のoriginを使い、誤って全環境に設定しても本番のmetadataは変わらない。本番のoriginを入れたPreviewは本番の `client_id` を名乗るので構成エラーにする。`nagi-dev` は本番のAppView・PDS・データに書き込み、セッションは本番originと別になる。
+
 ### D3: 追加機能の選択と権限付与を別々に確認する
 
 **課題**：端末の有効化フラグだけでは、再認可が完了したかを判断できない。

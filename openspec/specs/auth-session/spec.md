@@ -26,7 +26,7 @@
 | 追加認可                 | Bluesky連携等に必要な権限を既存の許可と合わせて取得する。                        | [AUTH-03](#auth-03) / [AUTH-04](#auth-04)                       |
 | Bluesky操作の再認可      | 権限の無い旧セッションに、操作しようとしたときだけ案内する。                     | [AUTH-08](#auth-08)                                             |
 | spaceの権限              | 非公開データを自分のPDSへ移す人にだけ、spaceの権限を求める。                     | [AUTH-09](#auth-09)                                             |
-| デプロイ先の統一         | Previewでも認可の開始元と戻り先のoriginを一致させる。                            | [AUTH-01](#auth-01)                                             |
+| デプロイ先の統一         | Previewでも認可の開始元と戻り先のoriginを一致させる。developはnagi-devで開く。   | [AUTH-01](#auth-01)                                             |
 | アカウントの切り替え     | 登録済みのアカウントへ認可をやり直さずに切り替え、別のアカウントを足し、外す。   | [AUTH-11](#auth-11) / [AUTH-12](#auth-12) / [AUTH-13](#auth-13) |
 | ログアウト               | 今のアカウントのPush登録の解除を先に試み、そのアカウントだけを終了する。         | [AUTH-05](#auth-05)                                             |
 | 姉妹アプリ連携           | DIDヒントで移動を補助し、対象アプリにはクリック時に短期チケットを使う。          | [AUTH-06](#auth-06)                                             |
@@ -49,7 +49,7 @@
 
 ### Requirement: AUTH-01 正規originと遅延初期化
 
-クライアントは本番では https://nagi.suibari.com、Vercel Previewでは VERCEL_BRANCH_URL の固定ブランチoriginをOAuthの基準にしなければならない（MUST）。client_idは /client-metadata.json、callbackは /oauth/callback とする。Previewのホスト指定が無い・不正なら構成エラーとする。IndexedDBを開くOAuthクライアントはブラウザ内だけで生成し、共有する。
+クライアントは本番では https://nagi.suibari.com をOAuthの基準にしなければならない（MUST）。本番の基準はコード内の定数とし、環境変数で変えない。Vercel Previewでは、環境変数 NAGI_CLIENT_ORIGIN があればそのoriginを、無ければ VERCEL_BRANCH_URL の固定ブランチoriginを基準にする（2026-12-22 オーナー決定）。NAGI_CLIENT_ORIGIN は `develop` ブランチのPreviewにだけ設定し、ブランチ名では判定しない。client_idは /client-metadata.json、callbackは /oauth/callback とし、ビルドに埋め込むOAuth設定とmetadataは同じoriginから組み立てる。Previewのoriginが無い・不正なら構成エラーとする。IndexedDBを開くOAuthクライアントはブラウザ内だけで生成し、共有する。
 
 #### Scenario: Previewの固有URLから開く
 
@@ -60,6 +60,32 @@
 
 - **WHEN** ブラウザのlocationが無い
 - **THEN** OAuthクライアントを生成しない
+
+#### Scenario: developのPreviewをnagi-devで開く
+
+- **WHEN** NAGI_CLIENT_ORIGIN=https://nagi-dev.suibari.com を設定したPreviewを、固定ブランチURLやコミット固有URLで開く
+- **THEN** pathname・query・hashを保って https://nagi-dev.suibari.com へ移動する
+- **AND** /client-metadata.json は client_id `https://nagi-dev.suibari.com/client-metadata.json`、client_uri `https://nagi-dev.suibari.com`、redirect_uris `["https://nagi-dev.suibari.com/oauth/callback"]`、client_name `Nagi Preview`、本番と同じscopeを返す
+
+#### Scenario: develop以外のPreview
+
+- **WHEN** NAGI_CLIENT_ORIGIN を設定していないPreviewをビルドする
+- **THEN** 従来どおり VERCEL_BRANCH_URL の固定ブランチoriginを基準にする
+
+#### Scenario: 本番に環境変数が残っている
+
+- **WHEN** 本番のビルドに NAGI_CLIENT_ORIGIN が設定されている
+- **THEN** 値を読まず、https://nagi.suibari.com のmetadataとcallbackを使う
+
+#### Scenario: Previewに本番originを設定した
+
+- **WHEN** Previewのビルドで NAGI_CLIENT_ORIGIN が https://nagi.suibari.com か、httpやパス・クエリ・ポート付きなどhttpsのoriginでない値になっている
+- **THEN** 構成エラーとしてビルドを止める
+
+#### Scenario: Previewの値を消した
+
+- **WHEN** Previewのビルドで NAGI_CLIENT_ORIGIN が空白だけになっている
+- **THEN** 未設定とみなし、固定ブランチoriginを基準にする
 
 <a id="auth-02"></a>
 

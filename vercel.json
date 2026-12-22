@@ -119,6 +119,11 @@
 		{
 			"source": "/write/:path*",
 			"headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }]
+		},
+		{
+			"source": "/(.*)",
+			"has": [{ "type": "host", "value": "nagi-dev.suibari.com" }],
+			"headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }]
 		}
 	],
 	"redirects": [

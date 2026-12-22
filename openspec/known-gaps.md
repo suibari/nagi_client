@@ -740,3 +740,12 @@ change [keep-push-intent](changes/keep-push-intent/proposal.md)（2026-12-20、i
 2026-12-21の [add-emoji-guide-search](changes/add-emoji-guide-search/design.md) で、新着の上に検索を加え、各セクションを8個からにした。よく使われている絵文字の100件の取得は、AppViewの `popularLimit` の上限の引き上げ（60→120、bot-tan-core の別PR）の後に通る。それまでは毎回400で断られ、60件で取得し直す。API-33の上限の記述は、その反映に合わせて改める。検索の当たり方と、解説の付いた絵文字が結果に占める割合は、本番のデータでは未確認。
 
 検索結果はミュートした相手の絵文字も除くが、よく使われている絵文字と新着は、これまでどおり絵文字ミュートと全体非表示だけを除く。API-33は「ミュートはクライアントが除く（PROFILE-05）」としており、一覧でも相手のミュートで除くかは未決定。 [EMOJI-11](specs/emoji-tags/spec.md#emoji-11)
+
+## developのPreview（nagi-dev）の確認境界
+
+確認：2026-12-22、change [add-develop-preview-origin](changes/add-develop-preview-origin/design.md)（issue #500）
+
+- 確認した範囲：originの解決（本番は環境変数を読まない、Previewで `NAGI_CLIENT_ORIGIN` あり・なし、不正値と本番originの拒否）、metadataの内容、`/client-metadata.json` の応答、`vercel.json` のホスト条件付きnoindexは単体テストで確かめた。
+- 未確認：Vercelのホスト条件付きヘッダーが実際に `nagi-dev.suibari.com` にだけ付くこと、Vercelの設定（`develop` だけの `NAGI_CLIENT_ORIGIN`、Previewの `PUBLIC_VAPID_KEY` が空、Deployment Protectionの無効化、System Environment Variables）、DNSと証明書、AppViewのCORSが `https://nagi-dev.suibari.com` を許すこと、実際のOAuthのサインイン・復元・ログアウト。デプロイ後にオーナーが確かめる（[SEO-16](specs/seo-deployment/spec.md#seo-16)・[AUTH-01](specs/auth-session/spec.md#auth-01)）。
+- 未確認：Vercel Web AnalyticsでPreviewの閲覧とOAuth診断が本番と別の環境として集計されること。
+- 残した項目：AppView API・lexicon・DB変更の後方互換（[API-37](specs/appview-protocol/spec.md#api-37)・[API-38](specs/appview-protocol/spec.md#api-38)）は運用の原則で、既存のクライアントの全画面が項目の欠けに耐えるかは調べていない。正本をbot-tan-coreへ移すかは別issueで判断する。

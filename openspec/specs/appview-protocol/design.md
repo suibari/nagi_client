@@ -124,6 +124,22 @@
 
 **理由と制約**：判定は後から変わりうるため、書いた時点の判定だけを信用しない。本番の生成はAppViewのローカルLLM（Gemma）で、ローカルの検証と同じ品質になるとは限らない。AppViewの実装・プロンプト・検証は bot-tan-core にあり、このリポジトリでは確かめられない。
 
+### D15: AppView API・lexicon・DB変更は後方互換を原則とする
+
+**課題**：Nagiの開発を `develop` ブランチへ集め、`develop` のPreview（`nagi-dev.suibari.com`）で実地に確かめる。常設のPreview AppViewを置くと、データベース・indexer・botたんの返信・Pushなど副作用を持つ部分の二重化が要る。一方、Preview AppViewがあっても、本番では開いたままのタブ、PWAやブラウザのキャッシュ、AppViewの複数プロセス、ロールバックにより、新旧のクライアントとAppViewが混在する。AT Protocolのレコードとlexiconは他のクライアントやPDSにも残る。 [API-37](spec.md#api-37) / [API-38](spec.md#api-38)
+
+**採用判断**：常設のPreview AppViewは作らず、`nagi-dev` も本番AppViewへつなぐ。その代わりAppView API・lexicon・DBの変更は後方互換を原則とし、正本をこの文書と [API-37](spec.md#api-37)・[API-38](spec.md#api-38) に置く（issue #500、2026-12-22 オーナー決定）。運用の手順は次のとおり。
+
+1. AppViewを先にデプロイする。新しいendpointや項目は追加だけにし、古いクライアントが無視できる形にする。lexiconの公開やOAuth scopeの追加が要る場合も、クライアントより先に行う。
+2. クライアントは後から追う。新しい項目が無い、endpointがまだ無い場合は、その機能だけを無効にして画面全体を落とさない。
+3. DBは「追加 → 両対応・移行 → クライアントの切り替え → 後日削除」の順で変え、renameやdropをすぐに行わない。
+4. 項目やenumの意味を変える場合は、既存を書き換えず新しい項目・endpointにする。知らないenumの値を受け取ったクライアントは安全な既定へ戻す。
+5. 互換を壊す変更が要る場合はv2相当のendpointやlexiconを作り、旧APIを一定期間残す。
+
+保証する期間は、少なくとも本番クライアントの1つ前の版と `develop` のクライアントが両方動く間とする。レコードとlexiconの意味は長く互換を保つ。
+
+**理由と制約**：後方互換はPreviewの有無にかかわらず要るので、Preview AppViewの維持より安い。DBのmigration、indexer、botたんの返信、Pushなど副作用を伴う変更は、contract testや副作用を止めた一時的な検証環境で確かめる。それでも困る変更が頻繁に出るようになったら、常設のPreview AppViewを再検討する。AppViewの実装はbot-tan-coreにあり、このリポジトリからはAppViewが手順を守っているかを確かめられない。正本をbot-tan-coreのAPI仕様書へ移すかは別issueで判断する。
+
 ## 実装の入口
 
 現在のコードを調べるための入口。行番号は管理せず、ファイル内の処理名・責務で探す。ファイル移動時はこの一覧を更新する。
