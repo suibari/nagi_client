@@ -791,6 +791,10 @@ export const en: Messages = {
 	emojiTabFavorites: 'Favorites',
 	quickReactionFavorites: 'Favorites',
 	quickReactionRecent: 'Recently used',
+	quickReactionSuggested: 'Suggested',
+	quickReactionSuggestLoading: 'Loading suggestions',
+	quickReactionSuggestEmpty: 'No emoji suggestions for this post',
+	quickReactionSuggestFailed: "Couldn't load suggestions",
 	emojiFavoriteReorder: (p: { index: number }) =>
 		`Favorite ${p.index}. Drag or use arrow keys to reorder`,
 	emojiFavoriteMoved: (p: { position: number }) => `Moved to position ${p.position}`,

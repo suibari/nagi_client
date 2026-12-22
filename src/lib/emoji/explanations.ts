@@ -39,6 +39,11 @@ export class EmojiExplanations {
 		return entry.explanation;
 	}
 
+	/** 別の応答で受け取った解説を控える。控えた絵文字は問い直さない。 */
+	remember(uri: string, explanation: EmojiExplanation) {
+		this.#entries.set(uri, { explanation, until: Number.POSITIVE_INFINITY });
+	}
+
 	/** 解説を引く。解説が無い・失敗したときは null。 */
 	get(uri: string): Promise<EmojiExplanation | null> {
 		const cached = this.cached(uri);
