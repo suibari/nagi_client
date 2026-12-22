@@ -755,6 +755,8 @@ ChromiumのE2Eテストで、開くまで引かないこと・送るのが URI �
 
 検索結果はミュートした相手の絵文字も除くが、よく使われている絵文字と新着は、これまでどおり絵文字ミュートと全体非表示だけを除く。API-33は「ミュートはクライアントが除く（PROFILE-05）」としており、一覧でも相手のミュートで除くかは未決定。 [EMOJI-11](specs/emoji-tags/spec.md#emoji-11)
 
+2026-12-22の [add-emoji-guide-details](changes/add-emoji-guide-details/design.md)（issue #494）で、カードに「くわしく」を加え、詳細ダイアログで作者と似た絵文字を出した（[EMOJI-16](specs/emoji-tags/spec.md#emoji-16)・[EMOJI-17](specs/emoji-tags/spec.md#emoji-17)・[API-40](specs/appview-protocol/spec.md#api-40)）。材料はAppViewの `getEmojiCard`（bot-tan-core #381）で、AppViewのデプロイより先にクライアントが出ると、詳細の似た絵文字の部分が失敗表示になる（解説は出る）。上のとおり一覧ではミュートした相手の絵文字が残るので、その絵文字の詳細を開くと作者行だけが出ない。ChromiumのE2Eテストで、一覧では引かないこと、1回だけ引くこと、一覧の位置、順番、作者行の出し分け（表示名あり・なし・停止中・削除済み・ミュート）、ホバー名刺がダイアログの上に出ること、似た絵文字での切り替え、ミュートの除外、空のとき、失敗と再試行、英語表示、詳細からのお気に入りと報告、報告をEscで閉じても詳細が残ることをモックで確認した。本番のデータでの似た絵文字の質、タッチの実機でのタップでの遷移、スクリーンリーダーでの読み上げは未確認。コメントの置き場所は部品のスニペットとして用意しただけで、中身と並びの確認は #497 で行う。
+
 ## developのPreview（nagi-dev）の確認境界
 
 確認：2026-12-22、change [add-develop-preview-origin](changes/add-develop-preview-origin/design.md)（issue #500）

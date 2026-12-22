@@ -3010,7 +3010,7 @@ button.reaction-emoji:active {
 }
 .emoji-guide-item {
 	display: grid;
-	grid-template-columns: 48px minmax(0, 1fr) auto;
+	grid-template-columns: 48px minmax(0, 1fr) auto auto;
 	align-content: start;
 	align-items: center;
 	gap: 12px;
@@ -3040,6 +3040,23 @@ button.reaction-emoji:active {
 	font-size: 14px;
 	line-height: 1.6;
 	overflow-wrap: anywhere;
+}
+.emoji-guide-details {
+	min-height: 32px;
+	padding: 4px 10px;
+	border: 1px solid var(--line-strong);
+	border-radius: 999px;
+	background: var(--bg-raised);
+	color: var(--text);
+	font: inherit;
+	font-size: 12px;
+	white-space: nowrap;
+	cursor: pointer;
+}
+.emoji-guide-details:hover,
+.emoji-guide-details:focus-visible {
+	background: var(--bg-hover);
+	color: var(--text-strong);
 }
 .emoji-guide-favorite {
 	display: inline-grid;

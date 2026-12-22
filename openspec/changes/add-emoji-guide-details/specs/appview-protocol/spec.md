@@ -2,13 +2,18 @@
 
 ## ADDED Requirements
 
-### Requirement: API-37 えもじずかんの絵文字の詳細の取得
+### Requirement: API-40 えもじずかんの絵文字の詳細の取得
 
-AppViewは詳細（EMOJI-14）のため、絵文字1つを指定すると材料を1回で返さなければならない（MUST、2026-12-22 オーナー決定）。材料は絵文字（`EmojiView`）・作者情報・解説（API-32・API-35、参照は #382 に合わせる）・似た絵文字5個までとする。
+AppViewは詳細（EMOJI-16）のため、絵文字1つを指定すると材料を1回で返さなければならない（MUST、2026-12-22 オーナー決定）。材料は絵文字（`EmojiView`）・作者情報・解説（API-32・API-35）・似た絵文字5個までとする。
 
 作者情報は対象の作者のみ、`did`・`handle`・`displayName`・`avatar`・`accountStatus` だけとし、説明文・称号・レベル等や回数・順位を含めてはならない（MUST NOT）。似た絵文字には付けない。停止・凍結等の返し方はシナリオのとおり。
 
 似た絵文字は埋め込みの近傍から選び、自身を含めず、`allow`（API-17）のみとする。判定待ち・`label`・`reject`・成人向け・全体非表示（API-19・API-20）は含めない。各要素は絵文字と解説（あれば）を持ち、無ければ空で返す。指定絵文字が `allow` でない・全体非表示・存在しないときは見つからないものとして断る。回数・順位・重みを含めてはならない（MUST NOT）。
+
+#### Scenario: 照会の形
+
+- **WHEN** クライアントが `com.suibari.nagi.getEmojiCard` を、絵文字の `blue.moji.collection.item` の URI を `uri` に入れて GET する（認証は任意）
+- **THEN** 応答は `emoji`・`author`・`explanation`（解説がある場合だけ）・`similar`（各要素は `emoji` と、あれば `explanation`）からなり、ミュートは除かれていない（クライアントが除く、PROFILE-05）
 
 #### Scenario: 1枚分が1回で揃う
 
