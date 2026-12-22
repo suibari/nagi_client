@@ -30,6 +30,7 @@ import type {
 	DrawCardResult,
 	EmojiGenerationView,
 	GuestCardDrawResult,
+	EmojiCardView,
 	EmojiExplanationText,
 	EmojiExplanationView,
 	EmojiGuideView,
@@ -824,6 +825,14 @@ export const getEmojiGuide = (recentLimit: number, popularLimit: number) =>
 		'com.suibari.nagi.getEmojiGuide',
 		`/xrpc/com.suibari.nagi.getEmojiGuide?recentLimit=${recentLimit}&popularLimit=${popularLimit}`,
 		{},
+		'none',
+	);
+/** えもじずかんの詳細1枚分（API-40）。「くわしく」を開いたときだけ引く。 */
+export const getEmojiCard = (uri: string, signal?: AbortSignal) =>
+	call<Partial<EmojiCardView>>(
+		'com.suibari.nagi.getEmojiCard',
+		`/xrpc/com.suibari.nagi.getEmojiCard?uri=${encodeURIComponent(uri)}`,
+		{ signal },
 		'none',
 	);
 export const getNotifications = () =>

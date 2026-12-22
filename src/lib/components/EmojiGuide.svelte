@@ -19,6 +19,7 @@
 		SEARCH_SIZE,
 		searchGuideEmojis,
 	} from '$lib/emoji/guideSearch';
+	import EmojiCardDialog from '$lib/components/EmojiCardDialog.svelte';
 	import EmojiExplanationReportDialog from '$lib/components/EmojiExplanationReportDialog.svelte';
 	import { explanationText } from '$lib/emoji/explanations';
 	import { addFavorite, isFavorite, loadFavorites, removeFavorite } from '$lib/emoji/favorites';
@@ -36,6 +37,8 @@
 
 	let view = $state<Partial<EmojiGuideView>>();
 	let reportTarget = $state<EmojiView>();
+	/** 「くわしく」で開いている絵文字（EMOJI-16）。URLには残さない。 */
+	let detailTarget = $state<EmojiGuideItem>();
 	let loading = $state(true);
 	let error = $state('');
 	let message = $state('');
@@ -170,6 +173,15 @@
 		<strong class="emoji-guide-name">{name}</strong>
 		<button
 			type="button"
+			class="emoji-guide-details"
+			aria-label={m.emojiGuideDetailsAria({ name })}
+			onclick={() => {
+				message = '';
+				detailTarget = item;
+			}}>{m.emojiGuideDetails()}</button
+		>
+		<button
+			type="button"
 			class="emoji-guide-favorite"
 			class:active={favorite}
 			aria-pressed={$session ? favorite : undefined}
@@ -275,6 +287,16 @@
 		{/if}
 	{/if}
 </div>
+{#if detailTarget}
+	<EmojiCardDialog
+		item={detailTarget}
+		{favorites}
+		{message}
+		ontogglefavorite={toggleFavorite}
+		onlogin={goLogin}
+		onclose={() => (detailTarget = undefined)}
+	/>
+{/if}
 {#if reportTarget}
 	<EmojiExplanationReportDialog emoji={reportTarget} onclose={() => (reportTarget = undefined)} />
 {/if}

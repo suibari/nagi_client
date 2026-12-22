@@ -122,6 +122,14 @@ PDS レコードは v0 と v1 を読む。既存の APNG と Lottie のインラ
 
 **理由と制約**：候補はパレットを開いたときに投稿の URI だけで引き、本文を送り直さない。AppView が本文を引いて公開範囲を確かめ、ブログはタイトルと冒頭だけを使う（bot-tan-core #393）。対象は呼び出し側（`ChatBubble`・ブログのページ）が `suggest` で明示し、`ReactionBar` が URI の形（`com.suibari.nagi.post`、AppView の DID 配下でない）でも確かめる。移行前のこっそり投稿は URI で分からないので `ChatBubble` が渡さない。行の並びと除く絵文字は開いた時点で決め、開いている間は動かさない（文脈メニューでミュートした絵文字は消すが、繰り上げない）。高さも読み込み中・候補なし・失敗で同じにする。パレットの位置は開いたときの見積もりで固定しているため。API が無い・権限が無いときだけは行ごと隠す（API-38）。利用者が直せない失敗を出し続けないため。意味は「おすすめ」の見出しの行に1行で出し、行を足さない。応答の解説の短い版を使い、解説の照会（API-32）は引かず、受け取った解説は照会のキャッシュに入れてリアクションのポップオーバーで問い直さない。同じ投稿の応答は5分だけメモリに持つ。開き直すたびに埋め込みを回さないためで、DID ごとの枠（20回/分）もある。ミュート・全体非表示はクライアントで除く。スコープは permission set に加えて `rpc:com.suibari.nagi.suggestEmojis?aud=*` を明示する（AUTH-03）。
 
+### D15: えもじずかんの詳細
+
+**課題**：ずかんのカードから、意味の近い絵文字や作った人へ辿る手段が無かった（issue #494）。
+
+**採用判断**：各カードに「くわしく」を置き、ダイアログで詳細を開く（[EMOJI-16](spec.md#emoji-16)・[EMOJI-17](spec.md#emoji-17)・[API-40](../appview-protocol/spec.md#api-40)、2026-12-22 オーナー決定、change `add-emoji-guide-details`）。開いた1枚分だけを `getEmojiCard` で1回引き、見出し → 作者行 → 解説 → 似た絵文字（5個まで）→ コメントの置き場所の順に出す。「よく使っている人」は Nagi の思想とぶつかるため作らない。作者はクレジットとして出し、停止・凍結は「停止中のアカウント」だけ、削除済み・handle未解決・ミュートした相手は作者行ごと出さない。
+
+**理由と制約**：全カードに常時出すと一覧の取得が重くなり、カードも大きくなる。ダイアログにすれば一覧の位置がずれない。ダイアログはネイティブの `<dialog>`（`showModal`）にする。作者アバターのホバー名刺（`ActorHoverCard`）は起点と同じ `<dialog>` へポータルするので、top layer の中でも名刺がダイアログの上に出る。解説の報告も詳細の `<dialog>` の中に重ねて開く（外に出すと top layer の下に隠れる）。報告を Esc で閉じるときは、詳細の `<dialog>` で Esc の keydown を止めて close request を起こさない。Chrome は cancel を止めた直後の Esc では cancel を出さずに閉じるので、`close` イベントでも閉じたことを親へ伝える。応答は閲覧者に依らないので、ミュートはクライアントで除く。知らない `accountStatus` は停止中として扱い、名前や顔を出さない（API-38 の安全な既定）。取得に失敗しても、カードで持っている絵文字・名前・解説は出し、似た絵文字の部分だけを失敗表示と再試行にする。解説は開いたカード（似た絵文字から切り替えたときはその要素）のものを出し、詳細の応答で置き換えない。カードと同じ有無にするためである。コメント（#497）は、詳細の部品に表示中の絵文字を渡すスニペットとして差し込む。コメントは別の照会で取るので、その失敗表示はコメント側で持つ。
+
 ## 実装の入口
 
 現在のコードを調べるための入口。行番号は管理せず、ファイル内の処理名・責務で探す。ファイル移動時はこの一覧を更新する。
@@ -138,6 +146,8 @@ PDS レコードは v0 と v1 を読む。既存の APNG と Lottie のインラ
 | [src/lib/components/EmojiGuide.svelte](../../../src/lib/components/EmojiGuide.svelte)                                     | えもじずかん                                 |
 | [src/lib/emoji/emojiGuide.ts](../../../src/lib/emoji/emojiGuide.ts)                                                       | えもじずかんの取得・並び・シャッフル         |
 | [src/lib/emoji/guideSearch.ts](../../../src/lib/emoji/guideSearch.ts)                                                     | えもじずかんの検索と解説の結び付け           |
+| [src/lib/components/EmojiCardDialog.svelte](../../../src/lib/components/EmojiCardDialog.svelte)                           | えもじずかんの詳細ダイアログ                 |
+| [src/lib/emoji/emojiCard.ts](../../../src/lib/emoji/emojiCard.ts)                                                         | 詳細の作者行・似た絵文字の出し分け           |
 | [src/lib/emoji/emojiPageTabs.ts](../../../src/lib/emoji/emojiPageTabs.ts)                                                 | `?tab=` の振り分け                           |
 | [src/lib/emoji/explanations.ts](../../../src/lib/emoji/explanations.ts)                                                   | 解説の問い合わせとキャッシュ                 |
 | [src/lib/emoji/suggestionMeaning.ts](../../../src/lib/emoji/suggestionMeaning.ts)                                         | `:` 候補の意味の出どころと追従               |

@@ -54,6 +54,24 @@ export type EmojiExplanationView = { uri: string } & EmojiExplanationVersions;
 export type EmojiGuideItem = { emoji: EmojiView; explanation?: EmojiExplanationVersions };
 /** えもじずかんの応答（API-33）。recent は新しい順、popular は順位の無い並び。 */
 export type EmojiGuideView = { recent: EmojiGuideItem[]; popular: EmojiGuideItem[] };
+/**
+ * えもじずかんの詳細の作者（API-40、AppView の EmojiAuthorView と対）。停止・凍結中は did と accountStatus だけ、
+ * 削除済み・handle 未解決は did だけが返る。
+ */
+export type EmojiAuthorView = {
+	did: string;
+	handle?: string;
+	displayName?: string;
+	avatar?: string;
+	accountStatus?: string;
+};
+/** えもじずかんの詳細1枚分（getEmojiCard、API-40）。similar は AppView の順のまま最大5個。 */
+export type EmojiCardView = {
+	emoji: EmojiView;
+	author: EmojiAuthorView;
+	explanation?: EmojiExplanationVersions;
+	similar: EmojiGuideItem[];
+};
 /** 絵文字の意味検索（searchEmojis の semantic + includeUnicode）が返す Unicode 絵文字。 */
 export type UnicodeEmojiView = {
 	emoji: string;
