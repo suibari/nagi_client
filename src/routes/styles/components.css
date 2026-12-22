@@ -746,6 +746,60 @@
 	min-width: 0;
 }
 /*
+	`:` 候補は、行の一覧と下端の意味（EMOJI-14）を1つの枠に入れる。枠が縁取りと最大の高さを持ち、
+	行の一覧だけがスクロールする。
+*/
+.mention-suggestions-portal > .emoji-suggestion-panel {
+	display: flex;
+	flex-direction: column;
+	width: 100%;
+	max-height: var(--suggestion-max-height, 280px);
+	overflow: hidden;
+	border: 1px solid var(--line);
+	border-radius: var(--radius-m);
+	background: var(--bg-raised);
+	box-shadow: var(--shadow-card);
+}
+.emoji-suggestion-panel > .mention-suggestions {
+	position: static;
+	flex: 1 1 auto;
+	min-height: 0;
+	max-height: none;
+	border: 0;
+	border-radius: 0;
+	background: transparent;
+	box-shadow: none;
+}
+/* 解説の有無・取得中で高さを変えない（3行で切る）。 */
+.emoji-suggestion-meaning {
+	--meaning-line: calc(12px * 1.5);
+	flex: none;
+	box-sizing: border-box;
+	height: calc(var(--meaning-line) * 3 + 15px);
+	padding: 7px 11px;
+	border-top: 1px solid var(--line);
+	color: var(--text-muted);
+	font-size: 12px;
+	line-height: var(--meaning-line);
+}
+.emoji-suggestion-meaning[hidden] {
+	display: none;
+}
+.emoji-suggestion-meaning p {
+	display: -webkit-box;
+	margin: 0;
+	overflow: hidden;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 3;
+	line-clamp: 3;
+	overflow-wrap: anywhere;
+}
+.emoji-suggestion-meaning-name {
+	margin-right: 0.4em;
+	color: var(--text);
+	font-weight: 600;
+}
+/*
 	投稿範囲は必ず左端、送信は必ず右端で対にする。以前は狭い画面で折り返して
 	投稿範囲だけが1行を占めていたので、ここでは折り返さず文字数の方を削る。
 */

@@ -846,6 +846,7 @@
 					pending={emojiSuggest.pending}
 					{activeIndex}
 					onchoose={chooseEmoji}
+					onactivate={(index) => (activeIndex = index)}
 				/>
 			{/if}
 		</div>
