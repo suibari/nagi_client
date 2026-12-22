@@ -1,4 +1,5 @@
 import type { EmojiAuthorView, EmojiCardView, EmojiGuideItem, EmojiView } from '$lib/api/types';
+import { rememberExplanations } from './explanations';
 
 /** 詳細に出す似た絵文字の上限（EMOJI-16）。 */
 export const SIMILAR_SIZE = 5;
@@ -75,4 +76,13 @@ export function cardDetail(
 		explanation: view?.explanation,
 		similar: visibleSimilar(view?.similar, self, hidden),
 	};
+}
+
+/** 詳細の応答で届いた解説（開いた絵文字と似た絵文字）を、ホバーの版にも反映する。 */
+export function rememberCardExplanations(uri: string, view: Partial<EmojiCardView> | undefined) {
+	if (!view) return;
+	rememberExplanations([
+		{ emoji: { uri }, explanation: view?.explanation },
+		...(Array.isArray(view?.similar) ? view.similar : []),
+	]);
 }

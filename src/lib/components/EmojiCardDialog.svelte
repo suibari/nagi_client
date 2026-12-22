@@ -9,7 +9,7 @@
 	import EmojiExplanationReportDialog from '$lib/components/EmojiExplanationReportDialog.svelte';
 	import Spinner from '$lib/components/Spinner.svelte';
 	import Icon from '$lib/components/shell/Icon.svelte';
-	import { cardDetail } from '$lib/emoji/emojiCard';
+	import { cardDetail, rememberCardExplanations } from '$lib/emoji/emojiCard';
 	import { explanationText, type EmojiExplanation } from '$lib/emoji/explanations';
 	import { isFavorite } from '$lib/emoji/favorites';
 	import { hiddenReactionEmoji } from '$lib/emoji/hiddenEmoji';
@@ -86,6 +86,7 @@
 		const controller = new AbortController();
 		getEmojiCard(uri, controller.signal)
 			.then((view) => {
+				rememberCardExplanations(uri, view);
 				if (controller.signal.aborted) return;
 				detail = view ?? {};
 			})
