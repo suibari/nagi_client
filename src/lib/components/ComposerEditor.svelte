@@ -78,11 +78,16 @@
 		insertAtCaret: (text: string) => void;
 		insertBlock: (text: string) => void;
 		insertEmoji: (emoji: string | EmojiView) => void;
+		insertEmojiAfterSelection: (emoji: EmojiView) => void;
 		insertTag: (tag: string) => void;
 	}>();
 
 	export function insertAtCaret(text: string) {
 		editor?.insertAtCaret(text);
+	}
+
+	export function insertEmojiAfterSelection(emoji: EmojiView) {
+		editor?.insertEmojiAfterSelection(emoji);
 	}
 
 	/** 記事本文の画像のように、独立した1行として差し込む。 */

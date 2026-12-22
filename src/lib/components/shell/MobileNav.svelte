@@ -154,7 +154,7 @@
 			z-index: 80;
 			display: flex;
 			align-items: flex-end;
-			background: color-mix(in srgb, var(--bg) 68%, transparent);
+			background: var(--scrim);
 		}
 
 		.mobile-menu-sheet {

@@ -228,7 +228,7 @@
 		align-items: center;
 		justify-content: center;
 		padding: 16px;
-		background: color-mix(in srgb, var(--bg) 82%, #000);
+		background: var(--scrim);
 	}
 
 	.scope-dialog {

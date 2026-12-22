@@ -149,6 +149,14 @@
 
 **理由と制約**：取得は打ち切らない。応答が返らないと復元中のまま閉じられないが、画像の取得を誤って止めないことを優先する。旧端末下書きも同じ表示にし、人工的な遅延は入れない。
 
+### D17: おたすけの絵文字候補は既存の問い合わせに相乗りし、1つだけ差し出す
+
+**課題**：おたすけ（POST-08）はひとことを出すだけで、書きかけに合う絵文字は別に `:` 候補やピッカーで探す必要があった（2026-12-22、[#492](https://github.com/suibari/nagi_client/issues/492)、change [add-assist-emoji-suggestion](../../changes/add-assist-emoji-suggestion/proposal.md)）。文章から候補を探す `suggestEmojis`（bot-tan-core #380）を別に呼ぶと、書きかけを送る回数が倍になる。
+
+**採用判断**：AppViewの `generatePostAssist` の応答に候補を0〜1件足し（API-39）、クライアントはそれを吹き出しの中に1つのボタンで出す（POST-16）。押したら、選択範囲を消さずにキャレット位置へ入れる専用の入口 `insertEmojiAfterSelection` を使う（POST-17）。押せない条件は、おたすけが新しい生成を止める `paused`（IME変換中・送信中）と同じにする。候補は次の問い合わせを始めたら消し、応答で替える。
+
+**理由と制約**：候補を3つ並べると吹き出しが込み入るので1つにした（オーナー決定）。1つだけを黙って差し出すので、AppViewは一覧の候補より狭いしきい値で自信の低い候補を落とし、ミュートした絵文字・相手の絵文字を飛ばしてから選ぶ。クライアントも応答の後のミュートに備えて端末の控えで除く。既存の `insertEmoji` はピッカーと `:` 候補で選択範囲を置き換えるが、おたすけの候補は本人が探して選んだものではないので、誤って押しても本文を消さないよう分けた。入れた後は手入力と同じく聞き直す。挿入では `input` イベントが出ないので、削除で問いかけに切り替わる判定には触れず、肯定のまま聞き直す。押しても入力欄のフォーカスを奪わないよう、×ボタンと同じく `mousedown` の既定動作を止める。意味は2行で切り（英語の短い版は210文字まである）、全文は読み上げに渡す。
+
 ## 実装の入口
 
 現在のコードを調べるための入口。行番号は管理せず、ファイル内の処理名・責務で探す。ファイル移動時はこの一覧を更新する。
@@ -170,6 +178,7 @@
 | [src/lib/components/DraftListDialog.svelte](../../../src/lib/components/DraftListDialog.svelte)       | 下書き一覧と、復元中・失敗の表示                             |
 | [src/lib/components/composer-references.ts](../../../src/lib/components/composer-references.ts)       | メンション・絵文字の参照の位置と取り消し                     |
 | [src/lib/components/ComposerAssistant.svelte](../../../src/lib/components/ComposerAssistant.svelte)   | 入力中のおたすけ（placement で配置を選ぶ）                   |
+| [src/lib/emoji/assistEmoji.ts](../../../src/lib/emoji/assistEmoji.ts)                                 | おたすけの絵文字候補を1件選ぶ・意味の言語（POST-16）         |
 
 外部共有は `src/lib/share-target/store.ts` の受信保存・Web Locks、`receive.ts` のSW受信、`src/routes/share-target/+page.svelte` の受信画面、`ShareImportPanel.svelte` の取り込み確認、`Composer.svelte` の `importShared` が担当する。`src/lib/image-selection.ts` が画像選択と共有の処理をつなぐ。
 

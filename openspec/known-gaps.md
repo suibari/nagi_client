@@ -745,6 +745,58 @@ change [keep-push-intent](changes/keep-push-intent/proposal.md)（2026-12-20、i
 
 同じchangeで、ミュートした絵文字を投稿の本文（お知らせの本文を含む）と本人のふりかえりで `:名前:` の文字にした（[EMOJI-07](specs/emoji-tags/spec.md#emoji-07)）。それまでの主仕様は画像のまま表示するとしていた（moderation-privacy D7）。投稿欄のプレビューや共有画像など、本文の描画（`InlineRuns`）を通らない場所は対象にしていない。
 
+## 解説の更新の反映（issue #480）の確認境界
+
+解説が直った後もホバーだけが古い解説を出していた件は、クライアントとAppViewの両方に原因があった。クライアントでは、ずかん・詳細・おすすめで受け取った解説をホバーの版に反映するようにした（[EMOJI-09](specs/emoji-tags/spec.md#emoji-09)、emoji-tags D11）。AppViewでは、解説を含む応答（`getEmojiExplanations`・`getEmojiGuide`・`getEmojiCard`）を `max-age` から `no-cache` に変える（[API-32](specs/appview-protocol/spec.md#api-32)、bot-tan-core 側のPR）。AppViewのデプロイまでは、開き直してもホバーが最大5分前の解説になることがある。
+
+残した項目：ページを開いたままで、ずかんを見ずに同じ絵文字へホバーし直したときは、EMOJI-09 の「一度引いた解説は問い合わせ直さない」に従い、開き直すまで前の版を出す。開いている間も一定時間で問い直すかは、決めていない。
+
+vitestで、ずかんの一覧・検索・詳細の応答がホバーの版を置き換えること、解説だけ引けないときは消さないこと、遅れて届いた照会の応答で戻さないことを確かめた。ChromiumのE2E（日英）で、ホバー → 詳細で直った版を受け取る → ホバーし直すと直った版が出て、照会を問い直さないことを確かめた。AppViewは使い捨てのPostgresで、3つの応答が `no-cache` とETagを返し、解説を書き換えると `If-None-Match` 付きでも新しい解説を返すことを確かめた。本番での確認は、AppViewのデプロイ後に行う。
+
+## `:` 候補の意味の確認境界
+
+[show-emoji-suggestion-meaning](changes/show-emoji-suggestion-meaning/design.md)（2026-12-22、issue #491）で、`:` 候補の下端に、選ばれているカスタム絵文字の名前と解説の短い版を出すようにした（[EMOJI-14](specs/emoji-tags/spec.md#emoji-14)）。EMOJI-09 の「`:` 候補には出さない」はこのとき取り消した。意味は既存の解説の照会（API-32）から引く。AppView の検索応答に意味を含める bot-tan-core #380 は未着手で、入ったら差し替える（emoji-tags D13）。それまでは選ばれている候補ごとに照会が走る（80msでまとめ、一度引いた分は問い直さない）。
+
+ChromiumのE2Eテストで、矢印キーとホバーでの追随、Enterでの確定、英語表示と英語の解説が無いときの名前だけ、取得中・取得の失敗で高さが変わらないこと、Unicode絵文字で下端を出さないこと、Escで閉じること、ホイールでのスクロールがホバーで戻らないこと、止まったカーソルの上に候補が出ても最初の候補のままであること、@メンションの候補がホバーで動かないこと、タッチのタップで即確定することを確認した。スクリーンリーダー（VoiceOver・NVDA・TalkBack）の実機での読み上げ（`aria-live="polite"` と `aria-busy`）、iOS Safari・Android Chromeの実機でのタップ、英語の短い版が3行に収まらないときの省略の見え方の評価は未確認。
+
+## 解説から詳細への入口の確認境界
+
+[link-emoji-explanation-to-guide-details](changes/link-emoji-explanation-to-guide-details/design.md)（2026-12-22、issue #507）で、解説のポップオーバーとリアクションの文脈メニューから、えもじずかんの詳細を開けるようにした（[EMOJI-09](specs/emoji-tags/spec.md#emoji-09)・[EMOJI-16](specs/emoji-tags/spec.md#emoji-16)）。ChromiumのE2Eで、ホバーからボタンへ移る猶予・キーボードの移動・タッチの単タップ（本文）と長押し（リアクション）（CDPのタッチ入力）を確認した。iOS Safari・Android Chrome の実機での、吹き出しのボタンのタップと長押しメニューの項目は未確認。
+
+## リアクションのおすすめ絵文字の確認境界
+
+[add-reaction-emoji-suggestions](changes/add-reaction-emoji-suggestions/design.md)（2026-12-22、issue #493）で、ポストとブログのリアクションのパレット最上部に「おすすめ」1行を加えた（[EMOJI-15](specs/emoji-tags/spec.md#emoji-15)）。候補は AppView の `com.suibari.nagi.suggestEmojis`（bot-tan-core #393）から引く。lexicon と permission set への追加は公開済みであることを、lexicon の権威の PDS で確かめた（2026-12-22）。本番の AppView にデプロイ済みか、本番のセッションで実際に候補が返るかは、このリポジトリからは確かめていない。権限を持たない既存のセッションでは、ログインし直すまで行が出ない（API-38）。
+
+ChromiumのE2Eテストで、開くまで引かないこと・送るのが URI と件数だけであること・候補を絞る除外（自分のリアクション・全体非表示）・ブログに出してこっそりに出さないこと・押すとすぐに送ること・ホバーの意味（日英、英語の解説が無いときの名前だけ）・読み込み中と失敗で高さが変わらないこと・候補なし・API が無いときに行を隠すことを確認した。ミュートの除外は単体テストで、文脈メニューからのミュートで行から消えることはE2Eで確認した。候補の顔ぶれ（意味の合い方）は AppView の意味検索に依存し、本番データでは見ていない。iOS Safari・Android Chrome の実機でのタップは未確認。
+
+[widen-reaction-suggestions](changes/widen-reaction-suggestions/design.md)（2026-12-22、issue #506）で件数を最大6つ・1行の列数までにし、読み込み中をスピナーと文に変えた。ChromiumのE2Eテストで、PC幅で6つが1行に並ぶこと、375px 幅・絵文字の大きさ「大」で4つに減って折り返さないこと、スピナーが候補・失敗・候補なしに差し替わって残らないこと、読み込み中と候補・失敗で行の高さが変わらないことを確認した。開いたままウィンドウ幅を変えて列が減ったときに後ろの候補が隠れる見え方は確かめていない。
+
+`:` 候補の意味（EMOJI-14）は、#380 の後も解説の照会（API-32）から引いている。#380 で検索の応答に意味が入ったが、差し替え（emoji-tags D13）はこの change では行っていない。
+
 ## えもじずかんの確認境界
 
 [reorganize-emoji-page](changes/reorganize-emoji-page/design.md) の第2段階で、絵文字ページに「えもじずかん」を加えた（[EMOJI-11](specs/emoji-tags/spec.md#emoji-11)）。一覧はAppViewの `getEmojiGuide`（[API-33](specs/appview-protocol/spec.md#api-33)）が返し、AppViewのデプロイとlexiconの公開はクライアントのPRとは別に行う。それまではずかんの取得が失敗し、失敗の文言と「もう一度」を出す。2026-12-21に、上に最近登録された絵文字、下によく使われている絵文字（直近90日のリアクションで使った人の多いもの。並びは開くたびに混ぜる）を並べる形に改め、「ほかの絵文字を見る」はやめた。ChromiumのE2Eテストで、未ログインの表示、ログインへの導線と戻り先、お気に入りの追加・解除、ミュートの除外、並びを混ぜること、解説の報告、失敗、英語表示をモックで確認した。本番のデータでの見え方（よく使われている絵文字が30個に満たない時期、使われる絵文字の偏り、1人が一度にたくさん登録したときの新着）と、リアクションの集計の負荷（索引の無い列での集計を60秒の共有キャッシュで抑えている）は未確認。
+
+2026-12-21の [add-emoji-guide-search](changes/add-emoji-guide-search/design.md) で、新着の上に検索を加え、各セクションを8個からにした。よく使われている絵文字の100件の取得は、AppViewの `popularLimit` の上限の引き上げ（60→120、bot-tan-core の別PR）の後に通る。それまでは毎回400で断られ、60件で取得し直す。API-33の上限の記述は、その反映に合わせて改める。検索の当たり方と、解説の付いた絵文字が結果に占める割合は、本番のデータでは未確認。
+
+検索結果はミュートした相手の絵文字も除くが、よく使われている絵文字と新着は、これまでどおり絵文字ミュートと全体非表示だけを除く。API-33は「ミュートはクライアントが除く（PROFILE-05）」としており、一覧でも相手のミュートで除くかは未決定。 [EMOJI-11](specs/emoji-tags/spec.md#emoji-11)
+
+2026-12-22の [add-emoji-guide-details](changes/add-emoji-guide-details/design.md)（issue #494）で、カードに「くわしく」を加え、詳細ダイアログで作者と似た絵文字を出した（[EMOJI-16](specs/emoji-tags/spec.md#emoji-16)・[EMOJI-17](specs/emoji-tags/spec.md#emoji-17)・[API-40](specs/appview-protocol/spec.md#api-40)）。材料はAppViewの `getEmojiCard`（bot-tan-core #381）で、AppViewのデプロイより先にクライアントが出ると、詳細の似た絵文字の部分が失敗表示になる（解説は出る）。上のとおり一覧ではミュートした相手の絵文字が残るので、その絵文字の詳細を開くと作者行だけが出ない。ChromiumのE2Eテストで、一覧では引かないこと、1回だけ引くこと、一覧の位置、順番、作者行の出し分け（表示名あり・なし・停止中・削除済み・ミュート）、ホバー名刺がダイアログの上に出ること、似た絵文字での切り替え、ミュートの除外、空のとき、失敗と再試行、英語表示、詳細からのお気に入りと報告、報告をEscで閉じても詳細が残ることをモックで確認した。本番のデータでの似た絵文字の質、タッチの実機でのタップでの遷移、スクリーンリーダーでの読み上げは未確認。コメントの置き場所は部品のスニペットとして用意しただけで、中身と並びの確認は #497 で行う。
+
+## developのPreview（nagi-dev）の確認境界
+
+確認：2026-12-22、change [add-develop-preview-origin](changes/add-develop-preview-origin/design.md)（issue #500）
+
+- 確認した範囲：originの解決（本番は環境変数を読まない、Previewで `NAGI_CLIENT_ORIGIN` あり・なし、不正値と本番originの拒否）、metadataの内容、`/client-metadata.json` の応答、`vercel.json` のホスト条件付きnoindexは単体テストで確かめた。
+- 未確認：Vercelのホスト条件付きヘッダーが実際に `nagi-dev.suibari.com` にだけ付くこと、Vercelの設定（`develop` だけの `NAGI_CLIENT_ORIGIN`、Previewの `PUBLIC_VAPID_KEY` が空、Deployment Protectionの無効化、System Environment Variables）、DNSと証明書、AppViewのCORSが `https://nagi-dev.suibari.com` を許すこと、実際のOAuthのサインイン・復元・ログアウト。デプロイ後にオーナーが確かめる（[SEO-16](specs/seo-deployment/spec.md#seo-16)・[AUTH-01](specs/auth-session/spec.md#auth-01)）。
+- 未確認：Vercel Web AnalyticsでPreviewの閲覧とOAuth診断が本番と別の環境として集計されること。
+- 残した項目：AppView API・lexicon・DB変更の後方互換（[API-37](specs/appview-protocol/spec.md#api-37)・[API-38](specs/appview-protocol/spec.md#api-38)）は運用の原則で、既存のクライアントの全画面が項目の欠けに耐えるかは調べていない。正本をbot-tan-coreへ移すかは別issueで判断する。
+
+## おたすけの絵文字候補の確認境界
+
+確認：2026-12-22、change [add-assist-emoji-suggestion](changes/add-assist-emoji-suggestion/design.md)（issue #492）
+
+- 確認した範囲：候補を1件だけ選ぶこと・問いかけで出さないこと・ミュートと全体非表示の除外・表示言語の意味は単体テストで、吹き出しの候補・カーソル位置への挿入・選択範囲を消さないこと・入れた後の聞き直し・候補のための問い合わせが増えないこと・英語表示・候補の無い応答と項目の無い応答・IME変換中に押せないこと・執筆ページでの挿入は、ChromiumのE2Eテスト（AppViewはモック）で確かめた。AppView側は、bot-tan-coreの別PRの単体テストと、使い捨てのPostgresでの検索・しきい値・ミュートの除外のテストで確かめた。
+- 未確認：AppViewのデプロイとlexiconの公開（bot-tan-core、クライアントより先、[API-37](specs/appview-protocol/spec.md#api-37)）。それまではクライアントは候補を出さず、ひとことだけを出す（[API-38](specs/appview-protocol/spec.md#api-38)）。
+- 未確認：本番の絵文字と実際の埋め込みで、日本語・英語の書きかけに合う候補が出るか。しきい値（0.48）は #380 の評価の合成した文（日英各10本）から決めた値で、英語の文は10本中4本にしか候補が出ず、距離だけでは外れを防ぎきれない（日本語で 0.383 の外れがある）。運用で詰める（[API-39](specs/appview-protocol/spec.md#api-39)）。
+- 未確認：iOS Safari・Android Chromeの実機で、候補を押してもキーボードが閉じず、キャレットが保たれること。スクリーンリーダーの実機での読み上げ。

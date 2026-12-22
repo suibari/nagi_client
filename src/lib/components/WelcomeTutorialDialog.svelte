@@ -223,7 +223,7 @@
 		overscroll-behavior: contain;
 	}
 	.tutorial::backdrop {
-		background: rgb(0 0 0 / 0.6);
+		background: var(--scrim);
 	}
 	header {
 		display: flex;

@@ -1,5 +1,9 @@
 <script lang="ts">
-	import { refreshChoicesOperatorHidden, withoutHiddenChoices } from '$lib/emoji/hiddenEmoji';
+	import {
+		hiddenReactionEmoji,
+		refreshChoicesOperatorHidden,
+		withoutHiddenChoices,
+	} from '$lib/emoji/hiddenEmoji';
 	import PreferencesSyncNotice from './PreferencesSyncNotice.svelte';
 	import { preferences } from '$lib/preferences/preferences.svelte';
 	import { untrack } from 'svelte';
@@ -42,6 +46,14 @@
 	import ReportDialog from './ReportDialog.svelte';
 	import { contextMenuTrigger } from '$lib/actions/context-menu';
 	import Icon from './shell/Icon.svelte';
+	import Spinner from './Spinner.svelte';
+	import {
+		reactionSuggestions,
+		SUGGESTION_COUNT,
+		type ReactionSuggestion,
+		type ReactionSuggestionState,
+	} from '$lib/emoji/reactionSuggestions';
+	import { suggestionMeaningText } from '$lib/emoji/suggestionMeaning';
 
 	let {
 		open = $bindable(false),
@@ -52,6 +64,7 @@
 		close,
 		ariaLabel = m.quickReactionAria(),
 		choiceAriaLabel = (emoji: string) => m.reactWithAria({ emoji }),
+		suggest,
 	}: {
 		open?: boolean;
 		anchor?: HTMLElement;
@@ -61,6 +74,8 @@
 		close?: () => void;
 		ariaLabel?: string;
 		choiceAriaLabel?: (emoji: string) => string;
+		/** 「おすすめ」を出す投稿と、除く絵文字（自分が付けたもの）。開いた時点の値を使う（EMOJI-15）。 */
+		suggest?: { uri: string; exclude: string[] };
 	} = $props();
 
 	let fullPickerOpen = $state(false);
@@ -102,6 +117,8 @@
 	// localStorage を上書きさせない（下の prepareReactionPalette 参照）。
 	let favoritesDirty = false;
 	const QUICK_MIN_COLUMNS = 3;
+	// 位置の計算で決めた1行の列数。「おすすめ」はこれを超えて折り返さない（EMOJI-15）。
+	let quickColumns = $state(QUICK_COLUMNS);
 	const quickSearching = $derived(quickQuery.trim().length > 0);
 	// カスタム絵文字を常に先に並べる。それぞれの中は名前の一致 → 意味の近さの順（AppView が決める）。
 	// 応答待ちの間は、手元の Unicode 検索（名前の一致だけ）を即座に出しておく。
@@ -213,6 +230,46 @@
 				.catch(() => undefined);
 	});
 
+	// EMOJI-15: 開いたときに1回だけ引き、開いている間は並びを変えない。
+	// 位置の見積もり（estimateQuickHeight）が読み込み中の行を見込めるよう、位置の $effect より先に置く。
+	let suggestion = $state<ReactionSuggestionState>();
+	let suggestionFocus = $state<string>();
+	const suggestionIdPrefix = `${dragHintId}-suggest`;
+	// 画像を読めない分は詰めて1行に収まる数にする。開いた後にミュートした分は消すだけで繰り上げない。
+	const shownSuggestions = $derived(
+		suggestion?.kind === 'ready'
+			? suggestion.items
+					.filter(({ emoji }) => !failedCustomUris.includes(emoji.uri))
+					.slice(0, Math.min(SUGGESTION_COUNT, quickColumns))
+					.filter(({ emoji }) => !hiddenReactionEmoji(emoji))
+			: [],
+	);
+	const suggestionMeaning = (item: ReactionSuggestion) =>
+		suggestionMeaningText(item.explanation, i18n.locale);
+	const focusedSuggestion = $derived(
+		shownSuggestions.find(({ emoji }) => emoji.uri === suggestionFocus),
+	);
+	$effect(() => {
+		suggestionFocus = undefined;
+		const did = $session?.did;
+		const target = untrack(() => suggest);
+		if (!open || !did || !target || unicodeEmojiOnly) {
+			suggestion = undefined;
+			return;
+		}
+		suggestion = { kind: 'loading' };
+		const controller = new AbortController();
+		reactionSuggestions
+			.load({ viewer: did, uri: target.uri, exclude: target.exclude, signal: controller.signal })
+			.then(
+				(state) => {
+					if (!controller.signal.aborted) suggestion = state;
+				},
+				() => undefined,
+			);
+		return () => controller.abort();
+	});
+
 	// Shift+クリックのヒントとドラッグは、マウス相当のポインタを持つ端末だけの機能。
 	// この $effect は位置計算より先に宣言する（estimateQuickHeight がヒント行の
 	// 高さを見込むため、初回の推定に間に合わせる必要がある）。
@@ -235,7 +292,10 @@
 		const recentRows = recentCount ? Math.ceil(recentCount / columns) : 0;
 		const labels = (favoriteRows ? QUICK_LABEL : 0) + (recentItems.length ? QUICK_LABEL : 0);
 		const body = labels + (favoriteRows + recentRows) * quickCell;
-		return 16 + Math.max(body, quickCell * 3) + (finePointer ? QUICK_HINT : 0) + 40 + 39;
+		const suggested = suggestion && suggestion.kind !== 'unavailable' ? QUICK_LABEL + quickCell : 0;
+		return (
+			16 + suggested + Math.max(body, quickCell * 3) + (finePointer ? QUICK_HINT : 0) + 40 + 39
+		);
 	}
 
 	$effect(() => {
@@ -252,6 +312,7 @@
 				QUICK_MIN_COLUMNS,
 				Math.min(QUICK_COLUMNS, Math.floor((innerWidth + QUICK_GAP) / minColumn)),
 			);
+			quickColumns = columns;
 			const left = Math.min(Math.max(margin, rect.left), window.innerWidth - margin - width);
 			const estimatedHeight = estimateQuickHeight(columns);
 			const openAbove = rect.top > estimatedHeight + margin;
@@ -486,6 +547,40 @@
 	</button>
 {/snippet}
 
+{#snippet suggestionChoice(item: ReactionSuggestion, index: number)}
+	{@const meaning = suggestionMeaning(item)}
+	<button
+		class="reaction-quick-item"
+		class:flash={flashKey === item.emoji.uri}
+		aria-label={choiceAriaLabel(labelOf({ kind: 'custom', emoji: item.emoji }))}
+		aria-describedby={meaning ? `${suggestionIdPrefix}-${index}` : undefined}
+		onclick={(event) => choose(item.emoji, event.shiftKey)}
+		onpointerenter={(event) => {
+			if (event.pointerType === 'mouse') suggestionFocus = item.emoji.uri;
+		}}
+		onpointerleave={() => {
+			if (suggestionFocus === item.emoji.uri) suggestionFocus = undefined;
+		}}
+		onfocus={(event) => {
+			if (event.currentTarget.matches(':focus-visible')) suggestionFocus = item.emoji.uri;
+		}}
+		onblur={() => {
+			if (suggestionFocus === item.emoji.uri) suggestionFocus = undefined;
+		}}
+		use:contextMenuTrigger={{
+			onopen: (x, y) => (menu = { choice: { kind: 'custom', emoji: item.emoji }, x, y }),
+		}}
+	>
+		<BluemojiMedia
+			emoji={item.emoji}
+			nameTitle={false}
+			onunavailable={() => markCustomUnavailable(item.emoji.uri)}
+		/>
+	</button>
+	{#if meaning}<span class="visually-hidden" id={`${suggestionIdPrefix}-${index}`}>{meaning}</span
+		>{/if}
+{/snippet}
+
 {#if open && anchor}
 	<div class="emoji-palette-portal" use:portal>
 		{#if fullPickerOpen}
@@ -531,6 +626,43 @@
 						{/if}
 					</div>
 				{:else}
+					{#if suggestion && suggestion.kind !== 'unavailable'}
+						<div
+							class="reaction-quick-section reaction-suggest"
+							aria-busy={suggestion.kind === 'loading'}
+						>
+							<span class="reaction-quick-label reaction-suggest-label">
+								<span>{m.quickReactionSuggested()}</span>
+								{#if focusedSuggestion}<span class="reaction-suggest-meaning" aria-hidden="true"
+										><span class="reaction-suggest-name"
+											>:{displayEmojiName(focusedSuggestion.emoji.name)}:</span
+										>{#if suggestionMeaning(focusedSuggestion)}{' '}{suggestionMeaning(
+												focusedSuggestion,
+											)}{/if}</span
+									>{/if}
+							</span>
+							{#if suggestion.kind === 'loading'}
+								<p class="reaction-quick-loading reaction-suggest-note reaction-suggest-loading">
+									<Spinner inline size="sm" decorative /><span
+										>{m.quickReactionSuggestLoading()}</span
+									>
+								</p>
+							{:else if shownSuggestions.length}
+								<div class="reaction-quick-grid">
+									{#each shownSuggestions as item, index (item.emoji.uri)}{@render suggestionChoice(
+											item,
+											index,
+										)}{/each}
+								</div>
+							{:else}
+								<p class="reaction-quick-loading reaction-suggest-note">
+									{suggestion.kind === 'failed'
+										? m.quickReactionSuggestFailed()
+										: m.quickReactionSuggestEmpty()}
+								</p>
+							{/if}
+						</div>
+					{/if}
 					{#if visibleFavorites.length}
 						<div class="reaction-quick-section">
 							<span class="reaction-quick-label">{m.quickReactionFavorites()}</span>

@@ -162,7 +162,20 @@ Misskeyと同じく、別のタブや別のアプリを見ている間も鳴ら�
 - ログインでNagiのアカウントの人も `bsky.social`（ハンドルの解決）と `plc.directory`（DIDの解決）を使うので、これらを「ご利用のサーバー」と書くと事実と合わない。Bluesky系のホストは「Blueskyのサーバー」と書く。ハンドルの解決はライブラリが宛先を残さないので、「Failed to resolve identity: {ハンドル}」で宛先が無いときに限り、解決先を名指しする。
 - 動画の送信はXHRで、失敗しても宛先も理由も残らない。`fetch` の失敗と同じ形の `cause`（宛先付き）を付けて分類させる。
 
-### D16: Nagiのサーバーが原因の失敗から、ステータスページへ案内する
+### D16: ダイアログの外側は1つの半透明の黒にする
+
+**課題**：スクリムの色を決めた規定が無く、ダイアログを足すたびに近くのダイアログの値をコピーしていた。ページの背景色を暗くした不透明な色、背景色そのもの、黒の35〜72%、テーマ色の半透明が混在し、外側のフィードが見えるダイアログと見えないダイアログがあった（2026-12-22、issue #498、change [unify-dialog-scrim](../../changes/unify-dialog-scrim/proposal.md)）。
+
+**採用判断**：`tokens.css` の `:root` に `--scrim: rgb(0 0 0 / 0.45)` を1回だけ定義し、標準のダイアログの外側をすべてこれにする（[UI-03](spec.md#ui-03)）。ダークや配色の上書きでは定義しない。例外は、画像ビューア（写真の色の見え方を保つ）、ゼンカツのプレイ画面（画面そのもの）、アドベントカレンダーとおみくじ（季節の演出の色）、外側のクリックを拾うだけの透明な層（軽い操作の周りを暗くしない）だけにする（オーナー決定、2026-12-22）。重なり順（z-index）は変えない。
+
+**理由と制約**：
+
+- 値は #494 のモックとブックマークのフォルダが使っていた黒の45%。テーマ色を混ぜるとライトでは白っぽい膜になり、ダイアログの面との境が弱くなるので、テーマに依らない黒にする。ぼかしは端末によって描画が重いので入れない。
+- ゼンカツの遊び方とトロフィーの説明はプレイ画面の上でも開くが、標準のダイアログとして `--scrim` にする。プレイ画面は暗いので外側が明るくはならない。スマホのメニューと絵文字ピッカーは、閉じる場所を示すシートなので透明な層として扱わない。
+- 単体テスト（`src/lib/layout/scrim.test.ts`）が、名前が `backdrop` で終わる規則・`::backdrop`・画面全体を覆う固定の層のうち背景を指定したものを集め、`var(--scrim)` か例外の一覧だけであることを確かめる。例外の一覧には理由を書き、使われなくなった例外も失敗にする。カードを引く演出の暗転は外側ではないが、画面全体を覆う固定の層なので一覧に載せる。名前も形も手がかりにならない層はテストで拾えない。
+- 名刺の拡大だけが使っていた `--bg-veil` は、使う所が無くなったので消した。
+
+### D17: Nagiのサーバーが原因の失敗から、ステータスページへ案内する
 
 **課題**：接続できないサーバーを名指ししても（D15）、Nagiの障害なのか、いつ直ったのかを利用者が確かめる場所が無かった。change [name-unreachable-servers-in-errors](../../changes/name-unreachable-servers-in-errors/design.md) では「障害情報へのリンクは置かない」としていた。2026-12-21にステータスページ（bot-tan.com/status/）ができたので、この方針を変えた（オーナー承認、issue #488、change [add-status-page-links](../../changes/add-status-page-links/design.md)）。
 
@@ -184,6 +197,8 @@ Misskeyと同じく、別のタブや別のアプリを見ている間も鳴ら�
 | ------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
 | [src/lib/dnd/sortable.svelte.ts](../../../src/lib/dnd/sortable.svelte.ts)                               | 共通の並べ替え                                 |
 | [src/lib/layout/floating-menu.ts](../../../src/lib/layout/floating-menu.ts)                             | 表示領域へ収める計算                           |
+| [src/routes/styles/tokens.css](../../../src/routes/styles/tokens.css)                                   | ダイアログの外側の色（`--scrim`）              |
+| [src/lib/layout/scrim.test.ts](../../../src/lib/layout/scrim.test.ts)                                   | 外側の色が共通か例外だけかの検査               |
 | [src/lib/polling.ts](../../../src/lib/polling.ts)                                                       | startVisiblePolling                            |
 | [src/lib/components/shell/nav.ts](../../../src/lib/components/shell/nav.ts)                             | ナビ表示                                       |
 | [src/lib/components/shell/SidebarMore.svelte](../../../src/lib/components/shell/SidebarMore.svelte)     | もっと見るのポップアップ                       |

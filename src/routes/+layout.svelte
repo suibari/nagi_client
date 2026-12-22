@@ -56,6 +56,7 @@
 	import { tagFavorites } from '$lib/tag-favorites/tag-favorites.svelte';
 	import WelcomeTutorialHost from '$lib/components/WelcomeTutorialHost.svelte';
 	import EmojiExplanationLayer from '$lib/components/EmojiExplanationLayer.svelte';
+	import EmojiCardDialogHost from '$lib/components/EmojiCardDialogHost.svelte';
 	import { blueskyBridgeOffer } from '$lib/bluesky-bridge/offer.svelte';
 	import AnniversaryCardHost from '$lib/components/AnniversaryCardHost.svelte';
 	import { bookmarks } from '$lib/bookmarks/bookmarks.svelte';
@@ -406,3 +407,5 @@
 <TagContextMenu />
 <!-- 絵文字の解説（EMOJI-09）。本文とリアクションのどこからも出すので常駐させる。 -->
 <EmojiExplanationLayer />
+<!-- 解説から開く、えもじずかんの詳細（EMOJI-16）。 -->
+<EmojiCardDialogHost />

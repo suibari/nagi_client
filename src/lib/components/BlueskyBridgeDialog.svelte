@@ -214,7 +214,7 @@
 		overscroll-behavior: contain;
 	}
 	.bridge::backdrop {
-		background: rgb(0 0 0 / 0.6);
+		background: var(--scrim);
 	}
 	h2 {
 		display: flex;

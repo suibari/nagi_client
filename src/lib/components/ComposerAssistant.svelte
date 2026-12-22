@@ -1,8 +1,12 @@
 <script lang="ts">
 	import { portal } from '$lib/actions/portal';
-	import { generatePostAssist } from '$lib/api/appview';
+	import { generatePostAssist, type PostAssistView } from '$lib/api/appview';
+	import type { EmojiView } from '$lib/api/types';
+	import { displayEmojiName } from '$lib/atproto/bluemoji';
+	import { assistEmojiMeaning, pickAssistEmoji, type AssistEmoji } from '$lib/emoji/assistEmoji';
 	import { dayKey, i18n, m } from '$lib/i18n/i18n.svelte';
 	import { onDestroy } from 'svelte';
+	import BluemojiMedia from './BluemojiMedia.svelte';
 	import Icon from './shell/Icon.svelte';
 
 	/**
@@ -20,6 +24,7 @@
 		paused = false,
 		placement = 'floating',
 		reservedHeight = $bindable(0),
+		oninsert,
 	}: {
 		open: boolean;
 		text: string;
@@ -28,6 +33,8 @@
 		/** floating は画面下に重ねる。inline は置かれた場所（執筆ページの右カラム）に出す（POST-08）。 */
 		placement?: 'floating' | 'inline';
 		reservedHeight?: number;
+		/** 絵文字の候補を押したとき（POST-16）。渡さない置き場所では候補を出さない。 */
+		oninsert?: (emoji: EmojiView) => void;
 	} = $props();
 
 	/**
@@ -46,6 +53,7 @@
 	const MAX_PREVIOUS = 5;
 
 	let message = $state('');
+	let suggestion = $state<AssistEmoji>();
 	let messageVersion = $state(0);
 	let thinking = $state(false);
 	let fading = $state(false);
@@ -63,12 +71,20 @@
 	// IME の変換中（スマホでは予測変換の候補を選んでいる間も含む）は新しい生成だけを
 	// 止める。すでに出ている bot たんまで隠すと、入力するたびに表示が跳ねてしまう。
 	const visible = $derived(open && !dismissed && (thinking || Boolean(message)));
+	const shownSuggestion = $derived(oninsert && !thinking ? suggestion : undefined);
+	const suggestionName = $derived(
+		shownSuggestion ? `:${displayEmojiName(shownSuggestion.emoji.name)}:` : '',
+	);
+	const suggestionMeaning = $derived(
+		shownSuggestion ? assistEmojiMeaning(shownSuggestion, i18n.locale) : null,
+	);
 
 	// 閉じたら×も含めて忘れ、次に開いたときにまた手伝えるようにする。
 	$effect(() => {
 		if (open === wasOpen) return;
 		wasOpen = open;
 		message = '';
+		suggestion = undefined;
 		thinking = false;
 		fading = false;
 		dismissed = false;
@@ -138,7 +154,7 @@
 		fading = false;
 		thinking = true;
 		const startedAt = Date.now();
-		let result: { message: string } | undefined;
+		let result: PostAssistView | undefined;
 		try {
 			result = await generatePostAssist(
 				{
@@ -158,6 +174,7 @@
 		if (result) {
 			previous = [...previous, result.message].slice(-MAX_PREVIOUS);
 			message = result.message;
+			suggestion = pickAssistEmoji(result, currentMode);
 			messageVersion += 1;
 			thinking = false;
 			return;
@@ -166,8 +183,15 @@
 		await wait(FADE_OUT_MS);
 		if (signal.aborted || !fading) return;
 		message = '';
+		suggestion = undefined;
 		thinking = false;
 		fading = false;
+	}
+
+	function insertSuggestion() {
+		if (!shownSuggestion || paused) return;
+		oninsert?.(shownSuggestion.emoji);
+		suggestion = undefined;
 	}
 
 	// ソフトウェアキーボードが出ている間は、その上端へ寄せる。
@@ -239,6 +263,38 @@
 				{#key messageVersion}
 					<p class="composer-assist-body composer-assist-message">{message}</p>
 				{/key}
+				{#if shownSuggestion}
+					<!-- ×と同じく、押しても本文の入力欄からフォーカスとキャレットを奪わない。 -->
+					<button
+						type="button"
+						class="composer-assist-emoji"
+						title={m.assistEmojiInsert({ emoji: suggestionName })}
+						disabled={paused}
+						data-testid="composer-assist-emoji"
+						onmousedown={(event) => event.preventDefault()}
+						onclick={insertSuggestion}
+					>
+						<span class="composer-assist-emoji-media"
+							><BluemojiMedia
+								emoji={shownSuggestion.emoji}
+								loading="eager"
+								nameTitle={false}
+							/></span
+						>
+						<span class="composer-assist-emoji-copy">
+							<span class="visually-hidden">{m.assistEmojiAdd()}</span>
+							<strong class="composer-assist-emoji-name">{suggestionName}</strong>
+							{#if suggestionMeaning}
+								<span class="composer-assist-emoji-meaning" lang={i18n.locale}
+									>{suggestionMeaning}</span
+								>
+							{/if}
+						</span>
+						<span class="composer-assist-emoji-add" aria-hidden="true"
+							><Icon name="plus" size={16} /></span
+						>
+					</button>
+				{/if}
 			{/if}
 		</div>
 	</div>
@@ -365,6 +421,82 @@
 		overflow-wrap: anywhere;
 		animation: composer-assist-pop 220ms ease-out;
 	}
+	.composer-assist-emoji {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		width: 100%;
+		margin-top: 4px;
+		padding: 6px 8px;
+		border: 1px solid var(--accent-border);
+		border-radius: var(--r-md);
+		background: var(--surface-2);
+		color: var(--text);
+		font: inherit;
+		text-align: start;
+		cursor: pointer;
+		animation: composer-assist-pop 220ms ease-out;
+	}
+	.composer-assist-emoji:hover:not(:disabled) {
+		border-color: var(--accent-strong);
+	}
+	.composer-assist-emoji:focus-visible {
+		outline: 2px solid var(--accent-strong);
+		outline-offset: 2px;
+	}
+	.composer-assist-emoji:disabled {
+		cursor: default;
+		opacity: 0.55;
+	}
+	.composer-assist-emoji-media {
+		display: grid;
+		flex: none;
+		place-items: center;
+		width: 32px;
+		height: 32px;
+	}
+	.composer-assist-emoji-media :global(.bluemoji-media),
+	.composer-assist-emoji-media :global(img),
+	.composer-assist-emoji-media :global(canvas) {
+		display: block;
+		width: 30px;
+		height: 30px;
+		object-fit: contain;
+	}
+	.composer-assist-emoji-copy {
+		display: flex;
+		flex: 1;
+		flex-direction: column;
+		min-width: 0;
+		gap: 1px;
+	}
+	.composer-assist-emoji-name {
+		overflow: hidden;
+		font-size: 12px;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	/* 長い英語の意味（短い版でも210文字まで）で吹き出しが伸びないよう、2行で切る。全文は読み上げに渡る。 */
+	.composer-assist-emoji-meaning {
+		display: -webkit-box;
+		overflow: hidden;
+		color: var(--text-muted);
+		font-size: 12px;
+		line-height: 1.5;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
+		line-clamp: 2;
+	}
+	.composer-assist-emoji-add {
+		display: grid;
+		flex: none;
+		place-items: center;
+		width: 28px;
+		height: 28px;
+		border-radius: 50%;
+		background: var(--accent-soft);
+		color: var(--accent-strong);
+	}
 	.composer-assist-thinking {
 		gap: 5px;
 		padding-inline-start: 2px;
@@ -452,6 +584,7 @@
 		.composer-assist-character,
 		.composer-assist-bubble,
 		.composer-assist-message,
+		.composer-assist-emoji,
 		.composer-assist-dot {
 			animation: none;
 		}

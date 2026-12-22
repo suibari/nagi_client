@@ -16,22 +16,43 @@ function httpsOrigin(hostname: string, variableName: string): `https://${string}
 	return url.origin as `https://${string}`;
 }
 
-/**
- * Vercel Preview はデプロイ固有 URL ではなく、更新後も変わらないブランチ URL を
- * OAuth の正規 origin にする。認可サーバにキャッシュされるメタデータと、ブラウザの
- * origin 単位で保存される OAuth state / IndexedDB を同じ URL に固定するため。
- */
+function configuredOrigin(value: string, variableName: string): `https://${string}` {
+	const url = URL.canParse(value) ? new URL(value) : undefined;
+	if (
+		!url ||
+		url.protocol !== 'https:' ||
+		url.pathname !== '/' ||
+		url.search ||
+		url.hash ||
+		url.port ||
+		url.username ||
+		url.password ||
+		!(value === url.origin || value === `${url.origin}/`)
+	) {
+		throw new Error(`${variableName} must be an https origin without a path`);
+	}
+	return url.origin as `https://${string}`;
+}
+
+function previewOrigin(env: DeploymentEnvironment): `https://${string}` {
+	const configured = env.NAGI_CLIENT_ORIGIN?.trim();
+	if (configured) {
+		const origin = configuredOrigin(configured, 'NAGI_CLIENT_ORIGIN');
+		// Preview のメタデータで本番の client_id を名乗らせない（AUTH-01）。
+		if (origin === PRODUCTION_ORIGIN) {
+			throw new Error('NAGI_CLIENT_ORIGIN must not be the production origin');
+		}
+		return origin;
+	}
+	if (env.VERCEL_BRANCH_URL) return httpsOrigin(env.VERCEL_BRANCH_URL, 'VERCEL_BRANCH_URL');
+	throw new Error(
+		'VERCEL_BRANCH_URL is required for Preview OAuth. Enable Vercel system environment variables.',
+	);
+}
+
+/** AUTH-01: 本番は定数の origin のまま。NAGI_CLIENT_ORIGIN は Preview でだけ読む。 */
 export function resolveOAuthDeployment(env: DeploymentEnvironment): OAuthDeployment {
-	const clientOrigin =
-		env.VERCEL_ENV === 'preview'
-			? env.VERCEL_BRANCH_URL
-				? httpsOrigin(env.VERCEL_BRANCH_URL, 'VERCEL_BRANCH_URL')
-				: (() => {
-						throw new Error(
-							'VERCEL_BRANCH_URL is required for Preview OAuth. Enable Vercel system environment variables.',
-						);
-					})()
-			: PRODUCTION_ORIGIN;
+	const clientOrigin = env.VERCEL_ENV === 'preview' ? previewOrigin(env) : PRODUCTION_ORIGIN;
 
 	return {
 		clientOrigin,

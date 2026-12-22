@@ -52,7 +52,7 @@ const sources = import.meta.glob<string>(
 
 /** XRPC のメソッド名の先頭の動詞。レコードの種類（名詞）と見分けるためだけに使う。 */
 const METHOD_VERB =
-	/^(get|list|search|create|put|set|delete|update|register|refresh|mark|take|tie|draw|donate|generate|translate|resolve|report|request|reset|ensure|begin|complete|abort|export|sync)(?:[A-Z]|$)/;
+	/^(get|list|search|create|put|set|delete|update|register|refresh|mark|take|tie|draw|donate|generate|translate|resolve|report|request|reset|ensure|suggest|begin|complete|abort|export|sync)(?:[A-Z]|$)/;
 
 describe('data deletion inventory (PROFILE-09)', () => {
 	it('lists exactly the public repo collections that deleteAllNagiRecords removes', () => {

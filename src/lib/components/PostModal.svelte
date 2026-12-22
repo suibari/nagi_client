@@ -1,6 +1,7 @@
 <script lang="ts">
 	import ShareImportPanel from './ShareImportPanel.svelte';
 	import type { ShareComposer } from '$lib/share-target/composer';
+	import type { EmojiView } from '$lib/api/types';
 	import { untrack } from 'svelte';
 	import Button from '$lib/components/Button.svelte';
 	import Spinner from '$lib/components/Spinner.svelte';
@@ -47,6 +48,7 @@
 		ShareComposer & {
 			submit: () => Promise<void>;
 			attachImages: (images: SeedImage[]) => Promise<void>;
+			insertEmojiAfterSelection: (emoji: EmojiView) => void;
 		}
 	>();
 	let trilinesComposer = $state<{ submit: () => Promise<void> }>();
@@ -228,6 +230,7 @@
 	mode={assistMode}
 	paused={sending || composing}
 	bind:reservedHeight={assistSpace}
+	oninsert={(emoji) => composer?.insertEmojiAfterSelection(emoji)}
 />
 
 <style>

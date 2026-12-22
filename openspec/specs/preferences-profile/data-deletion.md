@@ -27,22 +27,23 @@
 
 - 処理: `deleteAllNagiRecords`
 
-| コレクション                | 消す範囲                                                                                   |
-| --------------------------- | ------------------------------------------------------------------------------------------ |
-| `com.suibari.nagi.post`     | すべて                                                                                     |
-| `com.suibari.nagi.reaction` | すべて（移す前に付けた公開リアクションと、保存先がNagiの人のリアクション）                 |
-| `com.suibari.nagi.profile`  | すべて                                                                                     |
-| `com.suibari.nagi.channel`  | すべて（廃止した機能で作った分）                                                           |
-| `com.suibari.nagi.news`     | すべて                                                                                     |
-| `com.suibari.nagi.appLinks` | すべて（読まなくなった手動の連携の設定。PROFILE-13）                                       |
-| `com.suibari.nagi.zenkatsu` | すべて                                                                                     |
-| `com.suibari.nagi.cardGet`  | すべて                                                                                     |
-| `com.suibari.nagi.radio`    | すべて                                                                                     |
-| `com.suibari.nagi.omikuji`  | すべて                                                                                     |
-| `com.suibari.nagi.bluemoji` | すべて（Bluemojiの作成元を示すサイドカー）                                                 |
-| `blue.moji.collection.item` | サイドカーが指す絵文字だけ。他アプリと共有のコレクションなので、ほかは消さない（EMOJI-04） |
-| `site.standard.publication` | Nagiのpublicationだけ。standard.siteの権限があるときだけ                                   |
-| `site.standard.document`    | Nagiのpublicationを指す記事だけ。standard.siteの権限があるときだけ                         |
+| コレクション                               | 消す範囲                                                                                   |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------ |
+| `com.suibari.nagi.post`                    | すべて                                                                                     |
+| `com.suibari.nagi.reaction`                | すべて（移す前に付けた公開リアクションと、保存先がNagiの人のリアクション）                 |
+| `com.suibari.nagi.profile`                 | すべて                                                                                     |
+| `com.suibari.nagi.channel`                 | すべて（廃止した機能で作った分）                                                           |
+| `com.suibari.nagi.news`                    | すべて                                                                                     |
+| `com.suibari.nagi.appLinks`                | すべて（読まなくなった手動の連携の設定。PROFILE-13）                                       |
+| `com.suibari.nagi.zenkatsu`                | すべて                                                                                     |
+| `com.suibari.nagi.cardGet`                 | すべて                                                                                     |
+| `com.suibari.nagi.radio`                   | すべて                                                                                     |
+| `com.suibari.nagi.omikuji`                 | すべて                                                                                     |
+| `com.suibari.nagi.emojiExplanationComment` | すべて（えもじずかんのコメント。EMOJI-20）                                                 |
+| `com.suibari.nagi.bluemoji`                | すべて（Bluemojiの作成元を示すサイドカー）                                                 |
+| `blue.moji.collection.item`                | サイドカーが指す絵文字だけ。他アプリと共有のコレクションなので、ほかは消さない（EMOJI-04） |
+| `site.standard.publication`                | Nagiのpublicationだけ。standard.siteの権限があるときだけ                                   |
+| `site.standard.document`                   | Nagiのpublicationを指す記事だけ。standard.siteの権限があるときだけ                         |
 
 ## 2. 本人のPDS（非公開space）
 

@@ -4,6 +4,7 @@
 	import PageHeader from '$lib/components/PageHeader.svelte';
 	import Spinner from '$lib/components/Spinner.svelte';
 	import type { BlogEditTarget } from '$lib/blog/edit-target';
+	import type { EmojiView } from '$lib/api/types';
 	import { postedSignal } from '$lib/feed/posted-signal.svelte';
 	import { playSound } from '$lib/sound/sound.svelte';
 	import { m } from '$lib/i18n/i18n.svelte';
@@ -24,7 +25,10 @@
 	let composing = $state(false);
 	let assistSpace = $state(0);
 	let wide = $state(false);
-	let composer = $state<{ submit: () => Promise<void> }>();
+	let composer = $state<{
+		submit: () => Promise<void>;
+		insertEmojiAfterSelection: (emoji: EmojiView) => void;
+	}>();
 
 	const articleHref = (uri: string) => {
 		const [, , did, , rkey] = uri.split('/');
@@ -119,6 +123,7 @@
 					paused={sending || composing}
 					placement={wide ? 'inline' : 'floating'}
 					bind:reservedHeight={assistSpace}
+					oninsert={(emoji) => composer?.insertEmojiAfterSelection(emoji)}
 				/>
 			{/snippet}
 		</Composer>

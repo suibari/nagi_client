@@ -30,6 +30,10 @@ import type {
 	DrawCardResult,
 	EmojiGenerationView,
 	GuestCardDrawResult,
+	EmojiCardView,
+	EmojiExplanationText,
+	EmojiCommentsView,
+	EmojiExplanationHistoryView,
 	EmojiExplanationView,
 	EmojiGuideView,
 	EmojiView,
@@ -745,6 +749,16 @@ export const searchEmojis = (
 		{ quiet: true },
 	);
 };
+/** 投稿の URI から、意味の合うカスタム絵文字の候補を引く（EMOJI-15）。本文は AppView が引く。 */
+export const suggestEmojis = (input: { uri: string; limit: number }, signal?: AbortSignal) =>
+	call<{ emojis: Array<{ emoji: EmojiView; explanation?: EmojiExplanationText }> }>(
+		'com.suibari.nagi.suggestEmojis',
+		'/xrpc/com.suibari.nagi.suggestEmojis',
+		{ method: 'POST', body: JSON.stringify(input), signal },
+		'required',
+		undefined,
+		{ quiet: true },
+	);
 export const getEmoji = (uri: string) =>
 	call<{ emoji: EmojiView }>(
 		'com.suibari.nagi.getEmoji',
@@ -769,13 +783,13 @@ export const getOperatorHiddenEmojis = (uris: string[]) => {
  * 渡した絵文字の解説（API-32）。解説のある絵文字の分だけ返る。1回に50件まで。
  * ホバーのたびに引くので、回数制限の案内は出さない（解説が出ないだけにする）。
  */
-export const getEmojiExplanations = (uris: string[]) => {
+export const getEmojiExplanations = (uris: string[], signal?: AbortSignal) => {
 	const params = new URLSearchParams();
 	for (const uri of uris) params.append('uris', uri);
 	return call<{ explanations: EmojiExplanationView[] }>(
 		'com.suibari.nagi.getEmojiExplanations',
 		`/xrpc/com.suibari.nagi.getEmojiExplanations?${params}`,
-		{},
+		{ signal },
 		'none',
 		undefined,
 		{ quiet: true, retryRateLimit: false },
@@ -808,12 +822,40 @@ export const reportEmojiExplanation = ({
 		},
 		'required',
 	);
+/**
+ * えもじずかんのコメント一覧（API-41）。古い順で、解説の更新の区切りが混ざる。
+ * ログイン中は認証付き（AppView がミュートを除く）で読み、認証だけ断られたら公開へ落とす。
+ */
+export const getEmojiComments = (uri: string, cursor?: string) => {
+	const params = new URLSearchParams({ uri });
+	if (cursor) params.set('cursor', cursor);
+	return withPublicFallback<EmojiCommentsView>(
+		'com.suibari.nagi.getEmojiComments',
+		`/xrpc/com.suibari.nagi.getEmojiComments?${params}`,
+	);
+};
+/** 区切りから開く以前の解説（API-42）。認証不要。取り下げた版は本文を返さない。 */
+export const getEmojiExplanationHistory = (uri: string, cid: string) =>
+	call<EmojiExplanationHistoryView>(
+		'com.suibari.nagi.getEmojiExplanationHistory',
+		`/xrpc/com.suibari.nagi.getEmojiExplanationHistory?${new URLSearchParams({ uri, cid })}`,
+		{},
+		'none',
+	);
 /** えもじずかんの一覧（API-33）。最近登録された絵文字と、よく使われている絵文字。 */
 export const getEmojiGuide = (recentLimit: number, popularLimit: number) =>
 	call<Partial<EmojiGuideView>>(
 		'com.suibari.nagi.getEmojiGuide',
 		`/xrpc/com.suibari.nagi.getEmojiGuide?recentLimit=${recentLimit}&popularLimit=${popularLimit}`,
 		{},
+		'none',
+	);
+/** えもじずかんの詳細1枚分（API-40）。「くわしく」を開いたときだけ引く。 */
+export const getEmojiCard = (uri: string, signal?: AbortSignal) =>
+	call<Partial<EmojiCardView>>(
+		'com.suibari.nagi.getEmojiCard',
+		`/xrpc/com.suibari.nagi.getEmojiCard?uri=${encodeURIComponent(uri)}`,
+		{ signal },
 		'none',
 	);
 export const getNotifications = () =>
@@ -1005,6 +1047,14 @@ export const appviewPutPreferences = async (
 	}
 };
 /**
+ * ポストおたすけの応答。emojis は書き進めているときに添える絵文字の候補（0〜1件、POST-16・API-39）。
+ * 項目を返さない AppView もあるので任意にする（API-38）。
+ */
+export type PostAssistView = {
+	message: string;
+	emojis?: { emoji: EmojiView; explanation?: EmojiExplanationText }[];
+};
+/**
  * ポストおたすけ。書きかけの本文から botたんのひとことを生成する。
  * 本文を URL に載せないよう procedure で送り、本人の日記を材料にするので認証必須。
  */
@@ -1018,7 +1068,7 @@ export const generatePostAssist = (
 	},
 	signal?: AbortSignal,
 ) =>
-	call<{ message: string }>(
+	call<PostAssistView>(
 		'com.suibari.nagi.generatePostAssist',
 		'/xrpc/com.suibari.nagi.generatePostAssist',
 		{ method: 'POST', body: JSON.stringify(input), signal },
@@ -1225,7 +1275,7 @@ export type ReportReason = 'spam' | 'harassment' | 'sensitive' | 'botResponse' |
  * reactor を付けると「この投稿にこの人が付けたリアクション」の通報になる。運営の Discord にだけ届く。
  */
 export const createReport = (input: {
-	subject: { uri: string; reactor?: string } | { emoji: string };
+	subject: { uri: string; reactor?: string } | { emoji: string } | { emojiComment: string };
 	reason: ReportReason;
 	comment?: string;
 }) =>

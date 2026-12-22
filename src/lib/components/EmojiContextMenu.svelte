@@ -24,6 +24,7 @@
 		onfavorite,
 		onreport,
 		onreportexplanation,
+		ondetails,
 		onclose,
 	}: {
 		/** 読み上げ用の絵文字の名前。 */
@@ -42,6 +43,8 @@
 		onreport: () => void;
 		/** 解説の報告（EMOJI-12）。解説を出していて、ログイン中のときだけ渡す。 */
 		onreportexplanation?: () => void;
+		/** えもじずかんの詳細（EMOJI-16）を開く。投稿に付いたカスタム絵文字のリアクションだけが渡す。 */
+		ondetails?: () => void;
 		onclose: (restoreFocus?: boolean) => void;
 	} = $props();
 
@@ -139,6 +142,9 @@
 			</div>
 			<p lang={i18n.locale}>{explanationText(explanation.explanation, i18n.locale)}</p>
 		</div>{/if}
+	{#if ondetails}
+		<button type="button" role="menuitem" onclick={ondetails}>{m.emojiExplanationDetails()}</button>
+	{/if}
 	<button type="button" role="menuitem" onclick={onfavorite}>
 		{favorite ? m.emojiMenuRemoveFavorite() : m.emojiMenuAddFavorite()}
 	</button>

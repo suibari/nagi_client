@@ -766,6 +766,7 @@
 					onloginrequired={openReactionLogin}
 					bind:pickerOpen={reactionPickerOpen}
 					pickerAnchor={reactionButton}
+					suggest={!post.kossori}
 					trilinesHref={post.trilines?.liked
 						? trilinesEntryUrl(post.uri, $session?.did)
 						: undefined}

@@ -70,7 +70,7 @@
 		display: grid;
 		place-items: center;
 		padding: 16px;
-		background: rgba(0, 0, 0, 0.45);
+		background: var(--scrim);
 	}
 	.folder-dialog {
 		inline-size: min(420px, 100%);

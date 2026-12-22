@@ -1,12 +1,39 @@
+import { ApiRequestError, getEmojiGuide } from '$lib/api/appview';
 import type { EmojiGuideItem, EmojiGuideView, EmojiView } from '$lib/api/types';
+import { rememberExplanations } from './explanations';
 
-/** えもじずかんの上に並べる、最近登録された絵文字の数（EMOJI-11）。 */
-export const RECENT_SIZE = 6;
-/** えもじずかんの下に並べる、よく使われている絵文字の数（EMOJI-11）。 */
-export const POPULAR_SIZE = 30;
-/** ミュート・全体非表示を除いても足りるよう、多めに引く（API-33 の上限は新着12・よく使われる60）。 */
-export const RECENT_REQUEST = 9;
-export const POPULAR_REQUEST = 40;
+/** 各セクションに最初に並べる数。よく使われている絵文字は「もっと見る」でもこの数ずつ足す（EMOJI-11）。 */
+export const SECTION_SIZE = 8;
+/** 新着はミュート・全体非表示を除いても足りるよう、API-33 の上限まで引く。 */
+export const RECENT_REQUEST = 12;
+export const POPULAR_REQUEST = 100;
+/** AppView の上限が60のままのときに引き直す数。 */
+export const POPULAR_FALLBACK = 60;
+
+type GuideFetcher = (
+	recentLimit: number,
+	popularLimit: number,
+) => Promise<Partial<EmojiGuideView> | undefined>;
+
+/**
+ * ずかんの一覧を引く。AppView が上限の引き上げ前だと100件は400で断られるので、60件で引き直す。
+ * 回数制限（429）は件数を減らしても通らず、枠をさらに使うだけなので引き直さない。
+ */
+export async function loadGuide(
+	fetchGuide: GuideFetcher = getEmojiGuide,
+): Promise<Partial<EmojiGuideView>> {
+	let view: Partial<EmojiGuideView>;
+	try {
+		view = (await fetchGuide(RECENT_REQUEST, POPULAR_REQUEST)) ?? {};
+	} catch (cause) {
+		if (cause instanceof ApiRequestError && cause.status === 429) throw cause;
+		view = (await fetchGuide(RECENT_REQUEST, POPULAR_FALLBACK)) ?? {};
+	}
+	rememberExplanations([...listOf(view.recent), ...listOf(view.popular)]);
+	return view;
+}
+
+const listOf = (items: unknown): EmojiGuideItem[] => (Array.isArray(items) ? items : []);
 
 export type GuideSections = { recent: EmojiGuideItem[]; popular: EmojiGuideItem[] };
 
@@ -27,7 +54,6 @@ function pick(
 	return visible;
 }
 
-/** 順位に見えないよう、表示のたびに並びを混ぜる。 */
 export function shuffled<T>(items: readonly T[], random: () => number = Math.random): T[] {
 	const copy = [...items];
 	for (let i = copy.length - 1; i > 0; i--) {
@@ -38,16 +64,34 @@ export function shuffled<T>(items: readonly T[], random: () => number = Math.ran
 }
 
 /**
- * 応答から出さない絵文字（ミュート・全体非表示）を除き、新着は新しい順のまま、よく使われている
- * 絵文字は混ぜてから所定の数にする。新着に出した絵文字はよく使われている側に重ねない。
+ * 応答から出さない絵文字（ミュート・全体非表示）を除く。新着は所定の数にし、よく使われている
+ * 絵文字は、新着に出したものを除いた手元の全部を渡された順で返す。
  */
 export function guideSections(
 	view: Partial<EmojiGuideView> | undefined,
 	hidden: (emoji: EmojiView) => boolean,
-	random: () => number = Math.random,
 ): GuideSections {
 	const seen = new Set<string>();
-	const recent = pick(view?.recent, hidden, seen, RECENT_SIZE);
-	const popular = pick(shuffled(view?.popular ?? [], random), hidden, seen, POPULAR_SIZE);
+	const recent = pick(view?.recent, hidden, seen, SECTION_SIZE);
+	const popular = pick(view?.popular, hidden, seen, POPULAR_REQUEST);
 	return { recent, popular };
+}
+
+/** 「シャッフル」の次の並び。いま見えている絵文字を後ろへ回し、先頭に別の絵文字が来るようにする。 */
+export function reshuffled(
+	items: readonly EmojiGuideItem[],
+	visible: readonly EmojiGuideItem[],
+	random: () => number = Math.random,
+): EmojiGuideItem[] {
+	const shown = new Set(visible.map((item) => item.emoji.uri));
+	return [
+		...shuffled(
+			items.filter((item) => !shown.has(item.emoji.uri)),
+			random,
+		),
+		...shuffled(
+			items.filter((item) => shown.has(item.emoji.uri)),
+			random,
+		),
+	];
 }

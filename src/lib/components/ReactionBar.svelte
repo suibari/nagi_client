@@ -25,11 +25,13 @@
 	import { addFavorite, isFavorite, loadFavorites, removeFavorite } from '$lib/emoji/favorites';
 	import { reactionChoiceKey } from '$lib/emoji/reactionUsage';
 	import { visibleReactions } from '$lib/emoji/hiddenEmoji';
+	import { isSuggestableReactionUri } from '$lib/emoji/reactionSuggestions';
 	import {
 		emojiExplanationTrigger,
 		explanationPopover,
 	} from '$lib/emoji/explanationPopover.svelte';
 	import { emojiExplanations, type EmojiExplanation } from '$lib/emoji/explanations';
+	import { emojiCardHost } from '$lib/emoji/emojiCardHost.svelte';
 	import { TRILINES_HEART, TRILINES_HEARTS } from '$lib/trilines/records';
 	import { notifyFailure } from '$lib/errors/failure-notice';
 	let {
@@ -45,6 +47,7 @@
 		showReactors = false,
 		readOnly = false,
 		trilinesHref,
+		suggest = false,
 	}: {
 		uri: string;
 		cid: string;
@@ -62,6 +65,8 @@
 		readOnly?: boolean;
 		/** TriLinesAtで♡が付いた3行日記の、TriLinesAtの日記へのリンク（DIARY-12）。アイコンは showReactors のときだけ出す。 */
 		trilinesHref?: string;
+		/** パレットに「おすすめ」を出す（EMOJI-15）。ポストとブログの呼び出し元だけが渡す。 */
+		suggest?: boolean;
 	} = $props();
 	// The appview only learns about reactions via jetstream (a few seconds behind),
 	// so we keep an optimistic local copy and ignore prop-driven resets for a while
@@ -157,6 +162,17 @@
 		}
 		menu = undefined;
 	}
+
+	const suggestTarget = $derived(
+		suggest && isSuggestableReactionUri(uri)
+			? {
+					uri,
+					exclude: local.flatMap((reaction) =>
+						reaction.bluemoji && reactedByViewer(reaction) ? [reaction.bluemoji.uri] : [],
+					),
+				}
+			: undefined,
+	);
 
 	const labelOf = (reaction: ReactionView) =>
 		reaction.bluemoji ? displayEmojiName(reaction.bluemoji.name) : reaction.emoji;
@@ -412,6 +428,7 @@
 		anchor={pickerAnchor}
 		select={toggle}
 		close={onpickerclose}
+		suggest={suggestTarget}
 	/>{/if}
 
 {#if stamp}
@@ -454,6 +471,14 @@
 			? () => {
 					if (menu?.reaction.bluemoji) reportExplanation = menu.reaction.bluemoji;
 					menu = undefined;
+				}
+			: undefined}
+		ondetails={menu.reaction.bluemoji
+			? () => {
+					const emoji = menu?.reaction.bluemoji;
+					const fallback = menu?.explanation;
+					menu = undefined;
+					if (emoji) emojiCardHost.open({ item: { emoji }, fallback });
 				}
 			: undefined}
 		onclose={() => (menu = undefined)}
