@@ -1,7 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 
-// えもじずかんのコメント（EMOJI-18〜19）・以前の解説（EMOJI-19）・通報（MOD-11）。
-// #494 の詳細ダイアログが無いので /dev/e2e/emoji-comments の枠で確かめる。AppView と PDS はすべてモック。
+// えもじずかんのコメント（EMOJI-18・EMOJI-20）・以前の解説（EMOJI-19）・通報（MOD-11）。
+// 部品は /dev/e2e/emoji-comments の枠で確かめる（詳細ダイアログへの組み込みは emoji-guide-details.spec.ts）。
+// AppView と PDS はすべてモック。
 test.use({ locale: 'ja-JP' });
 
 const EMOJI = 'at://did:plc:emoji-maker/blue.moji.collection.item/neko';
@@ -174,11 +175,19 @@ async function mock(
 const section = (page: Page) => page.getByTestId('emoji-comments');
 const comments = (page: Page) => section(page).getByTestId('emoji-comment');
 
+/** 枠を開き、dev サーバーの初回のコンパイルと最初の一覧を待つ（並列だと読み込みだけで数秒かかる）。 */
+async function open(page: Page, url: string) {
+	await page.goto(url);
+	await expect(page.getByRole('heading', { name: ':neko:' })).toBeVisible({ timeout: 20_000 });
+	if (!url.includes('explanation=0'))
+		await expect(comments(page).first()).toBeVisible({ timeout: 20_000 });
+}
+
 test('未ログインでは書かれた順に読め、入力欄の代わりにログインを案内する（EMOJI-18）', async ({
 	page,
 }) => {
 	const state = await mock(page);
-	await page.goto('/dev/e2e/emoji-comments');
+	await open(page, '/dev/e2e/emoji-comments');
 	await expect(section(page).getByRole('heading', { name: 'コメント' })).toBeVisible();
 	await expect(comments(page)).toHaveCount(5);
 	await expect(comments(page).nth(0)).toContainText('まるくなってるのがかわいい');
@@ -208,7 +217,7 @@ test('未ログインでは書かれた順に読め、入力欄の代わりに�
 
 test('今の解説が無い絵文字にはコメント欄を出さず、問い合わせない（EMOJI-18）', async ({ page }) => {
 	const state = await mock(page);
-	await page.goto('/dev/e2e/emoji-comments?explanation=0&login=1');
+	await open(page, '/dev/e2e/emoji-comments?explanation=0&login=1');
 	await expect(page.getByRole('heading', { name: ':neko:' })).toBeVisible();
 	await page.waitForTimeout(300);
 	await expect(section(page)).toHaveCount(0);
@@ -217,7 +226,7 @@ test('今の解説が無い絵文字にはコメント欄を出さず、問い�
 
 test('もっと見るで続きを末尾に足し、続きが無くなったら出さない（EMOJI-18）', async ({ page }) => {
 	const state = await mock(page);
-	await page.goto('/dev/e2e/emoji-comments');
+	await open(page, '/dev/e2e/emoji-comments');
 	await expect(comments(page)).toHaveCount(5);
 	await section(page).getByRole('button', { name: 'もっと見る' }).click();
 	await expect(comments(page)).toHaveCount(6);
@@ -231,7 +240,7 @@ test('以前の解説は既定で閉じ、開いたときだけ引く。取り�
 	page,
 }) => {
 	const state = await mock(page);
-	await page.goto('/dev/e2e/emoji-comments');
+	await open(page, '/dev/e2e/emoji-comments');
 	const separator = section(page).getByTestId('emoji-explanation-update').first();
 	await expect(separator).toContainText('解説が更新されました');
 	await expect(separator).toContainText('運営が取り下げた解説です');
@@ -256,7 +265,7 @@ test('以前の解説は既定で閉じ、開いたときだけ引く。取り�
 
 test('コメントを書くと自分にだけ仮に出し、削除できる（EMOJI-20・API-43）', async ({ page }) => {
 	const state = await mock(page);
-	await page.goto('/dev/e2e/emoji-comments?login=1');
+	await open(page, '/dev/e2e/emoji-comments?login=1');
 	const form = section(page).getByTestId('emoji-comment-form');
 	await expect(form).toContainText(
 		'コメントはご自身のサーバーに保存されます。Nagiで非表示になっても、保存先には残ります。',
@@ -295,7 +304,7 @@ test('既存の自分のコメントには削除だけ、他人のコメント�
 	page,
 }) => {
 	const state = await mock(page);
-	await page.goto('/dev/e2e/emoji-comments?login=1');
+	await open(page, '/dev/e2e/emoji-comments?login=1');
 	const own = comments(page).filter({ hasText: '自分のコメント' });
 	await expect(own.getByRole('button', { name: '削除' })).toBeVisible();
 	await expect(own.getByRole('button', { name: '通報' })).toHaveCount(0);
@@ -318,7 +327,7 @@ test('既存の自分のコメントには削除だけ、他人のコメント�
 
 test('151書記素とバイト数の上限超えは送れない（EMOJI-20）', async ({ page }) => {
 	const state = await mock(page);
-	await page.goto('/dev/e2e/emoji-comments?login=1');
+	await open(page, '/dev/e2e/emoji-comments?login=1');
 	const form = section(page).getByTestId('emoji-comment-form');
 	const submit = form.getByRole('button', { name: 'コメントする' });
 	const box = form.getByRole('textbox');
@@ -344,7 +353,8 @@ test('コメントの権限が無いセッションには、書く前に再認�
 	page,
 }) => {
 	const state = await mock(page);
-	await page.goto(
+	await open(
+		page,
 		`/dev/e2e/emoji-comments?login=1&scope=${encodeURIComponent('atproto repo?collection=com.suibari.nagi.post')}`,
 	);
 	const form = section(page).getByTestId('emoji-comment-form');
@@ -362,7 +372,7 @@ test('書き込みが権限不足で断られたら、本文を残して再認�
 			json: { error: 'ScopeMissingError', message: 'Missing required scope' },
 		},
 	});
-	await page.goto('/dev/e2e/emoji-comments?login=1');
+	await open(page, '/dev/e2e/emoji-comments?login=1');
 	const form = section(page).getByTestId('emoji-comment-form');
 	await form.getByRole('textbox').fill('かわいい');
 	await form.getByRole('button', { name: 'コメントする' }).click();
@@ -373,7 +383,7 @@ test('書き込みが権限不足で断られたら、本文を残して再認�
 
 test('送信に失敗したら本文を残して失敗を示す（EMOJI-20）', async ({ page }) => {
 	await mock(page, { createStatus: { status: 500, json: { error: 'InternalServerError' } } });
-	await page.goto('/dev/e2e/emoji-comments?login=1');
+	await open(page, '/dev/e2e/emoji-comments?login=1');
 	const form = section(page).getByTestId('emoji-comment-form');
 	await form.getByRole('textbox').fill('かわいい');
 	await form.getByRole('button', { name: 'コメントする' }).click();
@@ -385,7 +395,7 @@ test('翻訳先と違う langs のコメントだけを訳し、自動翻訳と�
 	page,
 }) => {
 	const state = await mock(page);
-	await page.goto('/dev/e2e/emoji-comments');
+	await open(page, '/dev/e2e/emoji-comments');
 	const english = comments(page).filter({ hasText: 'Sora' });
 	await expect(english).toContainText('自動翻訳');
 	await expect(english).toContainText('寝ているときがかわいい');
@@ -399,7 +409,7 @@ test('翻訳先と違う langs のコメントだけを訳し、自動翻訳と�
 
 test('アバターにホバーで名刺、クリックでプロフィールへ移る（EMOJI-18）', async ({ page }) => {
 	await mock(page);
-	await page.goto('/dev/e2e/emoji-comments');
+	await open(page, '/dev/e2e/emoji-comments');
 	const avatar = comments(page).first().locator('a.avatar-link');
 	await expect(avatar).toHaveAttribute('href', '/profile/did:plc:aoi');
 	await avatar.hover();
@@ -413,7 +423,7 @@ test('ミュートした人のコメントは出さず、続いた区切りは1�
 	page,
 }) => {
 	await mock(page, { mutedDid: 'did:plc:aoi' });
-	await page.goto('/dev/e2e/emoji-comments?login=1');
+	await open(page, '/dev/e2e/emoji-comments?login=1');
 	await expect(comments(page).first()).toContainText('元ネタはこちら');
 	await expect(section(page).getByText('まるくなってるのがかわいい')).toHaveCount(0);
 	// 先頭のコメントが消えたので、その後の区切りは出さない。
@@ -427,7 +437,7 @@ test('ミュートした人のコメントは出さず、続いた区切りは1�
 test('英語表示（EMOJI-18）', async ({ page }) => {
 	await page.addInitScript(() => localStorage.setItem('nagi-locale', 'en'));
 	await mock(page);
-	await page.goto('/dev/e2e/emoji-comments');
+	await open(page, '/dev/e2e/emoji-comments');
 	await expect(section(page).getByRole('heading', { name: 'Comments' })).toBeVisible();
 	await expect(section(page)).toContainText('The explanation was updated');
 	await expect(section(page)).toContainText('Please log in to write a comment.');
@@ -438,7 +448,7 @@ test.describe('タッチ', () => {
 
 	test('アバターをタップするとプロフィールへ移る（EMOJI-18）', async ({ page }) => {
 		await mock(page);
-		await page.goto('/dev/e2e/emoji-comments');
+		await open(page, '/dev/e2e/emoji-comments');
 		await comments(page).first().locator('a.avatar-link').tap();
 		await expect(page).toHaveURL(/\/profile\/did:plc:aoi$/);
 	});

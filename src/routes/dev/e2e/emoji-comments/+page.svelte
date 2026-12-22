@@ -9,8 +9,8 @@
 	import { oauthReady, session, type OAuthSession } from '$lib/oauth/session.svelte';
 
 	/**
-	 * えもじずかんのコメント欄（EMOJI-18〜19）の確認用。#494 の詳細ダイアログがまだ無いため、
-	 * その代わりに見出しと今の解説だけの枠を置き、下に EmojiComments を差し込む。
+	 * えもじずかんのコメント欄（EMOJI-18〜20）を単体で確かめる枠。詳細ダイアログ（EMOJI-16）の取得に
+	 * 依らずに区切り・書き込み・翻訳などを確かめるため、見出しと今の解説だけを置き、下に EmojiComments を差し込む。
 	 * AppView・PDS への通信は e2e（page.route）で差し替える。
 	 *
 	 * ?login=1 でサインイン済みにする。?scope= でトークンの scope を差し替える（既定はコメントの権限あり）。

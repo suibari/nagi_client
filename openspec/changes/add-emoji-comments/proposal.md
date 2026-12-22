@@ -48,7 +48,7 @@
 ## Impact
 
 - クライアント：コメント欄の部品（`EmojiComments.svelte` ほか）、文字数の関数の写し、AppView の呼び出しと型、スコープ、翻訳の対象、通報ダイアログ、全データ削除、i18n（日本語・英語、UI文言は敬語、入力欄まわりは「PDS」と書かず「サーバー」）。
-- #494 の詳細ダイアログ（PR #504、develop に未マージ）：`EmojiCardDialog` にコメント欄の置き場所（`comments` の snippet。引数は表示中の `EmojiView`）がある。コメント欄は `EmojiComments` を1つ差し込めば動く独立した部品にした。組み込みは #504 のマージ後に行う（tasks.md 5）。
+- #494 の詳細ダイアログ（PR #504、develop にマージ済み）：`EmojiCardDialog` のコメント欄の置き場所（`comments` の snippet）に `EmojiComments` を差し込む。snippet の引数を表示中の `EmojiView` から `EmojiGuideItem` に広げ、今の解説の有無を渡す（design.md）。
 - 保存されるデータ：本人の PDS にコメントのレコードが増える。Nagi で表示しなくなっても、本人の PDS には残る。プライバシーポリシーの追記はオーナーの確認待ち（tasks.md 6）。
 - 要件IDは、並行する change と重ならない番号にした。#494 の実装（PR #504）は EMOJI-16・EMOJI-17・API-40 に振り直しており、develop には #492（API-39）・#493（EMOJI-15）が入っている。そのため、この change は一度付けた EMOJI-17〜19・API-40〜42 を EMOJI-18〜20・API-41〜43 に振り直した（2026-12-22）。
 - お知らせは同梱しない。

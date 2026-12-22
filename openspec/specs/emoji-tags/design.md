@@ -128,35 +128,48 @@ PDS レコードは v0 と v1 を読む。既存の APNG と Lottie のインラ
 
 **採用判断**：各カードに「くわしく」を置き、ダイアログで詳細を開く（[EMOJI-16](spec.md#emoji-16)・[EMOJI-17](spec.md#emoji-17)・[API-40](../appview-protocol/spec.md#api-40)、2026-12-22 オーナー決定、change `add-emoji-guide-details`）。開いた1枚分だけを `getEmojiCard` で1回引き、見出し → 作者行 → 解説 → 似た絵文字（5個まで）→ コメントの置き場所の順に出す。「よく使っている人」は Nagi の思想とぶつかるため作らない。作者はクレジットとして出し、停止・凍結は「停止中のアカウント」だけ、削除済み・handle未解決・ミュートした相手は作者行ごと出さない。
 
-**理由と制約**：全カードに常時出すと一覧の取得が重くなり、カードも大きくなる。ダイアログにすれば一覧の位置がずれない。ダイアログはネイティブの `<dialog>`（`showModal`）にする。作者アバターのホバー名刺（`ActorHoverCard`）は起点と同じ `<dialog>` へポータルするので、top layer の中でも名刺がダイアログの上に出る。解説の報告も詳細の `<dialog>` の中に重ねて開く（外に出すと top layer の下に隠れる）。報告を Esc で閉じるときは、詳細の `<dialog>` で Esc の keydown を止めて close request を起こさない。Chrome は cancel を止めた直後の Esc では cancel を出さずに閉じるので、`close` イベントでも閉じたことを親へ伝える。応答は閲覧者に依らないので、ミュートはクライアントで除く。知らない `accountStatus` は停止中として扱い、名前や顔を出さない（API-38 の安全な既定）。取得に失敗しても、カードで持っている絵文字・名前・解説は出し、似た絵文字の部分だけを失敗表示と再試行にする。解説は開いたカード（似た絵文字から切り替えたときはその要素）のものを出し、詳細の応答で置き換えない。カードと同じ有無にするためである。コメント（#497）は、詳細の部品に表示中の絵文字を渡すスニペットとして差し込む。コメントは別の照会で取るので、その失敗表示はコメント側で持つ。
+**理由と制約**：全カードに常時出すと一覧の取得が重くなり、カードも大きくなる。ダイアログにすれば一覧の位置がずれない。ダイアログはネイティブの `<dialog>`（`showModal`）にする。作者アバターのホバー名刺（`ActorHoverCard`）は起点と同じ `<dialog>` へポータルするので、top layer の中でも名刺がダイアログの上に出る。解説の報告も詳細の `<dialog>` の中に重ねて開く（外に出すと top layer の下に隠れる）。報告を Esc で閉じるときは、詳細の `<dialog>` で Esc の keydown を止めて close request を起こさない。Chrome は cancel を止めた直後の Esc では cancel を出さずに閉じるので、`close` イベントでも閉じたことを親へ伝える。応答は閲覧者に依らないので、ミュートはクライアントで除く。知らない `accountStatus` は停止中として扱い、名前や顔を出さない（API-38 の安全な既定）。取得に失敗しても、カードで持っている絵文字・名前・解説は出し、似た絵文字の部分だけを失敗表示と再試行にする。解説は開いたカード（似た絵文字から切り替えたときはその要素）のものを出し、詳細の応答で置き換えない。カードと同じ有無にするためである。コメント（D16）は、詳細の部品に表示中の要素（絵文字と解説の有無）を渡すスニペットとして差し込む。コメントは別の照会で取るので、その失敗表示はコメント側で持つ。
+
+### D16: えもじずかんのコメント
+
+**課題**：解説はbotたんが書くもので、利用者がその解説に足したり、違和感を伝えたりする場所が無かった（issue #497、AppView は bot-tan-core #386）。
+
+**採用判断**：詳細ダイアログの似た絵文字の後にコメント欄を置く（[EMOJI-18](spec.md#emoji-18)〜[EMOJI-20](spec.md#emoji-20)・[API-41](../appview-protocol/spec.md#api-41)〜[API-43](../appview-protocol/spec.md#api-43)・[MOD-11](../moderation-privacy/spec.md#mod-11)、2026-12-22 オーナー決定、change `add-emoji-comments`）。コメントは書いた人のPDSに `com.suibari.nagi.emojiExplanationComment` として書き、書かれた順に出し、数を出さない。解説が更新されたところには区切りを挟み、置き換わった解説は既定で閉じて開けるようにする。書いた直後は自動判定が済むまで AppView が本人にも返さないので、画面の中にだけ仮に出す。通報では「自分には表示しない」を出さず、ユーザーのミュートで代える。
+
+**理由と制約**：コメント欄は `EmojiComments` という独立した部品にし、URI と「今公開している解説があるか」だけを受け取る。解説が無ければ問い合わせ自体をしない。文字数の関数は nagi-lexicon の `emojiCommentText.ts` と共通ケースの写しを置き、vitest で全件通す。数え方を変えるときは両方のリポジトリを同じ変更で直す（npm パッケージにはしない）。区切りはクライアントでも組み立て直す。クライアントで除いたもの（公開フォールバック時のミュート、仮表示の重複）の後に区切りが続いたり先頭に来たりするので、続いた区切りは1つにまとめ、先頭の区切りは落とす。権限は入力欄を出すときにトークンの scope で確かめ、無ければ本文を打つ前に再認可を促す。scope を読めないときは書いてみて、断られたら同じ案内にして本文を残す。以前の解説は、今の解説と同じ長い版を UI の言語で出す（空なら短い版）。今の解説と見分けられるよう、点線の枠・控えめな色にし「いまの解説ではありません」を添える。削除の確認はダイアログを重ねずその場で出す。通報は既存の `ReportDialog` に種類を足し、詳細の `<dialog>` の中に開く。そのため詳細は、中で開いたモーダル（`aria-modal` の `role="dialog"`）があるあいだ Esc の close request を止める。コメントは全データ削除（PROFILE-09）の対象にする。
 
 ## 実装の入口
 
 現在のコードを調べるための入口。行番号は管理せず、ファイル内の処理名・責務で探す。ファイル移動時はこの一覧を更新する。
 
-| ファイル                                                                                                                  | 探す処理・責務                               |
-| ------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
-| [src/lib/emoji/unicodeSearch.ts](../../../src/lib/emoji/unicodeSearch.ts)                                                 | Unicodeの検索索引                            |
-| [src/lib/emoji/emojiSearch.ts](../../../src/lib/emoji/emojiSearch.ts)                                                     | カスタムとUnicodeの統合                      |
-| [src/lib/components/EmojiGeneratePanel.svelte](../../../src/lib/components/EmojiGeneratePanel.svelte)                     | 生成結果と登録フォーム                       |
-| [src/lib/atproto/bluemoji.ts](../../../src/lib/atproto/bluemoji.ts)                                                       | Bluemoji保存                                 |
-| [src/lib/tag-favorites/tag-menu.svelte.ts](../../../src/lib/tag-favorites/tag-menu.svelte.ts)                             | タグの文脈メニュー                           |
-| [src/lib/emoji/emojiSize.svelte.ts](../../../src/lib/emoji/emojiSize.svelte.ts)                                           | 絵文字を選ぶときの大きさ                     |
-| [src/routes/emoji/+page.svelte](../../../src/routes/emoji/+page.svelte)                                                   | 絵文字ページとタブ                           |
-| [src/lib/components/EmojiGuide.svelte](../../../src/lib/components/EmojiGuide.svelte)                                     | えもじずかん                                 |
-| [src/lib/emoji/emojiGuide.ts](../../../src/lib/emoji/emojiGuide.ts)                                                       | えもじずかんの取得・並び・シャッフル         |
-| [src/lib/emoji/guideSearch.ts](../../../src/lib/emoji/guideSearch.ts)                                                     | えもじずかんの検索と解説の結び付け           |
-| [src/lib/components/EmojiCardDialog.svelte](../../../src/lib/components/EmojiCardDialog.svelte)                           | えもじずかんの詳細ダイアログ                 |
-| [src/lib/emoji/emojiCard.ts](../../../src/lib/emoji/emojiCard.ts)                                                         | 詳細の作者行・似た絵文字の出し分け           |
-| [src/lib/emoji/emojiPageTabs.ts](../../../src/lib/emoji/emojiPageTabs.ts)                                                 | `?tab=` の振り分け                           |
-| [src/lib/emoji/explanations.ts](../../../src/lib/emoji/explanations.ts)                                                   | 解説の問い合わせとキャッシュ                 |
-| [src/lib/emoji/suggestionMeaning.ts](../../../src/lib/emoji/suggestionMeaning.ts)                                         | `:` 候補の意味の出どころと追従               |
-| [src/lib/components/EmojiSuggestionList.svelte](../../../src/lib/components/EmojiSuggestionList.svelte)                   | `:` 候補と下端の意味                         |
-| [src/lib/emoji/reactionSuggestions.ts](../../../src/lib/emoji/reactionSuggestions.ts)                                     | リアクションのおすすめの取得・絞り込み・控え |
-| [src/lib/components/QuickEmojiPalette.svelte](../../../src/lib/components/QuickEmojiPalette.svelte)                       | リアクションのパレットと「おすすめ」行       |
-| [src/lib/emoji/explanationPopover.svelte.ts](../../../src/lib/emoji/explanationPopover.svelte.ts)                         | 解説のホバー・フォーカス・タップ             |
-| [src/lib/components/EmojiExplanationLayer.svelte](../../../src/lib/components/EmojiExplanationLayer.svelte)               | 解説のポップオーバーの表示                   |
-| [src/lib/components/EmojiExplanationReportDialog.svelte](../../../src/lib/components/EmojiExplanationReportDialog.svelte) | 解説の報告                                   |
+| ファイル                                                                                                                  | 探す処理・責務                                       |
+| ------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
+| [src/lib/emoji/unicodeSearch.ts](../../../src/lib/emoji/unicodeSearch.ts)                                                 | Unicodeの検索索引                                    |
+| [src/lib/emoji/emojiSearch.ts](../../../src/lib/emoji/emojiSearch.ts)                                                     | カスタムとUnicodeの統合                              |
+| [src/lib/components/EmojiGeneratePanel.svelte](../../../src/lib/components/EmojiGeneratePanel.svelte)                     | 生成結果と登録フォーム                               |
+| [src/lib/atproto/bluemoji.ts](../../../src/lib/atproto/bluemoji.ts)                                                       | Bluemoji保存                                         |
+| [src/lib/tag-favorites/tag-menu.svelte.ts](../../../src/lib/tag-favorites/tag-menu.svelte.ts)                             | タグの文脈メニュー                                   |
+| [src/lib/emoji/emojiSize.svelte.ts](../../../src/lib/emoji/emojiSize.svelte.ts)                                           | 絵文字を選ぶときの大きさ                             |
+| [src/routes/emoji/+page.svelte](../../../src/routes/emoji/+page.svelte)                                                   | 絵文字ページとタブ                                   |
+| [src/lib/components/EmojiGuide.svelte](../../../src/lib/components/EmojiGuide.svelte)                                     | えもじずかん                                         |
+| [src/lib/emoji/emojiGuide.ts](../../../src/lib/emoji/emojiGuide.ts)                                                       | えもじずかんの取得・並び・シャッフル                 |
+| [src/lib/emoji/guideSearch.ts](../../../src/lib/emoji/guideSearch.ts)                                                     | えもじずかんの検索と解説の結び付け                   |
+| [src/lib/components/EmojiCardDialog.svelte](../../../src/lib/components/EmojiCardDialog.svelte)                           | えもじずかんの詳細ダイアログ                         |
+| [src/lib/components/EmojiComments.svelte](../../../src/lib/components/EmojiComments.svelte)                               | えもじずかんのコメント欄（取得・一覧・仮表示・通報） |
+| [src/lib/components/EmojiCommentForm.svelte](../../../src/lib/components/EmojiCommentForm.svelte)                         | コメントの入力・文字数・権限の確認                   |
+| [src/lib/components/EmojiExplanationUpdate.svelte](../../../src/lib/components/EmojiExplanationUpdate.svelte)             | 解説の更新の区切りと以前の解説                       |
+| [src/lib/emoji/comments.ts](../../../src/lib/emoji/comments.ts)                                                           | コメントと区切りの組み立て、権限の判定               |
+| [src/lib/emoji/commentText.ts](../../../src/lib/emoji/commentText.ts)                                                     | コメントの文字数（nagi-lexicon の写し）              |
+| [src/lib/emoji/emojiCard.ts](../../../src/lib/emoji/emojiCard.ts)                                                         | 詳細の作者行・似た絵文字の出し分け                   |
+| [src/lib/emoji/emojiPageTabs.ts](../../../src/lib/emoji/emojiPageTabs.ts)                                                 | `?tab=` の振り分け                                   |
+| [src/lib/emoji/explanations.ts](../../../src/lib/emoji/explanations.ts)                                                   | 解説の問い合わせとキャッシュ                         |
+| [src/lib/emoji/suggestionMeaning.ts](../../../src/lib/emoji/suggestionMeaning.ts)                                         | `:` 候補の意味の出どころと追従                       |
+| [src/lib/components/EmojiSuggestionList.svelte](../../../src/lib/components/EmojiSuggestionList.svelte)                   | `:` 候補と下端の意味                                 |
+| [src/lib/emoji/reactionSuggestions.ts](../../../src/lib/emoji/reactionSuggestions.ts)                                     | リアクションのおすすめの取得・絞り込み・控え         |
+| [src/lib/components/QuickEmojiPalette.svelte](../../../src/lib/components/QuickEmojiPalette.svelte)                       | リアクションのパレットと「おすすめ」行               |
+| [src/lib/emoji/explanationPopover.svelte.ts](../../../src/lib/emoji/explanationPopover.svelte.ts)                         | 解説のホバー・フォーカス・タップ                     |
+| [src/lib/components/EmojiExplanationLayer.svelte](../../../src/lib/components/EmojiExplanationLayer.svelte)               | 解説のポップオーバーの表示                           |
+| [src/lib/components/EmojiExplanationReportDialog.svelte](../../../src/lib/components/EmojiExplanationReportDialog.svelte) | 解説の報告                                           |
 
 ## 出典と変更時の扱い
 

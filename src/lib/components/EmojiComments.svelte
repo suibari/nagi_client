@@ -17,8 +17,7 @@
 	import Spinner from './Spinner.svelte';
 
 	/**
-	 * えもじずかんの絵文字の詳細（#494）に置くコメント欄（EMOJI-18〜19）。
-	 * 詳細のダイアログは、似た絵文字の後にこれを1つ置けばよい。絵文字が替わったら読み直す。
+	 * えもじずかんの絵文字の詳細（EMOJI-16）に置くコメント欄（EMOJI-18〜20）。絵文字が替わったら読み直す。
 	 */
 	let {
 		emojiUri,
@@ -89,10 +88,13 @@
 		}
 	}
 
+	// セッションのストアは同じ人のまま差し替わることがあるので、人が替わったときだけ読み直す。
+	const viewerDid = $derived($session?.did);
+
 	// 絵文字が替わった（似た絵文字への切り替え）・ログインの状態が替わったら、前の分を捨てて読み直す。
 	$effect(() => {
 		void emojiUri;
-		void $session?.did;
+		void viewerDid;
 		if (!hasExplanation) {
 			request++;
 			return;

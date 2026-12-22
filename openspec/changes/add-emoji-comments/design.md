@@ -12,7 +12,7 @@ AppView 側（bot-tan-core #386）は次を用意した（main にマージ済�
 - permission set（`appviewAccess`）にコメントの collection と `getEmojiComments` を追加。
 - 文字数の関数 `emojiCommentText.ts` と共通ケース `emojiCommentTextCases.ts`（nagi-lexicon）。
 
-コメント欄の置き場所である #494 の詳細ダイアログ（`EmojiCardDialog`）は PR #504 で実装中で、develop には未マージである。ダイアログには `comments` の snippet（引数は表示中の `EmojiView`）が用意されている。
+コメント欄の置き場所である #494 の詳細ダイアログ（`EmojiCardDialog`）は PR #504 で develop に入った。ダイアログには `comments` の snippet が用意されていた。
 
 ## Goals / Non-Goals
 
@@ -24,6 +24,7 @@ AppView 側（bot-tan-core #386）は次を用意した（main にマージ済�
 ## Decisions
 
 - **コメント欄は独立した部品にする。** `EmojiComments.svelte` が、絵文字の URI と「今公開している解説があるか」だけを受け取り、取得・一覧・区切り・入力・削除・通報を持つ。#494 のダイアログは、似た絵文字の後に1つ置くだけでよい。ダイアログの再試行（似た絵文字とコメントの部分だけの失敗表示）は、コメント側は部品の中で持つ。似た絵文字から別の絵文字に切り替えたら、部品は URI の変化で状態を捨てて読み直す。
+- **詳細ダイアログへの組み込み。** #504 の snippet は表示中の `EmojiView` だけを渡しており、今の解説があるかが分からなかった。そこで引数を表示中の要素（`EmojiGuideItem`）に広げ、`EmojiGuide` から `EmojiComments` を差し込む。コメントの通報は詳細の `<dialog>` の中に開くので、詳細は中で開いたモーダル（`aria-modal` の `role="dialog"`）があるあいだ Esc の close request を止める。#504 は自分の報告（`reportTarget`）しか見ておらず、コメントの通報を Esc で閉じると詳細まで閉じていたためである。
 - **解説が無ければ部品ごと出さない。** AppView も空を返すが、問い合わせ自体をしないよう、呼び出し側から `hasExplanation` を受け取る（決定10）。
 - **文字数の関数は写しを置く。** `src/lib/emoji/commentText.ts` と `commentTextCases.ts` は nagi-lexicon のファイルの写しで、共通ケースを vitest で全件通す。数え方を変えるときは両方のリポジトリを同じ変更で直す（2026-12-22 オーナー決定。npm パッケージにはしない）。
 - **書くときは前後の空白を除いた本文を書く。** AppView は正規化してから数えるので、除いて書いても数は変わらない。バイト数は書く本文そのもので数える。
@@ -41,7 +42,6 @@ AppView 側（bot-tan-core #386）は次を用意した（main にマージ済�
 
 ## Risks / Trade-offs
 
-- #504 の snippet は `EmojiView` だけを渡し、今の解説があるかを渡さない。組み込みのときに、snippet の引数を広げるか、呼び出し側で解説の有無を渡す必要がある（tasks.md 5.2）。
 - 文字数の数え方が AppView とずれると、書けたのに出ないコメントが生まれる。共通ケースで両方を確かめるが、ケースの追加は両方のリポジトリに同時に入れる必要がある。
 - レートリミットが無い（AppView 決定8）ので、連投で一覧が埋まりうる。通報と運営の非表示で対応する。
 - 仮の表示は自分の画面だけのもので、自動判定で隠されたコメントは、画面を開き直すと出なくなる。理由は示さない（判定の内容を書いた人に伝えない既存の方針どおり）。

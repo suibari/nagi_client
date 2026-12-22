@@ -22,12 +22,14 @@
 
 ## 4. 主仕様の同期
 
-- [ ] 4.1 #494 の組み込みが済んだら、主仕様（emoji-tags・appview-protocol・moderation-privacy・auth-session）・design.md・known-gaps を実装と一致させ、change を archive する。要件IDが他の change と重なったら振り直す。
+- [x] 4.1 主仕様（emoji-tags・appview-protocol・moderation-privacy・auth-session）と emoji-tags の design.md（D16）を実装と一致させる。known-gaps に足すものは無い。
+- [ ] 4.2 change の archive は、ほかの change（`add-emoji-guide-details` など）と同じく、マージ後にまとめて行う。
 
 ## 5. #494 の詳細ダイアログへの組み込み
 
-- [ ] 5.1 #504 のマージ後、`EmojiGuide.svelte` の `EmojiCardDialog` に `comments` の snippet を渡し、`<EmojiComments emojiUri={emoji.uri} hasExplanation={…} loginReturnTo="/emoji?tab=guide" />` を置く。この PR では、#504 が develop に無いため本番の画面に差し込んでいない（確認は `/dev/e2e/emoji-comments` で行った）。
-- [ ] 5.2 #504 の snippet は表示中の `EmojiView` だけを渡すので、今公開している解説があるか（`hasExplanation`）が分からない。snippet の引数を `EmojiGuideItem`（または `{ emoji, hasExplanation }`）にするか、呼び出し側で表示中の解説の有無を受け取れるようにする。どちらにするかは組み込みのときに #504 側と合わせる。
+- [x] 5.1 `EmojiGuide.svelte` の `EmojiCardDialog` に `comments` の snippet を渡し、`EmojiComments` を置く。
+- [x] 5.2 snippet の引数を `EmojiView` から `EmojiGuideItem` に広げ、今の解説の有無を渡す。
+- [x] 5.3 詳細の中で開いたコメントの通報を Esc で閉じても、詳細を閉じない。
 
 ## 6. オーナーの確認待ち
 

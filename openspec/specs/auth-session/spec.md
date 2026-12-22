@@ -167,6 +167,11 @@ Nagi namespaceは公開permission setを基準とし、別namespace・blob・新
 - **WHEN** Bluesky連携のscopeを組み立てる
 - **THEN** Bluesky投稿のupdate、ブロック、フォローの権限を含めない
 
+#### Scenario: えもじずかんのコメントの権限
+
+- **WHEN** 基本のscopeを組み立てる
+- **THEN** permission set に加えて、コメントの collection（`repo:com.suibari.nagi.emojiExplanationComment`）と一覧の rpc（`rpc:com.suibari.nagi.getEmojiComments?aud=*`）を互換用に明示する。コメントを書く前の権限の確認は、permission set が展開された `repo?collection=...` の形でも、明示した `repo:...` の形でも、作成と削除が許されていれば足りるとみなす
+
 <a id="auth-04"></a>
 
 ### Requirement: AUTH-04 端末オプトインの確定
