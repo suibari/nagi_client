@@ -171,7 +171,7 @@
 		justify-content: center;
 		padding: 40px 16px calc(16px + var(--post-modal-assist-space, 0px));
 		overflow-y: auto;
-		background: color-mix(in srgb, var(--bg) 82%, #000);
+		background: var(--scrim);
 	}
 	.post-modal-backdrop[hidden] {
 		display: none;

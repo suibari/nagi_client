@@ -73,7 +73,7 @@
 		overscroll-behavior: contain;
 	}
 	.trophy-guide::backdrop {
-		background: rgb(0 0 0 / 0.72);
+		background: var(--scrim);
 	}
 	header {
 		position: sticky;
