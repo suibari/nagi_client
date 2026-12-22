@@ -62,6 +62,15 @@ describe('translation candidates', () => {
 		expect(isTranslationCandidate(post(uri, ['ja']), 'ja')).toBe(false);
 	});
 
+	it('translates emoji guide comments only when they carry langs (EMOJI-18)', () => {
+		const uri = 'at://did:plc:alice/com.suibari.nagi.emojiExplanationComment/3mcomment';
+		expect(isTranslationCandidate(post(uri, ['ja']), 'en')).toBe(true);
+		expect(isTranslationCandidate(post(uri, ['ja']), 'ja')).toBe(false);
+		// ほかのクライアントが langs を付けずに書いたコメントは訳さず原文を出す。
+		expect(isTranslationCandidate(post(uri), 'en')).toBe(false);
+		expect(isTranslationCandidate(post(uri, []), 'en')).toBe(false);
+	});
+
 	it('does not send other record types to the translation API', () => {
 		expect(
 			isTranslationCandidate(post('at://did:plc:alice/com.suibari.nagi.cardGet/3m', ['ja']), 'en'),

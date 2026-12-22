@@ -20,6 +20,7 @@
 		searchGuideEmojis,
 	} from '$lib/emoji/guideSearch';
 	import EmojiCardDialog from '$lib/components/EmojiCardDialog.svelte';
+	import EmojiComments from '$lib/components/EmojiComments.svelte';
 	import EmojiExplanationReportDialog from '$lib/components/EmojiExplanationReportDialog.svelte';
 	import { explanationText } from '$lib/emoji/explanations';
 	import { addFavorite, isFavorite, loadFavorites, removeFavorite } from '$lib/emoji/favorites';
@@ -295,7 +296,15 @@
 		ontogglefavorite={toggleFavorite}
 		onlogin={goLogin}
 		onclose={() => (detailTarget = undefined)}
-	/>
+	>
+		{#snippet comments(current: EmojiGuideItem)}
+			<EmojiComments
+				emojiUri={current.emoji.uri}
+				hasExplanation={Boolean(current.explanation)}
+				loginReturnTo="/emoji?tab=guide"
+			/>
+		{/snippet}
+	</EmojiCardDialog>
 {/if}
 {#if reportTarget}
 	<EmojiExplanationReportDialog emoji={reportTarget} onclose={() => (reportTarget = undefined)} />

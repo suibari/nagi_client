@@ -51,6 +51,7 @@ async function mock(
 	}: MockOptions = {},
 ) {
 	const cardRequests: string[] = [];
+	const commentRequests: string[] = [];
 	await page.addInitScript((value) => localStorage.setItem('nagi-locale', value), locale);
 	await page.route('**/api/emoji-asset/**', (route) =>
 		route.fulfill({
@@ -93,6 +94,25 @@ async function mock(
 				},
 			});
 		}
+		if (method === 'com.suibari.nagi.getEmojiComments') {
+			const uri = url.searchParams.get('uri') ?? '';
+			commentRequests.push(uri);
+			return route.fulfill({
+				json: {
+					items: [
+						{
+							$type: 'com.suibari.nagi.getEmojiComments#commentView',
+							uri: `at://${OTHER}/com.suibari.nagi.emojiExplanationComment/c1`,
+							cid: 'bafy-c1',
+							author: { did: OTHER, handle: 'someone.example', displayName: 'だれか' },
+							text: `${uri.split('/').pop()}へのコメント`,
+							langs: ['ja'],
+							createdAt: '2026-12-20T00:00:00Z',
+						},
+					],
+				},
+			});
+		}
 		if (method === 'com.suibari.nagi.getProfile')
 			return route.fulfill({
 				json: {
@@ -121,7 +141,7 @@ async function mock(
 			});
 		return route.fulfill({ json: { generations: [], items: [], records: [] } });
 	});
-	return { cardRequests };
+	return { cardRequests, commentRequests };
 }
 
 async function signIn(page: Page) {
@@ -369,6 +389,67 @@ test('詳細からお気に入りと解説の報告ができ、報告をEscで�
 	);
 	await dialog.getByRole('button', { name: '解説を報告 :cat:' }).click();
 	const report = page.getByRole('dialog', { name: 'この絵文字の解説を報告' });
+	await expect(report).toBeVisible();
+	await page.keyboard.press('Escape');
+	await expect(report).toHaveCount(0);
+	await expect(dialog).toBeVisible();
+	await page.keyboard.press('Escape');
+	await expect(dialog).toHaveCount(0);
+});
+
+test('詳細の似た絵文字の後にコメント欄を出し、似た絵文字へ切り替えるとその絵文字のコメントを引く（EMOJI-18）', async ({
+	page,
+}) => {
+	const { commentRequests } = await mock(page);
+	await page.goto('/emoji?tab=guide');
+	await recentItems(page)
+		.first()
+		.getByRole('button', { name: /くわしく/ })
+		.click({ timeout: 20_000 });
+	const dialog = detailDialog(page);
+	const comments = dialog.getByTestId('emoji-comments');
+	await expect(comments).toContainText('catへのコメント');
+	const [similarY, commentsY] = await Promise.all(
+		[dialog.locator('[data-part="similar"]'), comments].map(
+			async (part) => (await part.boundingBox())?.y ?? -1,
+		),
+	);
+	expect(commentsY).toBeGreaterThan(similarY);
+	// 未ログインでは入力欄の代わりにログインを案内する。
+	await expect(comments.getByRole('textbox')).toHaveCount(0);
+	await expect(comments.getByRole('button', { name: /ログイン/ })).toBeVisible();
+
+	await dialog.getByRole('button', { name: /:nearcat: の詳細/ }).click();
+	await expect(comments).toContainText('nearcatへのコメント');
+	expect(commentRequests).toEqual([emoji('cat').uri, emoji('nearcat', OTHER).uri]);
+});
+
+test('今の解説が無い絵文字の詳細にはコメント欄を出さない（EMOJI-18）', async ({ page }) => {
+	const { commentRequests } = await mock(page);
+	await page.goto('/emoji?tab=guide');
+	await recentItems(page)
+		.nth(2)
+		.getByRole('button', { name: /くわしく/ })
+		.click({ timeout: 20_000 });
+	const dialog = detailDialog(page);
+	await expect(dialog.locator('[data-part="similar"]')).toBeVisible();
+	await expect(dialog.getByTestId('emoji-comments')).toHaveCount(0);
+	expect(commentRequests).toEqual([]);
+});
+
+test('詳細の中でコメントの通報を開き、Escで閉じても詳細は残る（MOD-11）', async ({ page }) => {
+	await mock(page);
+	await page.goto('/emoji');
+	await signIn(page);
+	await page.getByRole('tab', { name: 'えもじずかん' }).click();
+	await recentItems(page)
+		.first()
+		.getByRole('button', { name: /くわしく/ })
+		.click();
+	const dialog = detailDialog(page);
+	const comments = dialog.getByTestId('emoji-comments');
+	await comments.getByRole('button', { name: '通報' }).click();
+	const report = page.getByRole('dialog', { name: 'このコメントを運営に伝える' });
 	await expect(report).toBeVisible();
 	await page.keyboard.press('Escape');
 	await expect(report).toHaveCount(0);

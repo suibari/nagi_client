@@ -37,8 +37,8 @@
 		ontogglefavorite: (emoji: EmojiView) => void;
 		onlogin: () => void;
 		onclose: () => void;
-		/** コメント欄の置き場所（#497）。表示中の絵文字を受け取る。 */
-		comments?: Snippet<[EmojiView]>;
+		/** コメント欄の置き場所（EMOJI-18）。表示中の絵文字と、今の解説があるかを受け取る。 */
+		comments?: Snippet<[EmojiGuideItem]>;
 	} = $props();
 
 	// 似た絵文字で切り替えるまでは、開いたカードの絵文字を出す。
@@ -103,6 +103,11 @@
 		content?.focus({ preventScroll: true });
 	}
 
+	// コメントの通報など、詳細の中で開いた報告も Esc で閉じる。そのとき同じ Esc で詳細まで閉じない。
+	function nestedOpen() {
+		return Boolean(reportTarget || content?.querySelector('[role="dialog"][aria-modal="true"]'));
+	}
+
 	function report() {
 		if (!$session) {
 			onlogin();
@@ -118,10 +123,10 @@
 	aria-labelledby="emoji-card-title"
 	onkeydown={(event) => {
 		// 報告を Esc で閉じるとき、同じ Esc で詳細まで閉じない。keydown を止めれば close request が起きない。
-		if (reportTarget && event.key === 'Escape') event.preventDefault();
+		if (nestedOpen() && event.key === 'Escape') event.preventDefault();
 	}}
 	oncancel={(event) => {
-		if (reportTarget) event.preventDefault();
+		if (nestedOpen()) event.preventDefault();
 	}}
 	onclose={() => {
 		// Chrome は cancel を止めた直後の Esc では cancel を出さずに閉じるので、閉じたこと自体で知らせる。
@@ -210,7 +215,7 @@
 				</section>
 			{/if}
 			{#if comments}
-				<div class="comments" data-part="comments">{@render comments(current.emoji)}</div>
+				<div class="comments" data-part="comments">{@render comments(current)}</div>
 			{/if}
 		</div>
 	</div>

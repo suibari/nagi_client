@@ -72,6 +72,44 @@ export type EmojiCardView = {
 	explanation?: EmojiExplanationVersions;
 	similar: EmojiGuideItem[];
 };
+/** えもじずかんのコメント1件（API-41、getEmojiComments#commentView）。 */
+export type EmojiCommentView = {
+	$type: 'com.suibari.nagi.getEmojiComments#commentView';
+	uri: string;
+	cid: string;
+	author: Pick<ActorView, 'did' | 'handle' | 'displayName' | 'avatar' | 'isBot'>;
+	text: string;
+	langs?: string[];
+	createdAt: string;
+};
+/** 区切りで置き換わった前の解説の版（API-41）。本文は getEmojiExplanationHistory で取る。 */
+export type ReplacedEmojiExplanation = {
+	cid: string;
+	publishedAt: string;
+	replacedAt: string;
+	/** 運営が取り下げた版。開けない。 */
+	withdrawn: boolean;
+	/** 今と違う画像について書いた版。 */
+	previousImage: boolean;
+};
+/** 「解説が更新されました」の区切り（API-41）。replaced は新しい順。 */
+export type EmojiExplanationUpdateView = {
+	$type: 'com.suibari.nagi.getEmojiComments#explanationUpdate';
+	updatedAt: string;
+	replaced: ReplacedEmojiExplanation[];
+};
+/** getEmojiComments の応答（API-41）。古い順。件数は持たない。 */
+export type EmojiCommentsView = {
+	items: (EmojiCommentView | EmojiExplanationUpdateView | { $type?: string })[];
+	cursor?: string;
+};
+/** getEmojiExplanationHistory の応答（API-42）。withdrawn のときは short・long を持たない。 */
+export type EmojiExplanationHistoryView = {
+	uri: string;
+	cid: string;
+	withdrawn: boolean;
+	previousImage: boolean;
+} & Partial<EmojiExplanationVersions>;
 /** 絵文字の意味検索（searchEmojis の semantic + includeUnicode）が返す Unicode 絵文字。 */
 export type UnicodeEmojiView = {
 	emoji: string;

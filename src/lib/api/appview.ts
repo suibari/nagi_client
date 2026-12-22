@@ -32,6 +32,8 @@ import type {
 	GuestCardDrawResult,
 	EmojiCardView,
 	EmojiExplanationText,
+	EmojiCommentsView,
+	EmojiExplanationHistoryView,
 	EmojiExplanationView,
 	EmojiGuideView,
 	EmojiView,
@@ -819,6 +821,26 @@ export const reportEmojiExplanation = ({
 		},
 		'required',
 	);
+/**
+ * えもじずかんのコメント一覧（API-41）。古い順で、解説の更新の区切りが混ざる。
+ * ログイン中は認証付き（AppView がミュートを除く）で読み、認証だけ断られたら公開へ落とす。
+ */
+export const getEmojiComments = (uri: string, cursor?: string) => {
+	const params = new URLSearchParams({ uri });
+	if (cursor) params.set('cursor', cursor);
+	return withPublicFallback<EmojiCommentsView>(
+		'com.suibari.nagi.getEmojiComments',
+		`/xrpc/com.suibari.nagi.getEmojiComments?${params}`,
+	);
+};
+/** 区切りから開く以前の解説（API-42）。認証不要。取り下げた版は本文を返さない。 */
+export const getEmojiExplanationHistory = (uri: string, cid: string) =>
+	call<EmojiExplanationHistoryView>(
+		'com.suibari.nagi.getEmojiExplanationHistory',
+		`/xrpc/com.suibari.nagi.getEmojiExplanationHistory?${new URLSearchParams({ uri, cid })}`,
+		{},
+		'none',
+	);
 /** えもじずかんの一覧（API-33）。最近登録された絵文字と、よく使われている絵文字。 */
 export const getEmojiGuide = (recentLimit: number, popularLimit: number) =>
 	call<Partial<EmojiGuideView>>(
@@ -1252,7 +1274,7 @@ export type ReportReason = 'spam' | 'harassment' | 'sensitive' | 'botResponse' |
  * reactor を付けると「この投稿にこの人が付けたリアクション」の通報になる。運営の Discord にだけ届く。
  */
 export const createReport = (input: {
-	subject: { uri: string; reactor?: string } | { emoji: string };
+	subject: { uri: string; reactor?: string } | { emoji: string } | { emojiComment: string };
 	reason: ReportReason;
 	comment?: string;
 }) =>
