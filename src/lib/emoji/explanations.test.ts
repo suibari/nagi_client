@@ -9,6 +9,7 @@ import {
 	FAILED_TTL_MS,
 	MISSING_TTL_MS,
 	explanationText,
+	rememberExplanations,
 } from './explanations';
 
 const uri = (name: string) => `at://did:plc:maker/blue.moji.collection.item/${name}`;
@@ -97,6 +98,70 @@ describe('絵文字の解説の取得（EMOJI-09）', () => {
 		await vi.advanceTimersByTimeAsync(BATCH_WINDOW_MS);
 		await Promise.all(all);
 		expect(fetcher.mock.calls.map(([uris]) => uris.length)).toEqual([50, 1]);
+	});
+
+	describe('別の応答で届いた版に揃える（#480）', () => {
+		const revised = { ja: '直したあとの解説だよ。', en: 'The revised explanation.' };
+
+		it('ホバーで引いた後に、ずかんで直した版を受け取ったら、ホバーも直した版を出す', async () => {
+			const fetcher = vi.fn(async () => ({
+				explanations: [{ uri: uri('zannen'), short: zannen, long: zannenLong }],
+			}));
+			const explanations = new EmojiExplanations(fetcher, () => now);
+			const first = explanations.get(uri('zannen'));
+			await vi.advanceTimersByTimeAsync(BATCH_WINDOW_MS);
+			expect(await first).toEqual(zannen);
+
+			explanations.remember(uri('zannen'), revised);
+			expect(await explanations.get(uri('zannen'))).toEqual(revised);
+			expect(fetcher).toHaveBeenCalledTimes(1);
+		});
+
+		it('ずかんで解説が無くなっていたら、ホバーでも出さず、しばらくしたら問い直す', async () => {
+			const fetcher = vi.fn(async () => ({ explanations: [] as EmojiExplanationView[] }));
+			const explanations = new EmojiExplanations(fetcher, () => now);
+			explanations.remember(uri('zannen'), zannen);
+			explanations.remember(uri('zannen'), null);
+			expect(await explanations.get(uri('zannen'))).toBeNull();
+			expect(fetcher).not.toHaveBeenCalled();
+			now += MISSING_TTL_MS;
+			expect(explanations.cached(uri('zannen'))).toBeUndefined();
+		});
+
+		it('問い合わせの途中で直した版を受け取ったら、遅れて届いた古い版で戻さない', async () => {
+			let answer!: (value: { explanations: EmojiExplanationView[] }) => void;
+			const fetcher = vi.fn(
+				() =>
+					new Promise<{ explanations: EmojiExplanationView[] }>((resolve) => (answer = resolve)),
+			);
+			const explanations = new EmojiExplanations(fetcher, () => now);
+			const hover = explanations.get(uri('zannen'));
+			await vi.advanceTimersByTimeAsync(BATCH_WINDOW_MS);
+			expect(fetcher).toHaveBeenCalledTimes(1);
+
+			explanations.remember(uri('zannen'), revised);
+			answer({ explanations: [{ uri: uri('zannen'), short: zannen, long: zannenLong }] });
+			expect(await hover).toEqual(revised);
+			expect(explanations.cached(uri('zannen'))).toEqual(revised);
+		});
+
+		it('応答の1件ごとに短い版を控え、解説の無い1件は無いとして控える', () => {
+			const remember = vi.fn();
+			rememberExplanations(
+				[
+					{ emoji: { uri: uri('zannen') }, explanation: { short: revised, long: zannenLong } },
+					{ emoji: { uri: uri('plain') } },
+					// 短い版を持たない古い応答では、手元の版を消さない。
+					{ emoji: { uri: uri('old') }, explanation: { long: zannenLong } as never },
+					undefined,
+				],
+				{ remember },
+			);
+			expect(remember.mock.calls).toEqual([
+				[uri('zannen'), revised],
+				[uri('plain'), null],
+			]);
+		});
 	});
 
 	it('表示言語で日英を切り替える', () => {

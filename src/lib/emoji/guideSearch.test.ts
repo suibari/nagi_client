@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { getEmojiExplanations, searchEmojis } from '$lib/api/appview';
 import type { EmojiView } from '$lib/api/types';
+import { emojiExplanations } from './explanations';
 import { SEARCH_REQUEST, searchGuideEmojis } from './guideSearch';
 
 vi.mock('$lib/api/appview', () => ({ searchEmojis: vi.fn(), getEmojiExplanations: vi.fn() }));
@@ -55,6 +56,22 @@ describe('searchGuideEmojis (EMOJI-13)', () => {
 			undefined,
 			undefined,
 		]);
+	});
+
+	it('結び付けた解説の短い版を、ホバーの版にも反映する（#480）', async () => {
+		emojiExplanations.remember(emoji('a').uri, { ja: '古い', en: 'old' });
+		emojiExplanations.remember(emoji('b').uri, { ja: '古い', en: 'old' });
+		await searchGuideEmojis('ねこ');
+		expect(emojiExplanations.cached(emoji('a').uri)).toBeNull();
+		expect(emojiExplanations.cached(emoji('b').uri)).toEqual(versions.short);
+	});
+
+	it('解説だけが引けないときは、ホバーの版を消さない', async () => {
+		const old = { ja: '古い', en: 'old' };
+		emojiExplanations.remember(emoji('b').uri, old);
+		explain.mockRejectedValue(new Error('down'));
+		await searchGuideEmojis('ねこ');
+		expect(emojiExplanations.cached(emoji('b').uri)).toEqual(old);
 	});
 
 	it('検索の失敗は投げる', async () => {

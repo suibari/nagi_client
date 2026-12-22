@@ -1,5 +1,6 @@
 import { ApiRequestError, getEmojiGuide } from '$lib/api/appview';
 import type { EmojiGuideItem, EmojiGuideView, EmojiView } from '$lib/api/types';
+import { rememberExplanations } from './explanations';
 
 /** 各セクションに最初に並べる数。よく使われている絵文字は「もっと見る」でもこの数ずつ足す（EMOJI-11）。 */
 export const SECTION_SIZE = 8;
@@ -21,13 +22,18 @@ type GuideFetcher = (
 export async function loadGuide(
 	fetchGuide: GuideFetcher = getEmojiGuide,
 ): Promise<Partial<EmojiGuideView>> {
+	let view: Partial<EmojiGuideView>;
 	try {
-		return (await fetchGuide(RECENT_REQUEST, POPULAR_REQUEST)) ?? {};
+		view = (await fetchGuide(RECENT_REQUEST, POPULAR_REQUEST)) ?? {};
 	} catch (cause) {
 		if (cause instanceof ApiRequestError && cause.status === 429) throw cause;
-		return (await fetchGuide(RECENT_REQUEST, POPULAR_FALLBACK)) ?? {};
+		view = (await fetchGuide(RECENT_REQUEST, POPULAR_FALLBACK)) ?? {};
 	}
+	rememberExplanations([...listOf(view.recent), ...listOf(view.popular)]);
+	return view;
 }
+
+const listOf = (items: unknown): EmojiGuideItem[] => (Array.isArray(items) ? items : []);
 
 export type GuideSections = { recent: EmojiGuideItem[]; popular: EmojiGuideItem[] };
 

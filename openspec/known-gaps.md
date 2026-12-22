@@ -733,6 +733,14 @@ change [keep-push-intent](changes/keep-push-intent/proposal.md)（2026-12-20、i
 
 同じchangeで、ミュートした絵文字を投稿の本文（お知らせの本文を含む）と本人のふりかえりで `:名前:` の文字にした（[EMOJI-07](specs/emoji-tags/spec.md#emoji-07)）。それまでの主仕様は画像のまま表示するとしていた（moderation-privacy D7）。投稿欄のプレビューや共有画像など、本文の描画（`InlineRuns`）を通らない場所は対象にしていない。
 
+## 解説の更新の反映（issue #480）の確認境界
+
+解説が直った後もホバーだけが古い解説を出していた件は、クライアントとAppViewの両方に原因があった。クライアントでは、ずかん・詳細・おすすめで受け取った解説をホバーの版に反映するようにした（[EMOJI-09](specs/emoji-tags/spec.md#emoji-09)、emoji-tags D11）。AppViewでは、解説を含む応答（`getEmojiExplanations`・`getEmojiGuide`・`getEmojiCard`）を `max-age` から `no-cache` に変える（[API-32](specs/appview-protocol/spec.md#api-32)、bot-tan-core 側のPR）。AppViewのデプロイまでは、開き直してもホバーが最大5分前の解説になることがある。
+
+残した項目：ページを開いたままで、ずかんを見ずに同じ絵文字へホバーし直したときは、EMOJI-09 の「一度引いた解説は問い合わせ直さない」に従い、開き直すまで前の版を出す。開いている間も一定時間で問い直すかは、決めていない。
+
+vitestで、ずかんの一覧・検索・詳細の応答がホバーの版を置き換えること、解説だけ引けないときは消さないこと、遅れて届いた照会の応答で戻さないことを確かめた。ChromiumのE2E（日英）で、ホバー → 詳細で直った版を受け取る → ホバーし直すと直った版が出て、照会を問い直さないことを確かめた。AppViewは使い捨てのPostgresで、3つの応答が `no-cache` とETagを返し、解説を書き換えると `If-None-Match` 付きでも新しい解説を返すことを確かめた。本番での確認は、AppViewのデプロイ後に行う。
+
 ## `:` 候補の意味の確認境界
 
 [show-emoji-suggestion-meaning](changes/show-emoji-suggestion-meaning/design.md)（2026-12-22、issue #491）で、`:` 候補の下端に、選ばれているカスタム絵文字の名前と解説の短い版を出すようにした（[EMOJI-14](specs/emoji-tags/spec.md#emoji-14)）。EMOJI-09 の「`:` 候補には出さない」はこのとき取り消した。意味は既存の解説の照会（API-32）から引く。AppView の検索応答に意味を含める bot-tan-core #380 は未着手で、入ったら差し替える（emoji-tags D13）。それまでは選ばれている候補ごとに照会が走る（80msでまとめ、一度引いた分は問い直さない）。
