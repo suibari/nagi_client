@@ -755,3 +755,12 @@ ChromiumのE2Eテストで、矢印キーとホバーでの追随、Enterでの�
 - 未確認：Vercelのホスト条件付きヘッダーが実際に `nagi-dev.suibari.com` にだけ付くこと、Vercelの設定（`develop` だけの `NAGI_CLIENT_ORIGIN`、Previewの `PUBLIC_VAPID_KEY` が空、Deployment Protectionの無効化、System Environment Variables）、DNSと証明書、AppViewのCORSが `https://nagi-dev.suibari.com` を許すこと、実際のOAuthのサインイン・復元・ログアウト。デプロイ後にオーナーが確かめる（[SEO-16](specs/seo-deployment/spec.md#seo-16)・[AUTH-01](specs/auth-session/spec.md#auth-01)）。
 - 未確認：Vercel Web AnalyticsでPreviewの閲覧とOAuth診断が本番と別の環境として集計されること。
 - 残した項目：AppView API・lexicon・DB変更の後方互換（[API-37](specs/appview-protocol/spec.md#api-37)・[API-38](specs/appview-protocol/spec.md#api-38)）は運用の原則で、既存のクライアントの全画面が項目の欠けに耐えるかは調べていない。正本をbot-tan-coreへ移すかは別issueで判断する。
+
+## おたすけの絵文字候補の確認境界
+
+確認：2026-12-22、change [add-assist-emoji-suggestion](changes/add-assist-emoji-suggestion/design.md)（issue #492）
+
+- 確認した範囲：候補を1件だけ選ぶこと・問いかけで出さないこと・ミュートと全体非表示の除外・表示言語の意味は単体テストで、吹き出しの候補・カーソル位置への挿入・選択範囲を消さないこと・入れた後の聞き直し・候補のための問い合わせが増えないこと・英語表示・候補の無い応答と項目の無い応答・IME変換中に押せないこと・執筆ページでの挿入は、ChromiumのE2Eテスト（AppViewはモック）で確かめた。AppView側は、bot-tan-coreの別PRの単体テストと、使い捨てのPostgresでの検索・しきい値・ミュートの除外のテストで確かめた。
+- 未確認：AppViewのデプロイとlexiconの公開（bot-tan-core、クライアントより先、[API-37](specs/appview-protocol/spec.md#api-37)）。それまではクライアントは候補を出さず、ひとことだけを出す（[API-38](specs/appview-protocol/spec.md#api-38)）。
+- 未確認：本番の絵文字と実際の埋め込みで、日本語・英語の書きかけに合う候補が出るか。しきい値（0.48）は #380 の評価の合成した文（日英各10本）から決めた値で、英語の文は10本中4本にしか候補が出ず、距離だけでは外れを防ぎきれない（日本語で 0.383 の外れがある）。運用で詰める（[API-39](specs/appview-protocol/spec.md#api-39)）。
+- 未確認：iOS Safari・Android Chromeの実機で、候補を押してもキーボードが閉じず、キャレットが保たれること。スクリーンリーダーの実機での読み上げ。

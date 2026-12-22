@@ -312,3 +312,170 @@ test('ポストモーダルのタブにブログは無い（ブログは執筆�
 	await page.getByRole('button', { name: 'ポストモーダルを開く' }).click();
 	await expect(modal.getByRole('tab')).toHaveText(['あっさり', 'しっかり', '3行日記']);
 });
+
+const soraEmoji = {
+	uri: 'at://did:plc:emoji-author/blue.moji.collection.item/sora',
+	cid: 'bafyreisora',
+	did: 'did:plc:emoji-author',
+	name: ':sora:',
+	url: 'https://emoji.test/sora.png',
+	mediaType: 'image/png',
+};
+const soraSuggestion = {
+	emoji: soraEmoji,
+	explanation: {
+		ja: '空を見上げる気持ちを表す絵文字です。きれいな空や、ほっとしたときに使います。',
+		en: 'An emoji for looking up at the sky. Use it for a lovely sky or a moment of relief.',
+	},
+};
+
+/** 肯定のときだけ候補を返す AppView（POST-16・API-39）。emojis を返さない古い AppView も作れる。 */
+async function mockAssistWithEmoji(page: Page, opts: { emojis?: unknown[] | 'omit' } = {}) {
+	const requests: AssistRequest[] = [];
+	const otherCalls: string[] = [];
+	await page.route('https://emoji.test/**', (route) =>
+		route.fulfill({ path: 'static/bot_icon_trans.png', contentType: 'image/png' }),
+	);
+	await page.route('**/xrpc/**', async (route) => {
+		const method = new URL(route.request().url()).pathname.split('/').pop()!;
+		if (method === 'com.suibari.nagi.generatePostAssist') {
+			const input = route.request().postDataJSON() as AssistRequest;
+			requests.push(input);
+			const emojis = opts.emojis ?? [soraSuggestion];
+			await route.fulfill({
+				json: {
+					message:
+						input.mode === 'affirm' ? '空の色まで書けていて素敵だよ〜' : 'どんな一日だった？',
+					...(emojis === 'omit' ? {} : { emojis }),
+				},
+			});
+			return;
+		}
+		otherCalls.push(method);
+		await route.fulfill({ json: { items: [], folders: [], uris: [], drafts: [] } });
+	});
+	return { requests, otherCalls };
+}
+
+const editorText = (page: Page) =>
+	page
+		.locator('.post-modal .cm-content')
+		.evaluate((element) =>
+			[...element.querySelectorAll('.cm-line')].map((line) => line.textContent).join('\n'),
+		);
+
+test('書き進めているときに絵文字の候補を1つ出し、押すとカーソル位置に入れて、手入力と同じく聞き直す', async ({
+	page,
+}) => {
+	const { requests, otherCalls } = await mockAssistWithEmoji(page);
+	await page.clock.install({ time: new Date('2026-12-22T10:00:00+09:00') });
+	await page.addInitScript(() => localStorage.setItem('nagi-locale', 'ja'));
+	await page.goto('/dev/e2e/post-assist');
+	await page.getByRole('button', { name: 'ポストモーダルを開く' }).click();
+	const editor = page.locator('.post-modal .cm-content');
+	const candidate = page.getByTestId('composer-assist-emoji');
+
+	// 未入力の問いかけには、AppView が候補を返しても出さない。
+	await page.clock.runFor(3600);
+	await expect(page.locator('.composer-assist')).toContainText('どんな一日だった？');
+	await expect(candidate).toHaveCount(0);
+
+	await editor.fill('帰り道の空がきれいだった');
+	await editor.press('Home');
+	await editor.press('ArrowRight');
+	await editor.press('ArrowRight');
+	await editor.press('ArrowRight');
+	await page.clock.runFor(4600);
+	await expect(page.locator('.composer-assist')).toContainText('空の色まで書けていて素敵だよ〜');
+	await expect(candidate).toHaveCount(1);
+	await expect(candidate).toContainText(':sora:');
+	await expect(candidate).toContainText('空を見上げる気持ちを表す絵文字です。');
+	await expect(candidate).toHaveAttribute('title', ':sora: を本文に入れる');
+	expect(requests).toHaveLength(2);
+	const callsBefore = otherCalls.length;
+
+	await candidate.click();
+	// カーソル位置（3文字目の後ろ）に入り、フォーカスは本文に残る。候補は消える。
+	await expect.poll(() => editorText(page)).toBe('帰り道:sora:の空がきれいだった');
+	await expect(editor).toBeFocused();
+	await expect(candidate).toHaveCount(0);
+	// 押しただけでは書きかけを送らず、候補のための別の問い合わせもしない。
+	expect(requests).toHaveLength(2);
+	expect(otherCalls.slice(callsBefore).filter((m) => /Emoji|Assist/i.test(m))).toEqual([]);
+	// 続けて打てば、絵文字の後ろに続く。
+	await editor.pressSequentially('!');
+	await expect.poll(() => editorText(page)).toBe('帰り道:sora:!の空がきれいだった');
+
+	// 手で打ったときと同じく、手が止まれば同じ1本の問い合わせで聞き直す。
+	await page.clock.runFor(4600);
+	await expect.poll(() => requests.length).toBe(3);
+	expect(requests[2]).toMatchObject({ text: '帰り道:sora:!の空がきれいだった', mode: 'affirm' });
+});
+
+test('本文の一部を選んで候補を押しても、選んだ文字は消さず末尾に入れる', async ({ page }) => {
+	await mockAssistWithEmoji(page);
+	await page.clock.install();
+	await page.addInitScript(() => localStorage.setItem('nagi-locale', 'ja'));
+	await page.goto('/dev/e2e/post-assist');
+	await page.getByRole('button', { name: 'ポストモーダルを開く' }).click();
+	const editor = page.locator('.post-modal .cm-content');
+	await editor.fill('空がきれい');
+	await page.clock.runFor(4600);
+	const candidate = page.getByTestId('composer-assist-emoji');
+	await expect(candidate).toBeVisible();
+
+	await editor.press('Home');
+	await editor.press('Shift+ArrowRight');
+	await editor.press('Shift+ArrowRight');
+	await candidate.click();
+	await expect.poll(() => editorText(page)).toBe('空が:sora:きれい');
+});
+
+test('英語表示では候補の意味を英語で出す', async ({ page }) => {
+	await mockAssistWithEmoji(page);
+	await page.clock.install();
+	await page.addInitScript(() => localStorage.setItem('nagi-locale', 'en'));
+	await page.goto('/dev/e2e/post-assist');
+	await page.getByRole('button', { name: 'ポストモーダルを開く' }).click();
+	await page.locator('.post-modal .cm-content').fill('The sky was lovely on the way home');
+	await page.clock.runFor(4600);
+	const candidate = page.getByTestId('composer-assist-emoji');
+	await expect(candidate).toContainText('An emoji for looking up at the sky.');
+	await expect(candidate).not.toContainText('空を見上げる');
+	await expect(candidate).toHaveAttribute('title', 'Add :sora: to your post');
+	await expect(candidate.locator('.composer-assist-emoji-meaning')).toHaveAttribute('lang', 'en');
+});
+
+for (const [label, emojis] of [
+	['候補が無い', []],
+	['候補の項目を返さない古い AppView の', 'omit'],
+] as const) {
+	test(`${label}ときは、ひとことだけを出す`, async ({ page }) => {
+		await mockAssistWithEmoji(page, { emojis: emojis === 'omit' ? 'omit' : [] });
+		await page.clock.install();
+		await page.addInitScript(() => localStorage.setItem('nagi-locale', 'ja'));
+		await page.goto('/dev/e2e/post-assist');
+		await page.getByRole('button', { name: 'ポストモーダルを開く' }).click();
+		await page.locator('.post-modal .cm-content').fill('空がきれい');
+		await page.clock.runFor(4600);
+		await expect(page.locator('.composer-assist')).toContainText('空の色まで書けていて素敵だよ〜');
+		await expect(page.getByTestId('composer-assist-emoji')).toHaveCount(0);
+	});
+}
+
+test('IME変換中は候補を押せない', async ({ page }) => {
+	await mockAssistWithEmoji(page);
+	await page.clock.install();
+	await page.addInitScript(() => localStorage.setItem('nagi-locale', 'ja'));
+	await page.goto('/dev/e2e/post-assist');
+	await page.getByRole('button', { name: 'ポストモーダルを開く' }).click();
+	const editor = page.locator('.post-modal .cm-content');
+	await editor.fill('空がきれい');
+	await page.clock.runFor(4600);
+	const candidate = page.getByTestId('composer-assist-emoji');
+	await expect(candidate).toBeEnabled();
+	await editor.dispatchEvent('compositionstart');
+	await expect(candidate).toBeDisabled();
+	await editor.dispatchEvent('compositionend', { data: '' });
+	await expect(candidate).toBeEnabled();
+});

@@ -93,6 +93,56 @@ test('PCでは本文の右におたすけを置き、入力欄に重ねない', 
 	expect(assistBox!.x).toBeGreaterThanOrEqual(mainBox!.x + mainBox!.width);
 });
 
+test('執筆ページでもおたすけの絵文字の候補を押すと、本文のカーソル位置に入れる', async ({
+	page,
+}) => {
+	await mockXrpc(page);
+	// 後から足した route が先に当たる。
+	await page.route('**/xrpc/com.suibari.nagi.generatePostAssist', (route) =>
+		route.fulfill({
+			json: {
+				message: 'いい書き出しだね！',
+				emojis: [
+					{
+						emoji: {
+							uri: 'at://did:plc:emoji-author/blue.moji.collection.item/sora',
+							cid: 'bafyreisora',
+							did: 'did:plc:emoji-author',
+							name: ':sora:',
+							url: 'https://emoji.test/sora.png',
+							mediaType: 'image/png',
+						},
+						explanation: { ja: '空を見上げる気持ちです。', en: 'Looking up at the sky.' },
+					},
+				],
+			},
+		}),
+	);
+	await page.route('https://emoji.test/**', (route) =>
+		route.fulfill({ path: 'static/bot_icon_trans.png', contentType: 'image/png' }),
+	);
+	await page.setViewportSize({ width: 1280, height: 900 });
+	await page.clock.install();
+	await page.addInitScript(() => localStorage.setItem('nagi-locale', 'ja'));
+	await page.goto('/dev/e2e/blog-write');
+	const editor = page.locator('.blog-write .cm-content');
+	await editor.fill('今日は');
+	await page.clock.runFor(4600);
+	const candidate = page
+		.locator('.composer-side .composer-assist.inline')
+		.getByTestId('composer-assist-emoji');
+	await expect(candidate).toContainText('空を見上げる気持ちです。');
+	await candidate.click();
+	await expect
+		.poll(() =>
+			editor.evaluate((element) =>
+				[...element.querySelectorAll('.cm-line')].map((line) => line.textContent).join('\n'),
+			),
+		)
+		.toContain('今日は:sora:');
+	await expect(editor).toBeFocused();
+});
+
 test('スマホ幅ではおたすけを下に出し、その高さぶんページ下に余白を取る', async ({ page }) => {
 	await mockXrpc(page);
 	await page.setViewportSize({ width: 390, height: 844 });
