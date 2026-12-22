@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { expectNoStatusLink, expectStatusLink } from './fixtures/service-status';
 
 // UI-24・AUTH-20: 認可の開始に失敗したとき、接続できないサーバーを名指しする。
 // OAuthのライブラリは差し替えず、実際のエラーの形で確かめる。
@@ -34,6 +35,7 @@ test('ハンドルの解決先に届かなければ、Blueskyのサーバーを�
 		'ログインを始められませんでした。Blueskyのサーバー（bsky.social）に接続できないため、時間をおいて、もう一度お試しください。',
 		{ timeout: 25_000 },
 	);
+	await expectNoStatusLink(page.locator('.login-card'));
 });
 
 test('利用者のサーバーに届かなければ、ホスト名で名指しする', async ({ page }) => {
@@ -67,6 +69,7 @@ test('利用者のサーバーに届かなければ、ホスト名で名指し�
 		'ログインを始められませんでした。ご利用のサーバー（pds.example.com）に接続できないため、時間をおいて、もう一度お試しください。',
 		{ timeout: 25_000 },
 	);
+	await expectNoStatusLink(page.locator('.login-card'));
 });
 
 test('Nagiの登録先に届かなければ、Nagiのサーバーを名指しする', async ({ page }) => {
@@ -80,6 +83,7 @@ test('Nagiの登録先に届かなければ、Nagiのサーバーを名指しす
 		'登録を始められませんでした。Nagiのサーバーに接続できないため、時間をおいて、もう一度お試しください。',
 		{ timeout: 25_000 },
 	);
+	await expectStatusLink(card.locator('.signup-path'));
 });
 
 test('英語でも同じく名指しする', async ({ page }) => {
@@ -90,4 +94,5 @@ test('英語でも同じく名指しする', async ({ page }) => {
 		'Could not start login. The Bluesky server (bsky.social) could not be reached. Please wait a while and try again.',
 		{ timeout: 25_000 },
 	);
+	await expectNoStatusLink(page.locator('.login-card'));
 });

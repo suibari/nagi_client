@@ -1,7 +1,9 @@
 <script lang="ts">
+	import ServiceStatusLink from './ServiceStatusLink.svelte';
+	import FeedLoadError from './FeedLoadError.svelte';
 	import { observeSignupCta, onSignupCtaClick } from '$lib/analytics/signup-cta.svelte';
 	import { feedKey, type Feed, type GapDirection } from '$lib/feed/feed.svelte';
-	import { describeFailure } from '$lib/errors/failure-message';
+	import { describeFailure, errorTextMessage, type ErrorText } from '$lib/errors/failure-message';
 	import { NAGI_SERVER } from '$lib/errors/failure-server';
 	import type { FeedTabSpec } from '$lib/feed-tabs/resolve';
 	import { nagiFeedFor as feedFor, nagiFeeds as cache } from '$lib/feed/feed-caches';
@@ -81,7 +83,7 @@
 
 	// FEED-13/14: 見えたカードで最新の既読を進め、区切り線と「前回の続きへ」を出す。
 	// 案内の状態は Feed が持つ（タブを切り替えて戻っても保つ）。
-	let gapError = $state('');
+	let gapError = $state<ErrorText>('');
 	let continueFeed: Feed | undefined;
 	let destroyed = false;
 	onMount(() => () => (destroyed = true));
@@ -166,7 +168,7 @@
 		} catch (error) {
 			current.continueError = describeFailure(error, m.feedContinueLead(), {
 				server: NAGI_SERVER,
-			}).message;
+			});
 			return;
 		}
 		// 取得の間にタブを切り替えた・離れたら移動しない。案内中のまま、次に押せばその場で移る。
@@ -226,7 +228,7 @@
 			changed = await current.fillGap(direction, measure);
 		} catch (error) {
 			if (feed === current)
-				gapError = describeFailure(error, m.feedGapLead(), { server: NAGI_SERVER }).message;
+				gapError = describeFailure(error, m.feedGapLead(), { server: NAGI_SERVER });
 			return;
 		}
 		if (feed !== current) return;
@@ -286,24 +288,18 @@
 		{#if feed.loading && !feed.visibleItems.length}
 			<Spinner label={m.feedWaiting()} />
 		{:else if feed.error && !feed.visibleItems.length}
-			<div class="state error">
-				{feed.error}<button
-					class="icon-action"
-					type="button"
-					aria-label={m.retry()}
-					title={m.retry()}
-					onclick={() => feed.load()}><Icon name="refresh" size={18} /></button
-				>
-				{#if spec.handleHomeAuthError && homeAuthError}<a class="welcome-about" href="/login"
+			<FeedLoadError error={feed.error} onretry={() => feed.load()}
+				>{#if spec.handleHomeAuthError && homeAuthError}<a class="welcome-about" href="/login"
 						>{m.homeFeedRefreshPermissions()}</a
-					>{/if}
-			</div>
+					>{/if}</FeedLoadError
+			>
 		{:else if !feed.visibleItems.length}
 			<div class="state">{spec.empty()}</div>
 		{:else}
 			{#if showContinueFailure}
 				<div class="feed-continue-failed">
-					<p role="alert">{feed.continueError}</p>
+					<p role="alert">{errorTextMessage(feed.continueError)}</p>
+					<ServiceStatusLink failure={feed.continueError} />
 					<div class="feed-continue-actions">
 						<button type="button" onclick={continueReading}>{m.retry()}</button>
 						<button type="button" onclick={moveToLoaded}>{m.feedContinueMoveToLoaded()}</button>
@@ -333,7 +329,8 @@
 				{#if feed.gap?.belowKey === feedKey(item)}
 					<div class="feed-gap" {@attach observeGap}>
 						{#if feed.gap.failed && gapError}
-							<p role="alert">{gapError}</p>
+							<p role="alert">{errorTextMessage(gapError)}</p>
+							<ServiceStatusLink failure={gapError} />
 							<button type="button" onclick={fillGap}>{m.retry()}</button>
 						{:else}
 							<button

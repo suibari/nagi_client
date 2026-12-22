@@ -1,4 +1,5 @@
 <script lang="ts">
+	import FeedLoadError from '$lib/components/FeedLoadError.svelte';
 	import PageHeader from '$lib/components/PageHeader.svelte';
 	import Button from '$lib/components/Button.svelte';
 	import Spinner from '$lib/components/Spinner.svelte';
@@ -322,15 +323,7 @@
 	{#if feed.loading && !feed.visibleItems.length}
 		<Spinner label={m.feedWaiting()} />
 	{:else if feed.error && !feed.visibleItems.length}
-		<div class="state error">
-			{feed.error}<button
-				class="icon-action"
-				type="button"
-				aria-label={m.retry()}
-				title={m.retry()}
-				onclick={() => feed.load()}><Icon name="refresh" size={18} /></button
-			>
-		</div>
+		<FeedLoadError error={feed.error} onretry={() => feed.load()} />
 	{/if}
 {/snippet}
 
@@ -531,15 +524,7 @@
 			{#if tagFeed.loading && !tagFeed.visibleItems.length}
 				<Spinner label={m.feedWaiting()} />
 			{:else if tagFeed.error && !tagFeed.visibleItems.length}
-				<div class="state error">
-					{tagFeed.error}<button
-						class="icon-action"
-						type="button"
-						aria-label={m.retry()}
-						title={m.retry()}
-						onclick={() => tagFeed?.load()}><Icon name="refresh" size={18} /></button
-					>
-				</div>
+				<FeedLoadError error={tagFeed.error} onretry={() => tagFeed?.load()} />
 			{:else if !tagFeed.visibleItems.length}
 				<div class="state">{m.searchTagEmpty()}</div>
 			{:else}

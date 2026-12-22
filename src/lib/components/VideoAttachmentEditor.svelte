@@ -1,9 +1,10 @@
 <script lang="ts">
-	import { reauthFailureMessage } from '$lib/oauth/reauthorize-failure';
+	import ServiceStatusLink from './ServiceStatusLink.svelte';
+	import { reauthFailure } from '$lib/oauth/reauthorize-failure';
 	import Button from '$lib/components/Button.svelte';
 	import { onDestroy } from 'svelte';
 	import { m } from '$lib/i18n/i18n.svelte';
-	import { failureMessage } from '$lib/errors/failure-message';
+	import { describeFailure, errorTextMessage, type ErrorText } from '$lib/errors/failure-message';
 	import { session, signIn, userPdsServer } from '$lib/oauth/session.svelte';
 	import { grantedOptIns } from '$lib/optin/scope-optin';
 	import type { VideoErrorCode } from '$lib/video';
@@ -28,7 +29,7 @@
 	});
 	onDestroy(() => tracked?.dispose());
 
-	const errorMessages: Record<VideoErrorCode, () => string> = {
+	const errorMessages: Record<VideoErrorCode, () => ErrorText> = {
 		type: m.videoErrorType,
 		size: m.videoErrorSize,
 		duration: m.videoErrorDuration,
@@ -36,7 +37,7 @@
 		limit: m.videoErrorLimit,
 		scope: m.videoErrorScope,
 		// 送信の失敗は UI-24 の分類で出す。動画サービスか、送信の許可を出す利用者のサーバー。
-		upload: () => failureMessage(video?.failure, m.videoUploadLead(), { server: userPdsServer }),
+		upload: () => describeFailure(video?.failure, m.videoUploadLead(), { server: userPdsServer }),
 		processing: m.videoErrorProcessing,
 		aborted: () => m.failureRetry({ lead: m.videoUploadLead() }),
 		duplicate: m.videoErrorDuplicate,
@@ -83,7 +84,7 @@
 		event.returnValue = m.videoLeaveWarning();
 	}
 
-	let reauthError = $state('');
+	let reauthError = $state<ErrorText>('');
 
 	async function reauthorize() {
 		if (!$session) return;
@@ -91,7 +92,7 @@
 		try {
 			await signIn($session.did, { ...(await grantedOptIns()), refreshPermissions: true });
 		} catch (cause) {
-			reauthError = reauthFailureMessage(cause);
+			reauthError = reauthFailure(cause);
 		}
 	}
 </script>
@@ -125,12 +126,12 @@
 				onclick={() => (video = undefined)}><Icon name="close" size={16} /></button
 			>
 			{#if video.status === 'error' && video.error}
-				<div class="video-attachment-status failed" role="alert">
-					<span class="video-attachment-message"
-						><Icon name="warning" size={14} />{video.error === 'scope' && reauthError
-							? reauthError
-							: errorMessage}</span
+				{@const failure = video.error === 'scope' && reauthError ? reauthError : errorMessage}
+				<div class="video-attachment-status failed">
+					<span class="video-attachment-message" role="alert"
+						><Icon name="warning" size={14} />{errorTextMessage(failure)}</span
 					>
+					<ServiceStatusLink {failure} onDark />
 					{#if video.error === 'scope'}
 						<Button variant="secondary" size="sm" type="button" onclick={() => void reauthorize()}
 							>{m.videoReauthorize()}</Button

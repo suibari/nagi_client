@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { expectStatusLink } from './fixtures/service-status';
 
 const A = 'did:plc:account-a';
 /** 以前の形式（読んだ範囲）。新しい形式が無い端末では、ここから最新の既読の1点を引き継ぐ。 */
@@ -213,6 +214,7 @@ test('when the saved position cannot be loaded, offers retry, moving to what loa
 	await expect(continueFailure(page)).toContainText(
 		'前回の続きまで読み込めませんでした。Nagiのサーバーに接続できないため、時間をおいて、もう一度お試しください。',
 	);
+	await expectStatusLink(continueFailure(page));
 	await expect(continueFailure(page).getByRole('button', { name: 'もう一度' })).toBeVisible();
 	await expect(continueFailure(page).getByRole('button', { name: '閉じる' })).toBeVisible();
 	await continueFailure(page).getByRole('button', { name: '読み込めたところへ移動' }).click();

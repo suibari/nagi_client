@@ -206,6 +206,14 @@ change [resume-feed-reading](../../changes/archive/2026-12-08-resume-feed-readin
 
 **理由と制約**：停止と削除のどちらかはAppViewの応答から断定できないので、中立な文言にする。初めての人も読む文言なので「PDS」とは書かない。専用の「停止中のアカウント」の表示は作らない（2026-12-19、運営判断）。bot-tan-core#331 は停止中のアカウントの投稿と引用先に `deleted: true` も付けるので、`unavailableReason` だけで印を出す分岐は要らない。
 
+### D20: フィードの読み込みの失敗も分類した文言で伝える
+
+**課題**：フィードの初回の読み込みと無限スクロールは、受け取ったエラーの文をそのまま出していた。`Failed to fetch` や `Request failed (503)` が画面に出て、障害なのか利用者の回線なのかが分からなかった（issue #488、change [add-status-page-links](../../changes/add-status-page-links/design.md)）。
+
+**採用判断**：タブ・タグ・検索・プロフィール（投稿・メディア・リアクション）のフィードの失敗をUI-24の文言にし、読み込み先をNagiのサーバーとして名指しする（[FEED-32](spec.md#feed-32)）。429とホームの権限の案内は、そのまま出す。
+
+**理由と制約**：429は接続できているので「接続できない」と言うと事実と合わず、待てばよいことも伝わらない。ホームの401・403は、分類の文言よりも権限の更新の案内の方が次の行動が分かる。取得の側で案内に置き換えた失敗は `FeedGuidanceError` で見分け、ほかの例外の文は画面に出さない。
+
 ## 実装の入口
 
 現在のコードを調べるための入口。行番号は管理せず、ファイル内の処理名・責務で探す。ファイル移動時はこの一覧を更新する。
@@ -215,6 +223,8 @@ change [resume-feed-reading](../../changes/archive/2026-12-08-resume-feed-readin
 | [src/lib/feed/gestures.ts](../../../src/lib/feed/gestures.ts)                                               | タッチ認識・画像タイルのクリック抑止          |
 | [src/lib/components/ImageGallery.svelte](../../../src/lib/components/ImageGallery.svelte)                   | 画像タイルと拡大ビュー                        |
 | [src/lib/feed/feed.svelte.ts](../../../src/lib/feed/feed.svelte.ts)                                         | 会話のマージと更新                            |
+| [src/lib/feed/load-failure.ts](../../../src/lib/feed/load-failure.ts)                                       | フィードの読み込みの失敗の文言                |
+| [src/lib/components/FeedLoadError.svelte](../../../src/lib/components/FeedLoadError.svelte)                 | フィードを1件も出せないときの失敗の表示       |
 | [src/lib/feed/post-follow.svelte.ts](../../../src/lib/feed/post-follow.svelte.ts)                           | 投稿後の追従                                  |
 | [src/lib/feed/read-point.svelte.ts](../../../src/lib/feed/read-point.svelte.ts)                             | 最新の既読の1点の保存と以前の形式の引き継ぎ   |
 | [src/lib/feed/resume-scroll.ts](../../../src/lib/feed/resume-scroll.ts)                                     | 前回の続きへ移ったときの線の高さ              |

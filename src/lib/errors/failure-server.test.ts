@@ -3,7 +3,7 @@ import { XRPCError } from '@atproto/xrpc';
 import { FetchRequestError, OAuthResolverError } from '@atproto/oauth-client';
 import { ApiRequestError } from '$lib/api/appview';
 import { setLocalePreference } from '$lib/i18n/i18n.svelte';
-import { failureMessage } from './failure-message';
+import { describeFailure } from './failure-message';
 import {
 	authStartServer,
 	NAGI_SERVER,
@@ -106,20 +106,20 @@ describe('resolveFailureServer', () => {
 
 describe('failureMessage の名指し', () => {
 	it('接続先ごとの文言（日本語）', () => {
-		expect(failureMessage(new XRPCError(503), LEAD, { server: NAGI_SERVER })).toBe(
+		expect(describeFailure(new XRPCError(503), LEAD, { server: NAGI_SERVER }).message).toBe(
 			'投稿を保存できませんでした。Nagiのサーバーに接続できないため、時間をおいて、もう一度お試しください。',
 		);
-		expect(failureMessage(new XRPCError(503), LEAD, { server: userPds })).toBe(
+		expect(describeFailure(new XRPCError(503), LEAD, { server: userPds }).message).toBe(
 			'投稿を保存できませんでした。ご利用のサーバー（pds.example.com）に接続できないため、時間をおいて、もう一度お試しください。',
 		);
 		expect(
-			failureMessage(unreachable('https://morel.us-east.host.bsky.network/xrpc/x'), LEAD, {
+			describeFailure(unreachable('https://morel.us-east.host.bsky.network/xrpc/x'), LEAD, {
 				server: userPds,
-			}),
+			}).message,
 		).toBe(
 			'投稿を保存できませんでした。Blueskyのサーバー（morel.us-east.host.bsky.network）に接続できないため、時間をおいて、もう一度お試しください。',
 		);
-		expect(failureMessage(new XRPCError(503), LEAD, { server: null })).toBe(
+		expect(describeFailure(new XRPCError(503), LEAD, { server: null }).message).toBe(
 			'投稿を保存できませんでした。サーバーに接続できないため、時間をおいて、もう一度お試しください。',
 		);
 	});
@@ -127,16 +127,16 @@ describe('failureMessage の名指し', () => {
 	it('接続先ごとの文言（英語）', () => {
 		setLocalePreference('en');
 		const lead = 'Could not save the post.';
-		expect(failureMessage(new XRPCError(503), lead, { server: NAGI_SERVER })).toBe(
+		expect(describeFailure(new XRPCError(503), lead, { server: NAGI_SERVER }).message).toBe(
 			'Could not save the post. The Nagi server could not be reached. Please wait a while and try again.',
 		);
-		expect(failureMessage(new XRPCError(503), lead, { server: userPds })).toBe(
+		expect(describeFailure(new XRPCError(503), lead, { server: userPds }).message).toBe(
 			'Could not save the post. Your server (pds.example.com) could not be reached. Please wait a while and try again.',
 		);
 		expect(
-			failureMessage(new XRPCError(503), lead, {
+			describeFailure(new XRPCError(503), lead, {
 				server: { kind: 'bluesky', host: 'bsky.social' },
-			}),
+			}).message,
 		).toBe(
 			'Could not save the post. The Bluesky server (bsky.social) could not be reached. Please wait a while and try again.',
 		);
@@ -144,14 +144,14 @@ describe('failureMessage の名指し', () => {
 
 	it('オフライン・拒否・認証では名指ししない', () => {
 		vi.stubGlobal('navigator', { onLine: false });
-		expect(failureMessage(new XRPCError(503), LEAD, { server: userPds })).not.toMatch(
+		expect(describeFailure(new XRPCError(503), LEAD, { server: userPds }).message).not.toMatch(
 			/pds\.example\.com/,
 		);
 		vi.unstubAllGlobals();
-		expect(failureMessage(new XRPCError(400), LEAD, { server: userPds })).toBe(
+		expect(describeFailure(new XRPCError(400), LEAD, { server: userPds }).message).toBe(
 			'投稿を保存できませんでした。もう一度お試しください。',
 		);
-		expect(failureMessage(new XRPCError(401), LEAD, { server: userPds })).not.toMatch(
+		expect(describeFailure(new XRPCError(401), LEAD, { server: userPds }).message).not.toMatch(
 			/pds\.example\.com/,
 		);
 	});

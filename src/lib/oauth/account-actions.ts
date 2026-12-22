@@ -1,6 +1,6 @@
 import { get } from 'svelte/store';
 import { goto } from '$app/navigation';
-import { failureMessage } from '$lib/errors/failure-message';
+import { describeFailure, type ErrorText } from '$lib/errors/failure-message';
 import { authStartServer } from '$lib/errors/failure-server';
 import { m } from '$lib/i18n/i18n.svelte';
 import {
@@ -18,11 +18,11 @@ export async function chooseAccount(did: string): Promise<void> {
 }
 
 /** AUTH-12: 切り替えの失敗。復元か、そのアカウントの認可の開始に失敗している（UI-24）。 */
-export function accountSwitchFailureMessage(error: unknown): string {
+export function accountSwitchFailure(error: unknown): ErrorText {
 	const lead = m.accountSwitchLead();
 	return isAuthNavigationCancelled(error)
 		? m.failureRetry({ lead })
-		: failureMessage(error, lead, { server: authStartServer });
+		: describeFailure(error, lead, { server: authStartServer });
 }
 
 /** AUTH-13。認可が終わったらホームを開く。 */

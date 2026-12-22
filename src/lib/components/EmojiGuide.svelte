@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ServiceStatusLink from './ServiceStatusLink.svelte';
 	import { goto } from '$app/navigation';
 	import type { EmojiGuideItem, EmojiGuideView, EmojiView } from '$lib/api/types';
 	import { displayEmojiName } from '$lib/atproto/bluemoji';
@@ -26,7 +27,7 @@
 	import { addFavorite, isFavorite, loadFavorites, removeFavorite } from '$lib/emoji/favorites';
 	import { hiddenReactionEmoji } from '$lib/emoji/hiddenEmoji';
 	import { reactionChoiceKey, type ReactionChoice } from '$lib/emoji/reactionUsage';
-	import { failureMessage } from '$lib/errors/failure-message';
+	import { describeFailure, errorTextMessage, type ErrorText } from '$lib/errors/failure-message';
 	import { NAGI_SERVER } from '$lib/errors/failure-server';
 	import { i18n, m } from '$lib/i18n/i18n.svelte';
 	import { session, setOAuthReturnTo } from '$lib/oauth/session.svelte';
@@ -41,7 +42,7 @@
 	/** 「くわしく」で開いている絵文字（EMOJI-16）。URLには残さない。 */
 	let detailTarget = $state<EmojiGuideItem>();
 	let loading = $state(true);
-	let error = $state('');
+	let error = $state<ErrorText>('');
 	let message = $state('');
 	let favorites = $state<ReactionChoice[]>([]);
 	let request = 0;
@@ -56,7 +57,7 @@
 	let query = $state('');
 	let results = $state<EmojiGuideItem[]>([]);
 	let searchLoading = $state(false);
-	let searchError = $state('');
+	let searchError = $state<ErrorText>('');
 	/** 「もう一度」で同じ語を探し直すための印。 */
 	let searchAttempt = $state(0);
 	const searchQuery = $derived(query.trim());
@@ -86,7 +87,7 @@
 				if (!controller.signal.aborted) results = found;
 			} catch (cause) {
 				if (controller.signal.aborted) return;
-				searchError = failureMessage(cause, m.emojiGuideSearchLoadLead(), {
+				searchError = describeFailure(cause, m.emojiGuideSearchLoadLead(), {
 					server: NAGI_SERVER,
 				});
 			} finally {
@@ -117,7 +118,7 @@
 			shown = SECTION_SIZE;
 		} catch (cause) {
 			if (current !== request) return;
-			error = failureMessage(cause, m.emojiGuideLoadLead(), { server: NAGI_SERVER });
+			error = describeFailure(cause, m.emojiGuideLoadLead(), { server: NAGI_SERVER });
 		} finally {
 			if (current === request) loading = false;
 		}
@@ -227,8 +228,9 @@
 		>
 			<h2 id="emoji-guide-results" class="emoji-guide-heading">{m.emojiGuideSearchResults()}</h2>
 			{#if searchError}
-				<div class="emoji-guide-error" role="alert">
-					<p>{searchError}</p>
+				<div class="emoji-guide-error">
+					<p role="alert">{errorTextMessage(searchError)}</p>
+					<ServiceStatusLink failure={searchError} />
 					<Button onclick={() => searchAttempt++}>{m.retry()}</Button>
 				</div>
 			{:else if visibleResults.length}
@@ -246,8 +248,9 @@
 		{#if loading && empty}
 			<Spinner />
 		{:else if error}
-			<div class="emoji-guide-error" role="alert">
-				<p>{error}</p>
+			<div class="emoji-guide-error">
+				<p role="alert">{errorTextMessage(error)}</p>
+				<ServiceStatusLink failure={error} />
 				<Button onclick={() => void load()}>{m.retry()}</Button>
 			</div>
 		{:else if empty}

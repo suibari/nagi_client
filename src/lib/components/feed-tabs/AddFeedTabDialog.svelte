@@ -1,5 +1,7 @@
 <script lang="ts">
-	import { reauthFailureMessage } from '$lib/oauth/reauthorize-failure';
+	import { errorTextMessage, type ErrorText } from '$lib/errors/failure-message';
+	import ServiceStatusLink from '$lib/components/ServiceStatusLink.svelte';
+	import { reauthFailure } from '$lib/oauth/reauthorize-failure';
 	import Button from '$lib/components/Button.svelte';
 	import {
 		builtinTabId,
@@ -128,7 +130,7 @@
 	let feedInput = $state('');
 	let lookingUp = $state(false);
 	let lookupError = $state('');
-	let bskyReauthError = $state('');
+	let bskyReauthError = $state<ErrorText>('');
 
 	async function openBsky() {
 		bskyGranted = await hasBlueskyViewScope();
@@ -151,7 +153,7 @@
 			await signIn($session.did, { ...(await grantedOptIns()), crosspost: true });
 		} catch (cause) {
 			// 画面下の通知はダイアログの裏に隠れるので、ボタンの下に出す（UI-25）。
-			bskyReauthError = reauthFailureMessage(cause);
+			bskyReauthError = reauthFailure(cause);
 		} finally {
 			bskyReauthorizing = false;
 		}
@@ -254,7 +256,8 @@
 						? m.crosspostReauthPending()
 						: m.crosspostReauthSubmit()}</Button
 				>
-				{#if bskyReauthError}<p class="error" role="alert">{bskyReauthError}</p>{/if}
+				{#if bskyReauthError}<p class="error" role="alert">{errorTextMessage(bskyReauthError)}</p>
+					<ServiceStatusLink failure={bskyReauthError} />{/if}
 			{:else}
 				<ul class="feed-tab-kinds bsky-following">
 					<li>

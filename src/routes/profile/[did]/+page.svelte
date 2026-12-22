@@ -1,4 +1,5 @@
 <script lang="ts">
+	import FeedLoadError from '$lib/components/FeedLoadError.svelte';
 	import Button from '$lib/components/Button.svelte';
 	import Spinner from '$lib/components/Spinner.svelte';
 	import { page } from '$app/state';
@@ -352,15 +353,7 @@
 			{#if !reactionFeed || (reactionFeed.loading && !reactionFeed.items.length)}
 				<Spinner />
 			{:else if reactionFeed.error && !reactionFeed.items.length}
-				<div class="state error">
-					{reactionFeed.error}<button
-						class="icon-action"
-						type="button"
-						aria-label={m.retry()}
-						title={m.retry()}
-						onclick={() => reactionFeed?.load()}><Icon name="refresh" size={18} /></button
-					>
-				</div>
+				<FeedLoadError error={reactionFeed.error} onretry={() => reactionFeed?.load()} />
 			{:else if !reactionFeed.items.length}
 				<div class="state">{m.profileEmptyReactions()}</div>
 			{:else}
@@ -393,15 +386,10 @@
 	{:else}
 		<section class="timeline" aria-busy={feed?.loading}>
 			{#if !feed || (feed.loading && !feed.visibleItems.length)}<Spinner />
-			{:else if feed.error && !feed.visibleItems.length}<div class="state error">
-					{feed.error}<button
-						class="icon-action"
-						type="button"
-						aria-label={m.retry()}
-						title={m.retry()}
-						onclick={() => feed?.load()}><Icon name="refresh" size={18} /></button
-					>
-				</div>
+			{:else if feed.error && !feed.visibleItems.length}<FeedLoadError
+					error={feed.error}
+					onretry={() => feed?.load()}
+				/>
 			{:else if !feed.visibleItems.length}<div class="state">{m.profileEmptyPosts()}</div>
 			{:else}{#each feed.visibleItems as item (feedKey(item))}<ThreadUnit
 						{item}

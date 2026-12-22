@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { failureMessage } from '$lib/errors/failure-message';
+import { describeFailure } from '$lib/errors/failure-message';
 import {
 	blobExistsOnPds,
 	blueskyVideoUrls,
@@ -196,7 +196,7 @@ describe('uploadVideo の送信の失敗（UI-24）', () => {
 		);
 		expect(error).toBeInstanceOf(VideoUploadError);
 		expect((error as VideoUploadError).code).toBe('upload');
-		expect(failureMessage(error, '動画を送信できませんでした。')).toBe(
+		expect(describeFailure(error, '動画を送信できませんでした。').message).toBe(
 			'動画を送信できませんでした。Blueskyのサーバー（video.bsky.app）に接続できないため、時間をおいて、もう一度お試しください。',
 		);
 	});
@@ -211,7 +211,7 @@ describe('uploadVideo の送信の失敗（UI-24）', () => {
 		const error = await uploadVideo(agent, 'did:plc:a', 'https://pds.example.com', file).catch(
 			(cause: unknown) => cause,
 		);
-		expect(failureMessage(error, 'X。')).toBe(
+		expect(describeFailure(error, 'X。').message).toBe(
 			'X。Blueskyのサーバー（video.bsky.app）に接続できないため、時間をおいて、もう一度お試しください。',
 		);
 	});

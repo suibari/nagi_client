@@ -4,7 +4,7 @@
 	import { createEmojiComment } from '$lib/atproto/records';
 	import { EMOJI_COMMENT_MAX_GRAPHEMES, emojiCommentTextStatus } from '$lib/emoji/commentText';
 	import { coversEmojiComments } from '$lib/emoji/comments';
-	import { failureMessage } from '$lib/errors/failure-message';
+	import { describeFailure, errorTextMessage, type ErrorText } from '$lib/errors/failure-message';
 	import { m } from '$lib/i18n/i18n.svelte';
 	import { languagePreferences } from '$lib/i18n/languagePreferences.svelte';
 	import { session, userPdsServer } from '$lib/oauth/session.svelte';
@@ -12,6 +12,7 @@
 	import { isMissingScopeError } from '$lib/video';
 	import Button from './Button.svelte';
 	import PermissionRefreshButton from './PermissionRefreshButton.svelte';
+	import ServiceStatusLink from './ServiceStatusLink.svelte';
 
 	/**
 	 * えもじずかんのコメントの入力欄（EMOJI-20）。ログイン中だけ出す。
@@ -22,7 +23,7 @@
 
 	let text = $state('');
 	let busy = $state(false);
-	let error = $state('');
+	let error = $state<ErrorText>('');
 	/** トークンの scope を読めなかったときは undefined のままにし、書いてみて断られたら促す。 */
 	let missingScope = $state(false);
 
@@ -74,7 +75,7 @@
 			text = '';
 		} catch (cause) {
 			if (isAuthorizationError(cause) || isMissingScopeError(cause)) missingScope = true;
-			else error = failureMessage(cause, m.emojiCommentSendLead(), { server: userPdsServer });
+			else error = describeFailure(cause, m.emojiCommentSendLead(), { server: userPdsServer });
 		} finally {
 			busy = false;
 		}
@@ -109,7 +110,8 @@
 			<PermissionRefreshButton />
 		</div>
 	{/if}
-	{#if error}<p class="error" role="alert">{error}</p>{/if}
+	{#if error}<p class="error" role="alert">{errorTextMessage(error)}</p>
+		<ServiceStatusLink failure={error} />{/if}
 	<p id="emoji-comment-storage" class="storage-note">{m.emojiCommentStorageNote()}</p>
 </form>
 

@@ -1,4 +1,5 @@
 import { expect, test, type Page, type Route } from '@playwright/test';
+import { expectNoStatusLink, expectStatusLink } from './fixtures/service-status';
 
 // UI-24・UI-25・POST-09・FEED-27: サーバー障害時の操作の失敗表示。
 const did = 'did:plc:crosspost-viewer';
@@ -88,6 +89,7 @@ test.describe('投稿（POST-09）', () => {
 			const alert = composer.getByRole('alert');
 			await expect(alert).toHaveText(`投稿を保存できませんでした。${UNAVAILABLE}`);
 			await expect(alert).not.toContainText(/通信状態|PDS|503|Failed to fetch/);
+			await expectNoStatusLink(composer);
 			await expect(composer.getByRole('textbox').first()).toHaveText('メンテナンス中の投稿');
 		});
 	}
@@ -108,6 +110,7 @@ test.describe('投稿（POST-09）', () => {
 		await expect(composer.getByRole('alert')).toHaveText(
 			'投稿を保存できませんでした。インターネットに接続されていないようです。接続を確認して、もう一度お試しください。',
 		);
+		await expectNoStatusLink(composer);
 		await expect(composer.getByRole('textbox').first()).toHaveText('オフラインの投稿');
 	});
 
@@ -142,6 +145,7 @@ test.describe('リアクション（FEED-27）', () => {
 		const emoji = await react(page, 'local');
 		await expect(notice).toHaveAttribute('role', 'alert');
 		await expect(notice).toContainText(`リアクションできませんでした。${UNAVAILABLE}`);
+		await expectNoStatusLink(notice);
 		// 楽観表示は確定している状態（付いていない）へ戻る。
 		await expect(
 			page.getByTestId('local').getByRole('button', { name: new RegExp(emoji) }),
@@ -174,6 +178,16 @@ test.describe('リアクション（FEED-27）', () => {
 		await expect(notice).toContainText(
 			'リアクションできませんでした。Nagiのサーバーに接続できないため、時間をおいて、もう一度お試しください。',
 		);
+		await expectStatusLink(notice);
+		// 狭い幅でも、リンクと閉じるボタンが通知からはみ出さない。
+		for (const width of [320, 375, 600]) {
+			await page.setViewportSize({ width, height: 700 });
+			expect(await notice.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
+			await expect(notice.getByRole('link')).toBeInViewport({ ratio: 1 });
+			await expect(notice.getByRole('button', { name: '通知を閉じる' })).toBeInViewport({
+				ratio: 1,
+			});
+		}
 	});
 });
 

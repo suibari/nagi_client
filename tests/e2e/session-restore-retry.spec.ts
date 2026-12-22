@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { expectNoStatusLink, expectStatusLink } from './fixtures/service-status';
 
 // AUTH-02・AUTH-21: 起動時の復元が一時的な失敗で終わらないときは、未ログインと確定せずに確認を続ける。
 const origin = 'https://nagi.suibari.com';
@@ -129,6 +130,16 @@ test('接続できないサーバーを名指しする', async ({ page, baseURL 
 			'Nagiのサーバーに接続できないため、ログイン状態を確認できていません。復旧までしばらくお待ちください。自動で確認を続けます。',
 		),
 	).toBeVisible();
+	const region = page.locator('.session-restore-region');
+	await expectStatusLink(region);
+	for (const width of [320, 375, 600]) {
+		await page.setViewportSize({ width, height: 700 });
+		await expect(region.getByRole('link')).toBeInViewport({ ratio: 1 });
+		await expect(region.getByRole('button', { name: 'もう一度確認する' })).toBeInViewport({
+			ratio: 1,
+		});
+	}
+	await page.setViewportSize({ width: 1280, height: 720 });
 	await page.evaluate(() => (window.failedHost = 'bsky.social'));
 	await page.getByRole('button', { name: 'もう一度確認する' }).click();
 	await expect(
@@ -136,6 +147,7 @@ test('接続できないサーバーを名指しする', async ({ page, baseURL 
 			'Blueskyのサーバー（bsky.social）に接続できないため、ログイン状態を確認できていません。復旧までしばらくお待ちください。自動で確認を続けます。',
 		),
 	).toBeVisible();
+	await expectNoStatusLink(region);
 	await page.evaluate(() => (window.failedHost = 'pds.example.com'));
 	await page.getByRole('button', { name: 'もう一度確認する' }).click();
 	await expect(
@@ -143,6 +155,7 @@ test('接続できないサーバーを名指しする', async ({ page, baseURL 
 			'ご利用のサーバー（pds.example.com）に接続できないため、ログイン状態を確認できていません。復旧までしばらくお待ちください。自動で確認を続けます。',
 		),
 	).toBeVisible();
+	await expectNoStatusLink(region);
 	await page.evaluate(() => (window.serverBack = true));
 	await page.getByRole('button', { name: 'もう一度確認する' }).click();
 	await expect(page.locator('.account-card')).toBeVisible();

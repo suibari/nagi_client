@@ -1,4 +1,5 @@
 import { tick } from 'svelte';
+import type { FailureText } from '$lib/errors/failure-message';
 
 type PostFollowNotice = {
 	/** 無いときは導線を出さず、message だけを伝える。 */
@@ -11,6 +12,8 @@ type PostFollowNotice = {
 	bluesky?: boolean;
 	/** 操作の失敗（UI-25）。赤系の文字で、読み上げる。 */
 	error?: boolean;
+	/** 失敗に稼働状況へのリンクを添える（UI-27）。投稿への導線の href とは別に持つ。 */
+	statusLink?: boolean;
 };
 
 /** 同じ失敗の通知を出し直さない時間（UI-25）。 */
@@ -87,13 +90,13 @@ export const postFollowNotice = {
 	 * 操作の失敗を伝える（UI-25）。閉じるかページを移るまで残す。同じ key（操作と失敗の分類）は
 	 * 最初の通知から60秒は出し直さない。投稿した投稿への導線を出しているときは置き換えない。
 	 */
-	notifyError(key: string, message: string) {
+	notifyError(key: string, { message, statusLink }: FailureText) {
 		const now = Date.now();
 		const last = errorShownAt.get(key);
 		if (last !== undefined && now - last < ERROR_NOTICE_COALESCE_MS) return;
 		if (state.notice?.href) return;
 		errorShownAt.set(key, now);
-		state.notice = { message, error: true };
+		state.notice = { message, statusLink, error: true };
 	},
 	/** 短い確認（URLをコピーした、など）。しばらくして、差し替わっていなければ消す。 */
 	flash(message: string, duration = 3_000) {

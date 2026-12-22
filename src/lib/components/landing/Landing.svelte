@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { serviceStatusUrl } from '$lib/service-status';
 	import { observeSignupCta, onSignupCtaClick } from '$lib/analytics/signup-cta.svelte';
 	/**
 	 * 未サインインの TOP（`/`）。アプリの殻（左ナビ・右レール・投稿ボタン）は外し、
@@ -176,6 +177,8 @@
 		<div class="legal-links">
 			<a href="/about">{m.aboutLink()}</a><a href="/terms">{m.termsLink()}</a><a href="/privacy"
 				>{m.privacyLink()}</a
+			><a href={serviceStatusUrl()} target="_blank" rel="noreferrer noopener"
+				>{m.serviceStatusLink()}</a
 			>
 		</div>
 	</footer>

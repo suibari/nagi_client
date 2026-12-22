@@ -16,11 +16,12 @@ vi.mock('./diagnostics', async (importOriginal) => ({
 }));
 
 import { FetchRequestError, FetchResponseError, OAuthResponseError } from '@atproto/oauth-client';
+import { errorTextMessage } from '$lib/errors/failure-message';
 import { failedRequestHost } from '$lib/errors/failure-server';
 import {
 	isRetryableRestoreFailure,
 	RESTORE_RETRY_DELAYS_MS,
-	restoreWaitingMessage,
+	describeRestoreWaiting,
 	retryRestoreNow,
 } from './restore-retry';
 import {
@@ -213,7 +214,7 @@ describe('initOAuth on a temporary failure', () => {
 		expect(get(session)).toBeNull();
 		expect(get(oauthReady)).toBe(true);
 		expect(get(restoreWaiting)).toBeNull();
-		expect(get(oauthError)).toBe(
+		expect(errorTextMessage(get(oauthError))).toBe(
 			'ログイン状態を確認できませんでした。もう一度ログインしてから、お試しください。',
 		);
 		expect(diagnostics.reportOAuthDiagnostic.mock.calls.map(([event]) => event)).toEqual([
@@ -227,7 +228,7 @@ describe('initOAuth on a temporary failure', () => {
 		await initOAuth();
 		expect(oauth.restore).toHaveBeenCalledTimes(1);
 		expect(get(oauthReady)).toBe(true);
-		expect(get(oauthError)).toBe(
+		expect(errorTextMessage(get(oauthError))).toBe(
 			'ログイン状態を確認できませんでした。もう一度ログインしてから、お試しください。',
 		);
 	});
@@ -237,7 +238,7 @@ describe('initOAuth on a temporary failure', () => {
 		await initOAuth();
 		expect(oauth.restore).not.toHaveBeenCalled();
 		expect(get(oauthReady)).toBe(true);
-		expect(get(oauthError)).toBe(
+		expect(errorTextMessage(get(oauthError))).toBe(
 			'ログイン状態を確認できませんでした。もう一度ログインしてから、お試しください。',
 		);
 	});
@@ -248,7 +249,7 @@ describe('initOAuth on a temporary failure', () => {
 		await initOAuth();
 		expect(oauth.restore).not.toHaveBeenCalled();
 		expect(get(oauthReady)).toBe(true);
-		expect(get(oauthError)).toBe(
+		expect(errorTextMessage(get(oauthError))).toBe(
 			'ログイン状態を確認できませんでした。サーバーに接続できないため、時間をおいて、もう一度お試しください。',
 		);
 	});
@@ -260,7 +261,7 @@ describe('initOAuth on a temporary failure', () => {
 		await initOAuth();
 		expect(oauth.restore).toHaveBeenCalledTimes(1);
 		expect(get(oauthReady)).toBe(true);
-		expect(get(oauthError)).toBe(
+		expect(errorTextMessage(get(oauthError))).toBe(
 			'ログインを完了できませんでした。サーバーに接続できないため、時間をおいて、もう一度お試しください。',
 		);
 	});
@@ -286,21 +287,31 @@ describe('restore waiting notice', () => {
 	});
 
 	it('names the Nagi server, a Bluesky server or the user server by host, or falls back to the generic text', () => {
-		expect(restoreWaitingMessage({ kind: 'unavailable', host: 'pds.nagi.nexus' })).toBe(
-			'Nagiのサーバーに接続できないため、ログイン状態を確認できていません。復旧までしばらくお待ちください。自動で確認を続けます。',
-		);
-		expect(restoreWaitingMessage({ kind: 'unavailable', host: 'bsky.social' })).toBe(
-			'Blueskyのサーバー（bsky.social）に接続できないため、ログイン状態を確認できていません。復旧までしばらくお待ちください。自動で確認を続けます。',
-		);
-		expect(restoreWaitingMessage({ kind: 'unavailable', host: 'pds.example.com' })).toBe(
-			'ご利用のサーバー（pds.example.com）に接続できないため、ログイン状態を確認できていません。復旧までしばらくお待ちください。自動で確認を続けます。',
-		);
-		expect(restoreWaitingMessage({ kind: 'unavailable', host: null })).toBe(
-			'サーバーに接続できないため、ログイン状態を確認できていません。自動で確認を続けます。',
-		);
-		expect(restoreWaitingMessage({ kind: 'offline', host: null })).toBe(
-			'インターネットに接続されていないため、ログイン状態を確認できていません。接続が戻ると、自動で確認を続けます。',
-		);
+		expect(describeRestoreWaiting({ kind: 'unavailable', host: 'pds.nagi.nexus' })).toEqual({
+			message:
+				'Nagiのサーバーに接続できないため、ログイン状態を確認できていません。復旧までしばらくお待ちください。自動で確認を続けます。',
+			statusLink: true,
+		});
+		expect(describeRestoreWaiting({ kind: 'unavailable', host: 'bsky.social' })).toEqual({
+			message:
+				'Blueskyのサーバー（bsky.social）に接続できないため、ログイン状態を確認できていません。復旧までしばらくお待ちください。自動で確認を続けます。',
+			statusLink: false,
+		});
+		expect(describeRestoreWaiting({ kind: 'unavailable', host: 'pds.example.com' })).toEqual({
+			message:
+				'ご利用のサーバー（pds.example.com）に接続できないため、ログイン状態を確認できていません。復旧までしばらくお待ちください。自動で確認を続けます。',
+			statusLink: false,
+		});
+		expect(describeRestoreWaiting({ kind: 'unavailable', host: null })).toEqual({
+			message:
+				'サーバーに接続できないため、ログイン状態を確認できていません。自動で確認を続けます。',
+			statusLink: false,
+		});
+		expect(describeRestoreWaiting({ kind: 'offline', host: null })).toEqual({
+			message:
+				'インターネットに接続されていないため、ログイン状態を確認できていません。接続が戻ると、自動で確認を続けます。',
+			statusLink: false,
+		});
 	});
 });
 

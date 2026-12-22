@@ -20,7 +20,7 @@ import { registeredAccounts } from './accounts.svelte';
 import { sessionExpiry } from './session-expiry.svelte';
 import { createRefreshRetry } from './refresh-retry';
 import { i18n, m } from '$lib/i18n/i18n.svelte';
-import { failureMessage } from '$lib/errors/failure-message';
+import { describeFailure, type ErrorText } from '$lib/errors/failure-message';
 import { hasAuthFailure } from '$lib/errors/failure-kind';
 import { serverForUrl, type FailureServer } from '$lib/errors/failure-server';
 import {
@@ -40,7 +40,7 @@ import {
 export type OAuthSession = Awaited<ReturnType<BrowserOAuthClient['restore']>>;
 export const session = writable<OAuthSession | null>(null);
 export const oauthReady = writable(false);
-export const oauthError = writable<string | null>(null);
+export const oauthError = writable<ErrorText | null>(null);
 /** 起動時の復元を一時的な失敗でやり直している間の理由（AUTH-02）。 */
 export const restoreWaiting = writable<RestoreWaiting | null>(null);
 const OAUTH_RETURN_TO_KEY = 'nagi.oauth.return-to';
@@ -241,7 +241,7 @@ export async function initOAuth() {
 		}
 		if (!recovered) {
 			const lead = callback ? m.oauthCompleteLead() : m.oauthRestoreLead();
-			oauthError.set(failureMessage(failure, lead));
+			oauthError.set(describeFailure(failure, lead));
 			reportOAuthDiagnostic('restore-failed', { error: failure, did: diagnosticDid });
 		}
 	} finally {

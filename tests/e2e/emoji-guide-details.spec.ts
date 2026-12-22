@@ -351,8 +351,8 @@ test('取得に失敗しても解説は出し、似た絵文字の部分だけ�
 	const dialog = detailDialog(page);
 	await expect(dialog.getByRole('heading', { name: ':cat:' })).toBeVisible();
 	await expect(dialog.locator('[data-part="explanation"]')).toContainText('catの解説だよ');
-	const failure = dialog.getByRole('alert');
-	await expect(failure).toContainText('似た絵文字を読み込めませんでした');
+	const failure = dialog.locator('[data-part="failure"]');
+	await expect(failure.getByRole('alert')).toContainText('似た絵文字を読み込めませんでした');
 	await failure.getByRole('button', { name: 'もう一度' }).click();
 	await expect(similarNames(dialog)).toHaveText([':nearcat:', ':muted:', ':bymuted:', ':dog:']);
 	await expect(dialog.getByRole('alert')).toHaveCount(0);

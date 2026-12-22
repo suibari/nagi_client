@@ -3,7 +3,7 @@
 	import { getEmojiComments } from '$lib/api/appview';
 	import type { EmojiCommentsView, EmojiCommentView } from '$lib/api/types';
 	import { buildCommentEntries } from '$lib/emoji/comments';
-	import { failureMessage } from '$lib/errors/failure-message';
+	import { describeFailure, errorTextMessage, type ErrorText } from '$lib/errors/failure-message';
 	import { NAGI_SERVER } from '$lib/errors/failure-server';
 	import { m } from '$lib/i18n/i18n.svelte';
 	import { mutes } from '$lib/mute/mutes.svelte';
@@ -14,6 +14,7 @@
 	import EmojiCommentItem from './EmojiCommentItem.svelte';
 	import EmojiExplanationUpdate from './EmojiExplanationUpdate.svelte';
 	import ReportDialog from './ReportDialog.svelte';
+	import ServiceStatusLink from './ServiceStatusLink.svelte';
 	import Spinner from './Spinner.svelte';
 
 	/**
@@ -36,8 +37,8 @@
 	let cursor = $state<string>();
 	let loading = $state(false);
 	let loadingMore = $state(false);
-	let error = $state('');
-	let moreError = $state('');
+	let error = $state<ErrorText>('');
+	let moreError = $state<ErrorText>('');
 	let pending = $state<EmojiCommentView[]>([]);
 	let removed = $state(new Set<string>());
 	let reportTarget = $state<EmojiCommentView>();
@@ -64,7 +65,7 @@
 			cursor = page.cursor;
 		} catch (cause) {
 			if (id !== request) return;
-			error = failureMessage(cause, m.emojiCommentsLoadLead(), { server: NAGI_SERVER });
+			error = describeFailure(cause, m.emojiCommentsLoadLead(), { server: NAGI_SERVER });
 		} finally {
 			if (id === request) loading = false;
 		}
@@ -82,7 +83,7 @@
 			cursor = page.cursor;
 		} catch (cause) {
 			if (id !== request) return;
-			moreError = failureMessage(cause, m.emojiCommentsLoadLead(), { server: NAGI_SERVER });
+			moreError = describeFailure(cause, m.emojiCommentsLoadLead(), { server: NAGI_SERVER });
 		} finally {
 			if (id === request) loadingMore = false;
 		}
@@ -131,7 +132,8 @@
 			<div class="state"><Spinner /></div>
 		{:else if error}
 			<div class="state failed">
-				<p role="alert">{error}</p>
+				<p role="alert">{errorTextMessage(error)}</p>
+				<ServiceStatusLink failure={error} />
 				<Button variant="secondary" size="sm" type="button" onclick={load}>{m.retry()}</Button>
 			</div>
 		{/if}
@@ -160,7 +162,8 @@
 					disabled={loadingMore}
 					onclick={loadMore}>{m.emojiCommentsMore()}</Button
 				>
-				{#if moreError}<p class="more-error" role="alert">{moreError}</p>{/if}
+				{#if moreError}<p class="more-error" role="alert">{errorTextMessage(moreError)}</p>
+					<ServiceStatusLink failure={moreError} />{/if}
 			</div>
 		{/if}
 		{#if $session}

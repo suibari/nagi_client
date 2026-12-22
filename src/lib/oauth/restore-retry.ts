@@ -1,5 +1,6 @@
 import { classifyFailure, hasAuthFailure } from '$lib/errors/failure-kind';
-import { failedRequestHost, serverForHost } from '$lib/errors/failure-server';
+import { failureText, type FailureText } from '$lib/errors/failure-message';
+import { failedRequestHost, serverForHost, type FailureServer } from '$lib/errors/failure-server';
 import { m } from '$lib/i18n/i18n.svelte';
 import { isTransientOAuthFailure } from './diagnostics';
 
@@ -27,9 +28,13 @@ export const restoreWaitingState = (error: unknown): RestoreWaiting =>
 		: { kind: 'unavailable', host: failedRequestHost(error) };
 
 /** やり直し中の案内。エラーの切り分けのため、接続できないサーバーを名指しする（AUTH-02・UI-24）。 */
-export function restoreWaitingMessage(waiting: RestoreWaiting): string {
-	if (waiting.kind === 'offline') return m.oauthRestoreWaitingOffline();
+export function describeRestoreWaiting(waiting: RestoreWaiting): FailureText {
+	if (waiting.kind === 'offline') return failureText(m.oauthRestoreWaitingOffline(), null);
 	const server = serverForHost(waiting.host);
+	return failureText(restoreWaitingMessage(server), server);
+}
+
+function restoreWaitingMessage(server: FailureServer | null): string {
 	if (server?.kind === 'nagi') return m.oauthRestoreWaitingNagi();
 	if (server?.kind === 'bluesky') return m.oauthRestoreWaitingBluesky({ host: server.host });
 	if (server?.kind === 'user') return m.oauthRestoreWaitingHost({ host: server.host });

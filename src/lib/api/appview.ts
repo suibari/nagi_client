@@ -187,7 +187,8 @@ async function toRequestError(response: Response, viaPds: boolean): Promise<ApiR
 	const body = (parsed && typeof parsed === 'object' ? parsed : {}) as Record<string, unknown>;
 	const code = typeof body.error === 'string' ? body.error : undefined;
 	const message =
-		response.status === 429 && GENERIC_RATE_LIMIT_CODES.includes(code)
+		response.status === 429 &&
+		(GENERIC_RATE_LIMIT_CODES.includes(code) || typeof body.message !== 'string')
 			? m.rateLimited()
 			: typeof body.message === 'string'
 				? body.message

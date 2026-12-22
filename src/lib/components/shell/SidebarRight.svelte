@@ -3,6 +3,7 @@
 	import { page } from '$app/state';
 	import { showsAnnouncements } from '$lib/announcements/announcements';
 	import { announcementCenter, railWidth } from '$lib/announcements/center.svelte';
+	import { serviceStatusUrl } from '$lib/service-status';
 	import AnnouncementCard from '$lib/components/AnnouncementCard.svelte';
 	import SidebarSearch from './SidebarSearch.svelte';
 	import SidebarBotFeature from './SidebarBotFeature.svelte';
@@ -15,7 +16,7 @@
 	);
 </script>
 
-<!-- 右サイドバーは 1100px 未満で消える。検索ボックスはそのため PC 専用
+<!-- 右サイドバーは 1180px 未満で消える。検索ボックスはそのため PC 専用
      （スマホから使えないのは許容した判断）。 -->
 <aside class="sidebar sidebar-right">
 	<SidebarSearch />
@@ -30,6 +31,8 @@
 		<div class="side-footer-links">
 			<a href="/terms">{m.termsLink()}</a><a href="/privacy">{m.privacyLink()}</a><a href="/about"
 				>{m.aboutLink()}</a
+			><a href={serviceStatusUrl()} target="_blank" rel="noreferrer noopener"
+				>{m.serviceStatusLink()}</a
 			><span>© Nagi</span>
 		</div>
 	</footer>

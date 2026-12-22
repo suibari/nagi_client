@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { errorTextMessage, type ErrorText } from '$lib/errors/failure-message';
+	import ServiceStatusLink from './ServiceStatusLink.svelte';
 	import Button from '$lib/components/Button.svelte';
 	import { onMount, type Snippet } from 'svelte';
 	import { m } from '$lib/i18n/i18n.svelte';
@@ -14,7 +16,7 @@
 		oncancel,
 	}: {
 		busy?: boolean;
-		error?: string;
+		error?: ErrorText;
 		/** 投稿以外（ニュースなど）を消すときの見出しと説明。省略時は投稿用の文言。 */
 		title?: string;
 		message?: string;
@@ -42,7 +44,8 @@
 		<h2 id="delete-title">{title ?? m.deletePostTitle()}</h2>
 		<p>{message ?? m.deletePostConfirmation()}</p>
 		{@render extra?.()}
-		{#if error}<p class="delete-error" role="alert">{error}</p>{/if}
+		{#if error}<p class="delete-error" role="alert">{errorTextMessage(error)}</p>
+			<ServiceStatusLink failure={error} />{/if}
 		<div class="delete-actions">
 			<Button
 				variant="secondary"

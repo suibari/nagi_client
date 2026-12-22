@@ -95,6 +95,7 @@ export const ja = {
 	feedReadDivider: 'ここまで読んだ',
 	feedContinue: '前回の続きへ',
 	feedContinueDismiss: '前回の続きの案内を閉じる',
+	feedLoadLead: '投稿を読み込めませんでした。',
 	feedContinueLead: '前回の続きまで読み込めませんでした。',
 	feedContinueMoveToLoaded: '読み込めたところへ移動',
 	feedGapLoad: 'あいだの投稿を読み込む',
@@ -234,6 +235,9 @@ export const ja = {
 	termsLink: '利用規約',
 	privacyLink: 'プライバシーポリシー',
 	aboutLink: 'Nagiについて',
+	// ステータスページへのリンク（UI-27）。フッターと、失敗の文言の近く。
+	serviceStatusLink: '稼働状況',
+	serviceStatusView: '稼働状況を見る',
 
 	// about page — ヒーロー
 	aboutHeroEyebrow: 'AT Protocol上の全肯定SNS',
