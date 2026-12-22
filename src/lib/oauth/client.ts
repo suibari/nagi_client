@@ -349,6 +349,8 @@ export const STANDARD_SITE_COLLECTION_SCOPES = [
 export const TRILINES_COLLECTION_SCOPE = 'repo:com.suibari.trilinesat.diary';
 // botたんラジオの公開。permission set にも入れたが、古いキャッシュでも再認可で取れるよう明示する。
 export const RADIO_COLLECTION_SCOPE = 'repo:com.suibari.nagi.radio';
+// えもじずかんのコメント（AUTH-03・EMOJI-19）。permission set にも入れたが、古いキャッシュでも再認可で取れるよう明示する。
+export const EMOJI_COMMENT_COLLECTION_SCOPE = 'repo:com.suibari.nagi.emojiExplanationComment';
 // Nagi namespace の repo/rpc 権限は permission set に集約し、公開済み lexicon を真実源にする。
 // 定義: bsky-affirmative-bot/packages/nagi-lexicon/lexicons/com/suibari/nagi/appviewAccess.json
 // blob と別 namespace の Bluemoji repo 権限は permission set に入れられないため直接スコープで残す。
@@ -383,6 +385,8 @@ const baseScopes = [
 	'rpc:com.suibari.nagi.getProfiles?aud=*',
 	'repo:com.suibari.nagi.cardGet',
 	RADIO_COLLECTION_SCOPE,
+	EMOJI_COMMENT_COLLECTION_SCOPE,
+	'rpc:com.suibari.nagi.getEmojiComments?aud=*',
 	// ふりかえり（SEASON-04〜07）と初凪（SEASON-08〜12）。
 	'rpc:com.suibari.nagi.getWrapped?aud=*',
 	'rpc:com.suibari.nagi.putWrappedShare?aud=*',

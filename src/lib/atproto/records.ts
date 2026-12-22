@@ -35,6 +35,7 @@ const ZENKATSU = 'com.suibari.nagi.zenkatsu';
 const CARD_GET = 'com.suibari.nagi.cardGet';
 const RADIO = 'com.suibari.nagi.radio';
 const OMIKUJI = 'com.suibari.nagi.omikuji';
+export const EMOJI_COMMENT = 'com.suibari.nagi.emojiExplanationComment';
 // 読まなくなったが、全データ削除で消せるよう一覧に残す（PROFILE-13）。
 const APP_LINKS = 'com.suibari.nagi.appLinks';
 export const NAGI_ACCOUNT_DATA_COLLECTIONS = [
@@ -48,6 +49,7 @@ export const NAGI_ACCOUNT_DATA_COLLECTIONS = [
 	CARD_GET,
 	RADIO,
 	OMIKUJI,
+	EMOJI_COMMENT,
 ] as const;
 const current = () => {
 	const value = get(session);
@@ -989,6 +991,37 @@ export async function putProfile(displayName: string, description: string, draft
 			},
 		}),
 	);
+}
+
+/**
+ * えもじずかんのコメントを本人の PDS に書く（EMOJI-19・API-42）。
+ * 長さは呼び出し側で emojiCommentTextStatus を確かめてから渡すこと（AppView は超えたものを出さない）。
+ */
+export async function createEmojiComment(subject: string, text: string) {
+	const s = current();
+	return indexed(
+		new Agent(s).com.atproto.repo.createRecord({
+			repo: s.did,
+			collection: EMOJI_COMMENT,
+			validate: false,
+			record: {
+				$type: EMOJI_COMMENT,
+				subject,
+				text: text.trim(),
+				langs: [languagePreferences.postLanguage],
+				createdAt: new Date().toISOString(),
+			},
+		}),
+	);
+}
+
+/** 自分のコメントを消す（EMOJI-19）。他人の URI は消そうとしない。 */
+export async function deleteEmojiComment(uri: string, cid?: string) {
+	const s = current();
+	const prefix = `at://${s.did}/${EMOJI_COMMENT}/`;
+	const rkey = uri.startsWith(prefix) ? uri.slice(prefix.length) : '';
+	if (!rkey || rkey.includes('/')) throw new Error('Emoji comment owner does not match');
+	return deleteAndIndex(EMOJI_COMMENT, rkey, cid);
 }
 
 /** 作者の意図の上限。**AppView の validateRecord（300字・3000バイト）と揃えること。** */
