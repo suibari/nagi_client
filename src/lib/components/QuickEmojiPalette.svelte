@@ -46,6 +46,7 @@
 	import ReportDialog from './ReportDialog.svelte';
 	import { contextMenuTrigger } from '$lib/actions/context-menu';
 	import Icon from './shell/Icon.svelte';
+	import Spinner from './Spinner.svelte';
 	import {
 		reactionSuggestions,
 		SUGGESTION_COUNT,
@@ -116,6 +117,8 @@
 	// localStorage を上書きさせない（下の prepareReactionPalette 参照）。
 	let favoritesDirty = false;
 	const QUICK_MIN_COLUMNS = 3;
+	// 位置の計算で決めた1行の列数。「おすすめ」はこれを超えて折り返さない（EMOJI-15）。
+	let quickColumns = $state(QUICK_COLUMNS);
 	const quickSearching = $derived(quickQuery.trim().length > 0);
 	// カスタム絵文字を常に先に並べる。それぞれの中は名前の一致 → 意味の近さの順（AppView が決める）。
 	// 応答待ちの間は、手元の Unicode 検索（名前の一致だけ）を即座に出しておく。
@@ -232,12 +235,12 @@
 	let suggestion = $state<ReactionSuggestionState>();
 	let suggestionFocus = $state<string>();
 	const suggestionIdPrefix = `${dragHintId}-suggest`;
-	// 画像を読めない分は詰めて3つにする。開いた後にミュートした分は消すだけで繰り上げない。
+	// 画像を読めない分は詰めて1行に収まる数にする。開いた後にミュートした分は消すだけで繰り上げない。
 	const shownSuggestions = $derived(
 		suggestion?.kind === 'ready'
 			? suggestion.items
 					.filter(({ emoji }) => !failedCustomUris.includes(emoji.uri))
-					.slice(0, SUGGESTION_COUNT)
+					.slice(0, Math.min(SUGGESTION_COUNT, quickColumns))
 					.filter(({ emoji }) => !hiddenReactionEmoji(emoji))
 			: [],
 	);
@@ -309,6 +312,7 @@
 				QUICK_MIN_COLUMNS,
 				Math.min(QUICK_COLUMNS, Math.floor((innerWidth + QUICK_GAP) / minColumn)),
 			);
+			quickColumns = columns;
 			const left = Math.min(Math.max(margin, rect.left), window.innerWidth - margin - width);
 			const estimatedHeight = estimateQuickHeight(columns);
 			const openAbove = rect.top > estimatedHeight + margin;
@@ -638,13 +642,11 @@
 									>{/if}
 							</span>
 							{#if suggestion.kind === 'loading'}
-								<div class="reaction-quick-grid">
-									{#each { length: SUGGESTION_COUNT }, index (index)}<span
-											class="reaction-quick-item reaction-suggest-placeholder"
-											aria-hidden="true"
-										></span>{/each}
-								</div>
-								<span class="visually-hidden">{m.quickReactionSuggestLoading()}</span>
+								<p class="reaction-quick-loading reaction-suggest-note reaction-suggest-loading">
+									<Spinner inline size="sm" decorative /><span
+										>{m.quickReactionSuggestLoading()}</span
+									>
+								</p>
 							{:else if shownSuggestions.length}
 								<div class="reaction-quick-grid">
 									{#each shownSuggestions as item, index (item.emoji.uri)}{@render suggestionChoice(

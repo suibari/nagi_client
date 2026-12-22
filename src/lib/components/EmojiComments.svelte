@@ -126,7 +126,7 @@
 		aria-labelledby="emoji-comments-title"
 		data-testid="emoji-comments"
 	>
-		<h3 id="emoji-comments-title">{m.emojiCommentsTitle()}</h3>
+		<h3 id="emoji-comments-title" class="emoji-guide-heading">{m.emojiCommentsTitle()}</h3>
 		{#if loading && !pages.length}
 			<div class="state"><Spinner /></div>
 		{:else if error}
@@ -182,11 +182,6 @@
 	.emoji-comments {
 		display: grid;
 		gap: 0.6rem;
-	}
-	h3 {
-		margin: 0;
-		color: var(--text-sub);
-		font-size: 0.9rem;
 	}
 	.state {
 		display: grid;

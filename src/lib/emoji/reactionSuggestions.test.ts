@@ -76,8 +76,17 @@ describe('ReactionSuggestions', () => {
 		const fetcher = vi.fn().mockResolvedValue({ emojis: [item('neko')] });
 		const loader = new ReactionSuggestions(fetcher, { remember });
 		await loader.load({ viewer: 'did:plc:me', uri: post, exclude: ['x', 'y'] });
-		expect(fetcher).toHaveBeenCalledWith({ uri: post, limit: 10 }, undefined);
+		// 上限6つ + 除く2つ + 予備5。
+		expect(fetcher).toHaveBeenCalledWith({ uri: post, limit: 13 }, undefined);
 		expect(Object.keys(fetcher.mock.calls[0][0])).toEqual(['uri', 'limit']);
+	});
+
+	it('caps the limit at 20 even with many own reactions', async () => {
+		const fetcher = vi.fn().mockResolvedValue({ emojis: [] });
+		const loader = new ReactionSuggestions(fetcher, { remember });
+		const exclude = Array.from({ length: 15 }, (_, index) => `x${index}`);
+		await loader.load({ viewer: 'did:plc:me', uri: post, exclude });
+		expect(fetcher).toHaveBeenCalledWith({ uri: post, limit: 20 }, undefined);
 	});
 
 	it('remembers explanations so hover popovers do not query them again', async () => {
