@@ -733,6 +733,12 @@ change [keep-push-intent](changes/keep-push-intent/proposal.md)（2026-12-20、i
 
 同じchangeで、ミュートした絵文字を投稿の本文（お知らせの本文を含む）と本人のふりかえりで `:名前:` の文字にした（[EMOJI-07](specs/emoji-tags/spec.md#emoji-07)）。それまでの主仕様は画像のまま表示するとしていた（moderation-privacy D7）。投稿欄のプレビューや共有画像など、本文の描画（`InlineRuns`）を通らない場所は対象にしていない。
 
+## `:` 候補の意味の確認境界
+
+[show-emoji-suggestion-meaning](changes/show-emoji-suggestion-meaning/design.md)（2026-12-22、issue #491）で、`:` 候補の下端に、選ばれているカスタム絵文字の名前と解説の短い版を出すようにした（[EMOJI-14](specs/emoji-tags/spec.md#emoji-14)）。EMOJI-09 の「`:` 候補には出さない」はこのとき取り消した。意味は既存の解説の照会（API-32）から引く。AppView の検索応答に意味を含める bot-tan-core #380 は未着手で、入ったら差し替える（emoji-tags D13）。それまでは選ばれている候補ごとに照会が走る（80msでまとめ、一度引いた分は問い直さない）。
+
+ChromiumのE2Eテストで、矢印キーとホバーでの追随、Enterでの確定、英語表示と英語の解説が無いときの名前だけ、取得中・取得の失敗で高さが変わらないこと、Unicode絵文字で下端を出さないこと、Escで閉じること、ホイールでのスクロールがホバーで戻らないこと、止まったカーソルの上に候補が出ても最初の候補のままであること、@メンションの候補がホバーで動かないこと、タッチのタップで即確定することを確認した。スクリーンリーダー（VoiceOver・NVDA・TalkBack）の実機での読み上げ（`aria-live="polite"` と `aria-busy`）、iOS Safari・Android Chromeの実機でのタップ、英語の短い版が3行に収まらないときの省略の見え方の評価は未確認。
+
 ## えもじずかんの確認境界
 
 [reorganize-emoji-page](changes/reorganize-emoji-page/design.md) の第2段階で、絵文字ページに「えもじずかん」を加えた（[EMOJI-11](specs/emoji-tags/spec.md#emoji-11)）。一覧はAppViewの `getEmojiGuide`（[API-33](specs/appview-protocol/spec.md#api-33)）が返し、AppViewのデプロイとlexiconの公開はクライアントのPRとは別に行う。それまではずかんの取得が失敗し、失敗の文言と「もう一度」を出す。2026-12-21に、上に最近登録された絵文字、下によく使われている絵文字（直近90日のリアクションで使った人の多いもの。並びは開くたびに混ぜる）を並べる形に改め、「ほかの絵文字を見る」はやめた。ChromiumのE2Eテストで、未ログインの表示、ログインへの導線と戻り先、お気に入りの追加・解除、ミュートの除外、並びを混ぜること、解説の報告、失敗、英語表示をモックで確認した。本番のデータでの見え方（よく使われている絵文字が30個に満たない時期、使われる絵文字の偏り、1人が一度にたくさん登録したときの新着）と、リアクションの集計の負荷（索引の無い列での集計を60秒の共有キャッシュで抑えている）は未確認。

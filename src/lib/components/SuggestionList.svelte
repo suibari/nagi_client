@@ -17,6 +17,7 @@
 		listClass = '',
 		ariaLabel,
 		skeletonRows = 3,
+		onactivate,
 	}: {
 		items: T[];
 		activeIndex: number;
@@ -27,12 +28,19 @@
 		listClass?: string;
 		ariaLabel?: string;
 		skeletonRows?: number;
+		/** マウスを乗せた行を選ぶ。渡した一覧だけ（`:` 候補、EMOJI-14）。 */
+		onactivate?: (index: number) => void;
 	} = $props();
 
 	let containerEl = $state<HTMLDivElement>();
+	// ホバーで選んだ行は画面内へ送らない。端の行で一覧が動くと、ホイールのスクロールと奪い合う。
+	let hoveredIndex = -1;
 
 	$effect(() => {
 		if (containerEl && activeIndex >= 0) {
+			const fromHover = activeIndex === hoveredIndex;
+			hoveredIndex = -1;
+			if (fromHover) return;
 			const activeBtn = containerEl.children[activeIndex] as HTMLElement | undefined;
 			activeBtn?.scrollIntoView({ block: 'nearest' });
 		}
@@ -53,6 +61,15 @@
 				role="option"
 				aria-selected={index === activeIndex}
 				onmousedown={(event) => event.preventDefault()}
+				onpointermove={onactivate
+					? (event) => {
+							// 止まったカーソルの上に一覧が出たときの合成イベント（移動量0）では選ばない。
+							if (event.pointerType !== 'mouse' || (!event.movementX && !event.movementY)) return;
+							if (index === activeIndex) return;
+							hoveredIndex = index;
+							onactivate(index);
+						}
+					: undefined}
 				onclick={() => onchoose(item)}
 			>
 				{@render row(item)}
