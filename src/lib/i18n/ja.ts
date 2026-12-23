@@ -1948,7 +1948,7 @@ export const ja = {
 		'Spaceで誰かが話しているときに、メニューの「Space」に「開催中」と表示します。止めても、Spaceのメニューは残ります。',
 	botAutomationVideoSelection: '動画に選ばれる',
 	botAutomationVideoSelectionHelp:
-		'botたんの夜の動画で、botたんが心を動かされた投稿を表示名つきで紹介することがあります。止めると、NagiとBlueskyのどちらの投稿も選ばれなくなります。Blueskyでは、botたんに「動画に選ばないで」と送っても止められます。',
+		'botたんの夜の動画で、botたんが心を動かされた投稿を表示名つきで紹介することがあります。止めると、NagiとBlueskyのどちらの投稿も選ばれなくなります。',
 	botAutomationLoadFailed: 'botたんの自動機能の設定を読み込めませんでした',
 	botAutomationSaveFailed: '設定を保存できませんでした。もう一度お試しください。',
 	botAutomationUnavailable: 'まだ使えない設定があります。しばらくしてから開き直してください。',
