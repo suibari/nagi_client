@@ -49,7 +49,7 @@
 	--advent-glow: rgba(243, 201, 107, 0.45);
 	--advent-veil: rgba(4, 10, 18, 0.82);
 	/* 標準ダイアログの外側（UI-03）。テーマで変えない。 */
-	--scrim: rgb(0 0 0 / 0.45);
+	--scrim: rgb(0 0 0 / 0.6);
 	/* 初凪（SEASON-08〜12）。紙は紙の色のまま、テーマで反転させない。 */
 	--hatsunagi-paper: #fbf7ee;
 	--hatsunagi-paper-edge: #e8dfcc;
