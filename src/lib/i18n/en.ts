@@ -1821,7 +1821,7 @@ export const en: Messages = {
 	bioLabel: 'Bio',
 	save: 'Save',
 	settingsBotNameTitle: 'How Bot-tan calls you',
-	settingsBotNameDescription: 'Choose the name Bot-tan uses for you',
+	settingsBotNameDescription: 'Choose what you want Bot-tan to call you',
 	botNameHelp:
 		'The name Bot-tan uses when addressing you. If you don\'t set one, your display name is used. Telling Bot-tan "call me ___" in a conversation saves it here too.',
 	botNameLabel: 'Name to be called',

@@ -1855,7 +1855,7 @@ export const ja = {
 	bioLabel: '自己紹介',
 	save: '保存',
 	settingsBotNameTitle: 'botたんからの呼ばれ方',
-	settingsBotNameDescription: 'botたんにどう呼んでほしいかを決める',
+	settingsBotNameDescription: 'botたんからどう呼ばれたいかを決める',
 	botNameHelp:
 		'botたんがあなたを呼ぶときの名前です。決めていないときは表示名で呼びます。会話の中で「◯◯って呼んで」と伝えたときも、ここに保存されます。',
 	botNameLabel: '呼んでほしい名前',
