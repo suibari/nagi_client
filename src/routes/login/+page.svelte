@@ -256,6 +256,8 @@
 		>{m.loginAgreeAfter()}
 	</p>
 	<a href="/feed">{m.loginBrowse()}</a>
+	<!-- AUTH-16: 読み込み直して開き、解析のスクリプトを持ち込まない。 -->
+	<a class="move-in-link" href="/move-in" data-sveltekit-reload>{m.loginMoveInLink()}</a>
 </section>
 
 <style>
@@ -373,6 +375,12 @@
 		margin-block: 24px 0;
 		font-size: 13px;
 		line-height: 1.7;
+	}
+	.login-card .move-in-link {
+		margin-block-start: 12px;
+		color: color-mix(in srgb, var(--text) 25%, var(--text-muted));
+		font-size: 12px;
+		text-decoration: underline;
 	}
 	.legal-note a {
 		color: var(--accent-strong);
