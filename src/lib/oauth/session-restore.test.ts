@@ -283,8 +283,8 @@ describe('initOAuth when the restore never returns', () => {
 		return { promise, resolve, reject };
 	}
 
-	it('waits 20 seconds, then shows the notice with the retry button instead of logging out', async () => {
-		expect(STARTUP_RESTORE_TIMEOUT_MS).toBe(20_000);
+	it('waits 10 seconds, then shows the notice with the retry button instead of logging out', async () => {
+		expect(STARTUP_RESTORE_TIMEOUT_MS).toBe(10_000);
 		oauth.init.mockReturnValue(never());
 		oauth.restore.mockReturnValue(never());
 		void initOAuth();

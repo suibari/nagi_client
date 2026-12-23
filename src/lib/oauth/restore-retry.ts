@@ -7,8 +7,8 @@ import { isTransientOAuthFailure } from './diagnostics';
 /** 起動時の復元のやり直しまでの待ち時間（AUTH-02）。最後の値を繰り返す。 */
 export const RESTORE_RETRY_DELAYS_MS = [5_000, 15_000, 30_000, 60_000, 300_000];
 
-/** 起動時の復元を待つ上限（AUTH-02）。認可の開始（AUTH-20）と同じ長さにする。 */
-export const STARTUP_RESTORE_TIMEOUT_MS = 20_000;
+/** 起動時の復元を待つ上限（AUTH-02）。 */
+export const STARTUP_RESTORE_TIMEOUT_MS = 10_000;
 
 export type RestoreWaitingKind = 'offline' | 'unavailable' | 'slow';
 

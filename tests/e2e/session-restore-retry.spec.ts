@@ -208,7 +208,7 @@ const SLOW =
 	'ログイン状態の確認に時間がかかっているため、まだ確認できていません。自動で確認を続けます。しばらくたっても変わらないときは、タブを閉じて開き直してください。';
 
 test.describe('復元が返らないとき', () => {
-	test('20秒で案内とボタンを出し、遅れて返った復元でログイン済みになる', async ({
+	test('10秒で案内とボタンを出し、遅れて返った復元でログイン済みになる', async ({
 		page,
 		baseURL,
 	}) => {
@@ -219,7 +219,7 @@ test.describe('復元が返らないとき', () => {
 		await page.clock.runFor(3_000);
 		await expect(page.getByText('ログイン状態を確認しています…')).toBeVisible();
 		await expect(page.getByText(SLOW)).toHaveCount(0);
-		await page.clock.runFor(17_000);
+		await page.clock.runFor(7_000);
 		await expect(page.getByText(SLOW)).toBeVisible();
 		await expect(page.getByRole('button', { name: 'もう一度確認する' })).toBeVisible();
 		await expect(page).toHaveURL(`${origin}/write`);
@@ -245,7 +245,7 @@ test.describe('復元が返らないとき', () => {
 		await page.goto(`${origin}/`);
 		// 復元が始まったのを確かめてから、上限まで進める。
 		await expect.poll(() => page.evaluate(() => Boolean(window.failInit))).toBe(true);
-		await page.clock.runFor(20_000);
+		await page.clock.runFor(10_000);
 		await expect(page.getByText(SLOW)).toBeVisible();
 		await page.evaluate(() => window.failInit?.());
 		await page.evaluate(() => (window.serverBack = true));
@@ -261,7 +261,7 @@ test.describe('復元が返らないとき', () => {
 		await setup(page, baseURL, undefined, { init: true, restore: true });
 		await page.goto(`${origin}/`);
 		await expect.poll(() => page.evaluate(() => Boolean(window.finishInit))).toBe(true);
-		await page.clock.runFor(20_000);
+		await page.clock.runFor(10_000);
 		await expect(
 			page.getByText(
 				'Checking your login status is taking longer than usual, so it has not been confirmed yet. We will keep checking automatically. If nothing changes after a while, please close this tab and open it again.',
