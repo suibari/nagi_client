@@ -1004,6 +1004,7 @@ export const en: Messages = {
 	notifReactedWithCardSuffix: ' to the card you drew',
 	notifMentionedSuffix: ' mentioned you',
 	notifDiarySuffix: ' wrote your diary for today',
+	notifCardCandidateSuffix: ' made a name card candidate for you',
 	notifAnalysisSuffix: ' updated your card',
 	notifGiftSuffix: ' received a card you shared',
 	notifEmojiSuffix: ' finished drawing your emoji',
@@ -1586,7 +1587,7 @@ export const en: Messages = {
 	notifPrefBotInteraction: 'Replies, mentions, and reactions',
 	notifPrefBotInteractionNote: 'Replies and the like from other people follow the settings above.',
 	notifPrefDiary: 'Diaries',
-	notifPrefAnalysis: 'Name card updates',
+	notifPrefAnalysis: 'Name card candidates',
 	notifPrefChronicle: 'Chronicle updates',
 	notifPrefMood: 'Mood graph',
 	notifPrefGift: 'When someone receives a card you shared',
@@ -1920,6 +1921,46 @@ export const en: Messages = {
 	botAutomationUnavailable: 'Some settings are not available yet. Please reopen this page later.',
 	botAutomationLoginRequired: 'Please sign in to set up Bot-tan automatic features.',
 	botAutomationOpenSettings: 'Open Bot-tan automatic feature settings',
+	settingsBusinessCardTitle: 'Name card',
+	settingsBusinessCardDescription:
+		'Choose whether to use the name card Bot-tan makes from your posts, and pick a new candidate',
+	businessCardHelp:
+		'Bot-tan makes candidates for your name card and comment from your posts. A candidate does not appear on your profile until you select "Use this".',
+	businessCardLabel: 'Use a name card',
+	businessCardSwitchHelp:
+		'Turning this off hides your current name card and comment, and no new candidates are made.',
+	businessCardCandidateHeading: 'New name card candidate',
+	businessCardNoCandidate:
+		'There is no candidate to choose right now. When a new one is ready, we will let you know in Notifications and on this page.',
+	businessCardPausedStatus: 'Your name card is turned off.',
+	businessCardResumedStatus:
+		'Your name card is on. A new candidate is being made, so please wait until it is ready.',
+	businessCardAcceptedStatus: 'Your name card has been updated.',
+	businessCardStoppedStatus:
+		'Your name card is now hidden. You can turn it back on here at any time.',
+	businessCardReplacedStatus:
+		'A newer candidate was made, so the one you chose was not applied. Please check the new candidate.',
+	businessCardNotesHeading: 'Please note',
+	businessCardNoteKeep: 'If you do not choose a candidate, your current name card stays as it is.',
+	businessCardNoteLatest:
+		'Only the latest candidate is kept. A new candidate replaces the previous one.',
+	businessCardNoteResume:
+		'If you turn it off and back on, your previous name card does not come back. No name card is shown until you choose a new candidate.',
+	businessCardLoadFailed: 'Could not load your name card settings',
+	businessCardSaveFailed: 'Could not save the setting. Please try again.',
+	businessCardUnavailable: 'This setting is not available yet. Please open this page again later.',
+	businessCardLoginRequired: 'Please sign in to set up your name card.',
+	cardCandidateCommentLabel: "Bot-tan's comment",
+	cardCandidateNote: 'This does not appear on your profile until you select "Use this".',
+	cardCandidateAccept: 'Use this',
+	cardCandidateStop: 'Hide name card',
+	cardCandidateStopConfirm:
+		'If you hide it, no new candidates will be made. You can turn it back on in Settings at any time.',
+	cardCandidateStopConfirmWithCard:
+		'Your current name card and comment will no longer be shown. You can turn it back on in Settings at any time.',
+	cardCandidateStopConfirmButton: 'Hide',
+	cardCandidateSaveFailed: 'Could not save. Please try again.',
+	cardCandidateOpenSettings: 'Open name card settings',
 	radioPausedTitle: 'Bot-tan Radio is off',
 	radioPausedBody:
 		'No new songs are being picked. Your past songs are kept and will be shown again when you turn it back on.',

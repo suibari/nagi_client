@@ -680,6 +680,7 @@ export type NotificationView = {
 	/** 'chronicle' は年表に週のトピックが載った。actor は常に botたん、post も diary も付かない。 */
 	/** 'mood' は始めたばかりの人の最初の気持ちが感情グラフに載った。actor は常に botたん。 */
 	/** 'advent' はアドベントカレンダーのカードに選ばれた。reasonUri の末尾が日付（at://did/advent/2026-12-03）。 */
+	/** 'cardCandidate' は名刺の候補ができた（NOTIFY-18）。actor は常に botたん、businessCardCandidate に候補が入る。 */
 	type:
 		| 'reply'
 		| 'reaction'
@@ -690,7 +691,8 @@ export type NotificationView = {
 		| 'emoji'
 		| 'chronicle'
 		| 'mood'
-		| 'advent';
+		| 'advent'
+		| 'cardCandidate';
 	actor: ActorView;
 	post?: PostView;
 	/** type が 'diary' のときの日記本体。post は付かない。 */
@@ -709,10 +711,29 @@ export type NotificationView = {
 	 * 「リアクションされた」とだけ出て、何にされたのか分からなくなる。
 	 */
 	cardSubject?: NotificationCardSubject;
+	/** type が 'cardCandidate' のときの候補。 */
+	businessCardCandidate?: BusinessCardCandidateView;
 	subjectUri: string;
 	reasonUri: string;
 	createdAt: string;
 	readAt?: string;
+};
+/** 名刺の候補の、1言語ぶんの中身。 */
+export type BusinessCardCandidateText = {
+	/** botたんのひとこと。 */
+	comment: string;
+	/** 名刺の紹介文。無ければ comment から詰める。 */
+	tagline?: string;
+	/** '#' を含まないハッシュタグ。 */
+	tags: string[];
+};
+/** 名刺の候補（API-46）。本人が選ぶまでプロフィールには出ない。1人1件（最新だけ）。 */
+export type BusinessCardCandidateView = {
+	/** putPreferences の acceptBusinessCardCandidate に渡す。 */
+	id: string;
+	createdAt: string;
+	ja: BusinessCardCandidateText;
+	en: BusinessCardCandidateText;
 };
 /** 通知が指している、全肯定カードまわりの対象。 */
 export type NotificationCardSubject = {
@@ -832,6 +853,8 @@ export type PreferencesView = {
 	profileAppChoices?: ProfileAppChoice[];
 	/** 本人が止められる機能の状態（API-44）。旧 AppView は返さない＝すべて使う。 */
 	featureSwitches?: Partial<FeatureSwitches>;
+	/** まだ選んでいない名刺の候補（API-46）。止めているとき・候補が無いとき・旧 AppView では付かない。 */
+	businessCardCandidate?: BusinessCardCandidateView;
 };
 /** 本人が止められる機能の名前（API-44）。AppView の NAGI_FEATURE_SWITCHES と同じ。 */
 export type NagiFeatureSwitch =
@@ -841,7 +864,8 @@ export type NagiFeatureSwitch =
 	| 'autoReaction'
 	| 'radio'
 	| 'spacesBadge'
-	| 'videoSelection';
+	| 'videoSelection'
+	| 'businessCard';
 /** true＝使う。 */
 export type FeatureSwitches = Record<NagiFeatureSwitch, boolean>;
 /** 日記の「1日」を決める設定。AppView の本人用の設定にだけあり、公開されない。 */
@@ -951,6 +975,8 @@ export type PutPreferencesInput = {
 	profileAppChoice?: { id: string; shown: boolean };
 	/** 送った機能だけを変える（API-44）。 */
 	featureSwitches?: Partial<FeatureSwitches>;
+	/** 名刺の候補を「これにする」（API-46）。置き換わっていれば 409 card_candidate_replaced。 */
+	acceptBusinessCardCandidate?: string;
 };
 
 export type DraftLinkCard = { uri: string; title: string; description?: string };

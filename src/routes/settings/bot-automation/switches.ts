@@ -1,8 +1,11 @@
 import type { NagiFeatureSwitch } from '$lib/api/types';
 import { m } from '$lib/i18n/i18n.svelte';
 
-/** 「botたんの自動機能」に並べるスイッチ（PROFILE-23）。アクティビティ解析は別のページ（PROFILE-22）。 */
-export type BotAutomationSwitch = Exclude<NagiFeatureSwitch, 'activityAnalysis'>;
+/**
+ * 「botたんの自動機能」に並べるスイッチ（PROFILE-23）。アクティビティ解析（PROFILE-22）と
+ * 名刺（PROFILE-25）は別のページ。
+ */
+export type BotAutomationSwitch = Exclude<NagiFeatureSwitch, 'activityAnalysis' | 'businessCard'>;
 
 export type BotAutomationSection = {
 	id: string;

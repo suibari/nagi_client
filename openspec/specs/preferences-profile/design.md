@@ -256,6 +256,14 @@ PDSの対応は、spaceの権限を持たないトークンでの `com.atproto.s
 
 **理由と制約**：保存先（AppViewの `diaryDay`）、URL（`/settings/diary`）、保存の挙動は変えない。止めているあいだにURLを直接開いた場合も、これまでどおり画面を開き、保存もできる。サブ項目の出し分けはアクティビティ解析の画面が読んだ値（保存中は切り替えた先の値）に従い、AppViewが機能のスイッチを返さないときは使っているものとして出す。止めているかを読み込めなかったときは画面全体が再試行の表示になり、サブ項目も出ない。
 
+### D22: 名刺は候補を本人が選んだときだけ変える
+
+**課題**：名刺が自動で作り直され、本人の知らないうちにプロフィールが変わっていた。止める方法も無かった（bot-tan-core #406）。
+
+**採用判断**：自動の分析は候補（最新1件）にし、通知画面と設定の「名刺」から選ぶ（[PROFILE-25](spec.md#profile-25)・[NOTIFY-18](../notifications-unread/spec.md#notify-18)・[API-46](../appview-protocol/spec.md#api-46)）。非表示にするのは機能のスイッチ `businessCard` で、「botたんの自動機能」には並べない。change [add-business-card-approval](../../changes/add-business-card-approval/design.md)（2026-12-23）。
+
+**理由と制約**：候補の保存と公開、非表示にした名刺をプロフィール・ひとこと・人物検索から外すのはAppViewが受け持つ。また入れても前の名刺は戻さない（オーナー決定）。候補の通知は名刺の通知設定に従うので、通知を切った人のために設定からも選べるようにする。
+
 ## 実装の入口
 
 現在のコードを調べるための入口。行番号は管理せず、ファイル内の処理名・責務で探す。ファイル移動時はこの一覧を更新する。
@@ -285,6 +293,8 @@ PDSの対応は、spaceの権限を持たないトークンでの `com.atproto.s
 | [src/lib/preferences/feature-switches.ts](../../../src/lib/preferences/feature-switches.ts)                                                 | 止めた機能の状態と、メニューの絞り込み           |
 | [src/routes/settings/activity-analysis/+page.svelte](../../../src/routes/settings/activity-analysis/+page.svelte)                           | アクティビティ解析の設定と日記を書く時間への入口 |
 | [src/routes/settings/bot-automation/+page.svelte](../../../src/routes/settings/bot-automation/+page.svelte)                                 | botたんの自動機能の設定                          |
+| [src/routes/settings/business-card/+page.svelte](../../../src/routes/settings/business-card/+page.svelte)                                   | 名刺の設定と候補                                 |
+| [src/lib/components/BusinessCardCandidate.svelte](../../../src/lib/components/BusinessCardCandidate.svelte)                                 | 名刺の候補を選ぶ部品（通知・設定で共通）         |
 
 ## 出典と変更時の扱い
 

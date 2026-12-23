@@ -1027,6 +1027,7 @@ export const ja = {
 	notifReactedWithCardSuffix: 'で引いたカードにリアクションしました',
 	notifMentionedSuffix: 'さんがあなたをメンションしました',
 	notifDiarySuffix: 'さんが今日の日記を書いてくれました',
+	notifCardCandidateSuffix: 'さんが名刺の候補を作りました',
 	notifAnalysisSuffix: 'さんがあなたの名刺を更新しました',
 	notifGiftSuffix: 'さんに、あなたがおすそわけしたカードが届きました',
 	notifEmojiSuffix: 'さんが、頼まれた絵文字を描きました',
@@ -1620,7 +1621,7 @@ export const ja = {
 	notifPrefBotInteraction: '返信・メンション・リアクション',
 	notifPrefBotInteractionNote: 'ほかの人からの返信などは、上の設定に従います。',
 	notifPrefDiary: '日記',
-	notifPrefAnalysis: '名刺の更新',
+	notifPrefAnalysis: '名刺の候補',
 	notifPrefChronicle: '年表の更新',
 	notifPrefMood: '感情グラフ',
 	notifPrefGift: 'おすそわけしたカードが届いたとき',
@@ -1955,6 +1956,43 @@ export const ja = {
 	botAutomationUnavailable: 'まだ使えない設定があります。しばらくしてから開き直してください。',
 	botAutomationLoginRequired: 'botたんの自動機能を設定するにはログインしてください。',
 	botAutomationOpenSettings: 'botたんの自動機能の設定を開く',
+	settingsBusinessCardTitle: '名刺',
+	settingsBusinessCardDescription:
+		'botたんが投稿から作る名刺を使うかどうかと、新しい候補を選べます',
+	businessCardHelp:
+		'botたんがあなたの投稿から名刺とひとことの候補を作ります。候補は「これにする」を押すまでプロフィールに表示されません。',
+	businessCardLabel: '名刺を使う',
+	businessCardSwitchHelp: '切ると、今の名刺とひとことが表示されなくなり、新しい候補も作りません。',
+	businessCardCandidateHeading: '新しい名刺の候補',
+	businessCardNoCandidate:
+		'いまは選べる候補がありません。新しい候補ができると、通知とこのページでお知らせします。',
+	businessCardPausedStatus: '名刺を止めています。',
+	businessCardResumedStatus:
+		'名刺を使っています。新しい候補を作っていますので、できあがるまでお待ちください。',
+	businessCardAcceptedStatus: '名刺を更新しました。',
+	businessCardStoppedStatus: '名刺を非表示にしました。この設定からいつでも再開できます。',
+	businessCardReplacedStatus:
+		'新しい候補ができていたため、選んだ候補は反映していません。新しい候補をご確認ください。',
+	businessCardNotesHeading: 'ご確認ください',
+	businessCardNoteKeep: '候補を選ばなければ、今の名刺のまま変わりません。',
+	businessCardNoteLatest: '候補は最新の1件だけを残します。新しい候補ができると置き換わります。',
+	businessCardNoteResume:
+		'止めてから再開しても、前の名刺は戻りません。新しい候補を選ぶまで、名刺は表示されません。',
+	businessCardLoadFailed: '名刺の設定を読み込めませんでした',
+	businessCardSaveFailed: '設定を保存できませんでした。もう一度お試しください。',
+	businessCardUnavailable: 'この設定はまだ使えません。しばらくしてから開き直してください。',
+	businessCardLoginRequired: '名刺を設定するにはログインしてください。',
+	cardCandidateCommentLabel: 'botたんのひとこと',
+	cardCandidateNote: '「これにする」を押すまで、プロフィールには表示されません。',
+	cardCandidateAccept: 'これにする',
+	cardCandidateStop: '名刺を非表示にする',
+	cardCandidateStopConfirm:
+		'非表示にすると、新しい候補も作らなくなります。設定からいつでも再開できます。',
+	cardCandidateStopConfirmWithCard:
+		'今の名刺とひとことが表示されなくなります。設定からいつでも再開できます。',
+	cardCandidateStopConfirmButton: '非表示にする',
+	cardCandidateSaveFailed: '保存できませんでした。もう一度お試しください。',
+	cardCandidateOpenSettings: '名刺の設定を開く',
 	radioPausedTitle: 'botたんラジオを止めています',
 	radioPausedBody:
 		'新しい選曲はしていません。これまでの選曲は消えずに残っていて、再開すると表示します。',
