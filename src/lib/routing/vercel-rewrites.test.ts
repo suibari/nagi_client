@@ -64,11 +64,14 @@ function collectRoutes(dir = routesDir, path = ''): Route[] {
 /** SvelteKit の [param] を、パターン照合用の具体的なセグメントに置き換える。 */
 const concrete = (route: string) => route.replace(/\[[^\]]+\]/g, 'x');
 
-/** Vercel の :param / :path* を正規表現にする。:path* は親パスそのものにも当たる。 */
+/**
+ * Vercel の :param / :path* を正規表現にする。:path* は親パスそのものにも当たる。
+ * `(?:` `(?!` などの正規表現のグループはそのまま使う。
+ */
 function matcher(source: string): RegExp {
 	const pattern = source
 		.replace(/\/:[A-Za-z0-9_]+\*/g, '(?:/[^/]+)*')
-		.replace(/:[A-Za-z0-9_]+/g, '[^/]+');
+		.replace(/(?<!\?):[A-Za-z0-9_]+/g, '[^/]+');
 	return new RegExp(`^${pattern}$`);
 }
 
@@ -166,25 +169,103 @@ describe('develop Preview host (SEO-16)', () => {
 	});
 });
 
-describe('immutable asset cache', () => {
+const longLived = (value: string) => /max-age=[1-9]/.test(value) || /immutable/.test(value);
+const cacheRules = vercel.headers
+	.map((rule) => ({
+		source: rule.source,
+		value: rule.headers.find((header) => header.key.toLowerCase() === 'cache-control')?.value,
+	}))
+	.filter((rule): rule is { source: string; value: string } => !!rule.value);
+/** そのパスに付く Cache-Control。複数の規則が当たる場合の優先は文書に無いので、重なりを許さない。 */
+function cacheControlFor(path: string): string | undefined {
+	const hits = cacheRules.filter((rule) => matcher(rule.source).test(path));
+	expect(hits.length, `${path} must match at most one Cache-Control rule`).toBeLessThanOrEqual(1);
+	return hits[0]?.value;
+}
+
+const IMAGE_CACHE = 'public, max-age=604800, stale-while-revalidate=2592000';
+const BOOT_SCRIPT_CACHE = 'public, max-age=86400, stale-while-revalidate=604800';
+
+/** 長期キャッシュの対象と期待値（#528）。 */
+const LONG_CACHED: Record<string, string> = {
+	'/_app/immutable/chunks/Missing.js': 'public, max-age=31536000, immutable',
+	'/_app/immutable/assets/Missing.png': 'public, max-age=31536000, immutable',
+	'/nagi_icon.png': IMAGE_CACHE,
+	'/nagi_ogp.jpg': IMAGE_CACHE,
+	'/advent/bot-santa.webp': IMAGE_CACHE,
+	'/missing-image.svg': IMAGE_CACHE,
+	'/favicon.ico': IMAGE_CACHE,
+	'/fonts/missing.woff2': IMAGE_CACHE,
+	'/sounds/missing.mp3': IMAGE_CACHE,
+	'/theme-init.js': BOOT_SCRIPT_CACHE,
+	'/auth-init.js': BOOT_SCRIPT_CACHE,
+	'/robots.txt': 'public, max-age=86400',
+	'/manifest.webmanifest': 'public, max-age=86400',
+	'/manifest.en.webmanifest': 'public, max-age=86400',
+	'/client-metadata.json': 'public, max-age=3600',
+	'/.well-known/assetlinks.json': 'public, max-age=3600',
+};
+
+/**
+ * Vercel の既定（短いキャッシュと再検証）のままにするパス。
+ * Service Worker は更新の検知に、`/_app/env.js` はデプロイごとに変わる公開の環境変数に使う。
+ * HTML は欠けたチャンクとの組み合わせの事故（#457）を避けるため変えない。
+ */
+const NOT_LONG_CACHED = [
+	'/service-worker.js',
+	'/_app/env.js',
+	'/_app/version.json',
+	'/',
+	'/index.html',
+	'/200.html',
+	'/feed',
+	'/about',
+	'/news/abc',
+	'/sitemap.xml',
+	'/api/blob/did:plc:alice/bafkrei',
+	'/api/post-card.png',
+	'/.well-known/site.standard.publication/blog/did:plc:alice',
+];
+
+describe('static asset cache (#457, #528)', () => {
+	it('gives each target path its intended Cache-Control', () => {
+		for (const [path, value] of Object.entries(LONG_CACHED)) {
+			expect(cacheControlFor(path), path).toBe(value);
+		}
+	});
+
+	it('leaves the service worker, env.js, HTML and API responses on the default', () => {
+		for (const path of NOT_LONG_CACHED) {
+			expect(cacheControlFor(path), path).toBeUndefined();
+		}
+	});
+
+	it('covers every image, font and sound shipped from static/', () => {
+		const root = new URL('../../../static/', import.meta.url);
+		const files = (readdirSync(root, { recursive: true }) as string[])
+			.map((file) => `/${file.replaceAll('\\', '/')}`)
+			.filter((file) => /\.(png|jpe?g|webp|svg|ico|gif|woff2|mp3)$/.test(file));
+		expect(files.length).toBeGreaterThan(10);
+		const uncovered = files.filter((file) => cacheControlFor(file) !== IMAGE_CACHE);
+		expect(uncovered).toEqual([]);
+	});
+
 	it('sends every long-cached path that has no file to a no-store 404 (#457)', () => {
 		// vercel.json の headers は Vercel 自身の404にも付く。長期キャッシュを付けるパスに
-		// ファイルが無いと、その404を前段の CDN が1年間配り続ける。Vercel はファイルを
+		// ファイルが無いと、その404を前段の CDN が長期間配り続ける。Vercel はファイルを
 		// rewrites より先に返すので、最初に当たる rewrite が missing-asset なら、
 		// 欠けたファイルだけがそこへ回る（api/_missing-asset.test.ts）。
-		const longLived = (value: string) => /max-age=[1-9]/.test(value) || /immutable/.test(value);
-		const cached = vercel.headers.filter((rule) =>
-			rule.headers.some(
-				(header) => header.key.toLowerCase() === 'cache-control' && longLived(header.value),
-			),
-		);
+		const cached = cacheRules.filter((rule) => longLived(rule.value));
 		expect(cached.map((rule) => rule.source)).toContain('/_app/immutable/(.*)');
 		for (const rule of cached) {
-			const sample = rule.source.replace('(.*)', 'chunks/Missing.js').replace(':path*', 'x');
-			const first = vercel.rewrites.find((rewrite) => matcher(rewrite.source).test(sample));
-			expect(first?.destination, `${rule.source} must fall back to a no-store 404`).toBe(
-				'/api/missing-asset',
-			);
+			const samples = Object.keys(LONG_CACHED).filter((path) => matcher(rule.source).test(path));
+			expect(samples.length, `${rule.source} needs a sample in LONG_CACHED`).toBeGreaterThan(0);
+			for (const sample of samples) {
+				const first = vercel.rewrites.find((rewrite) => matcher(rewrite.source).test(sample));
+				expect(first?.destination, `${sample} must fall back to a no-store 404`).toBe(
+					'/api/missing-asset',
+				);
+			}
 		}
 	});
 });

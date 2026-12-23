@@ -1,15 +1,17 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { OAuthResponseError, TokenRefreshError } from '@atproto/oauth-client-browser';
 
-const vercel = vi.hoisted(() => ({ track: vi.fn() }));
-vi.mock('@vercel/analytics', () => vercel);
+const umami = vi.hoisted(() => ({ track: vi.fn() }));
+vi.mock('$lib/analytics/umami', async (importOriginal) => ({
+	...(await importOriginal<typeof import('$lib/analytics/umami')>()),
+	trackUmami: umami.track,
+}));
 
 import {
 	classifyOAuthFailure,
 	daysSinceAuthorized,
 	forgetOAuthAuthorization,
 	isTransientOAuthFailure,
-	redactOAuthAnalyticsUrl,
 	rememberOAuthAuthorization,
 	reportOAuthDiagnostic,
 } from './diagnostics';
@@ -20,7 +22,7 @@ const oauthResponse = (status: number, error?: string) =>
 afterEach(() => {
 	vi.unstubAllGlobals();
 	vi.restoreAllMocks();
-	vercel.track.mockReset();
+	umami.track.mockReset();
 });
 
 describe('classifyOAuthFailure', () => {
@@ -59,17 +61,6 @@ describe('classifyOAuthFailure', () => {
 		);
 		expect(classifyOAuthFailure(new Error('Invalid DPoP proof nonce'))).toBe('dpop');
 	});
-});
-
-it('replaces the Vercel custom event URL and preserves pageview URLs', () => {
-	vi.stubGlobal('location', new URL('https://nagi.suibari.com'));
-	const url = 'https://nagi.suibari.com/profile/did:plc:private?code=secret#state';
-	expect(redactOAuthAnalyticsUrl({ type: 'event', url })).toEqual({
-		type: 'event',
-		url: 'https://nagi.suibari.com/oauth',
-	});
-	const view = { type: 'pageview', url } as const;
-	expect(redactOAuthAnalyticsUrl(view)).toBe(view);
 });
 
 describe('daysSinceAuthorized (SEO-14)', () => {
@@ -152,17 +143,19 @@ describe('daysSinceAuthorized (SEO-14)', () => {
 		} finally {
 			vi.useRealTimers();
 		}
-		expect(vercel.track).toHaveBeenNthCalledWith(
+		expect(umami.track).toHaveBeenNthCalledWith(
 			1,
 			'oauth_session_refresh_rejected',
+			'/oauth',
 			expect.objectContaining({ failure: 'refresh-rejected', daysSinceAuthorized: 14.2 }),
 		);
-		expect(vercel.track).toHaveBeenNthCalledWith(
+		expect(umami.track).toHaveBeenNthCalledWith(
 			2,
 			'oauth_restore_failed',
+			'/oauth',
 			expect.objectContaining({ daysSinceAuthorized: null }),
 		);
-		expect(JSON.stringify(vercel.track.mock.calls)).not.toMatch(/did:plc|17\d{11}/);
+		expect(JSON.stringify(umami.track.mock.calls)).not.toMatch(/did:plc|17\d{11}/);
 	});
 
 	it('keeps the elapsed days when the rejection follows a transient failure (AUTH-23)', () => {
@@ -177,8 +170,9 @@ describe('daysSinceAuthorized (SEO-14)', () => {
 		} finally {
 			vi.useRealTimers();
 		}
-		expect(vercel.track).toHaveBeenCalledWith(
+		expect(umami.track).toHaveBeenCalledWith(
 			'oauth_session_refresh_rejected',
+			'/oauth',
 			expect.objectContaining({
 				failure: 'refresh-rejected-after-transient',
 				daysSinceAuthorized: 3,

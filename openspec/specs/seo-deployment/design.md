@@ -58,7 +58,9 @@
 
 **採用判断**：Cookieを使わないUmami Cloudを加え、当面はVercelと併用する。`VERCEL_ENV` が `production` でサイトIDが設定されたビルドで `PUBLIC_UMAMI_WEBSITE_ID` を埋め込み、CSPの `script-src` に `cloud.umami.is` を加える。本番ホスト名で開き、Do Not Trackが無効な場合にこのホストからトラッカーを直接読み込む。クエリ文字列とハッシュは送らず、`identify` は使わない。OAuth診断は両方へ送る。
 
-**理由と制約**：自サイト経由で中継すると、Umamiから見える送信元IPがVercelのものになり、訪問者の判定と地域の推定が崩れる。そのため直接読み込み、広告ブロッカーによる取りこぼしは許容する。クエリを捨てるとUTMと `/advent?day=` などの内訳を失うが、検索流入の詳細はGoogle Search Consoleで補う。送信内容を変えるときはプライバシーポリシー（MOD-05）も同時に改める。Vercelを外す判断は別に行う。
+**理由と制約**：自サイト経由で中継すると、Umamiから見える送信元IPがVercelのものになり、訪問者の判定と地域の推定が崩れる。そのため直接読み込み、広告ブロッカーによる取りこぼしは許容する。クエリを捨てるとUTMと `/advent?day=` などの内訳を失うが、検索流入の詳細はGoogle Search Consoleで補う。送信内容を変えるときはプライバシーポリシー（MOD-05）も同時に改める。
+
+2026-12-24、VercelのCDN RequestsがHobbyの上限（1M）に達したため、Vercel Web Analyticsを外してUmamiに一本化した（#527・#528）。Vercelのトラッカーは閲覧のたびに同一オリジンへ送信し、8日間で約1.1万回（月約4.2万回）をCDN Requestsとして数えていた。Umamiは `cloud.umami.is` へ直接送るので数えられない。OAuthとPushの診断もUmamiだけへ送る。PreviewではUmamiを読み込まない（SEO-17）ため、Previewの閲覧と診断はどこにも記録されなくなる。Vercelの過去の集計はVercelの表示期間に従って残る。
 
 ### D6a. 登録計測は認可とプロフィール保存に基づける
 
@@ -80,7 +82,7 @@
 
 SEO-11では、ローカル削除の実行元で理由を判定する。削除と同じIndexedDBトランザクションで保存キーの有無を確認し、コミットが成功した場合に記録する。トランザクションが競合を直列化するため、Web Locksを使えないブラウザーでも同じ削除を複数件に数えない。SDK本来の削除通知は認証状態と復元用マーカーを同期するために使う。削除処理とデータベースへの接続点は `NagiOAuthClient` にまとめ、SDK更新時に実ブラウザーのテストで確認する。
 
-ログアウト操作の種類は呼び出し元が渡し、SDKの失効エラーと同一アカウントのサインアウト処理を照合する。更新拒否はSDKのエラー型とOAuth応答の `invalid_grant` で判定する。発生画面のURLにアカウント情報が含まれ得るため、両送信先のOAuth診断のページ欄には固定パス `/oauth` を使う。 [VercelのbeforeSend](https://vercel.com/docs/analytics/package#beforesend)
+ログアウト操作の種類は呼び出し元が渡し、SDKの失効エラーと同一アカウントのサインアウト処理を照合する。更新拒否はSDKのエラー型とOAuth応答の `invalid_grant` で判定する。発生画面のURLにアカウント情報が含まれ得るため、OAuth診断のページ欄には固定パス `/oauth` を使う。
 
 更新拒否の `failure` は、同じページを開いている間に同じアカウントの更新が一時的に失敗していたかで `refresh-rejected-after-transient` と `refresh-rejected` に分ける。更新が認可サーバーに届いて回され、応答だけが失われると、手元の更新トークンは使い終えたものになり、次の更新が拒否される。この経路を、最初から拒否された場合（約14日の上限による満了を含む）と分けて見るためである。記録は端末に保存しないので、読み込み直した後の拒否は `refresh-rejected` に数える。イベントと項目の種類は増やさない。 [Issue #465](https://github.com/suibari/nagi_client/issues/465)
 
@@ -98,7 +100,7 @@ SEO-12では、シェアの操作を押した時点で `share_click` を送る�
 
 SEO-14では、callbackでセッションを得た時刻を、DIDをキーとして端末の `nagi.oauth.authorized-at` に保存する。SDKの保存するセッションには認可時刻が無いためである。複数アカウントの端末（AUTH-12）があるので、端末全体で1つの値にはしない。復元とトークン更新では改めない。ログアウト・データ削除・取り外しでは、終了の計測を送った後に消す。経過日数は14日の境界の前後を見分けられるよう0.1日単位で切り捨て、365日を上限とし、記録が無ければ `null` とする。callbackの失敗では、マーカーが以前のアカウントを指し得るので `null` にする。
 
-SEO-15では、Pushの購読・解除・消失の検出・サーバー側の無効化の検出を、OAuth診断と同じ `sendDiagnosticEvent` で送る。Umamiのページ欄は `/push` とする。Vercelは既存の `redactOAuthAnalyticsUrl` で全カスタムイベントが `/oauth` になるが、イベント名で区別できる。サーバー側の無効化は、AppViewがプッシュサービスの404・410で購読行のcapabilityを消した後、クライアントのcapabilityでの更新が `401 invalid_capability` で拒否されたことで検出する。AppView側の理由とは突き合わせない（理由コードは #461）。消失は登録の解除を始める前に1回送り、Service Workerの `pushsubscriptionchange` は画面が無いと送れないので計測しない。Pushの意思による自動の購読し直し（NOTIFY-16、issue #462）は、AppViewへの登録まで成功したときだけ `push_subscription_repaired` を送り、成功件数だけを数える（オーナー判断、2026-12-20）。同期は契機を受け取らず、起動・ログイン・アカウントの切り替えはどれも画面全体の読み込みから同じ同期を通るので、契機の項目は付けない。消失の後に購読し直した場合は、同じ同期で `push_subscription_lost` の後に送られる。
+SEO-15では、Pushの購読・解除・消失の検出・サーバー側の無効化の検出を、OAuth診断と同じくUmamiへ送る。Umamiのページ欄は `/push` とする。サーバー側の無効化は、AppViewがプッシュサービスの404・410で購読行のcapabilityを消した後、クライアントのcapabilityでの更新が `401 invalid_capability` で拒否されたことで検出する。AppView側の理由とは突き合わせない（理由コードは #461）。消失は登録の解除を始める前に1回送り、Service Workerの `pushsubscriptionchange` は画面が無いと送れないので計測しない。Pushの意思による自動の購読し直し（NOTIFY-16、issue #462）は、AppViewへの登録まで成功したときだけ `push_subscription_repaired` を送り、成功件数だけを数える（オーナー判断、2026-12-20）。同期は契機を受け取らず、起動・ログイン・アカウントの切り替えはどれも画面全体の読み込みから同じ同期を通るので、契機の項目は付けない。消失の後に購読し直した場合は、同じ同期で `push_subscription_lost` の後に送られる。
 
 各イベントの読み方（期待どおりの満了と異常の見分け方）は change [measure-session-and-push-lifecycle](../../changes/measure-session-and-push-lifecycle/design.md) の「計測の見方」にまとめた。
 
@@ -114,7 +116,7 @@ SEO-15では、Pushの購読・解除・消失の検出・サーバー側の無�
 
 **採用判断**：`vercel.json` で `/_app/immutable/` 配下だけに `public, max-age=31536000, immutable` を付ける。HTML、`200.html`、ハッシュの無い `static/` の画像・音声・フォントは対象にしない。
 
-**理由と制約**：`/_app/immutable/` のファイル名には内容のハッシュが入り、内容が変わればURLも変わるため、長期キャッシュしても古い版が配信されることはない。ハッシュの無いファイルは同名で差し替えると古い版が残るので、キャッシュ期間を延ばす場合は別に判断する。Cloudflareの「Browser Cache TTL」はオリジンより短い値で上書きしないこと。
+**理由と制約**：`/_app/immutable/` のファイル名には内容のハッシュが入り、内容が変わればURLも変わるため、長期キャッシュしても古い版が配信されることはない。ハッシュの無いファイルは同名で差し替えると古い版が残るので、キャッシュ期間を延ばす場合は別に判断する（D11で判断した）。Cloudflareの「Browser Cache TTL」はオリジンより短い値で上書きしないこと。
 
 `vercel.json` の `headers` は応答のステータスを見ず、Vercel自身の404にも付く。2026-12-19、AppViewのデプロイフックによる再ビルドの切り替わり中に新しいチャンクへの要求が404になり、この長期キャッシュ付きの404をCloudflareが保持し続けたため、フィードの画面がチャンクを読めず500になった（#457）。再ビルドは記事の公開のたびに走るので、同じ競合は今後も起こりうる。そこで `/_app/immutable/` 配下でファイルが無い要求だけを rewrite で `api/missing-asset` に回し、`Cache-Control`・`CDN-Cache-Control`・`Cloudflare-CDN-Cache-Control` を `no-store` にした404を返す。Vercelはファイルを rewrites より先に返すので、存在するファイルの長期キャッシュは変わらない。関数が付けた `Cache-Control` は `headers` の値より優先される（プレビューで確認）。長期キャッシュを付けるパスを増やすときは、同じ404の扱いを加える（`api/_missing-asset.test.ts`）。
 
@@ -132,7 +134,7 @@ SEO-15では、Pushの購読・解除・消失の検出・サーバー側の無�
 
 **採用判断**：`vercel.json` にホスト条件（`has` の `host`）付きの規則を置き、`nagi-dev.suibari.com` の全パスに `X-Robots-Tag: noindex, nofollow` を付ける。PushはPreviewの `PUBLIC_VAPID_KEY` を空にして、既存の判定で購読を作らない。開いているoriginから作る共有URLはnagi-devになるのを許容し、canonical・OGP・sitemapは定数の本番originのままにする。UmamiはSEO-08の条件（本番ビルドかつ本番ホスト）のまま（2026-12-22 オーナー決定、change [add-develop-preview-origin](../../changes/add-develop-preview-origin/design.md)）。
 
-**理由と制約**：Previewはアクセス制限をかけない方針で、noindexは索引の除外だけを担う。同じキーのヘッダーが複数の規則に当たったときの優先はVercelの文書に無いので、X-Robots-Tagを返す規則はすべてnoindexを含める（テストで固定）。どれが勝ってもnagi-devはnoindexになる。Pushを環境変数で止めるのは、コードに環境の分岐を増やさないため。共有URLは開いているoriginで作る作りで、Previewだけ本番へ書き換えると検証中のリンクが本番へ飛ぶ。Vercel Web AnalyticsはPreviewを本番と別の環境として記録する。
+**理由と制約**：Previewはアクセス制限をかけない方針で、noindexは索引の除外だけを担う。同じキーのヘッダーが複数の規則に当たったときの優先はVercelの文書に無いので、X-Robots-Tagを返す規則はすべてnoindexを含める（テストで固定）。どれが勝ってもnagi-devはnoindexになる。Pushを環境変数で止めるのは、コードに環境の分岐を増やさないため。共有URLは開いているoriginで作る作りで、Previewだけ本番へ書き換えると検証中のリンクが本番へ飛ぶ。Vercel Web Analyticsを外した（D6）ので、Previewの閲覧はどの解析にも記録しない。
 
 ## 実装の入口
 
@@ -159,3 +161,26 @@ SEO-15では、Pushの購読・解除・消失の検出・サーバー側の無�
 - [機械可読台帳](../../comment-catalog.json)に元ファイル・行範囲・原文・SHA-256を保持する。コメント削減後も履歴として残し、現在のコードに合わせて書き換えない。
 - [既知の不整合](../../known-gaps.md)に現在の要件と旧説明の違いを記録する。改善が実装済みとは扱わない。
 - 振る舞いの変更はspec.md、判断の変更はこの文書へ反映する。原文資料は増補・修正する現行設計書として使わない。
+
+### D11. ハッシュの無い静的ファイルに種類ごとの期間のキャッシュを付ける
+
+**課題**：D8の後も、`static/` のアイコン・画像と `theme-init.js`・`auth-init.js` などは、前段で `public, max-age=14400, must-revalidate` として扱われ、前段のCloudflareの再検証が8日間で約2.1万回（月約7.8万回）、VercelのCDN Requestsを使っていた（#527・#528）。 [SEO-18](spec.md#seo-18)
+
+**採用判断**：`vercel.json` の `headers` で対象を絞り、次の値を付ける。
+
+| 対象                                                                                                                  | Cache-Control                                            |
+| --------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| 画像・フォント・音声（`png`・`jpg`・`jpeg`・`webp`・`svg`・`ico`・`gif`・`woff2`・`mp3`。`/_app/` と `/api/` は除く） | `public, max-age=604800, stale-while-revalidate=2592000` |
+| `theme-init.js`・`auth-init.js`                                                                                       | `public, max-age=86400, stale-while-revalidate=604800`   |
+| `robots.txt`・`manifest.webmanifest`・`manifest.en.webmanifest`                                                       | `public, max-age=86400`                                  |
+| `client-metadata.json`・`.well-known/assetlinks.json`                                                                 | `public, max-age=3600`                                   |
+
+各規則と同じパスを、ファイルが無いときだけ `api/missing-asset` へrewriteし、D8と同じ `no-store` の404を返す。rewriteは既存のページのrewriteより後ろに置き、`/profile/:did` などのページの扱いを先に決める。
+
+**理由と制約**：issueの提案値に、フォント（`woff2`）と音声（`mp3`）を加えた。どちらも `static/` にあるハッシュの無いファイルで、差し替えの頻度と扱いが画像と同じだからである。`/_app/` を除くのは、`/_app/immutable/` の画像がD8の規則と重ならないようにするため（同じキーが複数の規則に当たったときの優先はVercelの文書に無い）。`/api/` を除くのは、共有画像や `/api/blob/` が関数・中継先のヘッダーで決まるため。
+
+`service-worker.js` は更新の検知に使うので対象にしない。`/_app/env.js` は公開の環境変数でデプロイごとに変わり、`/_app/version.json` も版の検知に使うので対象にしない。HTMLは、欠けたチャンクとの組み合わせの事故（#457）を避けるため変えない。`.well-known/` のうち `site.standard.publication` はAppViewへの中継で、AppViewの応答のヘッダーに任せる。OAuthのメタデータは `client-metadata.json` だけがこのリポジトリにあり、`.well-known/` 配下には無い。
+
+同名のまま差し替えると、画像は最大7日（期限切れの後も30日までは裏で再検証しながら古い版を返しうる）、起動用スクリプトは最大1日（同7日）、古い版が届く。画像・フォント・音声を差し替えるときはファイル名を変え、参照を新しい名前にする。起動用スクリプトは新旧のHTMLのどちらとも動くように変える。`client-metadata.json` の変更は最大1時間遅れて届くので、OAuthの設定を変えるデプロイでは、その間の認可サーバーの取得に旧版が返りうる。
+
+Cloudflareは既定で、拡張子が `json`・`webmanifest` のファイルをキャッシュしないので、これらはブラウザの再取得が減るだけになる。Cloudflare側の設定はこの変更では変えない（#527の別の子issueで扱う）。対象のパスと値、除外するパス、欠けたファイルの404は `src/lib/routing/vercel-rewrites.test.ts` で固定する。
