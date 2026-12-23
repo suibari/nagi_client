@@ -72,6 +72,14 @@ describe('ReactionSuggestions', () => {
 	const remember = vi.fn();
 	beforeEach(() => remember.mockReset());
 
+	it('hides the row without asking while Helper Bot-tan is off (PROFILE-23)', async () => {
+		const fetcher = vi.fn().mockResolvedValue({ emojis: [item('neko')] });
+		const loader = new ReactionSuggestions(fetcher, { remember }, Date.now, () => false);
+		const state = await loader.load({ viewer: 'did:plc:me', uri: post, exclude: [] });
+		expect(state).toEqual({ kind: 'unavailable' });
+		expect(fetcher).not.toHaveBeenCalled();
+	});
+
 	it('sends only the URI and a limit that leaves room for exclusions', async () => {
 		const fetcher = vi.fn().mockResolvedValue({ emojis: [item('neko')] });
 		const loader = new ReactionSuggestions(fetcher, { remember });

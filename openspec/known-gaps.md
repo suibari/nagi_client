@@ -789,3 +789,11 @@ ChromiumのE2Eテストで、開くまで引かないこと・送るのが URI �
 - 未確認：AppViewのデプロイと、表 `nagi.activity_analysis_pauses` の本番への適用（bot-tan-core、クライアントより先、[API-37](specs/appview-protocol/spec.md#api-37)）。それまではスイッチを押せず、メニューもこれまでどおり出る（[API-38](specs/appview-protocol/spec.md#api-38)）。
 - 未確認：別の端末で止めた結果は、次に設定を読み直すまで反映されない。起動直後の設定の取得を終えるまでの一瞬、メニューに「アクティビティ」が出る（中身はAppViewが返さない）。
 - 残した項目：プライバシーポリシーへの追記は、オーナーの確認後に別に行う。
+
+## botたんの自動機能のスイッチの確認境界
+
+確認：2026-12-23、change [add-bot-automation-switches](changes/add-bot-automation-switches/design.md)（bot-tan-core #405）
+
+- 確認した範囲：メニューから「ラジオ」を外すこと、空の「もっと見る」を出さないこと、「開催中」を止めること、ラジオを止めたときに最新放送を読まないこと、リアクションの「おすすめ」を問い合わせないこと、設定の並びは単体テストで確かめた。設定画面・止めているときの `/radio` は、AppViewをモックした画面のE2Eと、ライト・ダーク、PC・スマホの幅の見た目で確かめた。サーバー側は bot-tan-core と bot-tan-youtuber の単体テストと使い捨てのPostgresのテストで確かめた。
+- 未確認：AppViewのデプロイと、表 `affirmative_bot.feature_opt_outs` の本番への適用（bot-tan-core、クライアントより先、[API-37](specs/appview-protocol/spec.md#api-37)）。それまではスイッチを押せず、機能はこれまでどおり動く（[API-38](specs/appview-protocol/spec.md#api-38)）。
+- 未確認：別の端末で止めた結果は、次に設定を読み直すまで反映されない。起動直後の一瞬、「ラジオ」と「開催中」が出ることがある。

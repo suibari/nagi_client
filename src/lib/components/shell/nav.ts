@@ -90,12 +90,14 @@ const diary: NavItem = {
 			get(wrappedUnread) > 0 ? m.wrappedUnreadBadgeAria() : m.chronicleUnreadBadgeAria(),
 	},
 };
+// 「開催中」の印だけを止められる。Space の項目は残す（UI-27）。
+const spaceLiveShown = gateByFeature('spacesBadge', spaceLive);
 const space: NavItem = {
 	href: `${SSO_APPS.space}/`,
 	label: m.navSpace,
 	icon: 'mic',
 	external: true,
-	badge: { unread: spaceLive, style: 'text', aria: () => m.spaceLiveBadge() },
+	badge: { unread: spaceLiveShown, style: 'text', aria: () => m.spaceLiveBadge() },
 };
 const cards: NavItem = {
 	href: '/cards',
@@ -108,6 +110,7 @@ const radio: NavItem = {
 	href: '/radio',
 	label: m.navRadio,
 	icon: 'music',
+	feature: 'radio',
 };
 // アドベントカレンダー。12/1〜1/7 だけメニューに出す（ページはいつでも開ける）。
 const advent: NavItem = {
@@ -170,13 +173,19 @@ export const visibleNavGroups = <T extends NavEntry>(
 	groups: readonly (readonly T[])[],
 	switches: Partial<FeatureSwitches>,
 ): T[][] =>
-	groups.map((group) => withoutPausedFeatures(group, switches)).filter((group) => group.length > 0);
+	groups
+		.map((group) =>
+			withoutPausedFeatures(group, switches).filter(
+				(entry) => !isNavMenu(entry) || visibleMenuItems(entry, switches).length > 0,
+			),
+		)
+		.filter((group) => group.length > 0);
 /** ポップアップの中も同じく外す。中身が無くなったら項目ごと出さない。 */
 export const visibleMenuItems = (menu: NavMenu, switches: Partial<FeatureSwitches>) =>
 	withoutPausedFeatures(menu.items, switches);
 /** カード未プレイ・未ドロー・年表更新・ふりかえり・アドカレ・初凪・Space開催中のいずれかで、スマホのメニューに1つの点を出す。 */
 export const mobileMenuNotice = derived(
-	[unplayedToday, cardUndrawn, activityUnread, adventUnread, hatsunagiUnread, spaceLive],
+	[unplayedToday, cardUndrawn, activityUnread, adventUnread, hatsunagiUnread, spaceLiveShown],
 	(counts) => (counts.some((count) => count > 0) ? 1 : 0),
 );
 /** `/feed`（未サインインのフィード）と旧フィード URL（`/global` `/affirmation` は互換ルート）もフィード扱い。 */

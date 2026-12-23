@@ -1922,6 +1922,41 @@ export const ja = {
 	activityAnalysisOpenSettings: 'アクティビティ解析の設定を開く',
 	bridgeMoodActivityPaused:
 		'アクティビティ解析を止めているため、感情グラフの引き継ぎは始められません。',
+	settingsBotAutomationTitle: 'botたんの自動機能',
+	settingsBotAutomationDescription:
+		'プレゼントお絵描き・おたすけ・自動リアクション・ラジオなどを使うかどうかを選べます',
+	botAutomationHelp:
+		'botたんが、頼まれなくても自動で行うことを選べます。切り替えるとすぐに反映します。',
+	botAutomationGroupReactions: 'botたんからの反応',
+	botAutomationGroupWriting: '書くとき',
+	botAutomationGroupMenu: 'メニュー',
+	botAutomationGroupPublic: '投稿の紹介',
+	botAutomationDrawingGift: 'プレゼントお絵描き',
+	botAutomationDrawingGiftHelp:
+		'気持ちが大きく動いた投稿に、botたんが宛名入りの絵を贈ります（1日1枚まで）。止めると、準備中や描いている途中の絵も贈りません。お絵描きを頼んだときは、止めていても描きます。',
+	botAutomationAutoReaction: '自動リアクション',
+	botAutomationAutoReactionHelp:
+		'botたんが返信する前や、ゼンカツの総評のあとに、絵文字のリアクションを1つ付けます。はじめての投稿に付ける「ようこそ」のリアクションも含みます。',
+	botAutomationPostAssist: 'おたすけbotたん',
+	botAutomationPostAssistHelp:
+		'書く手が止まったときに、書きかけの文章をサーバーへ送り、botたんがひとこと声をかけます。止めると、書きかけを送らなくなります。',
+	botAutomationRadio: 'botたんラジオ',
+	botAutomationRadioHelp:
+		'あなたの投稿からbotたんが曲を選び、コメントを添えて届けます。止めると、メニューからラジオが消え、新しい選曲もしなくなります。これまでの選曲は消えません。',
+	botAutomationSpacesBadge: 'Spaceの「開催中」の表示',
+	botAutomationSpacesBadgeHelp:
+		'Spaceで誰かが話しているときに、メニューの「Space」に「開催中」と表示します。止めても、Spaceのメニューは残ります。',
+	botAutomationVideoSelection: '動画に選ばれる',
+	botAutomationVideoSelectionHelp:
+		'botたんの夜の動画で、反応の大きかった投稿を表示名つきで紹介することがあります。止めると、NagiとBlueskyのどちらの投稿も選ばれなくなります。Blueskyでは、botたんに「動画に選ばないで」と送っても止められます。',
+	botAutomationLoadFailed: 'botたんの自動機能の設定を読み込めませんでした',
+	botAutomationSaveFailed: '設定を保存できませんでした。もう一度お試しください。',
+	botAutomationUnavailable: 'まだ使えない設定があります。しばらくしてから開き直してください。',
+	botAutomationLoginRequired: 'botたんの自動機能を設定するにはログインしてください。',
+	botAutomationOpenSettings: 'botたんの自動機能の設定を開く',
+	radioPausedTitle: 'botたんラジオを止めています',
+	radioPausedBody:
+		'新しい選曲はしていません。これまでの選曲は消えずに残っていて、再開すると表示します。',
 	botReplyLengthLabel: '返事の長さ',
 	botReplyLengthShort: '短め',
 	botReplyLengthNormal: 'ふつう',

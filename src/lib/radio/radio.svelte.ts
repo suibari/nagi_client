@@ -2,6 +2,7 @@ import { getRadioTrack, markRadioSeen } from '$lib/api/appview';
 import type { RadioTrack } from '$lib/api/types';
 import { derived, get, writable } from 'svelte/store';
 import { session, oauthReady } from '$lib/oauth/session.svelte';
+import { featureEnabled } from '$lib/preferences/feature-switches';
 
 type RadioState = { did?: string; track?: RadioTrack };
 const state = $state<RadioState>({});
@@ -42,10 +43,14 @@ export const radio = {
 	},
 };
 
-/** 起動・ログインと画面復帰で取得する。開きっぱなしでの定期取得はしない。 */
+/**
+ * 起動・ログインと画面復帰で取得する。開きっぱなしでの定期取得はしない。
+ * ラジオを止めているあいだは取得せず、ペインにも出さない（RADIO-05）。
+ */
 export function startRadioNotice(): () => void {
-	const viewer = derived([session, oauthReady], ([$session, $ready]) =>
-		$ready ? $session?.did : undefined,
+	const viewer = derived(
+		[session, oauthReady, featureEnabled('radio')],
+		([$session, $ready, $enabled]) => ($ready && $enabled ? $session?.did : undefined),
 	);
 	const unsubscribe = viewer.subscribe((did) => {
 		if (did) void radio.refresh(did);
