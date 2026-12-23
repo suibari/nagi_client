@@ -248,6 +248,14 @@ PDSの対応は、spaceの権限を持たないトークンでの `com.atproto.s
 
 **理由と制約**：正本は bot-tan-core の `affirmative_bot.feature_opt_outs`。動画選出は DID 単位で Bluesky の投稿にも効くので、表は Nagi の外に置く。止めているあいだの生成・投稿の停止はサーバーが受け持つ。
 
+### D21: 名刺は候補を本人が選んだときだけ変える
+
+**課題**：名刺が自動で作り直され、本人の知らないうちにプロフィールが変わっていた。止める方法も無かった（bot-tan-core #406）。
+
+**採用判断**：自動の分析は候補（最新1件）にし、通知画面と設定の「名刺」から選ぶ（[PROFILE-24](spec.md#profile-24)・[NOTIFY-18](../notifications-unread/spec.md#notify-18)・[API-46](../appview-protocol/spec.md#api-46)）。やめるのは機能のスイッチ `businessCard` で、「botたんの自動機能」には並べない。change [add-business-card-approval](../../changes/add-business-card-approval/design.md)（2026-12-23）。
+
+**理由と制約**：候補の保存と公開、やめた名刺をプロフィール・ひとこと・人物検索から外すのはAppViewが受け持つ。また入れても前の名刺は戻さない（オーナー決定）。候補の通知は名刺の通知設定に従うので、通知を切った人のために設定からも選べるようにする。
+
 ## 実装の入口
 
 現在のコードを調べるための入口。行番号は管理せず、ファイル内の処理名・責務で探す。ファイル移動時はこの一覧を更新する。
@@ -277,6 +285,8 @@ PDSの対応は、spaceの権限を持たないトークンでの `com.atproto.s
 | [src/lib/preferences/feature-switches.ts](../../../src/lib/preferences/feature-switches.ts)                                                 | 止めた機能の状態と、メニューの絞り込み           |
 | [src/routes/settings/activity-analysis/+page.svelte](../../../src/routes/settings/activity-analysis/+page.svelte)                           | アクティビティ解析の設定                         |
 | [src/routes/settings/bot-automation/+page.svelte](../../../src/routes/settings/bot-automation/+page.svelte)                                 | botたんの自動機能の設定                          |
+| [src/routes/settings/business-card/+page.svelte](../../../src/routes/settings/business-card/+page.svelte)                                   | 名刺の設定と候補                                 |
+| [src/lib/components/BusinessCardCandidate.svelte](../../../src/lib/components/BusinessCardCandidate.svelte)                                 | 名刺の候補を選ぶ部品（通知・設定で共通）         |
 
 ## 出典と変更時の扱い
 

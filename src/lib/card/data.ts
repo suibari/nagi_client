@@ -1,4 +1,4 @@
-import type { ProfileAppSummary, ProfileDetail } from '$lib/api/types';
+import type { BusinessCardCandidateView, ProfileAppSummary, ProfileDetail } from '$lib/api/types';
 
 /**
  * 名刺カード1枚を描くのに必要な、すべてのデータ。
@@ -67,6 +67,32 @@ export function cardFromProfile(
 		tagline,
 		joinedAt: profile.joinedAt,
 		updatedAt: profile.cardUpdatedAt,
+		profileUrl: `${origin}/profile/${profile.did}`,
+	};
+}
+
+/**
+ * 名刺の候補（API-46）を、本人のプロフィールに重ねて名刺の形にする。
+ * 候補はまだプロフィールに出ていないので、名前・アバター・登録日だけをプロフィールから借りる。
+ */
+export function cardFromCandidate(
+	profile: Pick<ProfileDetail, 'did' | 'handle' | 'displayName' | 'avatar' | 'joinedAt'>,
+	candidate: BusinessCardCandidateView,
+	locale: 'ja' | 'en',
+	origin: string,
+): BusinessCardData | undefined {
+	const text = candidate[locale];
+	const tagline = text.tagline?.trim() || fallbackTagline(text.comment ?? '');
+	if (!tagline) return undefined;
+	return {
+		did: profile.did,
+		handle: profile.handle,
+		displayName: profile.displayName,
+		avatar: profile.avatar,
+		tags: text.tags.slice(0, MAX_TAGS),
+		tagline,
+		joinedAt: profile.joinedAt,
+		updatedAt: candidate.createdAt,
 		profileUrl: `${origin}/profile/${profile.did}`,
 	};
 }

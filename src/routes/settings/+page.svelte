@@ -150,6 +150,12 @@
 					description={m.settingsActivityAnalysisDescription()}
 				/>
 				<SettingsCategoryCard
+					href="/settings/business-card"
+					icon="profile"
+					title={m.settingsBusinessCardTitle()}
+					description={m.settingsBusinessCardDescription()}
+				/>
+				<SettingsCategoryCard
 					href="/settings/bot-automation"
 					icon="star"
 					title={m.settingsBotAutomationTitle()}

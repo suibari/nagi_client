@@ -4,7 +4,7 @@
 	import Spinner from '$lib/components/Spinner.svelte';
 	import { onMount, untrack } from 'svelte';
 	import { getNotifications, getProfile, APPVIEW_URL } from '$lib/api/appview';
-	import type { ActorView, NotificationView } from '$lib/api/types';
+	import type { ActorView, NotificationView, ProfileDetail } from '$lib/api/types';
 	import { adventDayFromReasonUri } from '$lib/advent/advent';
 	import AvatarLink from '$lib/components/AvatarLink.svelte';
 	import { stripMarkdown } from '$lib/atproto/markdown';
@@ -21,6 +21,8 @@
 	import ContentWarningMask from '$lib/components/ContentWarningMask.svelte';
 	import BusinessCard from '$lib/components/BusinessCard.svelte';
 	import BusinessCardDialog from '$lib/components/BusinessCardDialog.svelte';
+	import BusinessCardCandidate from '$lib/components/BusinessCardCandidate.svelte';
+	import type { CandidateDecision } from '$lib/card/candidate';
 	import { cardFromProfile, type BusinessCardData } from '$lib/card/data';
 	import BskyNotificationList from '$lib/components/bsky/BskyNotificationList.svelte';
 	import { getBskyNotifications, getModerationOpts } from '$lib/bsky/agent';
@@ -93,6 +95,10 @@
 	let cardComment = $state<string>();
 	let cardBotActor = $state<ActorView>();
 	let cardDialogOpen = $state(false);
+	/** 名刺の候補（NOTIFY-18）に重ねる本人のプロフィール。候補の通知があるときだけ読む。 */
+	let ownProfile = $state<ProfileDetail>();
+	/** 候補を選んだ・やめた結果。通知からその行を外し、代わりに結果を1行出す。 */
+	let candidateResult = $state<CandidateDecision>();
 	const relativeTimeBase = Date.now();
 	/** 通知カード全体がリンクなので、サムネはギャラリー無しの素の img で並べる。 */
 	const MAX_THUMBS = 4;
@@ -130,12 +136,16 @@
 			error = '';
 			// 名刺更新があるときだけ本人の最新名刺を1回取得する。通知行には更新当時の
 			// スナップショットが無いので、複数行があってもすべて現在の名刺を表示する。
-			if (!notificationCard && items.some((item) => item.type === 'analysis')) {
+			const needsProfile =
+				(!notificationCard && items.some((item) => item.type === 'analysis')) ||
+				(!ownProfile && items.some((item) => item.type === 'cardCandidate'));
+			if (needsProfile) {
 				try {
 					const page = await getProfile($session.did, { limit: 1, lang: i18n.locale });
 					notificationCard = cardFromProfile(page.profile, location.origin);
 					cardComment = page.profile.comment;
 					cardBotActor = page.feed.botActor;
+					ownProfile = page.profile;
 				} catch {
 					// 通知一覧そのものは表示し、名刺だけ従来のプロフィールリンクへフォールバックする。
 					notificationCard = undefined;
@@ -184,6 +194,21 @@
 			void refreshBlueskyUnread();
 		});
 	});
+	function onCandidateDecided(decision: CandidateDecision) {
+		candidateResult = decision;
+		// 選んだ・やめた・置き換わっていた候補の通知は、AppView ももう返さない。
+		items = items.filter((item) => item.type !== 'cardCandidate');
+		// 選んだ名刺と、やめたあとの名刺の有無を出し直す。
+		notificationCard = undefined;
+		ownProfile = undefined;
+		void reload();
+	}
+	const candidateResultText = (decision: CandidateDecision) =>
+		decision === 'accepted'
+			? m.businessCardAcceptedStatus()
+			: decision === 'stopped'
+				? m.businessCardStoppedStatus()
+				: m.businessCardReplacedStatus();
 	/** ゼンカツはお題、ドローの控えは引いた札の名前を、投稿本文の代わりに出す。 */
 	const cardSubjectText = (subject: NonNullable<NotificationView['cardSubject']>) =>
 		subject.type === 'zenkatsu'
@@ -246,7 +271,7 @@
 			<strong>{item.actor.displayName ?? item.actor.handle}</strong
 			>{#if item.type === 'reaction' && item.reaction}{m.notifReactedWithPrefix()}{#each item.reactions?.length ? item.reactions : [item.reaction] as reaction}{@render reactionEmoji(
 						reaction,
-					)}{/each}{reactedWithSuffix}{:else if item.type === 'reply'}{m.notifRepliedSuffix()}{:else if item.type === 'reaction'}{reactedSuffix}{:else if item.type === 'diary'}{m.notifDiarySuffix()}{:else if item.type === 'analysis'}{m.notifAnalysisSuffix()}{:else if item.type === 'gift'}{m.notifGiftSuffix()}{:else if item.type === 'emoji'}{m.notifEmojiSuffix()}{:else if item.type === 'chronicle'}{m.notifChronicleSuffix()}{:else if item.type === 'mood'}{m.notifMoodSuffix()}{:else if item.type === 'advent'}{m.notifAdventSuffix()}{:else}{m.notifMentionedSuffix()}{/if}
+					)}{/each}{reactedWithSuffix}{:else if item.type === 'reply'}{m.notifRepliedSuffix()}{:else if item.type === 'reaction'}{reactedSuffix}{:else if item.type === 'diary'}{m.notifDiarySuffix()}{:else if item.type === 'analysis'}{m.notifAnalysisSuffix()}{:else if item.type === 'gift'}{m.notifGiftSuffix()}{:else if item.type === 'emoji'}{m.notifEmojiSuffix()}{:else if item.type === 'chronicle'}{m.notifChronicleSuffix()}{:else if item.type === 'mood'}{m.notifMoodSuffix()}{:else if item.type === 'advent'}{m.notifAdventSuffix()}{:else if item.type === 'cardCandidate'}{m.notifCardCandidateSuffix()}{:else}{m.notifMentionedSuffix()}{/if}
 		</span>
 		<time class="when" datetime={item.createdAt}>{relativeTime(item.createdAt)}</time>
 	</div>
@@ -329,10 +354,43 @@
 <section class="timeline" hidden={tab !== 'nagi'}>
 	{#if error}<div class="state error">{error}</div>
 	{:else if loading}<Spinner />
-	{:else if !shownItems.length}<div class="state">{m.notifEmpty()}</div>
 	{:else}
+		{#if candidateResult}
+			<p class="state notification-result" role="status">
+				{candidateResultText(candidateResult)}
+				{#if candidateResult === 'stopped'}<a href="/settings/business-card"
+						>{m.cardCandidateOpenSettings()}</a
+					>{/if}
+			</p>
+		{/if}
+		{#if !shownItems.length}<div class="state">{m.notifEmpty()}</div>{/if}
 		{#each shownItems as item (item.id)}
-			{#if item.type === 'analysis' && notificationCard}
+			{#if item.type === 'cardCandidate'}
+				{#if item.businessCardCandidate && ownProfile}
+					<div class="notification card" class:unread={item.readAt == null}>
+						<AvatarLink actor={item.actor} size="small" />
+						<div class="notification-main">
+							{@render notificationHead(item)}
+							<div class="notification-name-card">
+								<BusinessCardCandidate
+									candidate={item.businessCardCandidate}
+									profile={ownProfile}
+									hasCurrentCard={!!notificationCard}
+									ondecided={onCandidateDecided}
+								/>
+							</div>
+						</div>
+					</div>
+				{:else}
+					<!-- 候補かプロフィールを読めなかったときは、設定の名刺のページへ案内する。 -->
+					<div class="notification card" class:unread={item.readAt == null}>
+						<AvatarLink actor={item.actor} size="small" />
+						<a class="notification-main" href="/settings/business-card">
+							{@render notificationHead(item)}
+						</a>
+					</div>
+				{/if}
+			{:else if item.type === 'analysis' && notificationCard}
 				<div class="notification card" class:unread={item.readAt == null}>
 					<AvatarLink actor={item.actor} size="small" />
 					<div class="notification-main">
@@ -407,5 +465,8 @@
 	}
 	.timeline[hidden] {
 		display: none;
+	}
+	.notification-result a {
+		margin-inline-start: 8px;
 	}
 </style>
