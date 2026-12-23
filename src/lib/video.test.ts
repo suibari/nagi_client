@@ -8,9 +8,12 @@ import {
 	isMissingScopeError,
 	jobStatusOf,
 	phaseOfJobState,
+	readVideoMetadata,
 	uploadVideo,
+	VideoMetadataError,
 	VideoUploadError,
 	waitForVideoJob,
+	type MetadataVideo,
 } from './video';
 
 const codeOf = (run: () => unknown) => {
@@ -41,6 +44,99 @@ describe('checkVideoFile / checkVideoMetadata', () => {
 		expect(codeOf(() => checkVideoMetadata({ duration: Number.NaN, aspectRatio }))).toBe(
 			'metadata',
 		);
+	});
+
+	it('長さが取れない動画は、理由を「長さ」として落とす（#519）', () => {
+		const aspectRatio = { width: 886, height: 1920 };
+		for (const duration of [Number.NaN, Number.POSITIVE_INFINITY, 0, -1]) {
+			let thrown: unknown;
+			try {
+				checkVideoMetadata({ duration, aspectRatio });
+			} catch (error) {
+				thrown = error;
+			}
+			expect(thrown).toBeInstanceOf(VideoMetadataError);
+			expect((thrown as VideoMetadataError).reason).toBe('no-duration');
+		}
+	});
+});
+
+describe('readVideoMetadata（#519）', () => {
+	const fakeVideo = (props: Partial<Record<'duration' | 'videoWidth' | 'videoHeight', number>>) => {
+		const video = {
+			duration: Number.NaN,
+			videoWidth: 0,
+			videoHeight: 0,
+			error: null as { code: number; message: string } | null,
+			preload: '',
+			muted: false,
+			src: '',
+			onloadedmetadata: null as (() => void) | null,
+			onerror: null as (() => void) | null,
+			removeAttribute: vi.fn(),
+			load: vi.fn(),
+			...props,
+		};
+		return video;
+	};
+	const read = (video: ReturnType<typeof fakeVideo>, timeoutMs = 1_000) =>
+		readVideoMetadata(new Blob(['x'], { type: 'video/quicktime' }), {
+			createVideo: () => video as unknown as MetadataVideo,
+			timeoutMs,
+		});
+	const reasonOf = async (promise: Promise<unknown>) => {
+		try {
+			await promise;
+		} catch (error) {
+			return error instanceof VideoMetadataError
+				? { code: error.code, reason: error.reason, mediaErrorCode: error.mediaErrorCode }
+				: 'unexpected';
+		}
+		return undefined;
+	};
+
+	afterEach(() => vi.useRealTimers());
+
+	it('長さと縦横が取れれば返し、要素を片付ける', async () => {
+		const video = fakeVideo({ duration: 8.084, videoWidth: 886, videoHeight: 1920 });
+		const promise = read(video);
+		video.onloadedmetadata?.();
+		await expect(promise).resolves.toEqual({
+			duration: 8.084,
+			aspectRatio: { width: 886, height: 1920 },
+		});
+		expect(video.preload).toBe('metadata');
+		expect(video.removeAttribute).toHaveBeenCalledWith('src');
+		expect(video.load).toHaveBeenCalled();
+	});
+
+	it('デコードできないときは MediaError のコードを持って落とす', async () => {
+		const video = fakeVideo({});
+		const promise = read(video);
+		video.error = { code: 4, message: 'unsupported' };
+		video.onerror?.();
+		expect(await reasonOf(promise)).toEqual({
+			code: 'metadata',
+			reason: 'decode',
+			mediaErrorCode: 4,
+		});
+	});
+
+	it('縦横が0なら「映像が無い」として落とす', async () => {
+		const video = fakeVideo({ duration: 8, videoWidth: 0, videoHeight: 0 });
+		const promise = read(video);
+		video.onloadedmetadata?.();
+		expect(await reasonOf(promise)).toMatchObject({ code: 'metadata', reason: 'no-picture' });
+	});
+
+	it('読み込みが終わらなければ、時間切れとして落とす', async () => {
+		vi.useFakeTimers();
+		const video = fakeVideo({});
+		const promise = reasonOf(read(video, 15_000));
+		await vi.advanceTimersByTimeAsync(15_000);
+		expect(await promise).toMatchObject({ code: 'metadata', reason: 'timeout' });
+		expect(video.onloadedmetadata).toBeNull();
+		expect(video.onerror).toBeNull();
 	});
 });
 

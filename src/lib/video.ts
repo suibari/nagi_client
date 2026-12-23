@@ -80,28 +80,65 @@ export function checkVideoFile(file: Pick<File, 'type' | 'size'>) {
 	if (file.size > MAX_VIDEO_SIZE) throw new VideoUploadError('Video is too large', 'size');
 }
 
+/** 動画を読み込めなかった理由（MEDIA-03）。 */
+export type VideoMetadataReason = 'decode' | 'timeout' | 'no-picture' | 'no-duration';
+
+export class VideoMetadataError extends VideoUploadError {
+	constructor(
+		message: string,
+		readonly reason: VideoMetadataReason,
+		/** onerror のときの MediaError.code。 */
+		readonly mediaErrorCode?: number,
+		detail?: string,
+	) {
+		super(message, 'metadata', detail);
+	}
+}
+
 export function checkVideoMetadata(metadata: VideoMetadata) {
 	if (!Number.isFinite(metadata.duration) || metadata.duration <= 0)
-		throw new VideoUploadError('Video duration is unavailable', 'metadata');
+		throw new VideoMetadataError('Video duration is unavailable', 'no-duration');
 	if (metadata.duration > MAX_VIDEO_DURATION_SECONDS)
 		throw new VideoUploadError('Video is too long', 'duration');
 }
 
+const METADATA_TIMEOUT_MS = 15_000;
+
+export type MetadataVideo = Pick<
+	HTMLVideoElement,
+	| 'duration'
+	| 'videoWidth'
+	| 'videoHeight'
+	| 'error'
+	| 'preload'
+	| 'muted'
+	| 'src'
+	| 'onloadedmetadata'
+	| 'onerror'
+	| 'removeAttribute'
+	| 'load'
+>;
+
 /** <video> に読ませて長さと縦横を取る。デコードできない動画はここで落ちる。 */
-export function readVideoMetadata(file: Blob): Promise<VideoMetadata> {
+export function readVideoMetadata(
+	file: Blob,
+	options: { createVideo?: () => MetadataVideo; timeoutMs?: number } = {},
+): Promise<VideoMetadata> {
 	return new Promise((resolve, reject) => {
 		const url = URL.createObjectURL(file);
-		const video = document.createElement('video');
+		const video = options.createVideo?.() ?? document.createElement('video');
 		const done = () => {
 			clearTimeout(timer);
+			video.onloadedmetadata = null;
+			video.onerror = null;
 			video.removeAttribute('src');
 			video.load();
 			URL.revokeObjectURL(url);
 		};
 		const timer = setTimeout(() => {
 			done();
-			reject(new VideoUploadError('Timed out reading video metadata', 'metadata'));
-		}, 15_000);
+			reject(new VideoMetadataError('Timed out reading video metadata', 'timeout'));
+		}, options.timeoutMs ?? METADATA_TIMEOUT_MS);
 		video.preload = 'metadata';
 		video.muted = true;
 		video.onloadedmetadata = () => {
@@ -111,12 +148,20 @@ export function readVideoMetadata(file: Blob): Promise<VideoMetadata> {
 			};
 			done();
 			if (!metadata.aspectRatio.width || !metadata.aspectRatio.height)
-				reject(new VideoUploadError('Video has no picture', 'metadata'));
+				reject(new VideoMetadataError('Video has no picture', 'no-picture'));
 			else resolve(metadata);
 		};
 		video.onerror = () => {
+			const error = video.error;
 			done();
-			reject(new VideoUploadError('Could not read video', 'metadata'));
+			reject(
+				new VideoMetadataError(
+					'Could not read video',
+					'decode',
+					error?.code || undefined,
+					error?.message || undefined,
+				),
+			);
 		};
 		video.src = url;
 	});

@@ -811,3 +811,12 @@ ChromiumのE2Eテストで、開くまで引かないこと・送るのが URI �
 - 未確認：AppViewのデプロイとlexiconの公開（bot-tan-core、クライアントより先、[API-37](specs/appview-protocol/spec.md#api-37)）。それまではクライアントは候補を出さず、ひとことだけを出す（[API-38](specs/appview-protocol/spec.md#api-38)）。
 - 未確認：本番の絵文字と実際の埋め込みで、日本語・英語の書きかけに合う候補が出るか。しきい値（0.48）は #380 の評価の合成した文（日英各10本）から決めた値で、英語の文は10本中4本にしか候補が出ず、距離だけでは外れを防ぎきれない（日本語で 0.383 の外れがある）。運用で詰める（[API-39](specs/appview-protocol/spec.md#api-39)）。
 - 未確認：iOS Safari・Android Chromeの実機で、候補を押してもキーボードが閉じず、キャレットが保たれること。スクリーンリーダーの実機での読み上げ。
+
+## カット編集した動画を読み込めない（issue #519）の確認境界
+
+確認：2026-12-23、change [name-video-read-failures](changes/name-video-read-failures/design.md)
+
+- 報告：iPhoneの画面収録（HEVC）は送れるが、iPhoneでカット編集したものは「動画を確認中…」の後に「この動画を読み込めませんでした」になる（[MEDIA-03](specs/media-processing/spec.md#media-03)）。
+- 試した範囲：ffmpeg（libx265、`hvc1`）で、edit list付きのtrim（キーフレームの途中から切る）、moovが末尾、空のedit、edit list無しのtrim、負のcomposition offset、`hev1` タグ、回転メタデータ、timescale 600、fragmented MP4 を作り、PlaywrightのWebKit（Linux版、GStreamer）に読ませた。どれも長さと縦横を正しく返し、再現しなかった。Chromium（Playwright同梱）はHEVCをデコードできず（縦横が0）、比較に使えない。10bit（Main10・HLG）はLinux版WebKitが落ちたが、GStreamer側の問題で、iPhoneとは関係しない。
+- 未確認：iPhoneのSafari（AVFoundation）で実際に落ちる理由。4つの理由のどれで落ちたかは、この変更の後の文言で分かる。実ファイル（カット編集後の書き出し）と、iOSのバージョン、編集前後の長さ・大きさがあれば確定できる。
+- 残した項目：基準（15秒・長さ・縦横・デコード可否）は緩めていない。理由が分かってから判断する。

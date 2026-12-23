@@ -505,6 +505,12 @@ export const ja = {
 	videoErrorSize: '300MB以下の動画を選択してください',
 	videoErrorDuration: '10分以内の動画を選択してください',
 	videoErrorMetadata: 'この動画を読み込めませんでした',
+	videoErrorMetadataDecode: (p: { code?: number }) =>
+		`この動画を読み込めませんでした。このブラウザでは再生できない形式の可能性があります${p.code ? `（MediaError ${p.code}）` : ''}`,
+	videoErrorMetadataTimeout:
+		'この動画を読み込めませんでした。読み込みが15秒以内に終わりませんでした',
+	videoErrorMetadataNoPicture: 'この動画を読み込めませんでした。映像が見つかりませんでした',
+	videoErrorMetadataNoDuration: 'この動画を読み込めませんでした。動画の長さを取得できませんでした',
 	videoErrorLimit: '今日送れる動画の上限に達しました。明日もう一度お試しください',
 	videoErrorScope: '動画を送るには、権限を更新して再ログインしてください',
 	videoUploadLead: '動画を送信できませんでした。',
