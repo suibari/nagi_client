@@ -19,7 +19,7 @@
 		type CandidateDecision,
 	} from '$lib/card/candidate';
 
-	// PROFILE-24。正本は AppView なので、開くたびに読み直す。
+	// PROFILE-25。正本は AppView なので、開くたびに読み直す。
 	let loading = $state(true);
 	let loadFailed = $state(false);
 	/** 旧 AppView は businessCard を返さない。そのときはスイッチを押せなくする。 */

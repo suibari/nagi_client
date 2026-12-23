@@ -69,15 +69,23 @@ test('pauses from the settings and removes the menu item right away', async ({ p
 		page.getByText('止めているあいだに書いた投稿は、再開した後も解析しません。'),
 	).toBeVisible();
 
+	// PROFILE-24: 日記を書く時間は、使っているあいだだけこの画面のサブ項目として出す。
+	const diaryTime = page.getByRole('link', { name: /日記を書く時間/ });
+	await expect(diaryTime).toBeVisible();
+
 	await toggle.click();
 	await expect.poll(() => saved).toEqual([{ featureSwitches: { activityAnalysis: false } }]);
 	await expect(toggle).toHaveAttribute('aria-checked', 'false');
 	await expect(page.getByRole('status')).toHaveText('アクティビティ解析を止めています。');
 	await expect(sideNav(page).getByRole('link', { name: 'アクティビティ' })).toHaveCount(0);
+	await expect(diaryTime).toHaveCount(0);
 
 	await toggle.click();
 	await expect(toggle).toHaveAttribute('aria-checked', 'true');
 	await expect(sideNav(page).getByRole('link', { name: 'アクティビティ' })).toBeVisible();
+	await diaryTime.click();
+	await expect(page).toHaveURL(/\/settings\/diary$/);
+	await expect(page.getByRole('link', { name: 'アクティビティ解析に戻る' })).toBeVisible();
 });
 
 test('reverts the switch when saving fails', async ({ page }) => {
@@ -100,6 +108,7 @@ test('disables the switch and keeps the menu when the AppView has no switches', 
 	await page.getByRole('link', { name: 'Open activity analysis settings' }).click();
 	await expect(page.getByRole('switch', { name: 'アクティビティ解析を使う' })).toBeDisabled();
 	await expect(page.getByText('この設定はまだ使えません。')).toBeVisible();
+	await expect(page.getByRole('link', { name: /日記を書く時間/ })).toBeVisible();
 });
 
 test('hides Activity from the mobile menu while paused', async ({ page }) => {

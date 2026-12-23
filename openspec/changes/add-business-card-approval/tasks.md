@@ -2,7 +2,7 @@
 
 ## 1. 仕様
 
-- [x] 1.1 PROFILE-24・NOTIFY-18・API-46の差分仕様を作り、厳格検証する。
+- [x] 1.1 PROFILE-25・NOTIFY-18・API-46の差分仕様を作り、厳格検証する。
 
 ## 2. サーバー（bot-tan-core）
 

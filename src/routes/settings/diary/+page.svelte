@@ -150,7 +150,10 @@
 	}
 </script>
 
-<SettingsPage title={m.settingsBotDiaryDayTitle()}>
+<SettingsPage
+	title={m.settingsBotDiaryDayTitle()}
+	back={{ href: '/settings/activity-analysis', label: m.backToActivityAnalysis() }}
+>
 	{#if !$session && $oauthReady}
 		<SignedOutNotice message={m.diaryDayLoginRequired()} />
 	{:else if !$session || loading}

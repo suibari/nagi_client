@@ -4,7 +4,7 @@ import { adoptFeatureSwitches } from '$lib/preferences/feature-switches';
 import { forgetCard } from './cache.svelte';
 
 /**
- * 名刺の候補を選ぶ・名刺をやめる（PROFILE-24・NOTIFY-18）。正本は AppView。
+ * 名刺の候補を選ぶ・名刺をやめる（PROFILE-25・NOTIFY-18）。正本は AppView。
  * - accepted: 候補が名刺になった
  * - stopped: 名刺をやめた（今の名刺も出さない）
  * - replaced: 見ていた候補が新しい候補に置き換わっていた・もう止めていた。何も変わっていない

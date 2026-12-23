@@ -21,7 +21,7 @@
 
 ### Modified Capabilities
 
-- `preferences-profile` — PROFILE-24を加える。
+- `preferences-profile` — PROFILE-25を加える。
 - `notifications-unread` — NOTIFY-18を加える。
 - `appview-protocol` — API-46を加える。
 

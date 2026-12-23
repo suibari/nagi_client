@@ -8,7 +8,7 @@
 	import { i18n, m } from '$lib/i18n/i18n.svelte';
 
 	/**
-	 * 名刺の候補と「これにする／名刺をやめる」（NOTIFY-18・PROFILE-24）。
+	 * 名刺の候補と「これにする／名刺をやめる」（NOTIFY-18・PROFILE-25）。
 	 * 通知の一覧と設定の名刺のページの両方で使う。
 	 */
 	let {

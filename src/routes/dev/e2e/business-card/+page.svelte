@@ -2,7 +2,7 @@
 	import { onMount } from 'svelte';
 	import { oauthReady, session, type OAuthSession } from '$lib/oauth/session.svelte';
 
-	/** 名刺の候補と ON/OFF の確認用（PROFILE-24・NOTIFY-18）。AppView は e2e で差し替える。 */
+	/** 名刺の候補と ON/OFF の確認用（PROFILE-25・NOTIFY-18）。AppView は e2e で差し替える。 */
 	let ready = $state(false);
 	onMount(() =>
 		oauthReady.subscribe((restored) => {

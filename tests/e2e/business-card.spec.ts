@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
-// PROFILE-24・NOTIFY-18・API-46: 名刺の候補を選ぶ・やめる、名刺の ON/OFF。
+// PROFILE-25・NOTIFY-18・API-46: 名刺の候補を選ぶ・やめる、名刺の ON/OFF。
 const ME = 'did:plc:playwright-business-card';
 const bot = { did: 'did:plc:bot', handle: 'bot.nagi.example', displayName: 'botたん', isBot: true };
 const required = { readPositions: [], emojiFavorites: [], feedTabs: [] };

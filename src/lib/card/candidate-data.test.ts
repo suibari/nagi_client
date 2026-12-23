@@ -20,7 +20,7 @@ const candidate: BusinessCardCandidateView = {
 	en: { comment: 'Loves walks.', tags: ['walks'] },
 };
 
-describe('名刺の候補を名刺の形にする（PROFILE-24・NOTIFY-18）', () => {
+describe('名刺の候補を名刺の形にする（PROFILE-25・NOTIFY-18）', () => {
 	it('名前とアバターはプロフィールから、紹介文とタグは候補から取る', () => {
 		const card = cardFromCandidate(profile, candidate, 'ja', 'https://nagi.example');
 		expect(card).toMatchObject({
