@@ -1956,9 +1956,8 @@ export const ja = {
 	botAutomationUnavailable: 'まだ使えない設定があります。しばらくしてから開き直してください。',
 	botAutomationLoginRequired: 'botたんの自動機能を設定するにはログインしてください。',
 	botAutomationOpenSettings: 'botたんの自動機能の設定を開く',
-	settingsBusinessCardTitle: '名刺',
-	settingsBusinessCardDescription:
-		'botたんが投稿から作る名刺を使うかどうかと、新しい候補を選べます',
+	settingsBusinessCardTitle: 'Nagiの名刺',
+	settingsBusinessCardDescription: 'botたんがあなたの投稿から作る名刺を表示するかどうかを選べます',
 	businessCardHelp:
 		'botたんがあなたの投稿から名刺とひとことの候補を作ります。候補は「これにする」を押すまでプロフィールに表示されません。',
 	businessCardLabel: '名刺を使う',
