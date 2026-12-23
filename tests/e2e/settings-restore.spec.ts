@@ -156,7 +156,7 @@ test.describe('diary day settings', () => {
 	};
 
 	test('shows saved values after restore and saves the diary day', async ({ page }) => {
-		const { requests } = await setup(page, '/settings/diary', { stored });
+		const { requests } = await setup(page, '/settings/activity-analysis', { stored });
 		await release(page);
 		await expect(page.getByRole('combobox', { name: 'タイムゾーン' })).toHaveValue('Asia/Tokyo');
 		const startHour = page.getByRole('combobox', { name: '1日の区切り' });
@@ -168,12 +168,14 @@ test.describe('diary day settings', () => {
 	});
 
 	test('hides the form when loading fails and loads again on retry', async ({ page }) => {
-		const { requests, state } = await setup(page, '/settings/diary', {
+		const { requests, state } = await setup(page, '/settings/activity-analysis', {
 			stored,
 			failLoad: true,
 		});
 		await release(page);
-		await expect(page.getByRole('alert')).toHaveText('日記の時間を読み込めませんでした');
+		await expect(page.getByRole('alert')).toHaveText(
+			'アクティビティ解析の設定を読み込めませんでした。',
+		);
 		await expect(page.getByRole('combobox', { name: '1日の区切り' })).toHaveCount(0);
 		await expect(page.getByRole('button', { name: '保存' })).toHaveCount(0);
 

@@ -1883,7 +1883,6 @@ export const ja = {
 	botNameSaveFailed: '呼ばれ方を保存できませんでした',
 	botNameLoginRequired: '呼ばれ方を設定するにはログインしてください。',
 	settingsBotDiaryDayTitle: '日記を書く時間',
-	settingsBotDiaryDayDescription: 'botたんに、あなたのタイムゾーンと1日の区切りを教える',
 	diaryDayHelp:
 		'botたんは毎日、1日の区切りの時刻に、その日のあなたの投稿をふりかえって日記を書きます。日記・カレンダー・感情グラフの「1日」も、ここで決めた区切りになります。',
 	diaryDayTimezoneLabel: 'タイムゾーン',
@@ -1903,9 +1902,7 @@ export const ja = {
 	diaryDayUnavailable: 'この設定はまだ使えません。しばらくしてから開き直してください。',
 	diaryDaySaving: '保存中…',
 	diaryDaySaved: 'botたんに伝えました。',
-	diaryDayLoadFailed: '日記の時間を読み込めませんでした',
 	diaryDaySaveFailed: '日記の時間を保存できませんでした',
-	diaryDayLoginRequired: '日記の時間を設定するにはログインしてください。',
 	settingsActivityAnalysisTitle: 'アクティビティ解析',
 	settingsActivityAnalysisDescription:
 		'日記・感情グラフ・年表・ふりかえり・関心テーマを作るかどうかを選べます',
@@ -1933,7 +1930,6 @@ export const ja = {
 	activityAnalysisPausedBody:
 		'日記・感情グラフ・自分年表・ふりかえりは、再開すると表示します。止めているあいだに書いた投稿は、再開した後も解析しません。',
 	activityAnalysisOpenSettings: 'アクティビティ解析の設定を開く',
-	backToActivityAnalysis: 'アクティビティ解析に戻る',
 	bridgeMoodActivityPaused:
 		'アクティビティ解析を止めているため、感情グラフの引き継ぎは始められません。',
 	settingsBotAutomationTitle: 'botたんの自動機能',

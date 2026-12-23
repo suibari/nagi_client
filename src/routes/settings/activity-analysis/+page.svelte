@@ -7,11 +7,12 @@
 	import { oauthReady, session } from '$lib/oauth/session.svelte';
 	import SignedOutNotice from '$lib/components/SignedOutNotice.svelte';
 	import SettingRow from '$lib/components/SettingRow.svelte';
-	import SettingsCategoryCard from '$lib/components/SettingsCategoryCard.svelte';
+	import DiaryDaySettings from '$lib/components/DiaryDaySettings.svelte';
 	import SettingsPage from '$lib/components/SettingsPage.svelte';
 	import SettingsSection from '$lib/components/SettingsSection.svelte';
 	import ToggleSwitch from '$lib/components/ToggleSwitch.svelte';
 	import { adoptFeatureSwitches } from '$lib/preferences/feature-switches';
+	import type { DiaryDayPreferences } from '$lib/api/types';
 
 	// PROFILE-22。止めるかどうかの正本は AppView なので、開くたびに読み直す。
 	let loading = $state(true);
@@ -19,6 +20,7 @@
 	/** 旧 AppView は featureSwitches を返さない。そのときはスイッチを押せなくする。 */
 	let unavailable = $state(false);
 	let enabled = $state(true);
+	let diaryDay = $state<DiaryDayPreferences>();
 	let loadedFor = $state<string | null>(null);
 	let requestedFor: string | null = null;
 	let loadSeq = 0;
@@ -52,6 +54,7 @@
 			const value = view.featureSwitches?.activityAnalysis;
 			unavailable = typeof value !== 'boolean';
 			enabled = value !== false;
+			diaryDay = view.diaryDay;
 			adoptFeatureSwitches(view);
 			loadedFor = did;
 		} catch {
@@ -79,6 +82,7 @@
 			if (currentDid() !== did) return;
 			adoptFeatureSwitches(view);
 			enabled = view.featureSwitches?.activityAnalysis ?? next;
+			if (view.diaryDay) diaryDay = view.diaryDay;
 			changed = true;
 		} catch {
 			if (currentDid() !== did) return;
@@ -121,17 +125,15 @@
 				{enabled ? m.activityAnalysisResumedStatus() : m.activityAnalysisPausedStatus()}
 			</p>
 		{/if}
-		{#if enabled}
-			<SettingsSection plain>
-				<div class="settings-categories">
-					<SettingsCategoryCard
-						href="/settings/diary"
-						icon="clock"
-						title={m.settingsBotDiaryDayTitle()}
-						description={m.settingsBotDiaryDayDescription()}
-					/>
-				</div>
-			</SettingsSection>
+		{#if enabled && loadedFor}
+			<!-- アカウントが変わったら下書きを持ち越さない。 -->
+			{#key loadedFor}
+				<DiaryDaySettings
+					did={loadedFor}
+					initial={diaryDay}
+					onsaved={(next) => (diaryDay = next)}
+				/>
+			{/key}
 		{/if}
 		<SettingsSection title={m.activityAnalysisNotesHeading()} plain>
 			<ul class="activity-analysis-notes">

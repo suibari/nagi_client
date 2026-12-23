@@ -22,4 +22,5 @@
 	<a href="/settings/activity-analysis">Open activity analysis settings</a>
 	<a href="/diary?date=2026-12-20">Open diary deep link</a>
 	<a href="/settings">Open settings</a>
+	<a href="/settings/diary">Open legacy diary settings</a>
 {/if}

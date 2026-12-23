@@ -1848,7 +1848,6 @@ export const en: Messages = {
 	botNameSaveFailed: 'Could not save your preferred name',
 	botNameLoginRequired: 'Log in to set how Bot-tan calls you.',
 	settingsBotDiaryDayTitle: 'Diary time',
-	settingsBotDiaryDayDescription: 'Tell Bot-tan your time zone and when your day ends',
 	diaryDayHelp:
 		'Every day, when your day ends, Bot-tan looks back on your posts and writes your diary. The "day" in your diary, calendar, and mood graph follows the same boundary.',
 	diaryDayTimezoneLabel: 'Time zone',
@@ -1868,9 +1867,7 @@ export const en: Messages = {
 	diaryDayUnavailable: "This setting isn't available yet. Please come back a little later.",
 	diaryDaySaving: 'Saving…',
 	diaryDaySaved: 'Bot-tan got it.',
-	diaryDayLoadFailed: 'Could not load your diary time',
 	diaryDaySaveFailed: 'Could not save your diary time',
-	diaryDayLoginRequired: 'Log in to set your diary time.',
 	settingsActivityAnalysisTitle: 'Activity analysis',
 	settingsActivityAnalysisDescription:
 		'Choose whether Bot-tan makes your diary, mood graph, timeline, recap, and interests',
@@ -1898,7 +1895,6 @@ export const en: Messages = {
 	activityAnalysisPausedBody:
 		'Your diary, mood graph, personal timeline, and recap will appear again when you turn it back on. Posts you write while it is off will not be analyzed, even after you turn it back on.',
 	activityAnalysisOpenSettings: 'Open activity analysis settings',
-	backToActivityAnalysis: 'Back to activity analysis',
 	bridgeMoodActivityPaused: 'Activity analysis is off, so your mood graph cannot be brought over.',
 	settingsBotAutomationTitle: 'Bot-tan automatic features',
 	settingsBotAutomationDescription:
