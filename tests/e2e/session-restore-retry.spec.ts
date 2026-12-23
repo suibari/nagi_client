@@ -205,7 +205,7 @@ test('英語でも接続できないサーバーを名指しする', async ({ pa
 
 // issue #514: 起動時の復元が返らないときも、未ログインにせず、案内とやり直しのボタンを出す。
 const SLOW =
-	'ログイン状態の確認に時間がかかっているため、まだ確認できていません。自動で確認を続けます。';
+	'ログイン状態の確認に時間がかかっているため、まだ確認できていません。自動で確認を続けます。しばらくたっても変わらないときは、タブを閉じて開き直してください。';
 
 test.describe('復元が返らないとき', () => {
 	test('20秒で案内とボタンを出し、遅れて返った復元でログイン済みになる', async ({
@@ -253,6 +253,21 @@ test.describe('復元が返らないとき', () => {
 		await expect(page.getByText(SLOW)).toHaveCount(0);
 		await expect(page.locator('.account-card')).toBeVisible();
 		expect(await page.evaluate(() => window.restoreCalls)).toBe(1);
+	});
+
+	test('英語でも、タブの開き直しを添えた案内を出す', async ({ page, baseURL }) => {
+		await page.addInitScript(() => localStorage.setItem('nagi-locale', 'en'));
+		await page.clock.install();
+		await setup(page, baseURL, undefined, { init: true, restore: true });
+		await page.goto(`${origin}/`);
+		await expect.poll(() => page.evaluate(() => Boolean(window.finishInit))).toBe(true);
+		await page.clock.runFor(20_000);
+		await expect(
+			page.getByText(
+				'Checking your login status is taking longer than usual, so it has not been confirmed yet. We will keep checking automatically. If nothing changes after a while, please close this tab and open it again.',
+			),
+		).toBeVisible();
+		await expect(page.getByRole('button', { name: 'Check again' })).toBeVisible();
 	});
 
 	test('すぐに復元できたときは案内を出さない', async ({ page, baseURL }) => {

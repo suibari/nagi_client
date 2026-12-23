@@ -1287,7 +1287,7 @@ export const en: Messages = {
 	oauthRestoreWaitingOffline:
 		'You seem to be offline, so your login status could not be checked. We will keep trying when you are back online.',
 	oauthRestoreWaitingSlow:
-		'Checking your login status is taking longer than usual, so it has not been confirmed yet. We will keep checking automatically.',
+		'Checking your login status is taking longer than usual, so it has not been confirmed yet. We will keep checking automatically. If nothing changes after a while, please close this tab and open it again.',
 	oauthRestoreRetryNow: 'Check again',
 	loginFederateLabel: 'Link with Bluesky',
 	loginFederateNote:

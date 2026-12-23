@@ -296,7 +296,7 @@ describe('initOAuth when the restore never returns', () => {
 		expect(get(session)).toBeNull();
 		expect(get(oauthError)).toBeNull();
 		expect(errorTextMessage(describeRestoreWaiting(SLOW))).toBe(
-			'ログイン状態の確認に時間がかかっているため、まだ確認できていません。自動で確認を続けます。',
+			'ログイン状態の確認に時間がかかっているため、まだ確認できていません。自動で確認を続けます。しばらくたっても変わらないときは、タブを閉じて開き直してください。',
 		);
 		await advance(10 * 60_000);
 		expect(get(oauthReady)).toBe(false);
