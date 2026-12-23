@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
 // PROFILE-25・NOTIFY-18・API-46: 名刺の候補を選ぶ・非表示にする、名刺の ON/OFF。
-const ME = 'did:plc:playwright-business-card';
+const ME = 'did:plc:playwright-card';
 const bot = { did: 'did:plc:bot', handle: 'bot.nagi.example', displayName: 'botたん', isBot: true };
 const required = { readPositions: [], emojiFavorites: [], feedTabs: [] };
 const ALL_ON = {
@@ -119,7 +119,7 @@ async function open(page: Page, state: State, options: { replaced?: boolean } = 
 				});
 		}
 	});
-	await page.goto('/dev/e2e/business-card');
+	await page.goto('/dev/e2e/card');
 	await expect(page.getByRole('link', { name: 'Open notifications' })).toBeVisible({
 		timeout: 20_000,
 	});
@@ -177,7 +177,7 @@ test('the settings page turns the card back on and shows the candidate there', a
 	const { saved, state } = await open(page, {
 		featureSwitches: { ...ALL_ON, businessCard: false },
 	});
-	await page.getByRole('link', { name: 'Open business card settings' }).click();
+	await page.getByRole('link', { name: 'Open card settings' }).click();
 	const toggle = page.getByRole('switch', { name: '名刺を使う' });
 	await expect(toggle).toHaveAttribute('aria-checked', 'false');
 	await expect(page.getByText(/前の名刺は戻りません/)).toBeVisible();
@@ -189,8 +189,8 @@ test('the settings page turns the card back on and shows the candidate there', a
 
 	// 候補ができたら、通知を切っている人もここから選べる。
 	state.businessCardCandidate = CANDIDATE;
-	await page.goto('/dev/e2e/business-card');
-	await page.getByRole('link', { name: 'Open business card settings' }).click();
+	await page.goto('/dev/e2e/card');
+	await page.getByRole('link', { name: 'Open card settings' }).click();
 	await expect(page.getByText(CANDIDATE.ja.tagline)).toBeVisible({ timeout: 20_000 });
 	await page.getByRole('button', { name: 'これにする' }).click();
 	await expect(page.getByRole('status').filter({ hasText: '名刺を更新しました。' })).toBeVisible();
@@ -201,14 +201,14 @@ test('the settings page is disabled while the AppView does not know the switch',
 }) => {
 	const { businessCard: _, ...old } = ALL_ON;
 	await open(page, { featureSwitches: old });
-	await page.getByRole('link', { name: 'Open business card settings' }).click();
+	await page.getByRole('link', { name: 'Open card settings' }).click();
 	await expect(page.getByRole('switch', { name: '名刺を使う' })).toBeDisabled();
 	await expect(page.getByText('この設定はまだ使えません。')).toBeVisible();
 });
 
 test('the settings list puts the name card last in the Bot-tan group', async ({ page }) => {
 	await open(page, { featureSwitches: ALL_ON });
-	await page.getByRole('link', { name: 'Open business card settings' }).click();
+	await page.getByRole('link', { name: 'Open card settings' }).click();
 	await expect(page.getByRole('heading', { name: 'Nagiの名刺' })).toBeVisible();
 	await page.getByRole('link', { name: '設定に戻る' }).click();
 	const group = page.locator('section[aria-labelledby="settings-bot-heading"]');
@@ -218,5 +218,12 @@ test('the settings list puts the name card last in the Bot-tan group', async ({ 
 		.evaluateAll((links) =>
 			links.map((link) => new URL((link as HTMLAnchorElement).href).pathname),
 		);
-	expect(hrefs.slice(-2)).toEqual(['/settings/bot-automation', '/settings/business-card']);
+	expect(hrefs.slice(-2)).toEqual(['/settings/bot-automation', '/settings/card']);
+});
+
+test('the old settings URL moves to /settings/card', async ({ page }) => {
+	await open(page, { featureSwitches: ALL_ON });
+	await page.getByRole('link', { name: 'Open legacy card settings' }).click();
+	await expect(page).toHaveURL(/\/settings\/card$/);
+	await expect(page.getByRole('switch', { name: '名刺を使う' })).toBeVisible();
 });

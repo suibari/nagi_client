@@ -1928,35 +1928,35 @@ export const en: Messages = {
 	botAutomationUnavailable: 'Some settings are not available yet. Please reopen this page later.',
 	botAutomationLoginRequired: 'Please sign in to set up Bot-tan automatic features.',
 	botAutomationOpenSettings: 'Open Bot-tan automatic feature settings',
-	settingsBusinessCardTitle: 'Nagi name card',
-	settingsBusinessCardDescription:
+	settingsCardTitle: 'Nagi name card',
+	settingsCardDescription:
 		'Choose whether to show the name card Bot-tan makes from your posts',
-	businessCardHelp:
+	cardSettingsHelp:
 		'Bot-tan makes candidates for your name card and comment from your posts. A candidate does not appear on your profile until you select "Use this".',
-	businessCardLabel: 'Use a name card',
-	businessCardSwitchHelp:
+	cardSettingsLabel: 'Use a name card',
+	cardSettingsSwitchHelp:
 		'Turning this off hides your current name card and comment, and no new candidates are made.',
-	businessCardCandidateHeading: 'New name card candidate',
-	businessCardNoCandidate:
+	cardSettingsCandidateHeading: 'New name card candidate',
+	cardSettingsNoCandidate:
 		'There is no candidate to choose right now. When a new one is ready, we will let you know in Notifications and on this page.',
-	businessCardPausedStatus: 'Your name card is turned off.',
-	businessCardResumedStatus:
+	cardSettingsPausedStatus: 'Your name card is turned off.',
+	cardSettingsResumedStatus:
 		'Your name card is on. A new candidate is being made, so please wait until it is ready.',
-	businessCardAcceptedStatus: 'Your name card has been updated.',
-	businessCardStoppedStatus:
+	cardSettingsAcceptedStatus: 'Your name card has been updated.',
+	cardSettingsStoppedStatus:
 		'Your name card is now hidden. You can turn it back on here at any time.',
-	businessCardReplacedStatus:
+	cardSettingsReplacedStatus:
 		'A newer candidate was made, so the one you chose was not applied. Please check the new candidate.',
-	businessCardNotesHeading: 'Please note',
-	businessCardNoteKeep: 'If you do not choose a candidate, your current name card stays as it is.',
-	businessCardNoteLatest:
+	cardSettingsNotesHeading: 'Please note',
+	cardSettingsNoteKeep: 'If you do not choose a candidate, your current name card stays as it is.',
+	cardSettingsNoteLatest:
 		'Only the latest candidate is kept. A new candidate replaces the previous one.',
-	businessCardNoteResume:
+	cardSettingsNoteResume:
 		'If you turn it off and back on, your previous name card does not come back. No name card is shown until you choose a new candidate.',
-	businessCardLoadFailed: 'Could not load your name card settings',
-	businessCardSaveFailed: 'Could not save the setting. Please try again.',
-	businessCardUnavailable: 'This setting is not available yet. Please open this page again later.',
-	businessCardLoginRequired: 'Please sign in to set up your name card.',
+	cardSettingsLoadFailed: 'Could not load your name card settings',
+	cardSettingsSaveFailed: 'Could not save the setting. Please try again.',
+	cardSettingsUnavailable: 'This setting is not available yet. Please open this page again later.',
+	cardSettingsLoginRequired: 'Please sign in to set up your name card.',
 	cardCandidateCommentLabel: "Bot-tan's comment",
 	cardCandidateNote: 'This does not appear on your profile until you select "Use this".',
 	cardCandidateAccept: 'Use this',

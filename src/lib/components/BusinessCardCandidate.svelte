@@ -113,11 +113,11 @@
 <style>
 	.card-candidate {
 		display: grid;
-		gap: 10px;
+		gap: 12px;
 		min-width: 0;
 	}
 	.card-candidate-comment {
-		padding: 10px 12px;
+		padding: 12px;
 		border: 1px solid var(--line);
 		border-radius: var(--r-md);
 		background: var(--surface-2);
@@ -133,7 +133,7 @@
 		margin-bottom: 2px;
 		color: var(--text-muted);
 		font-size: 12px;
-		font-weight: 700;
+		font-weight: 600;
 	}
 	.card-candidate-note {
 		margin: 0;
@@ -150,7 +150,7 @@
 	.card-candidate-confirm {
 		display: grid;
 		gap: 8px;
-		padding: 10px 12px;
+		padding: 12px;
 		border: 1px solid var(--line);
 		border-radius: var(--r-md);
 	}

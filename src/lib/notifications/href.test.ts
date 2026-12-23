@@ -60,7 +60,7 @@ describe('notificationHref', () => {
 			'/profile/did:plc:viewer',
 		);
 		expect(notificationHref(notification({ type: 'cardCandidate' }), 'did:plc:viewer')).toBe(
-			'/settings/business-card',
+			'/settings/card',
 		);
 	});
 	it('routes chronicle notifications to the chronicle tab', () => {

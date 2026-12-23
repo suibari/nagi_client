@@ -152,10 +152,10 @@
 					description={m.settingsBotAutomationDescription()}
 				/>
 				<SettingsCategoryCard
-					href="/settings/business-card"
+					href="/settings/card"
 					icon="profile"
-					title={m.settingsBusinessCardTitle()}
-					description={m.settingsBusinessCardDescription()}
+					title={m.settingsCardTitle()}
+					description={m.settingsCardDescription()}
 				/>
 			</div>
 		</section>

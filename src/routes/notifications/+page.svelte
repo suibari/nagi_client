@@ -205,10 +205,10 @@
 	}
 	const candidateResultText = (decision: CandidateDecision) =>
 		decision === 'accepted'
-			? m.businessCardAcceptedStatus()
+			? m.cardSettingsAcceptedStatus()
 			: decision === 'stopped'
-				? m.businessCardStoppedStatus()
-				: m.businessCardReplacedStatus();
+				? m.cardSettingsStoppedStatus()
+				: m.cardSettingsReplacedStatus();
 	/** ゼンカツはお題、ドローの控えは引いた札の名前を、投稿本文の代わりに出す。 */
 	const cardSubjectText = (subject: NonNullable<NotificationView['cardSubject']>) =>
 		subject.type === 'zenkatsu'
@@ -358,7 +358,7 @@
 		{#if candidateResult}
 			<p class="state notification-result" role="status">
 				{candidateResultText(candidateResult)}
-				{#if candidateResult === 'stopped'}<a href="/settings/business-card"
+				{#if candidateResult === 'stopped'}<a href="/settings/card"
 						>{m.cardCandidateOpenSettings()}</a
 					>{/if}
 			</p>
@@ -385,7 +385,7 @@
 					<!-- 候補かプロフィールを読めなかったときは、設定の名刺のページへ案内する。 -->
 					<div class="notification card" class:unread={item.readAt == null}>
 						<AvatarLink actor={item.actor} size="small" />
-						<a class="notification-main" href="/settings/business-card">
+						<a class="notification-main" href="/settings/card">
 							{@render notificationHead(item)}
 						</a>
 					</div>

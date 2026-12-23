@@ -8,7 +8,7 @@
 		oauthReady.subscribe((restored) => {
 			if (!restored || ready) return;
 			session.set({
-				did: 'did:plc:playwright-business-card',
+				did: 'did:plc:playwright-card',
 				fetchHandler: (url: string | URL, init?: RequestInit) => fetch(url, init),
 				getTokenInfo: async () => ({ scope: 'atproto' }),
 			} as unknown as OAuthSession);
@@ -18,7 +18,8 @@
 </script>
 
 {#if ready}
-	<a href="/settings/business-card">Open business card settings</a>
+	<a href="/settings/card">Open card settings</a>
+	<a href="/settings/business-card">Open legacy card settings</a>
 	<a href="/notifications">Open notifications</a>
-	<a href="/profile/did:plc:playwright-business-card">Open profile</a>
+	<a href="/profile/did:plc:playwright-card">Open profile</a>
 {/if}

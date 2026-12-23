@@ -7,7 +7,7 @@ export function notificationHref(item: NotificationView, viewerDid?: string): st
 	if (item.type === 'diary') return `/diary${item.diary ? `?date=${item.diary.date}` : ''}`;
 	if (item.type === 'analysis') return viewerDid ? `/profile/${viewerDid}` : '/notifications';
 	// 名刺の候補は、通知の一覧で選べないとき（Push の通知・読めなかったとき）は設定から選ぶ（NOTIFY-18）。
-	if (item.type === 'cardCandidate') return '/settings/business-card';
+	if (item.type === 'cardCandidate') return '/settings/card';
 	if (item.type === 'gift') return '/cards?tab=board';
 	if (item.type === 'emoji') return '/emoji?tab=generate';
 	if (item.type === 'chronicle') return '/diary?tab=chronicle';
