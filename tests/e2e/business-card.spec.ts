@@ -205,3 +205,18 @@ test('the settings page is disabled while the AppView does not know the switch',
 	await expect(page.getByRole('switch', { name: '名刺を使う' })).toBeDisabled();
 	await expect(page.getByText('この設定はまだ使えません。')).toBeVisible();
 });
+
+test('the settings list puts the name card last in the Bot-tan group', async ({ page }) => {
+	await open(page, { featureSwitches: ALL_ON });
+	await page.getByRole('link', { name: 'Open business card settings' }).click();
+	await expect(page.getByRole('heading', { name: 'Nagiの名刺' })).toBeVisible();
+	await page.getByRole('link', { name: '設定に戻る' }).click();
+	const group = page.locator('section[aria-labelledby="settings-bot-heading"]');
+	await expect(group.getByRole('link', { name: /Nagiの名刺/ })).toBeVisible();
+	const hrefs = await group
+		.locator('a')
+		.evaluateAll((links) =>
+			links.map((link) => new URL((link as HTMLAnchorElement).href).pathname),
+		);
+	expect(hrefs.slice(-2)).toEqual(['/settings/bot-automation', '/settings/business-card']);
+});

@@ -260,7 +260,7 @@ PDSの対応は、spaceの権限を持たないトークンでの `com.atproto.s
 
 **課題**：名刺が自動で作り直され、本人の知らないうちにプロフィールが変わっていた。止める方法も無かった（bot-tan-core #406）。
 
-**採用判断**：自動の分析は候補（最新1件）にし、通知画面と設定の「名刺」から選ぶ（[PROFILE-25](spec.md#profile-25)・[NOTIFY-18](../notifications-unread/spec.md#notify-18)・[API-46](../appview-protocol/spec.md#api-46)）。非表示にするのは機能のスイッチ `businessCard` で、「botたんの自動機能」には並べない。change [add-business-card-approval](../../changes/add-business-card-approval/design.md)（2026-12-23）。
+**採用判断**：自動の分析は候補（最新1件）にし、通知画面と設定の「Nagiの名刺」から選ぶ（[PROFILE-25](spec.md#profile-25)・[NOTIFY-18](../notifications-unread/spec.md#notify-18)・[API-46](../appview-protocol/spec.md#api-46)）。非表示にするのは機能のスイッチ `businessCard` で、「botたんの自動機能」には並べない。change [add-business-card-approval](../../changes/add-business-card-approval/design.md)（2026-12-23）。
 
 **理由と制約**：候補の保存と公開、非表示にした名刺をプロフィール・ひとこと・人物検索から外すのはAppViewが受け持つ。また入れても前の名刺は戻さない（オーナー決定）。候補の通知は名刺の通知設定に従うので、通知を切った人のために設定からも選べるようにする。
 

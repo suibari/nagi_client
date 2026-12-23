@@ -1921,9 +1921,9 @@ export const en: Messages = {
 	botAutomationUnavailable: 'Some settings are not available yet. Please reopen this page later.',
 	botAutomationLoginRequired: 'Please sign in to set up Bot-tan automatic features.',
 	botAutomationOpenSettings: 'Open Bot-tan automatic feature settings',
-	settingsBusinessCardTitle: 'Name card',
+	settingsBusinessCardTitle: 'Nagi name card',
 	settingsBusinessCardDescription:
-		'Choose whether to use the name card Bot-tan makes from your posts, and pick a new candidate',
+		'Choose whether to show the name card Bot-tan makes from your posts',
 	businessCardHelp:
 		'Bot-tan makes candidates for your name card and comment from your posts. A candidate does not appear on your profile until you select "Use this".',
 	businessCardLabel: 'Use a name card',
