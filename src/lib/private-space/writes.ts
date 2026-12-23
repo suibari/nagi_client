@@ -8,6 +8,7 @@ import {
 	getPreferences,
 } from '$lib/api/appview';
 import type {
+	FeatureSwitches,
 	BookmarkFolderView,
 	BookmarkFoldersView,
 	BookmarkStateView,
@@ -20,8 +21,9 @@ import type {
 import { session, type OAuthSession } from '$lib/oauth/session.svelte';
 import { preferencesViewCache } from '$lib/preferences/view-cache';
 import { normalizeTag } from '$lib/tags';
-import { handOffPrivateSpace } from './controller';
+import { handOffPrivateSpace, refreshPrivateStorage } from './controller';
 import { applyWrites, deleteRecord, listAllRecords, putRecord, SpaceCallError } from './pds';
+import { featureSwitchWrites } from './settings';
 import { privateStorage } from './state.svelte';
 import {
 	PRIVATE,
@@ -417,10 +419,52 @@ export function preferenceRecords(
 	return writes;
 }
 
+/**
+ * 機能のスイッチを space へ書く（PREF-10・PREF-11）。space へ書けなかったときは、止める（false）だけを AppView へ送る。
+ * AppView は止めた状態を space に反映されるまで優先するので、PDS の不調でも止めるのは押した瞬間に効く。
+ * 再開（true）を含む変更は、space へ書けなければ失敗として返す（AppView は 409 で断る）。
+ */
+async function putFeatureSwitchesToSpace(current: OAuthSession, changes: Partial<FeatureSwitches>) {
+	const at = now();
+	try {
+		const pauses =
+			changes.activityAnalysis === true
+				? await listAllRecords(current, PRIVATE.activityAnalysisPause)
+				: [];
+		const writes = await featureSwitchWrites(
+			changes,
+			pauses,
+			privateStorage.pendingFeatureOffs,
+			at,
+		);
+		for (const write of writes) await putRecord(current, write);
+		return true;
+	} catch (error) {
+		if (get(session) === current && error instanceof SpaceCallError && error.status === 403)
+			privateStorage.needsReauth = true;
+		if (Object.values(changes).some((enabled) => enabled !== false)) throw error;
+		console.warn('[private-space] feature switch write failed; asking Nagi to stop it');
+		await appviewPutPreferences({ featureSwitches: changes }, current);
+		return false;
+	}
+}
+
 async function putPreferencesImpl(
 	current: OAuthSession,
 	input: PutPreferencesInput,
 ): Promise<PreferencesView> {
+	if (input.featureSwitches && privateStorage.settingsInSpace(current.did)) {
+		const { featureSwitches, ...others } = input;
+		preferencesViewCache.invalidate(current);
+		const written = await putFeatureSwitchesToSpace(current, featureSwitches);
+		const hasOthers = Object.values(others).some((value) => value !== undefined);
+		if (hasOthers) await putPreferencesImpl(current, others);
+		if (written) await afterWrite(current);
+		// 受け付けた OFF（space へ書き直す分）を読み直す。
+		else await refreshPrivateStorage();
+		preferencesViewCache.invalidate(current);
+		return getPreferences(current);
+	}
 	const { moved, rest } = splitPreferences(input);
 	if (!Object.keys(moved).length) return appviewPutPreferences(input, current);
 	const stored = await getPreferences(current);

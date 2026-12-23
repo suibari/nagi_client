@@ -1332,12 +1332,16 @@ export const en: Messages = {
 		'You can switch back to Nagi at any time. Switching back does not delete the data on your PDS.',
 	privateSpaceMovesTitle: 'Moves to your PDS',
 	privateSpaceMovesList:
-		'Mutes, home list, bookmarks, drafts, language, moderation and notification settings, the diary day boundary you chose, favorite emoji and tags, feed tabs, and reactions you add from now on',
+		"Mutes, home list, bookmarks, drafts, language, moderation and notification settings, the diary day boundary you chose, favorite emoji and tags, feed tabs, settings for bot-tan's automatic features and activity analysis (including the periods you paused it), and reactions you add from now on",
 	privateSpaceReactionsNote:
 		'Reactions added before moving stay public, and anyone can trace who reacted to whom.',
 	privateSpaceStaysTitle: 'Stays on Nagi',
 	privateSpaceStaysList:
-		'Read positions, the name bot-tan calls you, cards, notifications, push, and age verification',
+		'Read positions, the name bot-tan calls you, cards, notifications, push, age verification, your profile card and its suggestions, and analysis results such as your diary, mood graph, and chronicle',
+	privateSpaceSettingsPending:
+		"Settings for bot-tan's automatic features and activity analysis are still stored on Nagi. They will move to your PDS the next time you open Nagi.",
+	privateSpacePausesBundled: ({ count }: { count: number }) =>
+		`Because there are many periods when activity analysis was paused, the oldest ${count} periods are treated as one. Posts written during that combined period are not analyzed either.`,
 	privateSpaceVisibilityNote:
 		'Moved data is not encrypted. The operator of your PDS can read it (today, the Nagi operator can). It is not shown to other people or other apps.',
 	privateSpaceMigrate: 'Move to my PDS',
@@ -1883,6 +1887,8 @@ export const en: Messages = {
 		'Your existing diary, timeline, and other records are kept and will appear again when you turn this back on. They are removed only when you use "Delete all data" in Settings.',
 	activityAnalysisNoteBridge:
 		'While this is off, your mood graph will not be brought over from Bluesky. An import in progress will be stopped and not kept.',
+	activityAnalysisPausesBundled: ({ count }: { count: number }) =>
+		`Because there are many paused periods, the oldest ${count} periods are treated as one. Posts written during that combined period are not analyzed either.`,
 	activityAnalysisNoteBluesky:
 		"Bot-tan's diary mode on Bluesky is a Bluesky feature, so this setting does not stop it.",
 	activityAnalysisPausedStatus: 'Activity analysis is off.',

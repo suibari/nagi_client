@@ -22,6 +22,8 @@ export const PRIVATE = {
 	tagFavorites: 'com.suibari.nagi.private.tagFavorites',
 	feedTabs: 'com.suibari.nagi.private.feedTabs',
 	reaction: 'com.suibari.nagi.private.reaction',
+	featureSwitch: 'com.suibari.nagi.private.featureSwitch',
+	activityAnalysisPause: 'com.suibari.nagi.private.activityAnalysisPause',
 } as const;
 export type PrivateCollection = (typeof PRIVATE)[keyof typeof PRIVATE];
 export const PRIVATE_COLLECTIONS = Object.values(PRIVATE) as PrivateCollection[];
@@ -59,6 +61,10 @@ export const bookmarkRkey = (subjectUri: string) => digest('bookmark', subjectUr
 /** emojiKey は Unicode 絵文字なら NFC 正規化した文字列、カスタム絵文字なら item の URI。 */
 export const reactionRkey = (subjectUri: string, emojiKey: string) =>
 	digest('reaction', `${subjectUri}\u0000${emojiKey}`);
+
+/** 開始時刻はミリ秒までの ISO 8601（`Date#toISOString`）にそろえてから渡す。 */
+export const activityAnalysisPauseRkey = (startedAt: string) =>
+	digest('activityAnalysisPause', new Date(startedAt).toISOString());
 
 /** space のレコードの URI（`at:space/...`）。公開 repo の `at://` とは形で見分けられる。 */
 export const privateRecordUri = (did: string, collection: PrivateCollection, rkey: string) =>

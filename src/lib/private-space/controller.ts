@@ -18,8 +18,11 @@ import {
 	getDelegationToken,
 	listAllRecords,
 	probeSpaceSupport,
+	putRecord,
+	SpaceCallError,
 	type PdsSpaceSupport,
 } from './pds';
+import { SETTINGS_COLLECTIONS, pendingOffWrites, settingsMirrorWrites } from './settings';
 import { privateStorage } from './state.svelte';
 
 /**
@@ -57,7 +60,80 @@ export async function loadPrivateStorage(did: string): Promise<void> {
 	privateStorage.apply(did, status);
 	// 保存先が自分の PDS なら、次のログインでも space の権限を要求する（AUTH-09）。
 	rememberPrivateSpace(did, status.storage === 'space');
-	if (status.storage === 'space') void handOffPrivateSpace({ force: true }, current);
+	if (status.storage === 'space') void handOffAndSettleSettings(current);
+}
+
+async function handOffAndSettleSettings(current: OAuthSession) {
+	await handOffPrivateSpace({ force: true }, current);
+	await settlePrivateSettings(current);
+}
+
+const settling = new WeakMap<OAuthSession, Promise<void>>();
+
+/**
+ * 機能のスイッチを space に合わせる（PREF-11・PREF-12）。移行済みでまだ移していなければ移し、
+ * space へ書けなかった OFF が AppView に残っていれば space へ書き直す。どちらも失敗しても例外にしない
+ * （移す前は AppView が正本のまま、書き直す前は AppView が止めた状態を優先している）。
+ */
+export function settlePrivateSettings(current = get(session)): Promise<void> {
+	if (!current || get(session) !== current || !privateStorage.isSpace(current.did))
+		return Promise.resolve();
+	const running = settling.get(current);
+	if (running) return running;
+	const task = (async () => {
+		try {
+			if (privateStorage.settingsStorage === 'appview') await moveSettings(current);
+			else if (
+				privateStorage.settingsInSpace(current.did) &&
+				privateStorage.pendingFeatureOffs.length
+			)
+				await rewritePendingOffs(current);
+		} catch (error) {
+			if (get(session) === current && error instanceof SpaceCallError && error.status === 403)
+				privateStorage.needsReauth = true;
+			console.warn('[private-space] settings sync failed');
+		} finally {
+			settling.delete(current);
+		}
+	})();
+	settling.set(current, task);
+	return task;
+}
+
+const listSettings = async (current: OAuthSession) =>
+	(
+		await Promise.all(SETTINGS_COLLECTIONS.map((collection) => listAllRecords(current, collection)))
+	).flat();
+
+/** 移行済みの人の設定だけを移す。照合が食い違えば1回だけ書き直す（PREF-05 と同じ回数）。 */
+async function moveSettings(current: OAuthSession) {
+	for (let attempt = 0; attempt < 2; attempt++) {
+		const [{ records }, existing] = await Promise.all([
+			exportPrivateData(current, 'settings'),
+			listSettings(current),
+		]);
+		if (get(session) !== current) return;
+		const writes = settingsMirrorWrites(records, existing);
+		if (writes.length) await applyWrites(current, writes);
+		const status = await completePrivateSpaceMigration(
+			await getDelegationToken(current),
+			current,
+			'settings',
+		);
+		if (get(session) !== current) return;
+		privateStorage.apply(current.did, status);
+		if (status.settingsStorage === 'space') return;
+	}
+}
+
+async function rewritePendingOffs(current: OAuthSession) {
+	const writes = await pendingOffWrites(
+		privateStorage.pendingFeatureOffs,
+		await listSettings(current),
+	);
+	if (get(session) !== current) return;
+	for (const write of writes) await putRecord(current, write);
+	await handOffPrivateSpace({ force: true }, current);
 }
 
 export async function refreshPrivateStorage(): Promise<void> {
