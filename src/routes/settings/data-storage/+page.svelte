@@ -200,6 +200,14 @@
 				<h2><Icon name="user" size={18} />{m.privateSpaceMovesTitle()}</h2>
 				<p>{m.privateSpaceMovesList()}</p>
 				<p class="scope-note">{m.privateSpaceReactionsNote()}</p>
+				{#if privateStorage.mode === 'space' && privateStorage.settingsStorage === 'appview'}
+					<p class="scope-note">{m.privateSpaceSettingsPending()}</p>
+				{/if}
+				{#if privateStorage.settingsStorage === 'space' && privateStorage.bundledPausePeriods > 0}
+					<p class="scope-note">
+						{m.privateSpacePausesBundled({ count: privateStorage.bundledPausePeriods })}
+					</p>
+				{/if}
 			</section>
 			<section class="scope-card">
 				<h2><Icon name="nagi" size={18} />{m.privateSpaceStaysTitle()}</h2>
