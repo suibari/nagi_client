@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
-// PROFILE-02: 返信の確率と返事の長さは「返事の設定」の1画面で選び、変えた項目だけを保存する。
+// PROFILE-02: 返信の確率と返事の長さは「リプライ設定」の1画面で選び、変えた項目だけを保存する。
 async function open(page: Page, stored: Record<string, unknown> = {}) {
 	const saved: unknown[] = [];
 	await page.addInitScript(() => localStorage.setItem('nagi-locale', 'ja'));

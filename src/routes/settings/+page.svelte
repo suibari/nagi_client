@@ -138,12 +138,6 @@
 					description={m.settingsBotReplyDescription()}
 				/>
 				<SettingsCategoryCard
-					href="/settings/diary"
-					icon="clock"
-					title={m.settingsBotDiaryDayTitle()}
-					description={m.settingsBotDiaryDayDescription()}
-				/>
-				<SettingsCategoryCard
 					href="/settings/activity-analysis"
 					icon="draft"
 					title={m.settingsActivityAnalysisTitle()}

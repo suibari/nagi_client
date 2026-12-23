@@ -3,7 +3,7 @@
 	import { session, type OAuthSession } from '$lib/oauth/session.svelte';
 	import BotReplySettingsPage from '../../../settings/bot-reply/+page.svelte';
 
-	/** 返事の設定の確認用。仮のセッションで設定画面を描き、AppView は e2e で差し替える。 */
+	/** リプライ設定の確認用。仮のセッションで設定画面を描き、AppView は e2e で差し替える。 */
 	let ready = $state(false);
 	onMount(() => {
 		session.set({

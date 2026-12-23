@@ -1820,8 +1820,8 @@ export const en: Messages = {
 	displayNameLabel: 'Display name',
 	bioLabel: 'Bio',
 	save: 'Save',
-	settingsBotNameTitle: 'What Bot-tan calls you',
-	settingsBotNameDescription: 'Choose the name Bot-tan uses for you',
+	settingsBotNameTitle: 'How Bot-tan calls you',
+	settingsBotNameDescription: 'Choose what you want Bot-tan to call you',
 	botNameHelp:
 		'The name Bot-tan uses when addressing you. If you don\'t set one, your display name is used. Telling Bot-tan "call me ___" in a conversation saves it here too.',
 	botNameLabel: 'Name to be called',
@@ -1886,6 +1886,7 @@ export const en: Messages = {
 	activityAnalysisPausedBody:
 		'Your diary, mood graph, personal timeline, and recap will appear again when you turn it back on. Posts you write while it is off will not be analyzed, even after you turn it back on.',
 	activityAnalysisOpenSettings: 'Open activity analysis settings',
+	backToActivityAnalysis: 'Back to activity analysis',
 	bridgeMoodActivityPaused: 'Activity analysis is off, so your mood graph cannot be brought over.',
 	settingsBotAutomationTitle: 'Bot-tan automatic features',
 	settingsBotAutomationDescription:
@@ -1926,7 +1927,7 @@ export const en: Messages = {
 	botReplyLengthShort: 'Short',
 	botReplyLengthNormal: 'Normal',
 	botReplyLengthLong: 'Long',
-	settingsBotReplyTitle: 'Replies',
+	settingsBotReplyTitle: 'Reply settings',
 	settingsBotReplyDescription: 'Set how often and how long Bot-tan replies to your posts',
 	botReplyLengthHelp:
 		"How long Bot-tan's replies to your posts and replies on Nagi are. Long is about the same length as before. Replies from specific features, such as comments on your 3 Lines diary, do not change.",
