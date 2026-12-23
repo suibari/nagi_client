@@ -58,6 +58,12 @@ import type { TranslationProvider } from '$lib/i18n/translationProviders';
 import { clearFeedReadState } from '$lib/feed/unread.svelte';
 import { clearSections, reconcileSections, sectionWatermark } from '$lib/unread/sections.svelte';
 import { preferences } from './preferences.svelte';
+import {
+	adoptFeatureSwitches,
+	markFeatureSwitchesSettled,
+	resetFeatureSwitches,
+	scopeFeatureSwitches,
+} from './feature-switches';
 
 /**
  * サーバーの設定をこの端末へ、この端末の設定をサーバーへ流し込む層。
@@ -260,6 +266,7 @@ export function syncPreferences(did: string | undefined): Promise<void> {
 		setModerationPreferencesScope(undefined);
 		preferences.clear();
 		clearAgeAssurance();
+		resetFeatureSwitches();
 		syncing = Promise.resolve();
 		return syncing;
 	}
@@ -276,9 +283,14 @@ export function syncPreferences(did: string | undefined): Promise<void> {
 	setTagFavoritesScope(did);
 	setLanguagePreferencesScope(did);
 	setModerationPreferencesScope(did);
+	// 前のアカウントの止めた機能を引き継がない。読めるまではすべて使う（UI-27）。
+	scopeFeatureSwitches(did);
 	syncing = (async () => {
 		const view = await preferences.load();
 		if (generation !== syncGeneration || get(session)?.did !== did || syncedDid !== did) return;
+		// 読めなかったときも「確かめ終えた」とする。読めないあいだは止めない（UI-27）。
+		if (view) adoptFeatureSwitches(view);
+		markFeatureSwitchesSettled(did);
 		if (!view) {
 			if (preferences.retryable) {
 				// 継続障害時は最大60秒間隔。429を即時に叩き直さない。
@@ -388,6 +400,8 @@ preferences.subscribeMerged((view, sent) => {
 	const did = get(session)?.did;
 	if (!did) return;
 	applyAgeAssurance(view.ageAssurance);
+	// サーバーが確定した値なので、送った項目に関わらず取り込む（別の端末で変えた分も揃う）。
+	adoptFeatureSwitches(view);
 	reconcileSections(did);
 	// 送っていない項目を応答で上書きすると、デバウンス待ちの編集を巻き戻して
 	// しまう。自分が送った回の結果だけ取り込む。

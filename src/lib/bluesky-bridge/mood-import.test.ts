@@ -45,6 +45,9 @@ describe('エラーの分類', () => {
 		);
 		expect(classifyBridgeError(new ApiRequestError(429, 'rate_limited', 'x'))).toBe('rate_limited');
 		expect(classifyBridgeError(new ApiRequestError(429, 'queue_full', 'x'))).toBe('queue_full');
+		expect(classifyBridgeError(new ApiRequestError(409, 'activity_analysis_paused', 'x'))).toBe(
+			'activity_analysis_paused',
+		);
 		expect(classifyBridgeError(new ApiRequestError(403, 'ScopeMissingError', 'x'))).toBe('auth');
 		expect(classifyBridgeError(new ApiRequestError(404, 'not_found', 'x'))).toBe('unavailable');
 		expect(classifyBridgeError(new Error('network'))).toBe('other');

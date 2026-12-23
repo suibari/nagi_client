@@ -143,6 +143,12 @@
 					title={m.settingsBotDiaryDayTitle()}
 					description={m.settingsBotDiaryDayDescription()}
 				/>
+				<SettingsCategoryCard
+					href="/settings/activity-analysis"
+					icon="draft"
+					title={m.settingsActivityAnalysisTitle()}
+					description={m.settingsActivityAnalysisDescription()}
+				/>
 			</div>
 		</section>
 

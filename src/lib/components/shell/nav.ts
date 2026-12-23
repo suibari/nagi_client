@@ -10,6 +10,8 @@ import { hatsunagiUnread, wrappedUnread } from '$lib/seasonal/notice.svelte';
 import { isHatsunagiMenuSeason } from '$lib/seasonal/calendar';
 import { spaceLive } from '$lib/space/live-notice';
 import { SSO_APPS } from '$lib/sso/links';
+import type { FeatureSwitches, NagiFeatureSwitch } from '$lib/api/types';
+import { gateByFeature, withoutPausedFeatures } from '$lib/preferences/feature-switches';
 
 /**
  * ナビ項目に重ねる未読表示。ドットと数値バッジで真実源が違う（既読ウォーターマーク /
@@ -31,6 +33,8 @@ export type NavItem = {
 	iconBadge?: NavBadge;
 	/** 姉妹アプリ宛。新しいタブで開き、DID ヒントを付ける（UI-10）。 */
 	external?: boolean;
+	/** 本人が止められる機能の入口。止めているあいだはメニューから外す（UI-27）。 */
+	feature?: NagiFeatureSwitch;
 };
 /** PC の左メニューで、項目をまとめて開くポップアップ（UI-09）。 */
 export type NavMenu = {
@@ -67,14 +71,18 @@ const notifications: NavItem = {
 const blog: NavItem = { href: '/blog', label: m.navBlog, icon: 'blog' };
 const news: NavItem = { href: '/news', label: m.navNews, icon: 'newspaper' };
 // アクティビティ（日記 / 年表 / 期間中はふりかえり）。URL は通知の ?date= と互換のため /diary のまま。
-// 点は年表の更新とふりかえり（SEASON-06）のどちらでも出す。
-const activityUnread = derived([chronicleUnread, wrappedUnread], ([chronicle, wrapped]) =>
-	chronicle > 0 || wrapped > 0 ? 1 : 0,
+// 点は年表の更新とふりかえり（SEASON-06）のどちらでも出す。アクティビティ解析を止めているあいだは出さない。
+const activityUnread = gateByFeature(
+	'activityAnalysis',
+	derived([chronicleUnread, wrappedUnread], ([chronicle, wrapped]) =>
+		chronicle > 0 || wrapped > 0 ? 1 : 0,
+	),
 );
 const diary: NavItem = {
 	href: '/diary',
 	label: m.navActivity,
 	icon: 'draft',
+	feature: 'activityAnalysis',
 	badge: {
 		unread: activityUnread,
 		style: 'dot',
@@ -156,17 +164,19 @@ export const mobileMenuGroups: NavItem[][] = [
 	[settings],
 ];
 export const mobileMenuItems: NavItem[] = mobileMenuGroups.flat();
+
+/** 止めた機能の項目を外したグループ（UI-27）。空になったグループは区切りごと消す。 */
+export const visibleNavGroups = <T extends NavEntry>(
+	groups: readonly (readonly T[])[],
+	switches: Partial<FeatureSwitches>,
+): T[][] =>
+	groups.map((group) => withoutPausedFeatures(group, switches)).filter((group) => group.length > 0);
+/** ポップアップの中も同じく外す。中身が無くなったら項目ごと出さない。 */
+export const visibleMenuItems = (menu: NavMenu, switches: Partial<FeatureSwitches>) =>
+	withoutPausedFeatures(menu.items, switches);
 /** カード未プレイ・未ドロー・年表更新・ふりかえり・アドカレ・初凪・Space開催中のいずれかで、スマホのメニューに1つの点を出す。 */
 export const mobileMenuNotice = derived(
-	[
-		unplayedToday,
-		cardUndrawn,
-		chronicleUnread,
-		wrappedUnread,
-		adventUnread,
-		hatsunagiUnread,
-		spaceLive,
-	],
+	[unplayedToday, cardUndrawn, activityUnread, adventUnread, hatsunagiUnread, spaceLive],
 	(counts) => (counts.some((count) => count > 0) ? 1 : 0),
 );
 /** `/feed`（未サインインのフィード）と旧フィード URL（`/global` `/affirmation` は互換ルート）もフィード扱い。 */

@@ -1893,6 +1893,35 @@ export const ja = {
 	diaryDayLoadFailed: '日記の時間を読み込めませんでした',
 	diaryDaySaveFailed: '日記の時間を保存できませんでした',
 	diaryDayLoginRequired: '日記の時間を設定するにはログインしてください。',
+	settingsActivityAnalysisTitle: 'アクティビティ解析',
+	settingsActivityAnalysisDescription:
+		'日記・感情グラフ・年表・ふりかえり・関心テーマを作るかどうかを選べます',
+	activityAnalysisHelp:
+		'botたんは、あなたのNagiの投稿を読んで、日記・感情グラフ・自分年表・ふりかえり・関心テーマ（プロフィールの関心タグと、ニュースのおすすめ理由）を作っています。ここで止めると、これらをまとめて止めます。',
+	activityAnalysisLabel: 'アクティビティ解析を使う',
+	activityAnalysisSwitchHelp:
+		'止めると、メニューから「アクティビティ」が消え、称号・関心タグ・ふりかえりも表示しなくなります。おたすけも日記を参考にしなくなります。',
+	activityAnalysisNotesHeading: '止める前にご確認ください',
+	activityAnalysisNotePosts: '止めているあいだに書いた投稿は、再開した後も解析しません。',
+	activityAnalysisNoteRecords:
+		'これまでの日記や年表などの記録は消さずに残し、再開すると再び表示します。記録が消えるのは、設定の「全データ削除」ですべてのデータを削除したときです。',
+	activityAnalysisNoteBridge:
+		'止めているあいだは、Blueskyからの感情グラフの引き継ぎも行いません。途中だった引き継ぎは残さずに止めます。',
+	activityAnalysisNoteBluesky:
+		'Blueskyでのbotたんの日記モードは、Bluesky側の機能のため、この設定では止まりません。',
+	activityAnalysisPausedStatus: 'アクティビティ解析を止めています。',
+	activityAnalysisResumedStatus: 'アクティビティ解析を使っています。',
+	activityAnalysisLoadFailed: 'アクティビティ解析の設定を読み込めませんでした',
+	activityAnalysisSaveFailed:
+		'アクティビティ解析の設定を保存できませんでした。もう一度お試しください。',
+	activityAnalysisUnavailable: 'この設定はまだ使えません。しばらくしてから開き直してください。',
+	activityAnalysisLoginRequired: 'アクティビティ解析を設定するにはログインしてください。',
+	activityAnalysisPausedTitle: 'アクティビティ解析を止めています',
+	activityAnalysisPausedBody:
+		'日記・感情グラフ・自分年表・ふりかえりは、再開すると表示します。止めているあいだに書いた投稿は、再開した後も解析しません。',
+	activityAnalysisOpenSettings: 'アクティビティ解析の設定を開く',
+	bridgeMoodActivityPaused:
+		'アクティビティ解析を止めているため、感情グラフの引き継ぎは始められません。',
 	botReplyLengthLabel: '返事の長さ',
 	botReplyLengthShort: '短め',
 	botReplyLengthNormal: 'ふつう',

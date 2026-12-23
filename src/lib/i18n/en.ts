@@ -1859,6 +1859,34 @@ export const en: Messages = {
 	diaryDayLoadFailed: 'Could not load your diary time',
 	diaryDaySaveFailed: 'Could not save your diary time',
 	diaryDayLoginRequired: 'Log in to set your diary time.',
+	settingsActivityAnalysisTitle: 'Activity analysis',
+	settingsActivityAnalysisDescription:
+		'Choose whether Bot-tan makes your diary, mood graph, timeline, recap, and interests',
+	activityAnalysisHelp:
+		'Bot-tan reads your Nagi posts to make your diary, mood graph, personal timeline, yearly recap, and interests (the interest tags on your profile and the reasons behind news picks). Turning this off pauses all of them at once.',
+	activityAnalysisLabel: 'Use activity analysis',
+	activityAnalysisSwitchHelp:
+		'When this is off, Activity disappears from the menu, and your titles, interest tags, and recap are no longer shown. Assist will also stop using your diary.',
+	activityAnalysisNotesHeading: 'Before you turn this off',
+	activityAnalysisNotePosts:
+		'Posts you write while this is off will not be analyzed, even after you turn it back on.',
+	activityAnalysisNoteRecords:
+		'Your existing diary, timeline, and other records are kept and will appear again when you turn this back on. They are removed only when you use "Delete all data" in Settings.',
+	activityAnalysisNoteBridge:
+		'While this is off, your mood graph will not be brought over from Bluesky. An import in progress will be stopped and not kept.',
+	activityAnalysisNoteBluesky:
+		"Bot-tan's diary mode on Bluesky is a Bluesky feature, so this setting does not stop it.",
+	activityAnalysisPausedStatus: 'Activity analysis is off.',
+	activityAnalysisResumedStatus: 'Activity analysis is on.',
+	activityAnalysisLoadFailed: 'Could not load your activity analysis setting',
+	activityAnalysisSaveFailed: 'Could not save your activity analysis setting. Please try again.',
+	activityAnalysisUnavailable: "This setting isn't available yet. Please come back a little later.",
+	activityAnalysisLoginRequired: 'Log in to set activity analysis.',
+	activityAnalysisPausedTitle: 'Activity analysis is off',
+	activityAnalysisPausedBody:
+		'Your diary, mood graph, personal timeline, and recap will appear again when you turn it back on. Posts you write while it is off will not be analyzed, even after you turn it back on.',
+	activityAnalysisOpenSettings: 'Open activity analysis settings',
+	bridgeMoodActivityPaused: 'Activity analysis is off, so your mood graph cannot be brought over.',
 	botReplyLengthLabel: 'Reply length',
 	botReplyLengthShort: 'Short',
 	botReplyLengthNormal: 'Normal',
