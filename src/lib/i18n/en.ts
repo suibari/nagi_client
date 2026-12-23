@@ -1913,7 +1913,7 @@ export const en: Messages = {
 		'Shows “Live” next to Space in the menu while someone is talking in Space. When this is off, the Space menu item stays.',
 	botAutomationVideoSelection: 'Featured in videos',
 	botAutomationVideoSelectionHelp:
-		'Bot-tan may feature posts that got a strong response in its nightly videos, with the display name. When this is off, neither your Nagi nor your Bluesky posts are picked. On Bluesky, you can also turn this off by telling Bot-tan “don’t feature me in videos”.',
+		'Bot-tan may feature posts that moved it in its nightly videos, with the display name. When this is off, neither your Nagi nor your Bluesky posts are picked. On Bluesky, you can also turn this off by telling Bot-tan “don’t feature me in videos”.',
 	botAutomationLoadFailed: 'Could not load the Bot-tan automatic feature settings',
 	botAutomationSaveFailed: 'Could not save the setting. Please try again.',
 	botAutomationUnavailable: 'Some settings are not available yet. Please reopen this page later.',
