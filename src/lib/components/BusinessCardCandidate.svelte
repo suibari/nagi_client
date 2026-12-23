@@ -8,7 +8,7 @@
 	import { i18n, m } from '$lib/i18n/i18n.svelte';
 
 	/**
-	 * 名刺の候補と「これにする／名刺をやめる」（NOTIFY-18・PROFILE-25）。
+	 * 名刺の候補と「これにする／名刺を非表示にする」（NOTIFY-18・PROFILE-25）。
 	 * 通知の一覧と設定の名刺のページの両方で使う。
 	 */
 	let {
@@ -20,7 +20,7 @@
 		candidate: BusinessCardCandidateView;
 		/** 名前・アバター・登録日を借りる本人のプロフィール。 */
 		profile: Pick<ProfileDetail, 'did' | 'handle' | 'displayName' | 'avatar' | 'joinedAt'>;
-		/** 今出している名刺があるか。やめるときの説明を変える。 */
+		/** 今出している名刺があるか。非表示にするときの説明を変える。 */
 		hasCurrentCard?: boolean;
 		ondecided: (decision: CandidateDecision) => void;
 	} = $props();

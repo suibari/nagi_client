@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
-// PROFILE-25・NOTIFY-18・API-46: 名刺の候補を選ぶ・やめる、名刺の ON/OFF。
+// PROFILE-25・NOTIFY-18・API-46: 名刺の候補を選ぶ・非表示にする、名刺の ON/OFF。
 const ME = 'did:plc:playwright-business-card';
 const bot = { did: 'did:plc:bot', handle: 'bot.nagi.example', displayName: 'botたん', isBot: true };
 const required = { readPositions: [], emojiFavorites: [], feedTabs: [] };
@@ -146,18 +146,18 @@ test('choosing the candidate in notifications publishes it and removes the row',
 	await expect(page.getByRole('button', { name: 'これにする' })).toHaveCount(0);
 });
 
-test('stopping asks once, turns the card off, and points to the settings', async ({ page }) => {
+test('hiding asks once, turns the card off, and points to the settings', async ({ page }) => {
 	const { saved } = await open(page, {
 		featureSwitches: ALL_ON,
 		businessCardCandidate: CANDIDATE,
 		card: { comment: '前のひとこと', tagline: '前の紹介', tags: ['前'] },
 	});
 	await page.getByRole('link', { name: 'Open notifications' }).click();
-	await page.getByRole('button', { name: '名刺をやめる' }).click();
-	// 今の名刺がある人には、それも消えて戻らないことを先に示す。
-	await expect(page.getByText(/今の名刺とひとこともプロフィールから消えます/)).toBeVisible();
+	await page.getByRole('button', { name: '名刺を非表示にする' }).click();
+	// 今の名刺がある人には、それも表示されなくなることを先に示す。
+	await expect(page.getByText(/今の名刺とひとことが表示されなくなります/)).toBeVisible();
 	expect(saved).toEqual([]);
-	await page.getByRole('button', { name: 'やめる', exact: true }).click();
+	await page.getByRole('button', { name: '非表示にする', exact: true }).click();
 	await expect.poll(() => saved).toEqual([{ featureSwitches: { businessCard: false } }]);
 	await expect(page.getByRole('link', { name: '名刺の設定を開く' })).toBeVisible();
 });

@@ -97,7 +97,7 @@
 	let cardDialogOpen = $state(false);
 	/** 名刺の候補（NOTIFY-18）に重ねる本人のプロフィール。候補の通知があるときだけ読む。 */
 	let ownProfile = $state<ProfileDetail>();
-	/** 候補を選んだ・やめた結果。通知からその行を外し、代わりに結果を1行出す。 */
+	/** 候補を選んだ・非表示にした結果。通知からその行を外し、代わりに結果を1行出す。 */
 	let candidateResult = $state<CandidateDecision>();
 	const relativeTimeBase = Date.now();
 	/** 通知カード全体がリンクなので、サムネはギャラリー無しの素の img で並べる。 */
@@ -196,9 +196,9 @@
 	});
 	function onCandidateDecided(decision: CandidateDecision) {
 		candidateResult = decision;
-		// 選んだ・やめた・置き換わっていた候補の通知は、AppView ももう返さない。
+		// 選んだ・非表示にした・置き換わっていた候補の通知は、AppView ももう返さない。
 		items = items.filter((item) => item.type !== 'cardCandidate');
-		// 選んだ名刺と、やめたあとの名刺の有無を出し直す。
+		// 選んだ名刺と、非表示にしたあとの名刺の有無を出し直す。
 		notificationCard = undefined;
 		ownProfile = undefined;
 		void reload();

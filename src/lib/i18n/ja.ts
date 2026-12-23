@@ -1962,8 +1962,7 @@ export const ja = {
 	businessCardHelp:
 		'botたんがあなたの投稿から名刺とひとことの候補を作ります。候補は「これにする」を押すまでプロフィールに表示されません。',
 	businessCardLabel: '名刺を使う',
-	businessCardSwitchHelp:
-		'止めると、今の名刺とひとことがプロフィールから消え、新しい候補も作りません。',
+	businessCardSwitchHelp: '切ると、今の名刺とひとことが表示されなくなり、新しい候補も作りません。',
 	businessCardCandidateHeading: '新しい名刺の候補',
 	businessCardNoCandidate:
 		'いまは選べる候補がありません。新しい候補ができると、通知とこのページでお知らせします。',
@@ -1971,7 +1970,7 @@ export const ja = {
 	businessCardResumedStatus:
 		'名刺を使っています。新しい候補を作っていますので、できあがるまでお待ちください。',
 	businessCardAcceptedStatus: '名刺を更新しました。',
-	businessCardStoppedStatus: '名刺をやめました。この設定からいつでも再開できます。',
+	businessCardStoppedStatus: '名刺を非表示にしました。この設定からいつでも再開できます。',
 	businessCardReplacedStatus:
 		'新しい候補ができていたため、選んだ候補は反映していません。新しい候補をご確認ください。',
 	businessCardNotesHeading: 'ご確認ください',
@@ -1986,12 +1985,12 @@ export const ja = {
 	cardCandidateCommentLabel: 'botたんのひとこと',
 	cardCandidateNote: '「これにする」を押すまで、プロフィールには表示されません。',
 	cardCandidateAccept: 'これにする',
-	cardCandidateStop: '名刺をやめる',
+	cardCandidateStop: '名刺を非表示にする',
 	cardCandidateStopConfirm:
-		'名刺をやめると、新しい候補も作らなくなります。設定からいつでも再開できます。',
+		'非表示にすると、新しい候補も作らなくなります。設定からいつでも再開できます。',
 	cardCandidateStopConfirmWithCard:
-		'名刺をやめると、今の名刺とひとこともプロフィールから消えます。設定から再開できますが、今の名刺は戻りません。',
-	cardCandidateStopConfirmButton: 'やめる',
+		'今の名刺とひとことが表示されなくなります。設定からいつでも再開できます。',
+	cardCandidateStopConfirmButton: '非表示にする',
 	cardCandidateSaveFailed: '保存できませんでした。もう一度お試しください。',
 	cardCandidateOpenSettings: '名刺の設定を開く',
 	radioPausedTitle: 'botたんラジオを止めています',

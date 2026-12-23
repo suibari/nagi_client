@@ -1928,7 +1928,7 @@ export const en: Messages = {
 		'Bot-tan makes candidates for your name card and comment from your posts. A candidate does not appear on your profile until you select "Use this".',
 	businessCardLabel: 'Use a name card',
 	businessCardSwitchHelp:
-		'Turning this off removes your current name card and comment from your profile, and no new candidates are made.',
+		'Turning this off hides your current name card and comment, and no new candidates are made.',
 	businessCardCandidateHeading: 'New name card candidate',
 	businessCardNoCandidate:
 		'There is no candidate to choose right now. When a new one is ready, we will let you know in Notifications and on this page.',
@@ -1937,7 +1937,7 @@ export const en: Messages = {
 		'Your name card is on. A new candidate is being made, so please wait until it is ready.',
 	businessCardAcceptedStatus: 'Your name card has been updated.',
 	businessCardStoppedStatus:
-		'Your name card is turned off. You can turn it back on here at any time.',
+		'Your name card is now hidden. You can turn it back on here at any time.',
 	businessCardReplacedStatus:
 		'A newer candidate was made, so the one you chose was not applied. Please check the new candidate.',
 	businessCardNotesHeading: 'Please note',
@@ -1953,12 +1953,12 @@ export const en: Messages = {
 	cardCandidateCommentLabel: "Bot-tan's comment",
 	cardCandidateNote: 'This does not appear on your profile until you select "Use this".',
 	cardCandidateAccept: 'Use this',
-	cardCandidateStop: 'Stop using a name card',
+	cardCandidateStop: 'Hide name card',
 	cardCandidateStopConfirm:
-		'If you stop, no new candidates will be made. You can turn it back on in Settings at any time.',
+		'If you hide it, no new candidates will be made. You can turn it back on in Settings at any time.',
 	cardCandidateStopConfirmWithCard:
-		'If you stop, your current name card and comment will also be removed from your profile. You can turn it back on in Settings, but your current name card will not come back.',
-	cardCandidateStopConfirmButton: 'Stop',
+		'Your current name card and comment will no longer be shown. You can turn it back on in Settings at any time.',
+	cardCandidateStopConfirmButton: 'Hide',
 	cardCandidateSaveFailed: 'Could not save. Please try again.',
 	cardCandidateOpenSettings: 'Open name card settings',
 	radioPausedTitle: 'Bot-tan Radio is off',

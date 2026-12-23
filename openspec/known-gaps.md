@@ -802,6 +802,6 @@ ChromiumのE2Eテストで、開くまで引かないこと・送るのが URI �
 
 確認：2026-12-23、change [add-business-card-approval](changes/add-business-card-approval/design.md)（bot-tan-core #406）
 
-- 確認した範囲：候補から名刺を作ること、置き換わった候補の判定は単体テストで確かめた。通知画面の候補・やめる確認・設定の「名刺」・名刺を止めたプロフィールは、AppViewをモックした画面のE2Eと、ライト・ダーク、PC・スマホの幅の見た目で確かめた。サーバー側は bot-tan-core の使い捨てのPostgresのテストで、選ぶまでプロフィールが変わらないことを確かめた。
+- 確認した範囲：候補から名刺を作ること、置き換わった候補の判定は単体テストで確かめた。通知画面の候補・非表示の確認・設定の「名刺」・名刺を止めたプロフィールは、AppViewをモックした画面のE2Eと、ライト・ダーク、PC・スマホの幅の見た目で確かめた。サーバー側は bot-tan-core の使い捨てのPostgresのテストで、選ぶまでプロフィールが変わらないことを確かめた。
 - 未確認：AppViewのデプロイと、表 `nagi.actor_card_candidates`・列 `withdrawn_at`・通知の種類 `cardCandidate` の本番への適用（bot-tan-core、クライアントより先、[API-37](specs/appview-protocol/spec.md#api-37)）。それまでは名刺のスイッチを押せず、候補も出ない（[API-38](specs/appview-protocol/spec.md#api-38)）。
 - 未確認：アバターのホバーで名刺を出さないことは、AppViewがプロフィールに名刺を返さないことに頼っており、画面では確かめていない。別の端末で選んだ結果は、次に読み直すまで反映されない。
