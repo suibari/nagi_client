@@ -205,6 +205,20 @@ NagiのサーバーへのOAuthは `prompt=create` を付ける。付けないと
 - 通知はレート制限の待ちと同じ置き方で、下の要素を押せるようにする。エラーではなく状態なので赤系にせず、`aria-live="polite"` で読み上げる（常に置く枠に `role="status"` を付けると、ほかの状態の表示と見分けにくくなる）。初めての訪問者には出さない。
 - 計測のイベントは増やさない。やり直しで回復したら `oauth_restore_recovered`、使えないと分かったら `oauth_restore_failed` を送る。
 
+### D18: 返らない起動時の復元は20秒で待つのをやめ、確認中のままやり直す
+
+**課題**：起動時の復元（ライブラリの `init()`・`restore(did)`）が失敗で終わらず、返らないまま止まると、D17のやり直しにも入らず、「確認しています…」とスピナーが無言で続いた（[Issue #514](https://github.com/suibari/nagi_client/issues/514)、change [timeout-startup-session-restore](../../changes/timeout-startup-session-restore/design.md)）。ライブラリはアカウントごとのWeb Lockを取ってからトークンを更新するが、Lockの待ちにも、更新の通信にも上限が無い。 [AUTH-02](spec.md#auth-02)
+
+**採用判断**：目印があり、認可から戻ったときでない起動時の復元は、20秒で待つのをやめる（`STARTUP_RESTORE_TIMEOUT_MS`。認可の開始の打ち切り、D13と同じ長さ）。打ち切りは一時的な失敗として扱い、未ログインと確定せずにD17のやり直しへ入る。案内は「ログイン状態の確認に時間がかかっているため、まだ確認できていません。自動で確認を続けます。」で、サーバーは名指ししない。やり直しの復元は同時に1本だけにし、前の復元が終わっていなければそれを待つ。待ちは毎回20秒で打ち切る。打ち切った復元が後から成功したら、その結果を使ってログイン済みにする。
+
+**理由と制約**：
+
+- 打ち切るのは待つ側だけで、元の復元は止めない。ライブラリは更新の通信やLockの待ちに signal を受けない。止めないことで、遅れた成功をそのまま使える。
+- やり直しのたびに `restore` を呼ぶと、返らない復元の後ろにLockの順番待ちが積み上がる。同時に1本だけにすれば、ボタンを何度押しても待ちは増えない。同じタブの更新の通信が返らない場合は、やり直しでは直らない。Lockを奪うと更新のトークンを二重に使う危険があるので、奪わない。
+- 打ち切りはエラーから宛先が分からず、端末の中のLockの待ちで止まっていることもある。サーバーが正常なのに「接続できない」と出すと障害の場所を取り違えるので、時間がかかっていることだけを伝える。認可サーバーを端末に覚えておけば名指しできるが、端末に新しい情報を保存することになるので、今はしない。やり直しが宛先の分かる失敗で終われば、D17の名指しの案内に切り替わる。
+- 打ち切ったときは、すぐの補助（`restore(did, false)`）を待たずに案内を出す。補助も同じLockを待つだけで、案内が遅れるため。
+- 認可から戻ったときと、目印が無いときは打ち切らない。やり直す先が無く、打ち切っても未ログインと確定するしかないため。
+
 ## 実装の入口
 
 現在のコードを調べるための入口。行番号は管理せず、ファイル内の処理名・責務で探す。ファイル移動時はこの一覧を更新する。
@@ -212,7 +226,7 @@ NagiのサーバーへのOAuthは `prompt=create` を付ける。付けないと
 | ファイル                                                                                                  | 探す処理・責務                                               |
 | --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
 | [src/lib/oauth/session.svelte.ts](../../../src/lib/oauth/session.svelte.ts)                               | サインイン、復元、サインアウト、switchAccount、forgetAccount |
-| [src/lib/oauth/restore-retry.ts](../../../src/lib/oauth/restore-retry.ts)                                 | 起動時の復元のやり直しの判定と待ち合わせ                     |
+| [src/lib/oauth/restore-retry.ts](../../../src/lib/oauth/restore-retry.ts)                                 | 起動時の復元の打ち切り、やり直しの判定と待ち合わせ           |
 | [src/lib/components/SessionRestoreNotice.svelte](../../../src/lib/components/SessionRestoreNotice.svelte) | 確認中・やり直し中の通知                                     |
 | [src/lib/oauth/client.ts](../../../src/lib/oauth/client.ts)                                               | buildScope / getOAuthClient / forgetSession                  |
 | [src/lib/oauth/deployment.ts](../../../src/lib/oauth/deployment.ts)                                       | resolveOAuthDeployment                                       |

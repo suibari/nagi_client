@@ -1286,6 +1286,8 @@ export const en: Messages = {
 		`Could not reach the Bluesky server (${p.host}) to check your login status. Please wait a while for it to recover. We will keep trying automatically.`,
 	oauthRestoreWaitingOffline:
 		'You seem to be offline, so your login status could not be checked. We will keep trying when you are back online.',
+	oauthRestoreWaitingSlow:
+		'Checking your login status is taking longer than usual, so it has not been confirmed yet. We will keep checking automatically.',
 	oauthRestoreRetryNow: 'Check again',
 	loginFederateLabel: 'Link with Bluesky',
 	loginFederateNote:
