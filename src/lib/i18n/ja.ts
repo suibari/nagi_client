@@ -1854,7 +1854,7 @@ export const ja = {
 	displayNameLabel: '表示名',
 	bioLabel: '自己紹介',
 	save: '保存',
-	settingsBotNameTitle: 'botたんからの呼び方',
+	settingsBotNameTitle: 'botたんからの呼ばれ方',
 	settingsBotNameDescription: 'botたんにどう呼んでほしいかを決める',
 	botNameHelp:
 		'botたんがあなたを呼ぶときの名前です。決めていないときは表示名で呼びます。会話の中で「◯◯って呼んで」と伝えたときも、ここに保存されます。',
@@ -1866,9 +1866,9 @@ export const ja = {
 	botNameSaved: '保存しました。',
 	botNameClear: '解除して表示名に戻す',
 	botNameTooLong: (p: { max: number }) => `${p.max}文字以内で入力してください`,
-	botNameLoadFailed: '呼び方を読み込めませんでした',
-	botNameSaveFailed: '呼び方を保存できませんでした',
-	botNameLoginRequired: '呼び方を設定するにはログインしてください。',
+	botNameLoadFailed: '呼ばれ方を読み込めませんでした',
+	botNameSaveFailed: '呼ばれ方を保存できませんでした',
+	botNameLoginRequired: '呼ばれ方を設定するにはログインしてください。',
 	settingsBotDiaryDayTitle: '日記を書く時間',
 	settingsBotDiaryDayDescription: 'botたんに、あなたのタイムゾーンと1日の区切りを教える',
 	diaryDayHelp:
