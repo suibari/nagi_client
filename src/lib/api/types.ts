@@ -834,7 +834,14 @@ export type PreferencesView = {
 	featureSwitches?: Partial<FeatureSwitches>;
 };
 /** 本人が止められる機能の名前（API-44）。AppView の NAGI_FEATURE_SWITCHES と同じ。 */
-export type NagiFeatureSwitch = 'activityAnalysis';
+export type NagiFeatureSwitch =
+	| 'activityAnalysis'
+	| 'drawingGift'
+	| 'postAssist'
+	| 'autoReaction'
+	| 'radio'
+	| 'spacesBadge'
+	| 'videoSelection';
 /** true＝使う。 */
 export type FeatureSwitches = Record<NagiFeatureSwitch, boolean>;
 /** 日記の「1日」を決める設定。AppView の本人用の設定にだけあり、公開されない。 */

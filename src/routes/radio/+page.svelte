@@ -8,6 +8,13 @@
 	import { radio } from '$lib/radio/radio.svelte';
 	import { m } from '$lib/i18n/i18n.svelte';
 	import { session, oauthReady } from '$lib/oauth/session.svelte';
+	import { featureEnabled, featureSwitchesSettledFor } from '$lib/preferences/feature-switches';
+
+	// RADIO-05。止めているかを確かめるまでは履歴を読まない（確かめられなかったときは開く）。
+	const radioEnabled = featureEnabled('radio');
+	const switchesSettled = $derived(
+		Boolean($session) && $featureSwitchesSettledFor === $session?.did,
+	);
 
 	let tracks = $state<RadioTrack[]>([]);
 	let cursor = $state<string>();
@@ -51,7 +58,7 @@
 			location.href = '/login';
 			return;
 		}
-		if (loadedFor === did) return;
+		if (!switchesSettled || !$radioEnabled || loadedFor === did) return;
 		loadedFor = did;
 		requestId++;
 		loading = false;
@@ -62,7 +69,17 @@
 </script>
 
 <PageHeader title={m.radioTitle()} />
-{#if $session}
+{#if $session && !switchesSettled}
+	<Spinner />
+{:else if $session && !$radioEnabled}
+	<section class="radio-paused" aria-labelledby="radio-paused-title">
+		<h2 id="radio-paused-title">{m.radioPausedTitle()}</h2>
+		<p>{m.radioPausedBody()}</p>
+		<Button variant="secondary" size="sm" href="/settings/bot-automation"
+			>{m.botAutomationOpenSettings()}</Button
+		>
+	</section>
+{:else if $session}
 	<div class="radio-history">
 		<p class="radio-description">{m.radioDescription()}</p>
 		{#key loadedFor}
@@ -86,6 +103,26 @@
 {/if}
 
 <style>
+	.radio-paused {
+		display: grid;
+		justify-items: start;
+		gap: 0.75rem;
+		margin: 1.5rem 1rem;
+		padding: 1.25rem;
+		border: 1px solid var(--line);
+		border-radius: var(--radius-m);
+		background: var(--bg-raised);
+	}
+	.radio-paused h2 {
+		margin: 0;
+		font-size: 1rem;
+	}
+	.radio-paused p {
+		margin: 0;
+		color: var(--text-muted);
+		font-size: 0.9rem;
+		line-height: 1.6;
+	}
 	.radio-history {
 		display: grid;
 		gap: 20px;

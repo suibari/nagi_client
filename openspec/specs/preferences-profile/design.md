@@ -240,6 +240,14 @@ PDSの対応は、spaceの権限を持たないトークンでの `com.atproto.s
 
 **理由と制約**：止めていた期間の記録と、止めているあいだの材料・表示の除外はAppViewが受け持つ。クライアントが入口を消し損ねても、止めた人の結果は返らない。逆に、読めないときに入口を消すと使っている人から機能が消えるので、こちらへは倒さない。記録の途中削除は置かず、全データ削除（[PROFILE-09](spec.md#profile-09)）だけで消す。
 
+### D20: botたんの自動機能は #407 の機能のスイッチに名前を足す
+
+**課題**：プレゼントのお絵描き・おたすけ・自動リアクション・ラジオ・Spaceの開催中の印・動画選出を、使いたくない人が止められなかった（bot-tan-core #405）。
+
+**採用判断**：機能のスイッチ（[API-44](../appview-protocol/spec.md#api-44)）に6つの名前を足し（[API-45](../appview-protocol/spec.md#api-45)）、設定の「botたんの自動機能」で1つずつ保存する（[PROFILE-23](spec.md#profile-23)）。絵文字の候補はおたすけの一部として扱い、別の名前で出さない。change [add-bot-automation-switches](../../changes/add-bot-automation-switches/design.md)（2026-12-23）。
+
+**理由と制約**：正本は bot-tan-core の `affirmative_bot.feature_opt_outs`。動画選出は DID 単位で Bluesky の投稿にも効くので、表は Nagi の外に置く。止めているあいだの生成・投稿の停止はサーバーが受け持つ。
+
 ## 実装の入口
 
 現在のコードを調べるための入口。行番号は管理せず、ファイル内の処理名・責務で探す。ファイル移動時はこの一覧を更新する。
@@ -268,6 +276,7 @@ PDSの対応は、spaceの権限を持たないトークンでの `com.atproto.s
 | [src/routes/settings/bluesky-bridge/+page.svelte](../../../src/routes/settings/bluesky-bridge/+page.svelte)                                 | 引き継ぎの設定画面                               |
 | [src/lib/preferences/feature-switches.ts](../../../src/lib/preferences/feature-switches.ts)                                                 | 止めた機能の状態と、メニューの絞り込み           |
 | [src/routes/settings/activity-analysis/+page.svelte](../../../src/routes/settings/activity-analysis/+page.svelte)                           | アクティビティ解析の設定                         |
+| [src/routes/settings/bot-automation/+page.svelte](../../../src/routes/settings/bot-automation/+page.svelte)                                 | botたんの自動機能の設定                          |
 
 ## 出典と変更時の扱い
 

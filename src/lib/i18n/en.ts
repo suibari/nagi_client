@@ -1887,6 +1887,41 @@ export const en: Messages = {
 		'Your diary, mood graph, personal timeline, and recap will appear again when you turn it back on. Posts you write while it is off will not be analyzed, even after you turn it back on.',
 	activityAnalysisOpenSettings: 'Open activity analysis settings',
 	bridgeMoodActivityPaused: 'Activity analysis is off, so your mood graph cannot be brought over.',
+	settingsBotAutomationTitle: 'Bot-tan automatic features',
+	settingsBotAutomationDescription:
+		'Choose whether to use gift drawings, Helper Bot-tan, automatic reactions, the radio, and more',
+	botAutomationHelp:
+		'Choose what Bot-tan does on its own without being asked. Changes take effect right away.',
+	botAutomationGroupReactions: 'Reactions from Bot-tan',
+	botAutomationGroupWriting: 'While writing',
+	botAutomationGroupMenu: 'Menu',
+	botAutomationGroupPublic: 'Featuring your posts',
+	botAutomationDrawingGift: 'Gift drawings',
+	botAutomationDrawingGiftHelp:
+		'When a post shows strong feelings, Bot-tan gives you a drawing with your name on it (up to one a day). When this is off, drawings being prepared or drawn are not given either. Drawings you ask for are still drawn.',
+	botAutomationAutoReaction: 'Automatic reactions',
+	botAutomationAutoReactionHelp:
+		'Bot-tan adds one emoji reaction before replying and after its Zenkatsu review. This includes the welcome reaction on your first post.',
+	botAutomationPostAssist: 'Helper Bot-tan',
+	botAutomationPostAssistHelp:
+		'When you pause while writing, your draft is sent to the server and Bot-tan says a few words. When this is off, your drafts are not sent.',
+	botAutomationRadio: 'Bot-tan Radio',
+	botAutomationRadioHelp:
+		'Bot-tan picks songs from your posts and sends them with a comment. When this is off, Radio leaves the menu and no new songs are picked. Your past songs are kept.',
+	botAutomationSpacesBadge: 'Live label on Space',
+	botAutomationSpacesBadgeHelp:
+		'Shows “Live” next to Space in the menu while someone is talking in Space. When this is off, the Space menu item stays.',
+	botAutomationVideoSelection: 'Featured in videos',
+	botAutomationVideoSelectionHelp:
+		'Bot-tan may feature posts that moved it in its nightly videos, with the display name. When this is off, neither your Nagi nor your Bluesky posts are picked.',
+	botAutomationLoadFailed: 'Could not load the Bot-tan automatic feature settings',
+	botAutomationSaveFailed: 'Could not save the setting. Please try again.',
+	botAutomationUnavailable: 'Some settings are not available yet. Please reopen this page later.',
+	botAutomationLoginRequired: 'Please sign in to set up Bot-tan automatic features.',
+	botAutomationOpenSettings: 'Open Bot-tan automatic feature settings',
+	radioPausedTitle: 'Bot-tan Radio is off',
+	radioPausedBody:
+		'No new songs are being picked. Your past songs are kept and will be shown again when you turn it back on.',
 	botReplyLengthLabel: 'Reply length',
 	botReplyLengthShort: 'Short',
 	botReplyLengthNormal: 'Normal',

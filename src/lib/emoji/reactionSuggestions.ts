@@ -6,6 +6,7 @@ import {
 } from '$lib/api/appview';
 import type { EmojiExplanationText, EmojiView } from '$lib/api/types';
 import { withoutMutedEmojis } from '$lib/mute/mutes.svelte';
+import { currentFeatureEnabled } from '$lib/preferences/feature-switches';
 import { isAppviewOwnedUri } from '$lib/post/appview-uri';
 import { emojiExplanations } from './explanations';
 import { withoutHiddenEmojis } from './hiddenEmoji';
@@ -65,6 +66,8 @@ export class ReactionSuggestions {
 		private readonly fetcher: Fetcher = suggestEmojis,
 		private readonly explanations: ExplanationCache = emojiExplanations,
 		private readonly now: () => number = Date.now,
+		/** おたすけを止めているあいだは「おすすめ」の行ごと出さない（EMOJI-15）。 */
+		private readonly enabled: () => boolean = () => currentFeatureEnabled('postAssist'),
 	) {}
 
 	/** パレットを開いたときに呼ぶ。中断されたときだけ投げる。 */
@@ -74,6 +77,7 @@ export class ReactionSuggestions {
 		exclude: readonly string[];
 		signal?: AbortSignal;
 	}): Promise<Exclude<ReactionSuggestionState, { kind: 'loading' }>> {
+		if (!this.enabled()) return { kind: 'unavailable' };
 		const exclude = new Set(opts.exclude);
 		const key = `${opts.viewer} ${opts.uri}`;
 		const cached = this.#cache.get(key);
