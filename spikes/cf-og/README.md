@@ -1,0 +1,41 @@
+# Cloudflare移行スパイク（#532）
+
+[調査メモ](../../docs/cloudflare-migration-plan.md) の数値を出したコード。**本番には使わない。deployもしない**（`wrangler dev` と `wrangler deploy --dry-run` だけを使う。Cloudflareのアカウントには接続しない）。
+
+| ファイル                                                                     | 役割                                                                                                                                                        |
+| ---------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `prepare-og.mjs`                                                             | `@vercel/og` 1.0.1 の edge 版を `vendor/og/` に写し、workerd で動かない2か所（トップレベルの `fetch(import.meta.url)`、`process.env.NODE_ENV`）を書き換える |
+| `worker.ts`                                                                  | static assets＋Worker の入口。`api/*.tsx`・`api/spa.ts`・`api/missing-asset.ts` を変更せずに呼ぶ                                                            |
+| `adapter.ts`                                                                 | Vercel の `req.query`/`res.setHeader` 形式を `Request`/`Response` に包む                                                                                    |
+| `vercel-routes.ts`                                                           | `vercel.json` の rewrites/headers を Worker 側で解釈する                                                                                                    |
+| `gen-cf-config.mjs`                                                          | `vercel.json` の headers/redirects を `build/_headers`・`build/_redirects` に写す                                                                           |
+| `memo-fetch.ts`・`fixtures.ts`                                               | 計測用。外部取得を2回目からメモリで返す。本番にデータが無いふりかえり・おみくじは固定データ                                                                 |
+| `bench-node-entry.ts`・`bench-workerd.mjs`・`bench-spa-entry.ts`・`diff.mjs` | CPU時間・所要時間・画素差の計測                                                                                                                             |
+
+## 手順
+
+```sh
+# リポジトリのルートで、本番の AppView を使って静的ビルドを作る（.env.local より環境変数が優先される）
+PUBLIC_APPVIEW_URL=https://nagi-api.suibari.com PUBLIC_APPVIEW_DIRECT=false \
+  PUBLIC_VAPID_KEY= PUBLIC_UMAMI_WEBSITE_ID= npx vite build
+
+cd spikes/cf-og
+npm install
+node prepare-og.mjs
+node gen-cf-config.mjs                      # build/_headers と build/_redirects を書く
+npx wrangler deploy --dry-run --outdir dist # バンドルサイズ
+npx wrangler dev --port 8799 &              # ローカル workerd
+
+# 現行と同じ Node 版で基準値を取る
+npx esbuild bench-node-entry.ts --bundle --platform=node --format=esm --jsx=automatic \
+  --outfile=dist-node/bench.mjs --external:@vercel/og \
+  --banner:js="import{createRequire}from'module';const require=createRequire(import.meta.url);"
+node dist-node/bench.mjs
+node bench-workerd.mjs          # workerd 側（wrangler dev に送る）
+node diff.mjs                   # 画素差。結果と PNG は ~/.cache/cf532/ に出る
+
+npx esbuild bench-spa-entry.ts --bundle --platform=node --format=esm --outfile=dist-node/spa.mjs
+node dist-node/spa.mjs          # /api/spa のメタ差し替えの CPU
+```
+
+計測では本番の AppView・Google Fonts・Bluesky CDN・jsDelivr（Twemoji）へ読み取りの GET を送る。

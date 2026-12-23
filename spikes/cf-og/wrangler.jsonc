@@ -1,0 +1,17 @@
+// スパイク専用。deploy しない（wrangler dev と --dry-run だけで使う）。
+{
+	"name": "nagi-client-spike",
+	"main": "worker.ts",
+	"compatibility_date": "2026-12-01",
+	"assets": {
+		"directory": "../../build",
+		"binding": "ASSETS",
+		"html_handling": "auto-trailing-slash",
+		"not_found_handling": "none",
+		"run_worker_first": ["/blog/did:*"],
+	},
+	"alias": { "@vercel/og": "./vendor/og/index.js" },
+	"rules": [{ "type": "Data", "globs": ["**/*.ttf"], "fallthrough": true }],
+	"tsconfig": "./tsconfig.json",
+	"workers_dev": false,
+}

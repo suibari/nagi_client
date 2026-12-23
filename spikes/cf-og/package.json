@@ -1,0 +1,13 @@
+{
+	"name": "nagi-cf-og-spike",
+	"private": true,
+	"description": "Cloudflare移行スパイク（#532）。本番には使わない",
+	"license": "MIT",
+	"type": "module",
+	"devDependencies": {
+		"esbuild": "^0.28.2",
+		"pixelmatch": "^8.0.0",
+		"pngjs": "^7.0.0",
+		"wrangler": "^4.177.0"
+	}
+}
