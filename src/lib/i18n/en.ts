@@ -1929,8 +1929,7 @@ export const en: Messages = {
 	botAutomationLoginRequired: 'Please sign in to set up Bot-tan automatic features.',
 	botAutomationOpenSettings: 'Open Bot-tan automatic feature settings',
 	settingsCardTitle: 'Nagi name card',
-	settingsCardDescription:
-		'Choose whether to show the name card Bot-tan makes from your posts',
+	settingsCardDescription: 'Choose whether to show the name card Bot-tan makes from your posts',
 	cardSettingsHelp:
 		'Bot-tan makes candidates for your name card and comment from your posts. A candidate does not appear on your profile until you select "Use this".',
 	cardSettingsLabel: 'Use a name card',
