@@ -187,7 +187,7 @@ test('一覧では詳細を引かず、くわしくでダイアログを開い�
 	expect(await page.evaluate(() => window.scrollY)).toBe(scroll);
 	// 背景は統一の半透明の黒、パネルは不透明。
 	expect(await dialog.evaluate((el) => getComputedStyle(el, '::backdrop').backgroundColor)).toBe(
-		'rgba(0, 0, 0, 0.45)',
+		'rgba(0, 0, 0, 0.6)',
 	);
 	expect(await dialog.evaluate((el) => getComputedStyle(el).backgroundColor)).not.toMatch(
 		/rgba\(.*, 0(\.\d+)?\)$/,
