@@ -278,6 +278,7 @@ Cache Rulesの扱い：#530の `/api/blob` のルールは移行後に効かな�
 - AppView（nagi-api）・PDSの移行、SSR化はしていない（issueの範囲外）。
 - Cloudflare本番でのCPU時間・起動時間（resvgのwasm 1.4MBの初期化が起動時間の上限1秒に収まるか）は、アカウントへのデプロイが要るため測っていない。ローカルでは問題なかった。Paidに上げた後、nagi-devで確かめる。
 - 同じリポジトリに2つのWorkerをつなぐ設定（D3a）、本番のアセット配信での `:` の扱い（差1）、Vercelのデプロイフックによる再ビルドがGitHubのDeployments記録に入るかは未確認。
+- static assets付きWorkerをroute（D5a）で動かしたときに、アセット配信とWorkerの振り分けがCustom Domainのときと同じになるかは、文書で確かめきれていない。nagi-devをrouteで載せて先に確かめる。
 - Vercelの利用規約にHobbyの商用利用制限があるかは、Fair useのページでは確認できなかった（案Bに関わる）。
 - お知らせの文面は含めない。切り替えまで、利用者から見える変化は無い想定。
 
