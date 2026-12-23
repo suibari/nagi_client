@@ -232,6 +232,14 @@ PDSの対応は、spaceの権限を持たないトークンでの `com.atproto.s
 
 **理由と制約**：返事の設定は読み込んだ値との差だけを送るので、表示の条件だけに頼らず保存の処理でも読み込めたDIDを確かめる。読めていない状態で送ると、既定値との差が上書きになる。新しい文言は足さない（オーナー承認、2026-12-20）。使っているアプリの設定（`ProfileAppsSetting.svelte`）はDIDを受け取り、セッションがあるときだけ描かれるので、この形にはしていない。アカウントの切り替えは画面全体を読み込み直す（AUTH-11）ので、同じページのままDIDが変わる場面は通常の操作では起きない。DIDが変わったときの扱いは防御として置く。
 
+### D19: 機能のスイッチは機能の名前ごとの真偽値で受け渡し、メニューの項目に名前を持たせる
+
+**課題**：日記・感情グラフ・年表・ふりかえり・関心テーマは本人の投稿から作るが、使いたくない人が止める方法が無かった（bot-tan-core #407）。続く #405・#406 でも、機能ごとに止める設定が増える。
+
+**採用判断**：AppViewの設定に `featureSwitches`（機能の名前から真偽値）を足し、保存は変えた機能だけを送る（[API-44](../appview-protocol/spec.md#api-44)）。クライアントの値は `$lib/preferences/feature-switches` の1つのストアが持ち、起動時の設定の取得と保存の応答から取り込む。端末には保存せず、アカウントを替えたら既定（すべて使う）へ戻す。止めているかを読めないあいだは止めない。ナビの項目には `feature` を書き、表示の直前に外す（[UI-27](../ui-platform/spec.md#ui-27)）。直接開いたページは、起動時の取得を終えるまで中身を読まない（[DIARY-13](../diary-trilines/spec.md#diary-13)）。change [add-activity-analysis-switch](../../changes/add-activity-analysis-switch/design.md)（2026-12-23）。
+
+**理由と制約**：止めていた期間の記録と、止めているあいだの材料・表示の除外はAppViewが受け持つ。クライアントが入口を消し損ねても、止めた人の結果は返らない。逆に、読めないときに入口を消すと使っている人から機能が消えるので、こちらへは倒さない。記録の途中削除は置かず、全データ削除（[PROFILE-09](spec.md#profile-09)）だけで消す。
+
 ## 実装の入口
 
 現在のコードを調べるための入口。行番号は管理せず、ファイル内の処理名・責務で探す。ファイル移動時はこの一覧を更新する。
@@ -258,6 +266,8 @@ PDSの対応は、spaceの権限を持たないトークンでの `com.atproto.s
 | [src/lib/components/WelcomeTutorialHost.svelte](../../../src/lib/components/WelcomeTutorialHost.svelte)                                     | 引き継ぎの案内とチュートリアルの順序             |
 | [src/lib/bluesky-bridge/follows.ts](../../../src/lib/bluesky-bridge/follows.ts)                                                             | フォローの読み取り・候補の選定・取り込み         |
 | [src/routes/settings/bluesky-bridge/+page.svelte](../../../src/routes/settings/bluesky-bridge/+page.svelte)                                 | 引き継ぎの設定画面                               |
+| [src/lib/preferences/feature-switches.ts](../../../src/lib/preferences/feature-switches.ts)                                                 | 止めた機能の状態と、メニューの絞り込み           |
+| [src/routes/settings/activity-analysis/+page.svelte](../../../src/routes/settings/activity-analysis/+page.svelte)                           | アクティビティ解析の設定                         |
 
 ## 出典と変更時の扱い
 

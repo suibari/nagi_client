@@ -1,12 +1,14 @@
 <script lang="ts">
 	import { tick } from 'svelte';
 	import { page } from '$app/state';
-	import { handleNavClick, isActive, isMenuActive, type NavMenu } from './nav';
+	import { handleNavClick, isActive, isMenuActive, visibleMenuItems, type NavMenu } from './nav';
+	import { featureSwitches } from '$lib/preferences/feature-switches';
 	import Icon from './Icon.svelte';
 	import NavBadge from './NavBadge.svelte';
 
 	let { menu }: { menu: NavMenu } = $props();
 	const notice = $derived(menu.notice);
+	const visibleItems = $derived(visibleMenuItems(menu, $featureSwitches));
 
 	let open = $state(false);
 	let trigger = $state<HTMLButtonElement>();
@@ -98,7 +100,7 @@
 			style:left="{position.left}px"
 			onkeydown={keydown}
 		>
-			{#each menu.items as item (item.href)}
+			{#each visibleItems as item (item.href)}
 				<a
 					href={item.href}
 					role="menuitem"

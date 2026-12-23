@@ -780,3 +780,12 @@ ChromiumのE2Eテストで、開くまで引かないこと・送るのが URI �
 - 未確認：AppViewのデプロイとlexiconの公開（bot-tan-core、クライアントより先、[API-37](specs/appview-protocol/spec.md#api-37)）。それまではクライアントは候補を出さず、ひとことだけを出す（[API-38](specs/appview-protocol/spec.md#api-38)）。
 - 未確認：本番の絵文字と実際の埋め込みで、日本語・英語の書きかけに合う候補が出るか。しきい値（0.48）は #380 の評価の合成した文（日英各10本）から決めた値で、英語の文は10本中4本にしか候補が出ず、距離だけでは外れを防ぎきれない（日本語で 0.383 の外れがある）。運用で詰める（[API-39](specs/appview-protocol/spec.md#api-39)）。
 - 未確認：iOS Safari・Android Chromeの実機で、候補を押してもキーボードが閉じず、キャレットが保たれること。スクリーンリーダーの実機での読み上げ。
+
+## アクティビティ解析のスイッチの確認境界
+
+確認：2026-12-23、change [add-activity-analysis-switch](changes/add-activity-analysis-switch/design.md)（bot-tan-core #407）
+
+- 確認した範囲：スイッチの値の取り込み（知らない機能の名前・真偽値でない値の無視、同じアカウントの再試行で値を保つこと、アカウントの切り替えで既定へ戻すこと）、PC・スマホのメニューから「アクティビティ」を外すこと、まとめた点に年表の更新を数えないこと、引き継ぎの `activity_analysis_paused` の分類は単体テストで確かめた。設定画面・止めているときのメニュー・`/diary` の案内は、AppViewをモックした画面で、ライト・ダーク、PC・スマホの幅で見た目を確かめた。AppView側は bot-tan-core #410 の単体テストと使い捨てのPostgresのテストで確かめた。
+- 未確認：AppViewのデプロイと、表 `nagi.activity_analysis_pauses` の本番への適用（bot-tan-core、クライアントより先、[API-37](specs/appview-protocol/spec.md#api-37)）。それまではスイッチを押せず、メニューもこれまでどおり出る（[API-38](specs/appview-protocol/spec.md#api-38)）。
+- 未確認：別の端末で止めた結果は、次に設定を読み直すまで反映されない。起動直後の設定の取得を終えるまでの一瞬、メニューに「アクティビティ」が出る（中身はAppViewが返さない）。
+- 残した項目：プライバシーポリシーへの追記は、オーナーの確認後に別に行う。

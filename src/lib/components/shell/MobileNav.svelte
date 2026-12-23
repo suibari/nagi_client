@@ -9,7 +9,9 @@
 		isActive,
 		handleNavClick,
 		navHref,
+		visibleNavGroups,
 	} from './nav';
+	import { featureSwitches } from '$lib/preferences/feature-switches';
 	import { session } from '$lib/oauth/session.svelte';
 	import { m } from '$lib/i18n/i18n.svelte';
 	import Icon from './Icon.svelte';
@@ -77,7 +79,7 @@
 				>
 			</header>
 			<nav class="mobile-menu-list" aria-label={m.navMenu()}>
-				{#each mobileMenuGroups as group, groupIndex}
+				{#each visibleNavGroups(mobileMenuGroups, $featureSwitches) as group, groupIndex}
 					{#if groupIndex > 0}<div class="mobile-menu-divider" role="separator"></div>{/if}
 					{#each group as item (item.href)}
 						<a

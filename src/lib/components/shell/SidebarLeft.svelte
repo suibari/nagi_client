@@ -1,6 +1,14 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import { desktopNavGroups, isActive, isNavMenu, handleNavClick, navHref } from './nav';
+	import {
+		desktopNavGroups,
+		isActive,
+		isNavMenu,
+		handleNavClick,
+		navHref,
+		visibleNavGroups,
+	} from './nav';
+	import { featureSwitches } from '$lib/preferences/feature-switches';
 	import { m } from '$lib/i18n/i18n.svelte';
 	import Icon from './Icon.svelte';
 	import NavBadge from './NavBadge.svelte';
@@ -20,7 +28,7 @@
 		><img class="mark" src="/nagi_icon.png" alt="" /><span>Nagi</span></a
 	>
 	<nav class="side-nav" aria-label={m.mainNavAria()}>
-		{#each desktopNavGroups as group, groupIndex}
+		{#each visibleNavGroups(desktopNavGroups, $featureSwitches) as group, groupIndex}
 			{#if groupIndex > 0}<div class="side-nav-divider" role="separator"></div>{/if}
 			{#each group as item (isNavMenu(item) ? item.id : item.href)}
 				{#if isNavMenu(item)}

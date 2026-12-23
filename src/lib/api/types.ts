@@ -830,7 +830,13 @@ export type PreferencesView = {
 	showProfileApps?: boolean;
 	/** アプリごとの表示の設定（API-28）。旧 AppView は返さない。 */
 	profileAppChoices?: ProfileAppChoice[];
+	/** 本人が止められる機能の状態（API-44）。旧 AppView は返さない＝すべて使う。 */
+	featureSwitches?: Partial<FeatureSwitches>;
 };
+/** 本人が止められる機能の名前（API-44）。AppView の NAGI_FEATURE_SWITCHES と同じ。 */
+export type NagiFeatureSwitch = 'activityAnalysis';
+/** true＝使う。 */
+export type FeatureSwitches = Record<NagiFeatureSwitch, boolean>;
 /** 日記の「1日」を決める設定。AppView の本人用の設定にだけあり、公開されない。 */
 export type DiaryDayPreferences = {
 	/** Nagi を開いたときに送ったこの端末（または別の端末）のタイムゾーン。 */
@@ -936,6 +942,8 @@ export type PutPreferencesInput = {
 	showProfileApps?: boolean;
 	/** 1アプリだけ出す・止める。ほかのアプリの状態は変わらない（API-28）。 */
 	profileAppChoice?: { id: string; shown: boolean };
+	/** 送った機能だけを変える（API-44）。 */
+	featureSwitches?: Partial<FeatureSwitches>;
 };
 
 export type DraftLinkCard = { uri: string; title: string; description?: string };
