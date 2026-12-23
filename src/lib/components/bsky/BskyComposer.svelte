@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { errorTextMessage, type ErrorText } from '$lib/errors/failure-message';
+	import ServiceStatusLink from '$lib/components/ServiceStatusLink.svelte';
 	import type { MentionSelection } from '$lib/atproto/facets';
 	import { preparePostDraft, type LinkCardDraft } from '$lib/atproto/records';
 	import { applyBskyGates, checkBskyTarget, type BskyTargetStatus } from '$lib/bsky/agent';
@@ -12,7 +14,7 @@
 	import { MAX_IMAGE_COUNT, type ImageAttachment } from '$lib/images';
 	import { session } from '$lib/oauth/session.svelte';
 	import { composerHost, type BskyComposeTarget } from '$lib/post/composer-host.svelte';
-	import { postSubmissionErrorMessage } from '$lib/post/submission-error';
+	import { postSubmissionFailure } from '$lib/post/submission-error';
 	import ComposerTargetCard from '../ComposerTargetCard.svelte';
 	import Button from '../Button.svelte';
 	import ComposerEditor from '../ComposerEditor.svelte';
@@ -41,7 +43,7 @@
 	let linkCardLoading = $state<string[]>([]);
 	let imageProcessing = $state(false);
 	let busy = $state(false);
-	let error = $state('');
+	let error = $state<ErrorText>('');
 	let discardOpen = $state(false);
 	let gates = $state<BskyGateSettings>({ ...DEFAULT_BSKY_GATES });
 	let imagePicker = $state<ImageAttachmentPicker>();
@@ -134,7 +136,7 @@
 				return;
 			}
 			console.warn('[BskyComposer] post failed', cause);
-			error = postSubmissionErrorMessage(cause);
+			error = postSubmissionFailure(cause);
 		} finally {
 			busy = false;
 			onsendingchange?.(false);
@@ -211,7 +213,8 @@
 		</details>
 	{/if}
 
-	{#if error}<p class="error" role="alert">{error}</p>{/if}
+	{#if error}<p class="error" role="alert">{errorTextMessage(error)}</p>
+		<ServiceStatusLink failure={error} />{/if}
 
 	<div class="composer-foot">
 		<div class="composer-status bsky-composer-status">

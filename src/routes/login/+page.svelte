@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ServiceStatusLink from '$lib/components/ServiceStatusLink.svelte';
 	import { afterNavigate } from '$app/navigation';
 	import { page } from '$app/state';
 	import { parseSignupCtaPageType, type SignupCtaPageType } from '$lib/analytics/signup-page-type';
@@ -12,7 +13,7 @@
 		signIn,
 		signUp,
 	} from '$lib/oauth/session.svelte';
-	import { failureMessage } from '$lib/errors/failure-message';
+	import { describeFailure, errorTextMessage, type ErrorText } from '$lib/errors/failure-message';
 	import { authStartServer, serverForUrl } from '$lib/errors/failure-server';
 	import { isNagiSignupOpen, signupHostUrl, type SignupHost } from '$lib/oauth/signup-hosts';
 	import { m } from '$lib/i18n/i18n.svelte';
@@ -51,7 +52,7 @@
 	let openingSignupHosts = $state(false);
 	let nagiSignupOpen = $state(false);
 	let nagiSignupCheck: Promise<boolean> | undefined;
-	let signupError = $state('');
+	let signupError = $state<ErrorText>('');
 	let signupHeading = $state<HTMLHeadingElement>();
 	let createAccountButton = $state<HTMLElement>();
 	// standard.site は常に認可し、このスイッチは任意の Bluesky 連携（クロスポストとフィード閲覧）だけを扱う。
@@ -113,9 +114,9 @@
 			const login = action === 'login';
 			const lead = login ? m.loginStartLead() : m.signupStartLead();
 			const checkHandle = m.loginStartCheckHandle();
-			const message = isAuthNavigationCancelled(error)
+			const failure: ErrorText = isAuthNavigationCancelled(error)
 				? m.failureRetry({ lead })
-				: failureMessage(
+				: describeFailure(
 						error,
 						lead,
 						login
@@ -127,8 +128,8 @@
 								}
 							: { server: serverForUrl(signupHostUrl(action)) },
 					);
-			if (login) oauthError.set(message);
-			else signupError = message;
+			if (login) oauthError.set(failure);
+			else signupError = failure;
 		} finally {
 			busy = null;
 		}
@@ -181,7 +182,8 @@
 			onclick={() => void submit('login')}
 			>{busy === 'login' ? m.loginRedirecting() : m.loginSubmit()}</Button
 		>
-		{#if $oauthError}<p class="error auth-error" role="alert">{$oauthError}</p>{/if}
+		{#if $oauthError}<p class="error auth-error" role="alert">{errorTextMessage($oauthError)}</p>
+			<ServiceStatusLink failure={$oauthError} />{/if}
 	</section>
 	<section class="account-path signup-path" aria-labelledby="login-signup-title">
 		{#if choosingSignupHost}
@@ -227,7 +229,8 @@
 				{busy === 'bluesky' ? m.loginSignupRedirecting() : 'Bluesky'}
 				<span aria-hidden="true">→</span>
 			</Button>
-			{#if signupError}<p class="error auth-error" role="alert">{signupError}</p>{/if}
+			{#if signupError}<p class="error auth-error" role="alert">{errorTextMessage(signupError)}</p>
+				<ServiceStatusLink failure={signupError} />{/if}
 			<Button
 				class="signup-back"
 				variant="ghost"

@@ -236,7 +236,7 @@ PDSの対応は、spaceの権限を持たないトークンでの `com.atproto.s
 
 **課題**：日記・感情グラフ・年表・ふりかえり・関心テーマは本人の投稿から作るが、使いたくない人が止める方法が無かった（bot-tan-core #407）。続く #405・#406 でも、機能ごとに止める設定が増える。
 
-**採用判断**：AppViewの設定に `featureSwitches`（機能の名前から真偽値）を足し、保存は変えた機能だけを送る（[API-44](../appview-protocol/spec.md#api-44)）。クライアントの値は `$lib/preferences/feature-switches` の1つのストアが持ち、起動時の設定の取得と保存の応答から取り込む。端末には保存せず、アカウントを替えたら既定（すべて使う）へ戻す。止めているかを読めないあいだは止めない。ナビの項目には `feature` を書き、表示の直前に外す（[UI-27](../ui-platform/spec.md#ui-27)）。直接開いたページは、起動時の取得を終えるまで中身を読まない（[DIARY-13](../diary-trilines/spec.md#diary-13)）。change [add-activity-analysis-switch](../../changes/add-activity-analysis-switch/design.md)（2026-12-23）。
+**採用判断**：AppViewの設定に `featureSwitches`（機能の名前から真偽値）を足し、保存は変えた機能だけを送る（[API-44](../appview-protocol/spec.md#api-44)）。クライアントの値は `$lib/preferences/feature-switches` の1つのストアが持ち、起動時の設定の取得と保存の応答から取り込む。端末には保存せず、アカウントを替えたら既定（すべて使う）へ戻す。止めているかを読めないあいだは止めない。ナビの項目には `feature` を書き、表示の直前に外す（[UI-28](../ui-platform/spec.md#ui-28)）。直接開いたページは、起動時の取得を終えるまで中身を読まない（[DIARY-13](../diary-trilines/spec.md#diary-13)）。change [add-activity-analysis-switch](../../changes/add-activity-analysis-switch/design.md)（2026-12-23）。
 
 **理由と制約**：止めていた期間の記録と、止めているあいだの材料・表示の除外はAppViewが受け持つ。クライアントが入口を消し損ねても、止めた人の結果は返らない。逆に、読めないときに入口を消すと使っている人から機能が消えるので、こちらへは倒さない。記録の途中削除は置かず、全データ削除（[PROFILE-09](spec.md#profile-09)）だけで消す。
 

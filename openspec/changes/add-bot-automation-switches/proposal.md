@@ -25,7 +25,7 @@ botたんが自動で行う機能（プレゼントのお絵描き・おたす�
 
 - `preferences-profile` — PROFILE-23を加える。
 - `appview-protocol` — API-45を加える。
-- `ui-platform` — UI-28を加える。
+- `ui-platform` — UI-29を加える。
 - `radio` — RADIO-05を加える。
 - `post-composer` — POST-18を加える。
 - `emoji-tags` — EMOJI-21を加える。

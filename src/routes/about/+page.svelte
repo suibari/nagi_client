@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { serviceStatusUrl } from '$lib/service-status';
 	import { observeSignupCta, onSignupCtaClick } from '$lib/analytics/signup-cta.svelte';
 	import Button from '$lib/components/Button.svelte';
 	import {
@@ -457,7 +458,11 @@
 			<img src="/suibari_logo.png" alt="suibari.com" width="737" height="158" />
 		</a>
 		<div class="legal-links">
-			<a href="/terms">{m.termsLink()}</a><a href="/privacy">{m.privacyLink()}</a>
+			<a href="/terms">{m.termsLink()}</a><a href="/privacy">{m.privacyLink()}</a><a
+				href={serviceStatusUrl()}
+				target="_blank"
+				rel="noreferrer noopener">{m.serviceStatusLink()}</a
+			>
 		</div>
 	</footer>
 </div>

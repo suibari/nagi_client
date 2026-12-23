@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { errorTextMessage } from '$lib/errors/failure-message';
+	import ServiceStatusLink from '$lib/components/ServiceStatusLink.svelte';
 	import Spinner from '$lib/components/Spinner.svelte';
 	import ThreadUnit from '$lib/components/ThreadUnit.svelte';
 	import FeedTabBar from '$lib/components/shell/FeedTabBar.svelte';
@@ -63,7 +65,10 @@
 		{:else if !feed || (feed.loading && !feed.items.length)}
 			<Spinner />
 		{:else if feed.error && !feed.items.length}
-			<p class="state error">{feed.error}</p>
+			<div class="state error">
+				<span role="alert">{errorTextMessage(feed.error)}</span>
+				<ServiceStatusLink failure={feed.error} />
+			</div>
 		{:else if !feed.items.length}
 			<p class="state">{m.feedTabsPreviewEmpty()}</p>
 		{:else}

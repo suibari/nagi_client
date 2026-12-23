@@ -95,6 +95,7 @@ export const ja = {
 	feedReadDivider: 'ここまで読んだ',
 	feedContinue: '前回の続きへ',
 	feedContinueDismiss: '前回の続きの案内を閉じる',
+	feedLoadLead: '投稿を読み込めませんでした。',
 	feedContinueLead: '前回の続きまで読み込めませんでした。',
 	feedContinueMoveToLoaded: '読み込めたところへ移動',
 	feedGapLoad: 'あいだの投稿を読み込む',
@@ -234,6 +235,9 @@ export const ja = {
 	termsLink: '利用規約',
 	privacyLink: 'プライバシーポリシー',
 	aboutLink: 'Nagiについて',
+	// ステータスページへのリンク（UI-27）。フッターと、失敗の文言の近く。
+	serviceStatusLink: '稼働状況',
+	serviceStatusView: '稼働状況を見る',
 
 	// about page — ヒーロー
 	aboutHeroEyebrow: 'AT Protocol上の全肯定SNS',
@@ -501,6 +505,12 @@ export const ja = {
 	videoErrorSize: '300MB以下の動画を選択してください',
 	videoErrorDuration: '10分以内の動画を選択してください',
 	videoErrorMetadata: 'この動画を読み込めませんでした',
+	videoErrorMetadataDecode: (p: { code?: number }) =>
+		`この動画を読み込めませんでした。このブラウザでは再生できない形式の可能性があります${p.code ? `（MediaError ${p.code}）` : ''}`,
+	videoErrorMetadataTimeout:
+		'この動画を読み込めませんでした。読み込みが15秒以内に終わりませんでした',
+	videoErrorMetadataNoPicture: 'この動画を読み込めませんでした。映像が見つかりませんでした',
+	videoErrorMetadataNoDuration: 'この動画を読み込めませんでした。動画の長さを取得できませんでした',
 	videoErrorLimit: '今日送れる動画の上限に達しました。明日もう一度お試しください',
 	videoErrorScope: '動画を送るには、権限を更新して再ログインしてください',
 	videoUploadLead: '動画を送信できませんでした。',
@@ -1314,6 +1324,8 @@ export const ja = {
 		`Blueskyのサーバー（${p.host}）に接続できないため、ログイン状態を確認できていません。復旧までしばらくお待ちください。自動で確認を続けます。`,
 	oauthRestoreWaitingOffline:
 		'インターネットに接続されていないため、ログイン状態を確認できていません。接続が戻ると、自動で確認を続けます。',
+	oauthRestoreWaitingSlow:
+		'ログイン状態の確認に時間がかかっているため、まだ確認できていません。自動で確認を続けます。しばらくたっても変わらないときは、タブを閉じて開き直してください。',
 	oauthRestoreRetryNow: 'もう一度確認する',
 	loginBrowse: 'ログインせずに見る',
 	// クロスポストとブログ公開の権限は入口でまとめて渡し、どちらを実際に使うかは

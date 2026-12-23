@@ -16,11 +16,13 @@ vi.mock('./diagnostics', async (importOriginal) => ({
 }));
 
 import { FetchRequestError, FetchResponseError, OAuthResponseError } from '@atproto/oauth-client';
+import { errorTextMessage } from '$lib/errors/failure-message';
 import { failedRequestHost } from '$lib/errors/failure-server';
 import {
 	isRetryableRestoreFailure,
 	RESTORE_RETRY_DELAYS_MS,
-	restoreWaitingMessage,
+	STARTUP_RESTORE_TIMEOUT_MS,
+	describeRestoreWaiting,
 	retryRestoreNow,
 } from './restore-retry';
 import {
@@ -69,6 +71,7 @@ beforeEach(() => {
 	session.set(null);
 	oauthReady.set(false);
 	oauthError.set(null);
+	restoreWaiting.set(null);
 	const storage = new Map<string, string>([['nagi.did', DID]]);
 	vi.stubGlobal('localStorage', {
 		getItem: (key: string) => storage.get(key) ?? null,
@@ -213,7 +216,7 @@ describe('initOAuth on a temporary failure', () => {
 		expect(get(session)).toBeNull();
 		expect(get(oauthReady)).toBe(true);
 		expect(get(restoreWaiting)).toBeNull();
-		expect(get(oauthError)).toBe(
+		expect(errorTextMessage(get(oauthError))).toBe(
 			'ログイン状態を確認できませんでした。もう一度ログインしてから、お試しください。',
 		);
 		expect(diagnostics.reportOAuthDiagnostic.mock.calls.map(([event]) => event)).toEqual([
@@ -227,7 +230,7 @@ describe('initOAuth on a temporary failure', () => {
 		await initOAuth();
 		expect(oauth.restore).toHaveBeenCalledTimes(1);
 		expect(get(oauthReady)).toBe(true);
-		expect(get(oauthError)).toBe(
+		expect(errorTextMessage(get(oauthError))).toBe(
 			'ログイン状態を確認できませんでした。もう一度ログインしてから、お試しください。',
 		);
 	});
@@ -237,7 +240,7 @@ describe('initOAuth on a temporary failure', () => {
 		await initOAuth();
 		expect(oauth.restore).not.toHaveBeenCalled();
 		expect(get(oauthReady)).toBe(true);
-		expect(get(oauthError)).toBe(
+		expect(errorTextMessage(get(oauthError))).toBe(
 			'ログイン状態を確認できませんでした。もう一度ログインしてから、お試しください。',
 		);
 	});
@@ -248,7 +251,7 @@ describe('initOAuth on a temporary failure', () => {
 		await initOAuth();
 		expect(oauth.restore).not.toHaveBeenCalled();
 		expect(get(oauthReady)).toBe(true);
-		expect(get(oauthError)).toBe(
+		expect(errorTextMessage(get(oauthError))).toBe(
 			'ログイン状態を確認できませんでした。サーバーに接続できないため、時間をおいて、もう一度お試しください。',
 		);
 	});
@@ -260,9 +263,151 @@ describe('initOAuth on a temporary failure', () => {
 		await initOAuth();
 		expect(oauth.restore).toHaveBeenCalledTimes(1);
 		expect(get(oauthReady)).toBe(true);
-		expect(get(oauthError)).toBe(
+		expect(errorTextMessage(get(oauthError))).toBe(
 			'ログインを完了できませんでした。サーバーに接続できないため、時間をおいて、もう一度お試しください。',
 		);
+	});
+});
+
+describe('initOAuth when the restore never returns', () => {
+	const SLOW = { kind: 'slow', host: null } as const;
+	const never = () => new Promise<never>(() => {});
+	/** 外から解決できる復元。 */
+	function deferred<T>() {
+		let resolve!: (value: T) => void;
+		let reject!: (error: unknown) => void;
+		const promise = new Promise<T>((ok, ng) => {
+			resolve = ok;
+			reject = ng;
+		});
+		return { promise, resolve, reject };
+	}
+
+	it('waits 10 seconds, then shows the notice with the retry button instead of logging out', async () => {
+		expect(STARTUP_RESTORE_TIMEOUT_MS).toBe(10_000);
+		oauth.init.mockReturnValue(never());
+		oauth.restore.mockReturnValue(never());
+		void initOAuth();
+		await advance(STARTUP_RESTORE_TIMEOUT_MS - 1);
+		expect(get(restoreWaiting)).toBeNull();
+		await advance(1);
+		expect(get(restoreWaiting)).toEqual(SLOW);
+		expect(get(oauthReady)).toBe(false);
+		expect(get(session)).toBeNull();
+		expect(get(oauthError)).toBeNull();
+		expect(errorTextMessage(describeRestoreWaiting(SLOW))).toBe(
+			'ログイン状態の確認に時間がかかっているため、まだ確認できていません。自動で確認を続けます。しばらくたっても変わらないときは、タブを閉じて開き直してください。',
+		);
+		await advance(10 * 60_000);
+		expect(get(oauthReady)).toBe(false);
+		expect(get(restoreWaiting)).toEqual(SLOW);
+	});
+
+	it('uses the late result of the first restore and clears the notice', async () => {
+		const first = deferred<{ session: OAuthSession }>();
+		oauth.init.mockReturnValue(first.promise);
+		const done = initOAuth();
+		await advance(STARTUP_RESTORE_TIMEOUT_MS);
+		expect(get(restoreWaiting)).toEqual(SLOW);
+		first.resolve({ session: account });
+		await done;
+		expect(get(session)).toBe(account);
+		expect(get(oauthReady)).toBe(true);
+		expect(get(restoreWaiting)).toBeNull();
+		expect(get(oauthError)).toBeNull();
+		// 起動時の復元を待っている間は、別の復元を重ねない。
+		expect(oauth.restore).not.toHaveBeenCalled();
+	});
+
+	it('uses the late result even when it arrives during a later wait', async () => {
+		const first = deferred<{ session: OAuthSession }>();
+		oauth.init.mockReturnValue(first.promise);
+		const done = initOAuth();
+		// 起動時の上限 + やり直しの待ち + やり直しの上限を過ぎても、まだ返らない。
+		await advance(STARTUP_RESTORE_TIMEOUT_MS + 5_000 + STARTUP_RESTORE_TIMEOUT_MS + 1_000);
+		expect(get(restoreWaiting)).toEqual(SLOW);
+		first.resolve({ session: account });
+		await done;
+		expect(get(session)).toBe(account);
+		expect(get(restoreWaiting)).toBeNull();
+		expect(oauth.restore).not.toHaveBeenCalled();
+	});
+
+	it('restores on retry once the first restore has failed after the timeout', async () => {
+		const first = deferred<{ session: OAuthSession }>();
+		oauth.init.mockReturnValue(first.promise);
+		oauth.restore.mockResolvedValueOnce(account);
+		const done = initOAuth();
+		await advance(STARTUP_RESTORE_TIMEOUT_MS);
+		first.reject(networkError());
+		await advance(0);
+		expect(get(oauthReady)).toBe(false);
+		retryRestoreNow();
+		await done;
+		expect(oauth.restore).toHaveBeenCalledTimes(1);
+		expect(oauth.restore).toHaveBeenCalledWith(DID, false);
+		expect(get(session)).toBe(account);
+		expect(get(restoreWaiting)).toBeNull();
+	});
+
+	it('does not stack restores on repeated retries while one is still pending', async () => {
+		oauth.init.mockRejectedValue(networkError());
+		const second = deferred<OAuthSession>();
+		oauth.restore.mockRejectedValueOnce(networkError()).mockReturnValueOnce(second.promise);
+		const done = initOAuth();
+		await advance(0);
+		expect(get(restoreWaiting)).toEqual(UNAVAILABLE);
+		retryRestoreNow();
+		await advance(STARTUP_RESTORE_TIMEOUT_MS);
+		expect(get(restoreWaiting)).toEqual(SLOW);
+		for (let i = 0; i < 3; i++) {
+			retryRestoreNow();
+			await advance(1_000);
+		}
+		await advance(10 * 60_000);
+		// 2回目の復元が返るまで、3回目を呼ばない（Web Lock の待ちを積まない）。
+		expect(oauth.restore).toHaveBeenCalledTimes(2);
+		// 待ちの途中で返っても、その結果を使い、新しく呼び直さない。
+		second.resolve(account);
+		await done;
+		expect(oauth.restore).toHaveBeenCalledTimes(2);
+		expect(get(session)).toBe(account);
+		expect(get(restoreWaiting)).toBeNull();
+	});
+
+	it('names the server when a retry fails with a known destination', async () => {
+		const first = deferred<{ session: OAuthSession }>();
+		oauth.init.mockReturnValue(first.promise);
+		oauth.restore.mockRejectedValueOnce(metadataUnavailable('bsky.social'));
+		void initOAuth();
+		await advance(STARTUP_RESTORE_TIMEOUT_MS);
+		first.reject(networkError());
+		await advance(0);
+		retryRestoreNow();
+		await advance(0);
+		expect(get(restoreWaiting)).toEqual({ kind: 'unavailable', host: 'bsky.social' });
+	});
+
+	it('does not show any notice when the restore returns quickly', async () => {
+		oauth.init.mockResolvedValue({ session: account });
+		await initOAuth();
+		await advance(STARTUP_RESTORE_TIMEOUT_MS * 2);
+		expect(get(session)).toBe(account);
+		expect(get(restoreWaiting)).toBeNull();
+		expect(oauth.restore).not.toHaveBeenCalled();
+	});
+
+	it('does not time out on the OAuth callback or without a remembered account', async () => {
+		const first = deferred<{ session: OAuthSession }>();
+		vi.stubGlobal('location', { pathname: '/oauth/callback' });
+		oauth.init.mockReturnValue(first.promise);
+		const done = initOAuth();
+		await advance(STARTUP_RESTORE_TIMEOUT_MS * 2);
+		expect(get(restoreWaiting)).toBeNull();
+		expect(get(oauthReady)).toBe(false);
+		first.resolve({ session: account });
+		await done;
+		expect(get(session)).toBe(account);
 	});
 });
 
@@ -286,21 +431,31 @@ describe('restore waiting notice', () => {
 	});
 
 	it('names the Nagi server, a Bluesky server or the user server by host, or falls back to the generic text', () => {
-		expect(restoreWaitingMessage({ kind: 'unavailable', host: 'pds.nagi.nexus' })).toBe(
-			'Nagiのサーバーに接続できないため、ログイン状態を確認できていません。復旧までしばらくお待ちください。自動で確認を続けます。',
-		);
-		expect(restoreWaitingMessage({ kind: 'unavailable', host: 'bsky.social' })).toBe(
-			'Blueskyのサーバー（bsky.social）に接続できないため、ログイン状態を確認できていません。復旧までしばらくお待ちください。自動で確認を続けます。',
-		);
-		expect(restoreWaitingMessage({ kind: 'unavailable', host: 'pds.example.com' })).toBe(
-			'ご利用のサーバー（pds.example.com）に接続できないため、ログイン状態を確認できていません。復旧までしばらくお待ちください。自動で確認を続けます。',
-		);
-		expect(restoreWaitingMessage({ kind: 'unavailable', host: null })).toBe(
-			'サーバーに接続できないため、ログイン状態を確認できていません。自動で確認を続けます。',
-		);
-		expect(restoreWaitingMessage({ kind: 'offline', host: null })).toBe(
-			'インターネットに接続されていないため、ログイン状態を確認できていません。接続が戻ると、自動で確認を続けます。',
-		);
+		expect(describeRestoreWaiting({ kind: 'unavailable', host: 'pds.nagi.nexus' })).toEqual({
+			message:
+				'Nagiのサーバーに接続できないため、ログイン状態を確認できていません。復旧までしばらくお待ちください。自動で確認を続けます。',
+			statusLink: true,
+		});
+		expect(describeRestoreWaiting({ kind: 'unavailable', host: 'bsky.social' })).toEqual({
+			message:
+				'Blueskyのサーバー（bsky.social）に接続できないため、ログイン状態を確認できていません。復旧までしばらくお待ちください。自動で確認を続けます。',
+			statusLink: false,
+		});
+		expect(describeRestoreWaiting({ kind: 'unavailable', host: 'pds.example.com' })).toEqual({
+			message:
+				'ご利用のサーバー（pds.example.com）に接続できないため、ログイン状態を確認できていません。復旧までしばらくお待ちください。自動で確認を続けます。',
+			statusLink: false,
+		});
+		expect(describeRestoreWaiting({ kind: 'unavailable', host: null })).toEqual({
+			message:
+				'サーバーに接続できないため、ログイン状態を確認できていません。自動で確認を続けます。',
+			statusLink: false,
+		});
+		expect(describeRestoreWaiting({ kind: 'offline', host: null })).toEqual({
+			message:
+				'インターネットに接続されていないため、ログイン状態を確認できていません。接続が戻ると、自動で確認を続けます。',
+			statusLink: false,
+		});
 	});
 });
 

@@ -283,12 +283,12 @@ export function syncPreferences(did: string | undefined): Promise<void> {
 	setTagFavoritesScope(did);
 	setLanguagePreferencesScope(did);
 	setModerationPreferencesScope(did);
-	// 前のアカウントの止めた機能を引き継がない。読めるまではすべて使う（UI-27）。
+	// 前のアカウントの止めた機能を引き継がない。読めるまではすべて使う（UI-28）。
 	scopeFeatureSwitches(did);
 	syncing = (async () => {
 		const view = await preferences.load();
 		if (generation !== syncGeneration || get(session)?.did !== did || syncedDid !== did) return;
-		// 読めなかったときも「確かめ終えた」とする。読めないあいだは止めない（UI-27）。
+		// 読めなかったときも「確かめ終えた」とする。読めないあいだは止めない（UI-28）。
 		if (view) adoptFeatureSwitches(view);
 		markFeatureSwitchesSettled(did);
 		if (!view) {

@@ -356,3 +356,23 @@ test('動画はサムネイルと再生ボタンで表示し、タップで hls.
 		.toBeGreaterThanOrEqual(2);
 	await expect(frame.locator('.video-error')).toHaveCount(0);
 });
+
+test('ブラウザが読み込めない動画は、理由を添えて選び直してもらう（MEDIA-03, #519）', async ({
+	page,
+}) => {
+	const calls = await mockServices(page);
+	await page.goto('/dev/e2e/video');
+	await page.getByRole('button', { name: 'Open composer' }).click();
+	const composer = page.locator('.post-modal .composer:not(.trilines-composer)');
+	await composer.locator('input[type="file"][accept*="video"]').setInputFiles({
+		name: 'trim.MOV',
+		mimeType: 'video/quicktime',
+		buffer: Buffer.from('not a movie'),
+	});
+	const attachment = composer.locator('.video-attachment');
+	await expect(attachment.getByRole('alert')).toHaveText(
+		/^この動画を読み込めませんでした。このブラウザでは再生できない形式の可能性があります（MediaError \d）$/,
+	);
+	await expect(attachment.getByRole('button', { name: 'もう一度送る' })).toHaveCount(0);
+	expect(calls.serviceAuth).toEqual([]);
+});

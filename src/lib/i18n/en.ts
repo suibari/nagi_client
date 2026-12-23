@@ -94,6 +94,7 @@ export const en: Messages = {
 	feedReadDivider: "You've read up to here",
 	feedContinue: 'Continue where you left off',
 	feedContinueDismiss: 'Dismiss the prompt to continue where you left off',
+	feedLoadLead: "Couldn't load posts.",
 	feedContinueLead: "Couldn't load back to where you left off.",
 	feedContinueMoveToLoaded: 'Go to the oldest loaded post',
 	feedGapLoad: 'Load the posts in between',
@@ -227,6 +228,8 @@ export const en: Messages = {
 	termsLink: 'Terms of Service',
 	privacyLink: 'Privacy Policy',
 	aboutLink: 'About Nagi',
+	serviceStatusLink: 'Service status',
+	serviceStatusView: 'View service status',
 
 	aboutHeroEyebrow: 'A fully affirming social network on the AT Protocol',
 	aboutHeroTitle: 'A place that makes you want to write more',
@@ -484,6 +487,12 @@ export const en: Messages = {
 	videoErrorSize: 'Choose a video of 300 MB or less',
 	videoErrorDuration: 'Choose a video of 10 minutes or less',
 	videoErrorMetadata: 'Could not read this video',
+	videoErrorMetadataDecode: (p: { code?: number }) =>
+		`Could not read this video. This browser may not support its format${p.code ? ` (MediaError ${p.code})` : ''}`,
+	videoErrorMetadataTimeout:
+		'Could not read this video. It did not finish loading within 15 seconds',
+	videoErrorMetadataNoPicture: 'Could not read this video. No picture was found',
+	videoErrorMetadataNoDuration: 'Could not read this video. Its length could not be read',
 	videoErrorLimit: 'You have reached today’s video upload limit. Please try again tomorrow',
 	videoErrorScope: 'Update permissions and sign in again to upload videos',
 	videoUploadLead: 'Could not upload the video.',
@@ -1284,6 +1293,8 @@ export const en: Messages = {
 		`Could not reach the Bluesky server (${p.host}) to check your login status. Please wait a while for it to recover. We will keep trying automatically.`,
 	oauthRestoreWaitingOffline:
 		'You seem to be offline, so your login status could not be checked. We will keep trying when you are back online.',
+	oauthRestoreWaitingSlow:
+		'Checking your login status is taking longer than usual, so it has not been confirmed yet. We will keep checking automatically. If nothing changes after a while, please close this tab and open it again.',
 	oauthRestoreRetryNow: 'Check again',
 	loginFederateLabel: 'Link with Bluesky',
 	loginFederateNote:

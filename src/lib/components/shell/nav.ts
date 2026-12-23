@@ -33,7 +33,7 @@ export type NavItem = {
 	iconBadge?: NavBadge;
 	/** 姉妹アプリ宛。新しいタブで開き、DID ヒントを付ける（UI-10）。 */
 	external?: boolean;
-	/** 本人が止められる機能の入口。止めているあいだはメニューから外す（UI-27）。 */
+	/** 本人が止められる機能の入口。止めているあいだはメニューから外す（UI-28）。 */
 	feature?: NagiFeatureSwitch;
 };
 /** PC の左メニューで、項目をまとめて開くポップアップ（UI-09）。 */
@@ -90,7 +90,7 @@ const diary: NavItem = {
 			get(wrappedUnread) > 0 ? m.wrappedUnreadBadgeAria() : m.chronicleUnreadBadgeAria(),
 	},
 };
-// 「開催中」の印だけを止められる。Space の項目は残す（UI-27）。
+// 「開催中」の印だけを止められる。Space の項目は残す（UI-28）。
 const spaceLiveShown = gateByFeature('spacesBadge', spaceLive);
 const space: NavItem = {
 	href: `${SSO_APPS.space}/`,
@@ -168,7 +168,7 @@ export const mobileMenuGroups: NavItem[][] = [
 ];
 export const mobileMenuItems: NavItem[] = mobileMenuGroups.flat();
 
-/** 止めた機能の項目を外したグループ（UI-27）。空になったグループは区切りごと消す。 */
+/** 止めた機能の項目を外したグループ（UI-28）。空になったグループは区切りごと消す。 */
 export const visibleNavGroups = <T extends NavEntry>(
 	groups: readonly (readonly T[])[],
 	switches: Partial<FeatureSwitches>,

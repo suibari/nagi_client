@@ -284,8 +284,8 @@ test('未ログインで解説を報告しようとするとログインへ進�
 test('取得に失敗したら、そのことと試し直す操作を示す', async ({ page }) => {
 	await mock(page, { fail: true });
 	await page.goto('/emoji?tab=guide');
-	const alert = page.locator('#emoji-panel-guide [role="alert"]');
-	await expect(alert).toContainText('えもじずかんを読み込めませんでした');
+	const alert = page.locator('#emoji-panel-guide .emoji-guide-error');
+	await expect(alert.getByRole('alert')).toContainText('えもじずかんを読み込めませんでした');
 	await expect(alert.getByRole('button', { name: 'もう一度' })).toBeVisible();
 });
 

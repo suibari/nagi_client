@@ -2,7 +2,7 @@
 	import { onMount } from 'svelte';
 	import { oauthReady, session, type OAuthSession } from '$lib/oauth/session.svelte';
 
-	/** botたんの自動機能のスイッチの確認用（PROFILE-23・UI-27・RADIO-05）。AppView は e2e で差し替える。 */
+	/** botたんの自動機能のスイッチの確認用（PROFILE-23・UI-28・RADIO-05）。AppView は e2e で差し替える。 */
 	let ready = $state(false);
 	onMount(() =>
 		oauthReady.subscribe((restored) => {

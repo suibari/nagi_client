@@ -1,5 +1,7 @@
 <script lang="ts">
-	import { reauthFailureMessage } from '$lib/oauth/reauthorize-failure';
+	import { errorTextMessage, type ErrorText } from '$lib/errors/failure-message';
+	import ServiceStatusLink from '$lib/components/ServiceStatusLink.svelte';
+	import { reauthFailure } from '$lib/oauth/reauthorize-failure';
 	import Button from '$lib/components/Button.svelte';
 	import Spinner from '$lib/components/Spinner.svelte';
 	import { portal } from '$lib/actions/portal';
@@ -12,7 +14,7 @@
 	let { onclose }: { onclose: () => void } = $props();
 
 	let busy = $state(false);
-	let error = $state('');
+	let error = $state<ErrorText>('');
 	let cancelButton = $state<HTMLElement>();
 	onMount(() => cancelButton?.focus());
 
@@ -25,7 +27,7 @@
 			// クロスポストの保留フラグは立てない。権限を足すだけで「Blueskyにも」を勝手に有効にしない。
 			await signIn($session.did, { ...(await grantedOptIns()), crosspost: true });
 		} catch (cause) {
-			error = reauthFailureMessage(cause);
+			error = reauthFailure(cause);
 			busy = false;
 		}
 	}
@@ -48,7 +50,8 @@
 	>
 		<h2 id="bsky-permission-title">{m.bskyPermissionTitle()}</h2>
 		<p>{m.bskyPermissionBody()}</p>
-		{#if error}<p class="delete-error" role="alert">{error}</p>{/if}
+		{#if error}<p class="delete-error" role="alert">{errorTextMessage(error)}</p>
+			<ServiceStatusLink failure={error} />{/if}
 		<div class="delete-actions">
 			<Button
 				variant="secondary"

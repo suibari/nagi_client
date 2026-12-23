@@ -7,14 +7,15 @@
 	import BluemojiMedia from '$lib/components/BluemojiMedia.svelte';
 	import Button from '$lib/components/Button.svelte';
 	import EmojiExplanationReportDialog from '$lib/components/EmojiExplanationReportDialog.svelte';
+	import ServiceStatusLink from '$lib/components/ServiceStatusLink.svelte';
 	import Spinner from '$lib/components/Spinner.svelte';
 	import Icon from '$lib/components/shell/Icon.svelte';
-	import { cardDetail } from '$lib/emoji/emojiCard';
+	import { cardDetail, rememberCardExplanations } from '$lib/emoji/emojiCard';
 	import { explanationText, type EmojiExplanation } from '$lib/emoji/explanations';
 	import { isFavorite } from '$lib/emoji/favorites';
 	import { hiddenReactionEmoji } from '$lib/emoji/hiddenEmoji';
 	import type { ReactionChoice } from '$lib/emoji/reactionUsage';
-	import { failureMessage } from '$lib/errors/failure-message';
+	import { describeFailure, errorTextMessage, type ErrorText } from '$lib/errors/failure-message';
 	import { NAGI_SERVER } from '$lib/errors/failure-server';
 	import { i18n, m } from '$lib/i18n/i18n.svelte';
 	import { mutes } from '$lib/mute/mutes.svelte';
@@ -51,7 +52,7 @@
 	// svelte-ignore state_referenced_locally
 	let current = $state<EmojiGuideItem>(item);
 	let detail = $state<Partial<EmojiCardView>>();
-	let error = $state('');
+	let error = $state<ErrorText>('');
 	let attempt = $state(0);
 	let reportTarget = $state<EmojiView>();
 	let dialog: HTMLDialogElement;
@@ -86,12 +87,13 @@
 		const controller = new AbortController();
 		getEmojiCard(uri, controller.signal)
 			.then((view) => {
+				rememberCardExplanations(uri, view);
 				if (controller.signal.aborted) return;
 				detail = view ?? {};
 			})
 			.catch((cause) => {
 				if (controller.signal.aborted) return;
-				error = failureMessage(cause, m.emojiCardLoadLead(), { server: NAGI_SERVER });
+				error = describeFailure(cause, m.emojiCardLoadLead(), { server: NAGI_SERVER });
 			});
 		return () => controller.abort();
 	});
@@ -203,8 +205,9 @@
 				</div>
 			{/if}
 			{#if error}
-				<div class="emoji-guide-error" role="alert" data-part="failure">
-					<p>{error}</p>
+				<div class="emoji-guide-error" data-part="failure">
+					<p role="alert">{errorTextMessage(error)}</p>
+					<ServiceStatusLink failure={error} />
 					<Button onclick={() => attempt++}>{m.retry()}</Button>
 				</div>
 			{:else if !detail}

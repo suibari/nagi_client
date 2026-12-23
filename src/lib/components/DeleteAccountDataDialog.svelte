@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { errorTextMessage, type ErrorText } from '$lib/errors/failure-message';
+	import ServiceStatusLink from './ServiceStatusLink.svelte';
 	import Button from '$lib/components/Button.svelte';
 	import { m } from '$lib/i18n/i18n.svelte';
 	let {
@@ -8,7 +10,7 @@
 		oncancel,
 	} = $props<{
 		busy: boolean;
-		error?: string;
+		error?: ErrorText;
 		onconfirm: () => void;
 		oncancel: () => void;
 	}>();
@@ -21,7 +23,8 @@
 	<div class="delete-dialog" role="dialog" aria-modal="true" aria-labelledby="delete-data-title">
 		<h2 id="delete-data-title">{m.deleteDataDialogTitle()}</h2>
 		<p>{m.deleteDataDialogBody()}</p>
-		{#if error}<p class="delete-error" role="alert">{error}</p>{/if}
+		{#if error}<p class="delete-error" role="alert">{errorTextMessage(error)}</p>
+			<ServiceStatusLink failure={error} />{/if}
 		<div class="delete-actions">
 			<Button variant="secondary" type="button" onclick={oncancel} disabled={busy}
 				>{m.cancel()}</Button

@@ -77,7 +77,7 @@ describe('dialog scrim contracts (UI-03)', () => {
 	it('defines one translucent scrim token shared by light and dark themes', () => {
 		const tokens = sources['/src/routes/styles/tokens.css'];
 		expect([...tokens.matchAll(/--scrim:\s*([^;]+);/g)].map((match) => match[1])).toEqual([
-			'rgb(0 0 0 / 0.45)',
+			'rgb(0 0 0 / 0.6)',
 		]);
 	});
 

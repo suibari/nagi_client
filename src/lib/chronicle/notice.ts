@@ -63,7 +63,7 @@ export function startChronicleNotice(): () => void {
 	let pending = false;
 	async function refresh(starting = false) {
 		const did = viewer;
-		// アクティビティ解析を止めているあいだは点を出さないので、年表も読まない（UI-27）。
+		// アクティビティ解析を止めているあいだは点を出さないので、年表も読まない（UI-28）。
 		if (!did || pending || !currentFeatureEnabled('activityAnalysis')) return;
 		pending = true;
 		const version = generation;

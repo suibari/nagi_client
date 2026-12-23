@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
-// PROFILE-23・UI-27・RADIO-05: botたんの自動機能のスイッチ。
+// PROFILE-23・UI-28・RADIO-05: botたんの自動機能のスイッチ。
 type Switches = Record<string, boolean>;
 type Stored = { featureSwitches?: Switches };
 const required = { readPositions: [], emojiFavorites: [], feedTabs: [] };

@@ -1,5 +1,7 @@
 <script lang="ts">
-	import { reauthFailureMessage } from '$lib/oauth/reauthorize-failure';
+	import { errorTextMessage, type ErrorText } from '$lib/errors/failure-message';
+	import ServiceStatusLink from './ServiceStatusLink.svelte';
+	import { reauthFailure } from '$lib/oauth/reauthorize-failure';
 	import { page } from '$app/state';
 	import { onMount } from 'svelte';
 	import { getProfiles, getBlueskyMoodImport, startBlueskyMoodImport } from '$lib/api/appview';
@@ -33,7 +35,7 @@
 	let followsAvailable = $state(true);
 	let busy = $state(false);
 	let started = $state(false);
-	let error = $state('');
+	let error = $state<ErrorText>('');
 	let needsAuthorization = $state(false);
 
 	onMount(() => {
@@ -111,7 +113,7 @@
 		try {
 			await reauthorizeBridge(`${page.url.pathname}${page.url.search}`);
 		} catch (cause) {
-			error = reauthFailureMessage(cause);
+			error = reauthFailure(cause);
 		} finally {
 			busy = false;
 		}
@@ -179,7 +181,8 @@
 		{#if needsAuthorization}
 			<p class="error" role="alert">{m.bridgeReauthNeeded()}</p>
 		{:else if error}
-			<p class="error" role="alert">{error}</p>
+			<p class="error" role="alert">{errorTextMessage(error)}</p>
+			<ServiceStatusLink failure={error} />
 		{/if}
 		<footer>
 			<Button

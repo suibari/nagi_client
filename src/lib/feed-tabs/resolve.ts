@@ -11,6 +11,7 @@ import {
 } from '$lib/api/appview';
 import type { FeedItem, TimelinePage } from '$lib/api/types';
 import { feedRead, feedReadPoint } from '$lib/feed/unread.svelte';
+import { FeedGuidanceError } from '$lib/feed/load-failure';
 import type { FeedReadPoint } from '$lib/feed/read-point.svelte';
 import type { SinceFetcher } from '$lib/feed/feed.svelte';
 import { m } from '$lib/i18n/i18n.svelte';
@@ -82,7 +83,7 @@ function homeFetcher(onAuthError: (failed: boolean) => void) {
 		} catch (error) {
 			if (error instanceof ApiRequestError && (error.status === 401 || error.status === 403)) {
 				onAuthError(true);
-				throw new Error(m.homeFeedAuthRequired());
+				throw new FeedGuidanceError(m.homeFeedAuthRequired());
 			}
 			throw error;
 		}

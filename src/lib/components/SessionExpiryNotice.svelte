@@ -1,8 +1,9 @@
 <script lang="ts">
+	import { describeFailure, errorTextMessage, type ErrorText } from '$lib/errors/failure-message';
+	import ServiceStatusLink from './ServiceStatusLink.svelte';
 	import { page } from '$app/state';
 	import Button from '$lib/components/Button.svelte';
 	import Spinner from '$lib/components/Spinner.svelte';
-	import { failureMessage } from '$lib/errors/failure-message';
 	import { authStartServer } from '$lib/errors/failure-server';
 	import { m } from '$lib/i18n/i18n.svelte';
 	import { registeredAccounts } from '$lib/oauth/accounts.svelte';
@@ -17,7 +18,7 @@
 	// AUTH-22。landing はアプリの殻の無い全幅のTOPに置くとき。
 	let { landing = false }: { landing?: boolean } = $props();
 	let busy = $state(false);
-	let error = $state('');
+	let error = $state<ErrorText>('');
 
 	const expiredAccount = $derived.by(() => {
 		const did = sessionExpiry.expired;
@@ -38,7 +39,7 @@
 			const lead = m.loginStartLead();
 			error = isAuthNavigationCancelled(cause)
 				? m.failureRetry({ lead })
-				: failureMessage(cause, lead, { server: authStartServer });
+				: describeFailure(cause, lead, { server: authStartServer });
 		} finally {
 			busy = false;
 		}
@@ -64,7 +65,8 @@
 				{m.sessionExpiryClose()}
 			</Button>
 		</div>
-		{#if error}<p class="error" role="alert">{error}</p>{/if}
+		{#if error}<p class="error" role="alert">{errorTextMessage(error)}</p>
+			<ServiceStatusLink failure={error} />{/if}
 	</aside>
 {/if}
 

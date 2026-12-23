@@ -1,10 +1,11 @@
 <script lang="ts">
 	import type { EmojiCommentView } from '$lib/api/types';
 	import { deleteEmojiComment } from '$lib/atproto/records';
-	import { failureMessage } from '$lib/errors/failure-message';
+	import { describeFailure, errorTextMessage, type ErrorText } from '$lib/errors/failure-message';
 	import { dateLocale, m } from '$lib/i18n/i18n.svelte';
 	import { session, userPdsServer } from '$lib/oauth/session.svelte';
 	import AvatarLink from './AvatarLink.svelte';
+	import ServiceStatusLink from './ServiceStatusLink.svelte';
 	import TranslateToggle from './TranslateToggle.svelte';
 	import Icon from './shell/Icon.svelte';
 
@@ -27,7 +28,7 @@
 	const own = $derived($session?.did === comment.author.did);
 	let confirming = $state(false);
 	let deleting = $state(false);
-	let error = $state('');
+	let error = $state<ErrorText>('');
 
 	const postedAt = $derived(
 		new Intl.DateTimeFormat(dateLocale(), { dateStyle: 'medium' }).format(
@@ -43,7 +44,7 @@
 			await deleteEmojiComment(comment.uri, comment.cid);
 			onremoved(comment.uri);
 		} catch (cause) {
-			error = failureMessage(cause, m.emojiCommentDeleteLead(), { server: userPdsServer });
+			error = describeFailure(cause, m.emojiCommentDeleteLead(), { server: userPdsServer });
 		} finally {
 			deleting = false;
 		}
@@ -96,7 +97,8 @@
 		/>
 	</div>
 	{#if pending}<p class="pending-note">{m.emojiCommentPendingNote()}</p>{/if}
-	{#if error}<p class="error" role="alert">{error}</p>{/if}
+	{#if error}<p class="error" role="alert">{errorTextMessage(error)}</p>
+		<ServiceStatusLink failure={error} />{/if}
 </li>
 
 <style>

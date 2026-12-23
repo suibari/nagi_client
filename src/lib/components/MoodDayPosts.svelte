@@ -1,5 +1,7 @@
 <script lang="ts">
-	import { reauthFailureMessage } from '$lib/oauth/reauthorize-failure';
+	import { errorTextMessage, type ErrorText } from '$lib/errors/failure-message';
+	import ServiceStatusLink from './ServiceStatusLink.svelte';
+	import { reauthFailure } from '$lib/oauth/reauthorize-failure';
 	import { page } from '$app/state';
 	import { isAuthorizationError, setPostMood } from '$lib/api/appview';
 	import type { DiaryMoodView } from '$lib/api/types';
@@ -50,7 +52,7 @@
 	const editable = $derived(Boolean(onchange) && !preview);
 	let editing = $state<string | undefined>();
 	let busy = $state(false);
-	let error = $state('');
+	let error = $state<ErrorText>('');
 	let needsAuthorization = $state(false);
 
 	const longDate = (value: string) =>
@@ -113,7 +115,7 @@
 		try {
 			await signIn($session.did, { ...(await grantedOptIns()), refreshPermissions: true });
 		} catch (cause) {
-			error = reauthFailureMessage(cause);
+			error = reauthFailure(cause);
 		} finally {
 			busy = false;
 		}
@@ -208,7 +210,8 @@
 							{#if needsAuthorization}
 								<p class="mood-editor-error" role="alert">{m.moodEditAuthorizationNeeded()}</p>
 							{:else if error}
-								<p class="mood-editor-error" role="alert">{error}</p>
+								<p class="mood-editor-error" role="alert">{errorTextMessage(error)}</p>
+								<ServiceStatusLink failure={error} />
 							{/if}
 							<div class="mood-editor-actions">
 								{#if needsAuthorization}

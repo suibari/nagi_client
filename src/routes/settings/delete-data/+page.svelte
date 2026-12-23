@@ -1,5 +1,7 @@
 <script lang="ts">
-	import { reauthFailureMessage } from '$lib/oauth/reauthorize-failure';
+	import { errorTextMessage, type ErrorText } from '$lib/errors/failure-message';
+	import ServiceStatusLink from '$lib/components/ServiceStatusLink.svelte';
+	import { reauthFailure } from '$lib/oauth/reauthorize-failure';
 	import Button from '$lib/components/Button.svelte';
 	import { goto } from '$app/navigation';
 	import { deleteAccountData, prepareDeleteAccountData } from '$lib/api/appview';
@@ -33,7 +35,7 @@
 	let confirmation = $state('');
 	let dialogOpen = $state(false);
 	let busy = $state(false);
-	let error = $state('');
+	let error = $state<ErrorText>('');
 	let needsSpaceReauth = $state(false);
 	let reauthorizing = $state(false);
 	let matches = $derived(confirmation === m.deleteDataPhrase());
@@ -99,7 +101,7 @@
 			// 保存先を Nagi に戻した人では grantedOptIns が space を含めないので、明示する。
 			await signIn(current.did, { ...options, privateSpace: true, refreshPermissions: true });
 		} catch (cause) {
-			error = reauthFailureMessage(cause);
+			error = reauthFailure(cause);
 		} finally {
 			reauthorizing = false;
 		}
@@ -138,7 +140,8 @@
 					>{m.retry()}</Button
 				>{/if}
 		</div>
-		{#if error}<p class="settings-error" role="alert">{error}</p>{/if}
+		{#if error}<p class="settings-error" role="alert">{errorTextMessage(error)}</p>
+			<ServiceStatusLink failure={error} />{/if}
 		{#if needsSpaceReauth}
 			<div role="status">
 				<SettingsSection>

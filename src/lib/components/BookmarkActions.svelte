@@ -1,5 +1,7 @@
 <script lang="ts">
-	import { reauthFailureMessage } from '$lib/oauth/reauthorize-failure';
+	import { errorTextMessage, type ErrorText } from '$lib/errors/failure-message';
+	import ServiceStatusLink from './ServiceStatusLink.svelte';
+	import { reauthFailure } from '$lib/oauth/reauthorize-failure';
 	import Button from '$lib/components/Button.svelte';
 	import Spinner from '$lib/components/Spinner.svelte';
 	import { session } from '$lib/oauth/session.svelte';
@@ -14,7 +16,7 @@
 	let choosing = $state(false);
 	let creating = $state(false);
 	let folderName = $state('');
-	let error = $state('');
+	let error = $state<ErrorText>('');
 	let announcement = $state('');
 	const saved = $derived(bookmarks.isSaved(subject.uri));
 	const pending = $derived(bookmarks.isPending(subject.uri));
@@ -73,7 +75,7 @@
 		try {
 			await signIn($session.did, { ...(await grantedOptIns()), refreshPermissions: true });
 		} catch (cause) {
-			error = reauthFailureMessage(cause);
+			error = reauthFailure(cause);
 		}
 	}
 </script>
@@ -135,7 +137,8 @@
 			{:else}
 				<Spinner />
 			{/if}
-			{#if error}<p class="error" role="alert">{error}</p>{/if}
+			{#if error}<p class="error" role="alert">{errorTextMessage(error)}</p>
+				<ServiceStatusLink failure={error} role="menuitem" />{/if}
 		{/snippet}
 	</ActionMenu>
 	<span class="visually-hidden" aria-live="polite">{announcement}</span>

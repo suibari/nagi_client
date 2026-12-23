@@ -6,10 +6,9 @@ import type {
 	ProfileKossoriReactionItem,
 	ProfileNewsReactionItem,
 } from '$lib/api/types';
-import { m } from '$lib/i18n/i18n.svelte';
+import type { ErrorText } from '$lib/errors/failure-message';
+import { feedLoadFailure } from '$lib/feed/load-failure';
 import { postTranslations } from '$lib/i18n/postTranslations.svelte';
-
-const message = (error: unknown) => (error instanceof Error ? error.message : m.loadFailed());
 
 export const isNewsReactionItem = (item: ProfileFeedItem): item is ProfileNewsReactionItem =>
 	'kind' in item && item.kind === 'news';
@@ -35,7 +34,7 @@ export class ProfileReactionFeed {
 	cursor = $state<string>();
 	hasMore = $state(false);
 	loading = $state(false);
-	error = $state('');
+	error = $state<ErrorText>('');
 	botActor = $state<ActorView>();
 	#fetcher: (cursor?: string) => Promise<Page<ProfileFeedItem>>;
 	#request = 0;
@@ -57,7 +56,7 @@ export class ProfileReactionFeed {
 			this.botActor = page.botActor ?? this.botActor;
 			this.error = '';
 		} catch (error) {
-			if (request === this.#request) this.error = message(error);
+			if (request === this.#request) this.error = feedLoadFailure(error);
 		} finally {
 			if (request === this.#request) this.loading = false;
 		}
@@ -80,7 +79,7 @@ export class ProfileReactionFeed {
 			this.botActor = page.botActor ?? this.botActor;
 			this.error = '';
 		} catch (error) {
-			this.error = message(error);
+			this.error = feedLoadFailure(error);
 		} finally {
 			this.loading = false;
 		}

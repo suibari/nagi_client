@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import type { EmojiView } from '$lib/api/types';
-import { authorLine, cardDetail, SIMILAR_SIZE, visibleSimilar } from './emojiCard';
+import {
+	authorLine,
+	cardDetail,
+	rememberCardExplanations,
+	SIMILAR_SIZE,
+	visibleSimilar,
+} from './emojiCard';
+import { emojiExplanations } from './explanations';
 
 const emoji = (name: string, did = 'did:plc:maker'): EmojiView => ({
 	uri: `at://${did}/blue.moji.collection.item/${name}`,
@@ -110,5 +117,27 @@ describe('cardDetail', () => {
 			explanation,
 			similar: [{ emoji: emoji('near'), explanation: undefined }],
 		});
+	});
+});
+
+describe('rememberCardExplanations（#480）', () => {
+	it('開いた絵文字と似た絵文字の短い版を、ホバーの版にも反映する', () => {
+		const old = { ja: '古い', en: 'old' };
+		for (const name of ['self', 'near', 'plain']) emojiExplanations.remember(emoji(name).uri, old);
+		rememberCardExplanations(emoji('self').uri, {
+			author: { did: 'did:plc:maker' },
+			explanation,
+			similar: [{ emoji: emoji('near'), explanation }, { emoji: emoji('plain') }],
+		});
+		expect(emojiExplanations.cached(emoji('self').uri)).toEqual(explanation.short);
+		expect(emojiExplanations.cached(emoji('near').uri)).toEqual(explanation.short);
+		expect(emojiExplanations.cached(emoji('plain').uri)).toBeNull();
+	});
+
+	it('応答が無ければ、ホバーの版を消さない', () => {
+		const old = { ja: '古い', en: 'old' };
+		emojiExplanations.remember(emoji('kept').uri, old);
+		rememberCardExplanations(emoji('kept').uri, undefined);
+		expect(emojiExplanations.cached(emoji('kept').uri)).toEqual(old);
 	});
 });

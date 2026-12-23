@@ -9,6 +9,7 @@ import {
 	SECTION_SIZE,
 	shuffled,
 } from './emojiGuide';
+import { emojiExplanations } from './explanations';
 
 const emoji = (name: string): EmojiView =>
 	({
@@ -111,6 +112,14 @@ describe('loadGuide (EMOJI-11)', () => {
 		});
 		await expect(loadGuide(fetchGuide)).rejects.toThrow('down');
 		expect(fetchGuide).toHaveBeenCalledTimes(2);
+	});
+
+	it('受け取った解説の短い版を、ホバーの版にも反映する（#480）', async () => {
+		emojiExplanations.remember(item('a').emoji.uri, { ja: '古い', en: 'old' });
+		emojiExplanations.remember(item('b').emoji.uri, { ja: '古い', en: 'old' });
+		await loadGuide(async () => ({ recent: [item('b', false)], popular: [item('a')] }));
+		expect(emojiExplanations.cached(item('a').emoji.uri)).toEqual({ ja: 'a', en: 'a' });
+		expect(emojiExplanations.cached(item('b').emoji.uri)).toBeNull();
 	});
 
 	it('回数制限では引き直さない', async () => {

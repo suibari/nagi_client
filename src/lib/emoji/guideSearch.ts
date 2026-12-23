@@ -1,5 +1,6 @@
 import { getEmojiExplanations, searchEmojis } from '$lib/api/appview';
 import type { EmojiGuideItem } from '$lib/api/types';
+import { rememberExplanations } from './explanations';
 
 /** ずかんの検索結果に並べる上限（EMOJI-13）。 */
 export const SEARCH_SIZE = 20;
@@ -25,11 +26,17 @@ export async function searchGuideEmojis(
 	const { emojis = [] } = await searchEmojis({ q, semantic: true, limit: SEARCH_REQUEST, signal });
 	signal?.throwIfAborted();
 	if (!emojis.length) return [];
-	const { explanations } = await getEmojiExplanations(
+	const explanations = await getEmojiExplanations(
 		emojis.map((emoji) => emoji.uri),
 		signal,
-	).catch(() => ({ explanations: [] }));
+	).then(
+		(response) => response.explanations,
+		() => undefined,
+	);
 	signal?.throwIfAborted();
-	const byUri = new Map(explanations.map(({ uri, short, long }) => [uri, { short, long }]));
-	return emojis.map((emoji) => ({ emoji, explanation: byUri.get(emoji.uri) }));
+	const byUri = new Map(explanations?.map(({ uri, short, long }) => [uri, { short, long }]));
+	const items = emojis.map((emoji) => ({ emoji, explanation: byUri.get(emoji.uri) }));
+	// 解説だけが引けなかったときは、手元のホバーの版を消さない。
+	if (explanations) rememberExplanations(items);
+	return items;
 }

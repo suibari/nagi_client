@@ -22,6 +22,8 @@
 
 **理由と制約**：サービスの変換progressは全体進捗ではない。409の既存jobを扱う一方、PDSから消えたblobを再利用できるとはみなさない。
 
+送る前の確認では、ブラウザの `<video>` にメタデータだけ読ませて長さと縦横を取る。読み込めない理由（デコード・時間切れ・映像なし・長さなし）は文言で分けて出す。iPhoneのSafariはAVFoundationで読み、ほかの環境で同じ動画を読めても実機で読めるとは限らない。利用者はconsoleを見られないので、報告から原因を切り分けられるよう画面に理由を出す（issue #519、change [name-video-read-failures](../../changes/name-video-read-failures/design.md)）。MediaErrorの `message` はブラウザごとに違うので、画面にはコードだけ出す。
+
 ### D3: HLSはMSE対応を優先する
 
 **課題**：ChromeはHLS対応をmaybeと返してもCDNへのリダイレクトで組み込み再生に失敗した実測がある。

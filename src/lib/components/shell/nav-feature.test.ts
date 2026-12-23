@@ -16,7 +16,7 @@ import { spaceLive } from '$lib/space/live-notice';
 const hrefs = (groups: NavEntry[][]) =>
 	groups.map((group) => group.map((entry) => (isNavMenu(entry) ? entry.id : entry.href)));
 
-// UI-27。
+// UI-28。
 describe('menu of paused features', () => {
 	afterEach(() => {
 		resetFeatureSwitches();
@@ -48,7 +48,7 @@ describe('menu of paused features', () => {
 	});
 });
 
-// UI-27・RADIO-05・PROFILE-23（botたんの自動機能）。
+// UI-28・RADIO-05・PROFILE-23（botたんの自動機能）。
 describe('menu of paused bot automation', () => {
 	afterEach(() => {
 		resetFeatureSwitches();

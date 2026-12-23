@@ -1,12 +1,78 @@
 import { classifyFailure, hasAuthFailure } from '$lib/errors/failure-kind';
-import { failedRequestHost, serverForHost } from '$lib/errors/failure-server';
+import { failureText, type FailureText } from '$lib/errors/failure-message';
+import { failedRequestHost, serverForHost, type FailureServer } from '$lib/errors/failure-server';
 import { m } from '$lib/i18n/i18n.svelte';
 import { isTransientOAuthFailure } from './diagnostics';
 
 /** 起動時の復元のやり直しまでの待ち時間（AUTH-02）。最後の値を繰り返す。 */
 export const RESTORE_RETRY_DELAYS_MS = [5_000, 15_000, 30_000, 60_000, 300_000];
 
-export type RestoreWaitingKind = 'offline' | 'unavailable';
+/** 起動時の復元を待つ上限（AUTH-02）。 */
+export const STARTUP_RESTORE_TIMEOUT_MS = 10_000;
+
+export type RestoreWaitingKind = 'offline' | 'unavailable' | 'slow';
+
+/** 起動時の復元が上限までに返らなかった。宛先は分からない。 */
+export class RestoreTimeoutError extends Error {
+	override name = 'TimeoutError';
+	constructor() {
+		super('Startup session restore timed out');
+	}
+}
+
+/**
+ * 復元を上限つきで待つ。打ち切るのは待つ側だけで、元の復元は続ける
+ * （ライブラリは更新の通信や Web Lock の待ちに signal を受けないため止められない）。
+ */
+export function withRestoreTimeout<T>(
+	pending: Promise<T>,
+	ms: number = STARTUP_RESTORE_TIMEOUT_MS,
+): Promise<T> {
+	let timer: ReturnType<typeof setTimeout> | undefined;
+	const timeout = new Promise<never>((_, reject) => {
+		timer = setTimeout(() => reject(new RestoreTimeoutError()), ms);
+	});
+	return Promise.race([pending, timeout]).finally(() => clearTimeout(timer));
+}
+
+/**
+ * 復元を同時に1本だけ走らせる。前の復元が終わっていなければ、新しく呼ばずにそれを待つ。
+ * 同じアカウントの復元はライブラリの Web Lock で順番待ちになるので、重ねると待ちが積み上がる。
+ * 待つのを打ち切った復元（`pending` の起動時の復元を含む）が後から成功したら、その結果を使い、
+ * `onLateSuccess` で知らせる。
+ */
+export function singleFlightRestore<T>(
+	start: () => Promise<T>,
+	pending?: Promise<T | undefined>,
+	onLateSuccess?: () => void,
+): () => Promise<T> {
+	let current: Promise<T> | undefined;
+	let settled: { value: T } | undefined;
+	const track = (attempt: Promise<T>) => {
+		current = attempt;
+		attempt.then(
+			(value) => {
+				settled ??= { value };
+				if (current === attempt) current = undefined;
+				onLateSuccess?.();
+			},
+			() => {
+				if (current === attempt) current = undefined;
+			},
+		);
+		return attempt;
+	};
+	if (pending) {
+		track(
+			pending.then((value) => {
+				// 保存分が見つからなかった。次のやり直しで、改めて保存分を確かめる。
+				if (value === undefined) throw new RestoreTimeoutError();
+				return value;
+			}),
+		);
+	}
+	return () => (settled ? Promise.resolve(settled.value) : (current ?? track(start())));
+}
 
 /**
  * 起動時の復元の失敗が、保存したセッションを残したままの一時的なものか（AUTH-02）。
@@ -21,15 +87,21 @@ export function isRetryableRestoreFailure(error: unknown): boolean {
 
 export type RestoreWaiting = { kind: RestoreWaitingKind; host: string | null };
 
-export const restoreWaitingState = (error: unknown): RestoreWaiting =>
-	classifyFailure(error) === 'offline'
-		? { kind: 'offline', host: null }
-		: { kind: 'unavailable', host: failedRequestHost(error) };
+export function restoreWaitingState(error: unknown): RestoreWaiting {
+	if (classifyFailure(error) === 'offline') return { kind: 'offline', host: null };
+	if (error instanceof RestoreTimeoutError) return { kind: 'slow', host: null };
+	return { kind: 'unavailable', host: failedRequestHost(error) };
+}
 
 /** やり直し中の案内。エラーの切り分けのため、接続できないサーバーを名指しする（AUTH-02・UI-24）。 */
-export function restoreWaitingMessage(waiting: RestoreWaiting): string {
-	if (waiting.kind === 'offline') return m.oauthRestoreWaitingOffline();
+export function describeRestoreWaiting(waiting: RestoreWaiting): FailureText {
+	if (waiting.kind === 'offline') return failureText(m.oauthRestoreWaitingOffline(), null);
+	if (waiting.kind === 'slow') return failureText(m.oauthRestoreWaitingSlow(), null);
 	const server = serverForHost(waiting.host);
+	return failureText(restoreWaitingMessage(server), server);
+}
+
+function restoreWaitingMessage(server: FailureServer | null): string {
 	if (server?.kind === 'nagi') return m.oauthRestoreWaitingNagi();
 	if (server?.kind === 'bluesky') return m.oauthRestoreWaitingBluesky({ host: server.host });
 	if (server?.kind === 'user') return m.oauthRestoreWaitingHost({ host: server.host });

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ServiceStatusLink from './ServiceStatusLink.svelte';
 	import type { ActorView, PostView } from '$lib/api/types';
 	import type { BookmarkSubjectType } from '$lib/api/types';
 	import ReactionBar from './ReactionBar.svelte';
@@ -61,7 +62,7 @@
 	import { automaticModerationReasons } from '$lib/moderation/reasons';
 	import { trackPostSeen } from '$lib/post/seen';
 	import PostUnavailableNotice from './PostUnavailableNotice.svelte';
-	import { failureMessage } from '$lib/errors/failure-message';
+	import { describeFailure, errorTextMessage, type ErrorText } from '$lib/errors/failure-message';
 	let {
 		post = $bindable(),
 		botActor,
@@ -119,7 +120,7 @@
 	/** 運営に伝えるダイアログ。'reaction' は自分の投稿に付いたリアクションを伝えるとき。 */
 	let reportOpen = $state<'post' | 'reaction'>();
 	let deleting = $state(false);
-	let deleteError = $state('');
+	let deleteError = $state<ErrorText>('');
 	/** Bluesky のコピーも消すか（BSKY-10）。選べるのは削除権限があるときだけで、既定はオフ。 */
 	let deleteCopies = $state(false);
 	let copiesDeletable = $state(false);
@@ -156,7 +157,7 @@
 	let editLinkCards = $state<LinkCardDraft[]>([]);
 	let editDismissedUrls = $state<string[]>([]);
 	let editImageProcessing = $state(false);
-	let editError = $state('');
+	let editError = $state<ErrorText>('');
 	let editImageEditor = $state<{ handlePaste: (event: ClipboardEvent) => void }>();
 	let editLinkCardLoading = $state<string[]>([]);
 	let reactionPickerOpen = $state(false);
@@ -475,7 +476,7 @@
 			editImageProcessing = false;
 		} catch (error) {
 			// FEED-27
-			editError = failureMessage(error, m.editPostLead(), { server: userPdsServer });
+			editError = describeFailure(error, m.editPostLead(), { server: userPdsServer });
 		} finally {
 			editBusy = false;
 		}
@@ -501,7 +502,7 @@
 			deleteOpen = false;
 			ondeleted?.(post.uri);
 		} catch (error) {
-			deleteError = failureMessage(error, m.deletePostLead(), { server: userPdsServer });
+			deleteError = describeFailure(error, m.deletePostLead(), { server: userPdsServer });
 		} finally {
 			deleting = false;
 		}
@@ -665,7 +666,10 @@
 						disabled={editBusy}
 					/>
 					<div class="post-composer-foot">
-						{#if editError}<span class="error" role="alert">{editError}</span>{/if}
+						{#if editError}<div class="edit-failure">
+								<span class="error" role="alert">{errorTextMessage(editError)}</span>
+								<ServiceStatusLink failure={editError} />
+							</div>{/if}
 						<button
 							class="ghost icon-action"
 							type="button"

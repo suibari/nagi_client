@@ -187,7 +187,7 @@ test('一覧では詳細を引かず、くわしくでダイアログを開い�
 	expect(await page.evaluate(() => window.scrollY)).toBe(scroll);
 	// 背景は統一の半透明の黒、パネルは不透明。
 	expect(await dialog.evaluate((el) => getComputedStyle(el, '::backdrop').backgroundColor)).toBe(
-		'rgba(0, 0, 0, 0.45)',
+		'rgba(0, 0, 0, 0.6)',
 	);
 	expect(await dialog.evaluate((el) => getComputedStyle(el).backgroundColor)).not.toMatch(
 		/rgba\(.*, 0(\.\d+)?\)$/,
@@ -351,8 +351,8 @@ test('取得に失敗しても解説は出し、似た絵文字の部分だけ�
 	const dialog = detailDialog(page);
 	await expect(dialog.getByRole('heading', { name: ':cat:' })).toBeVisible();
 	await expect(dialog.locator('[data-part="explanation"]')).toContainText('catの解説だよ');
-	const failure = dialog.getByRole('alert');
-	await expect(failure).toContainText('似た絵文字を読み込めませんでした');
+	const failure = dialog.locator('[data-part="failure"]');
+	await expect(failure.getByRole('alert')).toContainText('似た絵文字を読み込めませんでした');
 	await failure.getByRole('button', { name: 'もう一度' }).click();
 	await expect(similarNames(dialog)).toHaveText([':nearcat:', ':muted:', ':bymuted:', ':dog:']);
 	await expect(dialog.getByRole('alert')).toHaveCount(0);
@@ -456,4 +456,40 @@ test('詳細の中でコメントの通報を開き、Escで閉じても詳細�
 	await expect(dialog).toBeVisible();
 	await page.keyboard.press('Escape');
 	await expect(dialog).toHaveCount(0);
+});
+
+test('/emoji の中で開いた詳細と通報の入力欄に、ページ本体のフォーム用の字の太さや余白を当てない（#497）', async ({
+	page,
+}) => {
+	await mock(page);
+	await page.goto('/emoji');
+	await signIn(page);
+	await page.getByRole('tab', { name: 'えもじずかん' }).click();
+	await recentItems(page)
+		.first()
+		.getByRole('button', { name: /くわしく/ })
+		.click();
+	const dialog = detailDialog(page);
+	const comment = dialog.getByRole('textbox', { name: 'この絵文字へのコメント' });
+	await expect(comment).toBeVisible();
+	const weights = await comment.evaluate((el) => ({
+		dialog: getComputedStyle(el.closest('dialog')!).fontWeight,
+		label: getComputedStyle(el.closest('label')!).fontWeight,
+		input: getComputedStyle(el).fontWeight,
+		placeholder: getComputedStyle(el, '::placeholder').fontWeight,
+	}));
+	expect(weights).toEqual({
+		dialog: weights.dialog,
+		label: weights.dialog,
+		input: weights.dialog,
+		placeholder: weights.dialog,
+	});
+	await expect(comment.locator('xpath=ancestor::label[1]')).toHaveCSS('margin-top', '0px');
+
+	await dialog.getByTestId('emoji-comments').getByRole('button', { name: '通報' }).click();
+	const report = page.getByRole('dialog', { name: 'このコメントを運営に伝える' });
+	const reason = report.getByRole('radio').first();
+	await expect(reason).toBeVisible();
+	await expect(reason.locator('xpath=ancestor::label[1]')).toHaveCSS('margin-top', '0px');
+	await expect(reason.locator('xpath=ancestor::label[1]')).toHaveCSS('font-weight', weights.dialog);
 });

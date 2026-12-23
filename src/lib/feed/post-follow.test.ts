@@ -47,6 +47,8 @@ describe('postFollowNotice', () => {
 	});
 });
 
+const failure = (message: string, statusLink = false) => ({ message, statusLink });
+
 describe('postFollowNotice.notifyError（UI-25）', () => {
 	afterEach(() => {
 		postFollowNotice.clear();
@@ -55,28 +57,38 @@ describe('postFollowNotice.notifyError（UI-25）', () => {
 
 	it('閉じるまで残し、同じ失敗は60秒まとめる', () => {
 		vi.useFakeTimers();
-		postFollowNotice.notifyError('reaction-add:unavailable', '失敗1');
-		expect(postFollowNotice.current).toEqual({ message: '失敗1', error: true });
+		postFollowNotice.notifyError('reaction-add:unavailable', failure('失敗1'));
+		expect(postFollowNotice.current).toEqual({ ...failure('失敗1'), error: true });
 		vi.advanceTimersByTime(30_000);
-		expect(postFollowNotice.current).toEqual({ message: '失敗1', error: true });
+		expect(postFollowNotice.current).toEqual({ ...failure('失敗1'), error: true });
 
 		postFollowNotice.clear();
-		postFollowNotice.notifyError('reaction-add:unavailable', '失敗2');
+		postFollowNotice.notifyError('reaction-add:unavailable', failure('失敗2'));
 		expect(postFollowNotice.current).toBeUndefined();
 
 		// 別の操作・別の分類は出す。
-		postFollowNotice.notifyError('reaction-remove:unavailable', '取り消し');
+		postFollowNotice.notifyError('reaction-remove:unavailable', failure('取り消し'));
 		expect(postFollowNotice.current?.message).toBe('取り消し');
 		postFollowNotice.clear();
 
 		vi.advanceTimersByTime(ERROR_NOTICE_COALESCE_MS - 30_000);
-		postFollowNotice.notifyError('reaction-add:unavailable', '失敗3');
-		expect(postFollowNotice.current).toEqual({ message: '失敗3', error: true });
+		postFollowNotice.notifyError('reaction-add:unavailable', failure('失敗3'));
+		expect(postFollowNotice.current).toEqual({ ...failure('失敗3'), error: true });
+	});
+
+	it('稼働状況へのリンクは次の失敗や案内に残らず、次の失敗への置き換えも止めない（UI-27）', () => {
+		postFollowNotice.notifyError('status-a:unavailable', failure('Nagi', true));
+		expect(postFollowNotice.current).toEqual({ message: 'Nagi', statusLink: true, error: true });
+		postFollowNotice.notifyError('status-b:unavailable', failure('PDS'));
+		expect(postFollowNotice.current).toEqual({ message: 'PDS', statusLink: false, error: true });
+		postFollowNotice.notifyError('status-c:unavailable', failure('Nagi', true));
+		postFollowNotice.notify('お知らせ');
+		expect(postFollowNotice.current).toEqual({ message: 'お知らせ' });
 	});
 
 	it('投稿への導線を出しているときは置き換えない', () => {
 		postFollowNotice.show('/thread/a/b');
-		postFollowNotice.notifyError('reaction-add:offline', '失敗');
+		postFollowNotice.notifyError('reaction-add:offline', failure('失敗'));
 		expect(postFollowNotice.current).toEqual({ href: '/thread/a/b' });
 	});
 });

@@ -1,6 +1,6 @@
 import { EntryMotion } from './entry-motion.svelte';
 import type { ActorView, FeedItem, Page, PostView, SincePage } from '$lib/api/types';
-import { m } from '$lib/i18n/i18n.svelte';
+import type { ErrorText } from '$lib/errors/failure-message';
 import {
 	isNewerPosition,
 	type ReadPosition,
@@ -9,12 +9,12 @@ import {
 } from '$lib/unread/watermark.svelte';
 import type { FeedReadPoint, ReadPointView } from './read-point.svelte';
 import { positionToken } from './position-token';
+import { feedLoadFailure } from './load-failure';
 import { optimisticPosts } from './optimistic-posts.svelte';
 import { postFollow } from './post-follow.svelte';
 import { postTranslations } from '$lib/i18n/postTranslations.svelte';
 import type { FeedArrival } from '$lib/sound/arrivals';
 
-const message = (e: unknown, fallback: string) => (e instanceof Error ? e.message : fallback);
 const positionOf = (item: FeedItem): ReadPosition | undefined =>
 	Number.isNaN(Date.parse(item.indexedAt))
 		? undefined
@@ -115,7 +115,7 @@ export class Feed {
 	cursor = $state<string | undefined>(undefined);
 	hasMore = $state(false);
 	loading = $state(false);
-	error = $state('');
+	error = $state<ErrorText>('');
 	botActor = $state<ActorView>();
 	readonly entry = new EntryMotion();
 	get newItemsVersion() {
@@ -131,7 +131,7 @@ export class Feed {
 	/** 「前回の続き」の案内の状態（FEED-14）。 */
 	continuePhase = $state<ContinuePhase>('offered');
 	/** 失敗の状態で出す文言。 */
-	continueError = $state('');
+	continueError = $state<ErrorText>('');
 	/** 先頭の区間と移った区間のあいだ。つながっていれば undefined。 */
 	gap = $state<FeedGap | undefined>(undefined);
 	#refreshing = false;
@@ -576,7 +576,7 @@ export class Feed {
 			this.error = '';
 		} catch (e) {
 			if (request !== this.#loadRequest) return;
-			this.error = message(e, m.loadFailed());
+			this.error = feedLoadFailure(e);
 		} finally {
 			if (request === this.#loadRequest) this.loading = false;
 		}
@@ -590,7 +590,7 @@ export class Feed {
 			try {
 				await this.#appendOlder();
 			} catch (e) {
-				this.error = message(e, m.loadFailed());
+				this.error = feedLoadFailure(e);
 			}
 		});
 	}

@@ -1,5 +1,7 @@
 <script lang="ts">
-	import { reauthFailureMessage } from '$lib/oauth/reauthorize-failure';
+	import { errorTextMessage, type ErrorText } from '$lib/errors/failure-message';
+	import ServiceStatusLink from '$lib/components/ServiceStatusLink.svelte';
+	import { reauthFailure } from '$lib/oauth/reauthorize-failure';
 	import Button from '$lib/components/Button.svelte';
 	import { onDestroy, onMount } from 'svelte';
 	import {
@@ -30,7 +32,7 @@
 	let previewImage = $state('');
 	let reading = $state(false);
 	let busy = $state(false);
-	let error = $state('');
+	let error = $state<ErrorText>('');
 	let notice = $state('');
 	let permissionError = $state(false);
 	let submissions = $state<NewsSubmissionItem[]>([]);
@@ -219,7 +221,7 @@
 			await signIn($session.did, { ...(await grantedOptIns()), refreshPermissions: true });
 		} catch (cause) {
 			// 権限の更新のボタンは permissionError の間、同じ欄に残る。
-			error = reauthFailureMessage(cause);
+			error = reauthFailure(cause);
 		} finally {
 			busy = false;
 		}
@@ -361,7 +363,7 @@
 				{#if error}
 					<div class="field-message error" id="news-url-error" role="alert">
 						<Icon name="warning" size={16} />
-						<p>{error}</p>
+						<p>{errorTextMessage(error)}</p>
 						{#if permissionError}<Button
 								variant="secondary"
 								size="sm"
@@ -376,6 +378,7 @@
 								onclick={() => void retryPending()}>{m.retry()}</Button
 							>{/if}
 					</div>
+					<ServiceStatusLink failure={error} />
 				{:else if pendingRef}
 					<div class="field-message">
 						<Icon name="clock" size={16} />

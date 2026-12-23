@@ -1,5 +1,7 @@
 <script lang="ts">
-	import { reauthFailureMessage } from '$lib/oauth/reauthorize-failure';
+	import { errorTextMessage, type ErrorText } from '$lib/errors/failure-message';
+	import ServiceStatusLink from './ServiceStatusLink.svelte';
+	import { reauthFailure } from '$lib/oauth/reauthorize-failure';
 	import { untrack } from 'svelte';
 	import Button from '$lib/components/Button.svelte';
 	import Spinner from '$lib/components/Spinner.svelte';
@@ -58,7 +60,7 @@
 
 	let lines = $state<TrilinesLineDraft[]>(emptyTrilinesLines());
 	let busy = $state(false);
-	let error = $state('');
+	let error = $state<ErrorText>('');
 	let warning = $state('');
 	let processingIndex = $state<number | undefined>(undefined);
 	let consulting = $state(false);
@@ -238,7 +240,7 @@
 		try {
 			await signIn($session.did, { ...(await grantedOptIns()), refreshPermissions: true });
 		} catch (cause) {
-			error = reauthFailureMessage(cause);
+			error = reauthFailure(cause);
 		} finally {
 			reauthorizing = false;
 		}
@@ -471,7 +473,8 @@
 			</Button>
 		</div>
 	</div>
-	{#if error}<p class="error" role="alert">{error}</p>{/if}
+	{#if error}<p class="error" role="alert">{errorTextMessage(error)}</p>
+		<ServiceStatusLink failure={error} />{/if}
 	{#if warning}<p class="error">{m.postedWithWarning({ reason: warning })}</p>{/if}
 </section>
 {#if scopeDialogOpen}

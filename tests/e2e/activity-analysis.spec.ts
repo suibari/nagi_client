@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
-// PROFILE-22・UI-27・DIARY-13: アクティビティ解析を止めると、メニューから外し、/diary は案内だけを出す。
+// PROFILE-22・UI-28・DIARY-13: アクティビティ解析を止めると、メニューから外し、/diary は案内だけを出す。
 type Stored = { featureSwitches?: { activityAnalysis?: boolean } };
 const required = { readPositions: [], emojiFavorites: [], feedTabs: [] };
 

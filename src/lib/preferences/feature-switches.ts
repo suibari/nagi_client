@@ -3,7 +3,7 @@ import type { FeatureSwitches, NagiFeatureSwitch, PreferencesView } from '$lib/a
 
 /**
  * 本人が止めた機能（API-44）。正本は AppView で、端末には保存しない。
- * 読めていない機能・応答に無い機能は「使う」とみなす（UI-27）。
+ * 読めていない機能・応答に無い機能は「使う」とみなす（UI-28）。
  */
 const switches = writable<Partial<FeatureSwitches>>({});
 /**
@@ -56,7 +56,7 @@ export const featureSwitches: Readable<Partial<FeatureSwitches>> = {
 export const currentFeatureEnabled = (feature: NagiFeatureSwitch) =>
 	isFeatureEnabled(get(switches), feature);
 
-/** 止めた機能の項目を外す。feature の無い項目はそのまま残す（UI-27）。 */
+/** 止めた機能の項目を外す。feature の無い項目はそのまま残す（UI-28）。 */
 export function withoutPausedFeatures<T extends object>(
 	items: readonly T[],
 	values: Partial<FeatureSwitches>,

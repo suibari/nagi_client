@@ -12,7 +12,7 @@ import {
 } from './feature-switches';
 import { writable } from 'svelte/store';
 
-// API-44・UI-27。
+// API-44・UI-28。
 describe('feature switches', () => {
 	beforeEach(() => resetFeatureSwitches());
 

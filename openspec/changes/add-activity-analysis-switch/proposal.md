@@ -23,7 +23,7 @@
 
 - `preferences-profile` — PROFILE-22を加える。
 - `appview-protocol` — API-44を加える。
-- `ui-platform` — UI-27を加える。
+- `ui-platform` — UI-28を加える。
 - `diary-trilines` — DIARY-13を加える。
 
 ## Impact

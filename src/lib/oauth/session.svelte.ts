@@ -20,7 +20,7 @@ import { registeredAccounts } from './accounts.svelte';
 import { sessionExpiry } from './session-expiry.svelte';
 import { createRefreshRetry } from './refresh-retry';
 import { i18n, m } from '$lib/i18n/i18n.svelte';
-import { failureMessage } from '$lib/errors/failure-message';
+import { describeFailure, type ErrorText } from '$lib/errors/failure-message';
 import { hasAuthFailure } from '$lib/errors/failure-kind';
 import { serverForUrl, type FailureServer } from '$lib/errors/failure-server';
 import {
@@ -33,14 +33,18 @@ import {
 } from './diagnostics';
 import {
 	isRetryableRestoreFailure,
+	RestoreTimeoutError,
 	retryRestore,
+	retryRestoreNow,
 	restoreWaitingState,
+	singleFlightRestore,
+	withRestoreTimeout,
 	type RestoreWaiting,
 } from './restore-retry';
 export type OAuthSession = Awaited<ReturnType<BrowserOAuthClient['restore']>>;
 export const session = writable<OAuthSession | null>(null);
 export const oauthReady = writable(false);
-export const oauthError = writable<string | null>(null);
+export const oauthError = writable<ErrorText | null>(null);
 /** 起動時の復元を一時的な失敗でやり直している間の理由（AUTH-02）。 */
 export const restoreWaiting = writable<RestoreWaiting | null>(null);
 const OAUTH_RETURN_TO_KEY = 'nagi.oauth.return-to';
@@ -179,52 +183,69 @@ export function consumeOAuthReturnTo(): string | null {
 	}
 }
 
+/** ライブラリの起動時の処理（認可からの戻り、または最後に使ったアカウントの復元）。 */
+async function startupSession(oauthClient: BrowserOAuthClient): Promise<OAuthSession | undefined> {
+	const result = await oauthClient.init();
+	if (result?.session) {
+		const signup = parseSignupOAuthState(result.state);
+		if (signup) signupCallbacks.set(result.session, signup);
+		if (result.state === privateSpaceMigrationState(result.session.did))
+			privateSpaceMigrationCallbacks.add(result.session);
+		rememberOAuthAuthorization(result.session.did);
+		if (signup && !signup.legacy) {
+			trackSignupEvent(
+				'signup_oauth_success',
+				'/oauth/callback',
+				signup.ctaPageType,
+				signup.authPath,
+			);
+		}
+		return result.session;
+	}
+	const did = localStorage.getItem(OAUTH_DID_KEY);
+	return did ? await oauthClient.restore(did) : undefined;
+}
+
 export async function initOAuth() {
 	let oauthClient: BrowserOAuthClient | undefined;
+	const callback = globalThis.location?.pathname.startsWith('/oauth/callback') ?? false;
+	let storedDid: string | null = null;
+	try {
+		storedDid = localStorage.getItem(OAUTH_DID_KEY);
+	} catch {
+		// AUTH-02
+	}
+	let startup: Promise<OAuthSession | undefined> | undefined;
 	try {
 		oauthClient = getOAuthClient();
-		const result = await oauthClient.init();
-		if (result?.session) {
-			const signup = parseSignupOAuthState(result.state);
-			if (signup) signupCallbacks.set(result.session, signup);
-			if (result.state === privateSpaceMigrationState(result.session.did))
-				privateSpaceMigrationCallbacks.add(result.session);
-			rememberOAuthAuthorization(result.session.did);
-			rememberSession(result.session);
-			if (signup && !signup.legacy) {
-				trackSignupEvent(
-					'signup_oauth_success',
-					'/oauth/callback',
-					signup.ctaPageType,
-					signup.authPath,
-				);
-			}
-		} else {
-			const did = localStorage.getItem(OAUTH_DID_KEY);
-			if (did) rememberSession(await oauthClient.restore(did));
-		}
+		startup = startupSession(oauthClient);
+		// AUTH-02: 返らない復元を黙って待ち続けない。認可から戻ったときと目印が無いときは、やり直す先が無いので打ち切らない。
+		const restored = await (storedDid && !callback ? withRestoreTimeout(startup) : startup);
+		if (restored) rememberSession(restored);
 	} catch (e) {
 		// public clientのrefresh中に通信だけが落ちた場合、ライブラリ内部の「最後に使ったsub」
 		// markerは外れることがある。Nagi側markerから期限切れtokenを許容してsession objectを
 		// 復元し、次のAPI呼び出し/online復帰でrefreshを再試行する。
 		let recovered = false;
 		let failure = e;
-		const callback = globalThis.location?.pathname.startsWith('/oauth/callback') ?? false;
-		let storedDid: string | null = null;
-		try {
-			storedDid = localStorage.getItem(OAUTH_DID_KEY);
-		} catch {
-			// AUTH-02
-		}
 		// SEO-14: callbackの失敗を、以前のアカウントの認可からの経過として数えない。
 		const diagnosticDid = callback ? null : storedDid;
 		if (oauthClient && storedDid && isRetryableRestoreFailure(e)) {
 			const client = oauthClient;
 			const did = storedDid;
-			const restoreStale = () => client.restore(did, false);
+			const timedOut = e instanceof RestoreTimeoutError;
+			// 返らなかった起動時の復元は待ち続け、後から成功したらそれを使う。
+			const joined = singleFlightRestore(
+				() => client.restore(did, false),
+				timedOut ? startup : undefined,
+				retryRestoreNow,
+			);
+			const restoreStale = () => withRestoreTimeout(joined());
 			let retried = false;
 			try {
-				const restored = await restoreStale().catch((error: unknown) => {
+				// 返らなかったときは、すぐの補助も同じ復元を待つだけなので、案内を先に出す。
+				const first = timedOut ? Promise.reject(e) : restoreStale();
+				const restored = await first.catch((error: unknown) => {
 					// 認可コードは使い直せないので、callbackではやり直さない。
 					if (callback || !isRetryableRestoreFailure(error)) throw error;
 					retried = true;
@@ -241,7 +262,7 @@ export async function initOAuth() {
 		}
 		if (!recovered) {
 			const lead = callback ? m.oauthCompleteLead() : m.oauthRestoreLead();
-			oauthError.set(failureMessage(failure, lead));
+			oauthError.set(describeFailure(failure, lead));
 			reportOAuthDiagnostic('restore-failed', { error: failure, did: diagnosticDid });
 		}
 	} finally {
