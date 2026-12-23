@@ -1854,7 +1854,7 @@ export const ja = {
 	displayNameLabel: '表示名',
 	bioLabel: '自己紹介',
 	save: '保存',
-	settingsBotNameTitle: 'botたんの呼び方',
+	settingsBotNameTitle: 'botたんからの呼び方',
 	settingsBotNameDescription: 'botたんにどう呼んでほしいかを決める',
 	botNameHelp:
 		'botたんがあなたを呼ぶときの名前です。決めていないときは表示名で呼びます。会話の中で「◯◯って呼んで」と伝えたときも、ここに保存されます。',
@@ -1920,6 +1920,7 @@ export const ja = {
 	activityAnalysisPausedBody:
 		'日記・感情グラフ・自分年表・ふりかえりは、再開すると表示します。止めているあいだに書いた投稿は、再開した後も解析しません。',
 	activityAnalysisOpenSettings: 'アクティビティ解析の設定を開く',
+	backToActivityAnalysis: 'アクティビティ解析に戻る',
 	bridgeMoodActivityPaused:
 		'アクティビティ解析を止めているため、感情グラフの引き継ぎは始められません。',
 	settingsBotAutomationTitle: 'botたんの自動機能',
@@ -1961,13 +1962,13 @@ export const ja = {
 	botReplyLengthShort: '短め',
 	botReplyLengthNormal: 'ふつう',
 	botReplyLengthLong: '長め',
-	settingsBotReplyTitle: '返事の設定',
+	settingsBotReplyTitle: 'リプライ設定',
 	settingsBotReplyDescription: 'botたんがあなたの投稿に返事する確率と長さを設定',
 	botReplyLengthHelp:
 		'Nagiでのあなたの投稿や返信への返事の長さです。「長め」は以前と同じくらいの長さです。3行日記へのコメントなど、機能ごとの返事は変わりません。',
-	botReplyLoadFailed: '返事の設定を読み込めませんでした',
-	botReplySaveFailed: '返事の設定を保存できませんでした',
-	botReplyLoginRequired: '返事の設定を変えるにはログインしてください。',
+	botReplyLoadFailed: 'リプライ設定を読み込めませんでした',
+	botReplySaveFailed: 'リプライ設定を保存できませんでした',
+	botReplyLoginRequired: 'リプライ設定を変えるにはログインしてください。',
 	botReplyFreqHelp:
 		'あなたの投稿にbotたんが返事をする確率です。0%にすると返事をしなくなります。Blueskyのfreq設定と共用です。',
 	botReplyFreqLabel: '返信の確率',

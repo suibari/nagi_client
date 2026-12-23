@@ -97,7 +97,7 @@ test.describe('bot reply settings', () => {
 			failLoad: true,
 		});
 		await release(page);
-		await expect(page.getByRole('alert')).toHaveText('返事の設定を読み込めませんでした');
+		await expect(page.getByRole('alert')).toHaveText('リプライ設定を読み込めませんでした');
 		await expect(page.getByRole('slider', { name: '返信の確率' })).toHaveCount(0);
 		await expect(page.getByRole('button', { name: '保存' })).toHaveCount(0);
 

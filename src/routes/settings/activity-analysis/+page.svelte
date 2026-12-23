@@ -7,6 +7,7 @@
 	import { oauthReady, session } from '$lib/oauth/session.svelte';
 	import SignedOutNotice from '$lib/components/SignedOutNotice.svelte';
 	import SettingRow from '$lib/components/SettingRow.svelte';
+	import SettingsCategoryCard from '$lib/components/SettingsCategoryCard.svelte';
 	import SettingsPage from '$lib/components/SettingsPage.svelte';
 	import SettingsSection from '$lib/components/SettingsSection.svelte';
 	import ToggleSwitch from '$lib/components/ToggleSwitch.svelte';
@@ -119,6 +120,18 @@
 			<p class="settings-status" role="status">
 				{enabled ? m.activityAnalysisResumedStatus() : m.activityAnalysisPausedStatus()}
 			</p>
+		{/if}
+		{#if enabled}
+			<SettingsSection plain>
+				<div class="settings-categories">
+					<SettingsCategoryCard
+						href="/settings/diary"
+						icon="clock"
+						title={m.settingsBotDiaryDayTitle()}
+						description={m.settingsBotDiaryDayDescription()}
+					/>
+				</div>
+			</SettingsSection>
 		{/if}
 		<SettingsSection title={m.activityAnalysisNotesHeading()} plain>
 			<ul class="activity-analysis-notes">
