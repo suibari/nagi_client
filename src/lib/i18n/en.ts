@@ -487,6 +487,12 @@ export const en: Messages = {
 	videoErrorSize: 'Choose a video of 300 MB or less',
 	videoErrorDuration: 'Choose a video of 10 minutes or less',
 	videoErrorMetadata: 'Could not read this video',
+	videoErrorMetadataDecode: (p: { code?: number }) =>
+		`Could not read this video. This browser may not support its format${p.code ? ` (MediaError ${p.code})` : ''}`,
+	videoErrorMetadataTimeout:
+		'Could not read this video. It did not finish loading within 15 seconds',
+	videoErrorMetadataNoPicture: 'Could not read this video. No picture was found',
+	videoErrorMetadataNoDuration: 'Could not read this video. Its length could not be read',
 	videoErrorLimit: 'You have reached today’s video upload limit. Please try again tomorrow',
 	videoErrorScope: 'Update permissions and sign in again to upload videos',
 	videoUploadLead: 'Could not upload the video.',

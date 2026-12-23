@@ -33,7 +33,7 @@
 		type: m.videoErrorType,
 		size: m.videoErrorSize,
 		duration: m.videoErrorDuration,
-		metadata: m.videoErrorMetadata,
+		metadata: () => metadataMessage(video?.metadataFailure),
 		limit: m.videoErrorLimit,
 		scope: m.videoErrorScope,
 		// 送信の失敗は UI-24 の分類で出す。動画サービスか、送信の許可を出す利用者のサーバー。
@@ -42,6 +42,14 @@
 		aborted: () => m.failureRetry({ lead: m.videoUploadLead() }),
 		duplicate: m.videoErrorDuplicate,
 	};
+	function metadataMessage(failure: VideoAttachment['metadataFailure']) {
+		if (failure?.reason === 'decode')
+			return m.videoErrorMetadataDecode({ code: failure.mediaErrorCode });
+		if (failure?.reason === 'timeout') return m.videoErrorMetadataTimeout();
+		if (failure?.reason === 'no-picture') return m.videoErrorMetadataNoPicture();
+		if (failure?.reason === 'no-duration') return m.videoErrorMetadataNoDuration();
+		return m.videoErrorMetadata();
+	}
 	const errorMessage = $derived(
 		video?.status === 'error' && video.error ? errorMessages[video.error]() : '',
 	);
