@@ -59,6 +59,9 @@ describe('notificationHref', () => {
 		expect(notificationHref(notification({ type: 'analysis' }), 'did:plc:viewer')).toBe(
 			'/profile/did:plc:viewer',
 		);
+		expect(notificationHref(notification({ type: 'cardCandidate' }), 'did:plc:viewer')).toBe(
+			'/settings/card',
+		);
 	});
 	it('routes chronicle notifications to the chronicle tab', () => {
 		expect(notificationHref(notification({ type: 'chronicle' }))).toBe('/diary?tab=chronicle');

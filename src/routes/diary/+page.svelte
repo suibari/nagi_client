@@ -15,6 +15,15 @@
 	import WrappedPanel from '$lib/components/seasonal/WrappedPanel.svelte';
 	import { isWrappedTabSeason } from '$lib/seasonal/calendar';
 	import { wrappedUnread } from '$lib/seasonal/notice.svelte';
+	import Button from '$lib/components/Button.svelte';
+	import Spinner from '$lib/components/Spinner.svelte';
+	import { featureEnabled, featureSwitchesSettledFor } from '$lib/preferences/feature-switches';
+
+	// DIARY-13。止めているかを確かめるまでは中身を読まない（確かめられなかったときは開く）。
+	const activityAnalysis = featureEnabled('activityAnalysis');
+	const switchesSettled = $derived(
+		Boolean($session) && $featureSwitchesSettledFor === $session?.did,
+	);
 
 	// 日記は本人だけのページ。通知から ?date=YYYY-MM-DD で該当日を開く。
 	const urlDate = $derived(page.url.searchParams.get('date') ?? undefined);
@@ -138,7 +147,7 @@
 	// 取れなくても DiaryDayDetail 側の仮の botたんで表示できるので、失敗は握りつぶす。
 	$effect(() => {
 		const did = $session?.did;
-		if (!did || botActorFor === did) return;
+		if (!did || botActorFor === did || !switchesSettled || !$activityAnalysis) return;
 		botActorFor = did;
 		getProfile(did, { limit: 1, lang: i18n.locale })
 			.then((response) => {
@@ -151,7 +160,17 @@
 </script>
 
 <PageHeader title={m.navActivity()} />
-{#if $session}
+{#if $session && !switchesSettled}
+	<Spinner />
+{:else if $session && !$activityAnalysis}
+	<section class="activity-paused" aria-labelledby="activity-paused-title">
+		<h2 id="activity-paused-title">{m.activityAnalysisPausedTitle()}</h2>
+		<p>{m.activityAnalysisPausedBody()}</p>
+		<Button variant="secondary" size="sm" href="/settings/activity-analysis"
+			>{m.activityAnalysisOpenSettings()}</Button
+		>
+	</section>
+{:else if $session}
 	<div class="tabs" role="tablist" aria-label={m.diaryTabsAria()}>
 		{#each tabs as t (t.id)}
 			<button
@@ -189,6 +208,26 @@
 {/if}
 
 <style>
+	.activity-paused {
+		display: grid;
+		justify-items: start;
+		gap: 0.75rem;
+		margin: 1.5rem 1rem;
+		padding: 1.25rem;
+		border: 1px solid var(--line);
+		border-radius: var(--radius-m);
+		background: var(--bg-raised);
+	}
+	.activity-paused h2 {
+		margin: 0;
+		font-size: 1rem;
+	}
+	.activity-paused p {
+		margin: 0;
+		color: var(--text-muted);
+		font-size: 0.9rem;
+		line-height: 1.6;
+	}
 	.tab-notice {
 		position: relative;
 		display: inline-block;

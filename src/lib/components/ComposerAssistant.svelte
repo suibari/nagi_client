@@ -6,6 +6,7 @@
 	import { assistEmojiMeaning, pickAssistEmoji, type AssistEmoji } from '$lib/emoji/assistEmoji';
 	import { dayKey, i18n, m } from '$lib/i18n/i18n.svelte';
 	import { onDestroy } from 'svelte';
+	import { featureEnabled } from '$lib/preferences/feature-switches';
 	import BluemojiMedia from './BluemojiMedia.svelte';
 	import Icon from './shell/Icon.svelte';
 
@@ -70,7 +71,10 @@
 
 	// IME の変換中（スマホでは予測変換の候補を選んでいる間も含む）は新しい生成だけを
 	// 止める。すでに出ている bot たんまで隠すと、入力するたびに表示が跳ねてしまう。
-	const visible = $derived(open && !dismissed && (thinking || Boolean(message)));
+	// おたすけを止めているあいだは、書きかけを送らず何も出さない（POST-08）。
+	const assistEnabled = featureEnabled('postAssist');
+	const active = $derived(open && $assistEnabled);
+	const visible = $derived(active && !dismissed && (thinking || Boolean(message)));
 	const shownSuggestion = $derived(oninsert && !thinking ? suggestion : undefined);
 	const suggestionName = $derived(
 		shownSuggestion ? `:${displayEmojiName(shownSuggestion.emoji.name)}:` : '',
@@ -81,8 +85,8 @@
 
 	// 閉じたら×も含めて忘れ、次に開いたときにまた手伝えるようにする。
 	$effect(() => {
-		if (open === wasOpen) return;
-		wasOpen = open;
+		if (active === wasOpen) return;
+		wasOpen = active;
 		message = '';
 		suggestion = undefined;
 		thinking = false;
@@ -126,7 +130,8 @@
 	$effect(() => {
 		const current = text;
 		const currentMode = current.trim() ? mode : 'question';
-		if (!open || paused || dismissed || (current === lastText && currentMode === lastMode)) return;
+		if (!active || paused || dismissed || (current === lastText && currentMode === lastMode))
+			return;
 		let request: AbortController | undefined;
 		const timer = setTimeout(
 			() => {

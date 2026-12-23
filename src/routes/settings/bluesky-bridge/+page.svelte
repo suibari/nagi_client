@@ -34,6 +34,7 @@
 		toggleSelection,
 	} from '$lib/bluesky-bridge/follows';
 	import { m } from '$lib/i18n/i18n.svelte';
+	import { featureEnabled } from '$lib/preferences/feature-switches';
 	import { mutes } from '$lib/mute/mutes.svelte';
 	import { oauthReady, session } from '$lib/oauth/session.svelte';
 	import { privateList } from '$lib/private-list/private-list.svelte';
@@ -133,6 +134,9 @@
 			seedBusy = false;
 		}
 	}
+
+	// 止めているあいだは引き継ぎを始められない（PROFILE-22）。
+	const activityAnalysis = featureEnabled('activityAnalysis');
 
 	const seedDescription = $derived(
 		seedUnavailable ? m.bridgeUnavailable() : seed ? moodImportStatusText(seed) : undefined,
@@ -290,6 +294,8 @@
 					{#if retryText}<p class="retry-text">{retryText}</p>{/if}
 					{#if needsAuthorization}
 						<p class="settings-error" role="alert">{m.bridgeReauthNeeded()}</p>
+					{:else if seed && !$activityAnalysis && !isImportActive(seed.state) && seed.state !== 'done'}
+						<p class="retry-text">{m.bridgeMoodActivityPaused()}</p>
 					{:else if seedError}
 						<p class="settings-error" role="alert">{seedError}</p>
 					{/if}
@@ -319,6 +325,11 @@
 									onclick={() => (confirming = 'cancel')}>{m.bridgeMoodStop()}</Button
 								>
 							{/if}
+						{:else if seed && !$activityAnalysis}
+							<Button variant="primary" size="sm" disabled>{startLabel}</Button>
+							<Button variant="ghost" size="sm" href="/settings/activity-analysis"
+								>{m.activityAnalysisOpenSettings()}</Button
+							>
 						{:else if seed}
 							<Button
 								variant={seed.state === 'none' ? 'primary' : 'secondary'}

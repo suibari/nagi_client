@@ -12,6 +12,8 @@ export function moodImportErrorMessage(kind: BridgeErrorKind): string {
 			return m.bridgeMoodRateLimited();
 		case 'queue_full':
 			return m.bridgeMoodQueueFull();
+		case 'activity_analysis_paused':
+			return m.bridgeMoodActivityPaused();
 		default:
 			return m.bridgeMoodActionFailed();
 	}

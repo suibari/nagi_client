@@ -3,6 +3,7 @@ import { getChronicle, getPreferences } from '$lib/api/appview';
 import type { ChroniclePage } from '$lib/api/types';
 import { session } from '$lib/oauth/session.svelte';
 import { getSharedPreferences } from '$lib/preferences/shared-read';
+import { currentFeatureEnabled } from '$lib/preferences/feature-switches';
 import { chronicleYearsKey, createChronicleReadState } from './read-state';
 
 export const chronicleUnread = writable(0);
@@ -62,7 +63,8 @@ export function startChronicleNotice(): () => void {
 	let pending = false;
 	async function refresh(starting = false) {
 		const did = viewer;
-		if (!did || pending) return;
+		// アクティビティ解析を止めているあいだは点を出さないので、年表も読まない（UI-28）。
+		if (!did || pending || !currentFeatureEnabled('activityAnalysis')) return;
 		pending = true;
 		const version = generation;
 		const readVersion = lastRead;

@@ -140,10 +140,22 @@
 					description={m.settingsBotReplyDescription()}
 				/>
 				<SettingsCategoryCard
-					href="/settings/diary"
-					icon="clock"
-					title={m.settingsBotDiaryDayTitle()}
-					description={m.settingsBotDiaryDayDescription()}
+					href="/settings/activity-analysis"
+					icon="draft"
+					title={m.settingsActivityAnalysisTitle()}
+					description={m.settingsActivityAnalysisDescription()}
+				/>
+				<SettingsCategoryCard
+					href="/settings/bot-automation"
+					icon="star"
+					title={m.settingsBotAutomationTitle()}
+					description={m.settingsBotAutomationDescription()}
+				/>
+				<SettingsCategoryCard
+					href="/settings/card"
+					icon="profile"
+					title={m.settingsCardTitle()}
+					description={m.settingsCardDescription()}
 				/>
 			</div>
 		</section>

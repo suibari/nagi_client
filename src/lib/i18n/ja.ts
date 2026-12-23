@@ -1037,6 +1037,7 @@ export const ja = {
 	notifReactedWithCardSuffix: 'で引いたカードにリアクションしました',
 	notifMentionedSuffix: 'さんがあなたをメンションしました',
 	notifDiarySuffix: 'さんが今日の日記を書いてくれました',
+	notifCardCandidateSuffix: 'さんが名刺の候補を作りました',
 	notifAnalysisSuffix: 'さんがあなたの名刺を更新しました',
 	notifGiftSuffix: 'さんに、あなたがおすそわけしたカードが届きました',
 	notifEmojiSuffix: 'さんが、頼まれた絵文字を描きました',
@@ -1632,7 +1633,7 @@ export const ja = {
 	notifPrefBotInteraction: '返信・メンション・リアクション',
 	notifPrefBotInteractionNote: 'ほかの人からの返信などは、上の設定に従います。',
 	notifPrefDiary: '日記',
-	notifPrefAnalysis: '名刺の更新',
+	notifPrefAnalysis: '名刺の候補',
 	notifPrefChronicle: '年表の更新',
 	notifPrefMood: '感情グラフ',
 	notifPrefGift: 'おすそわけしたカードが届いたとき',
@@ -1866,8 +1867,8 @@ export const ja = {
 	displayNameLabel: '表示名',
 	bioLabel: '自己紹介',
 	save: '保存',
-	settingsBotNameTitle: 'botたんの呼び方',
-	settingsBotNameDescription: 'botたんにどう呼んでほしいかを決める',
+	settingsBotNameTitle: 'botたんからの呼ばれ方',
+	settingsBotNameDescription: 'botたんからどう呼ばれたいかを決める',
 	botNameHelp:
 		'botたんがあなたを呼ぶときの名前です。決めていないときは表示名で呼びます。会話の中で「◯◯って呼んで」と伝えたときも、ここに保存されます。',
 	botNameLabel: '呼んでほしい名前',
@@ -1878,11 +1879,10 @@ export const ja = {
 	botNameSaved: '保存しました。',
 	botNameClear: '解除して表示名に戻す',
 	botNameTooLong: (p: { max: number }) => `${p.max}文字以内で入力してください`,
-	botNameLoadFailed: '呼び方を読み込めませんでした',
-	botNameSaveFailed: '呼び方を保存できませんでした',
-	botNameLoginRequired: '呼び方を設定するにはログインしてください。',
+	botNameLoadFailed: '呼ばれ方を読み込めませんでした',
+	botNameSaveFailed: '呼ばれ方を保存できませんでした',
+	botNameLoginRequired: '呼ばれ方を設定するにはログインしてください。',
 	settingsBotDiaryDayTitle: '日記を書く時間',
-	settingsBotDiaryDayDescription: 'botたんに、あなたのタイムゾーンと1日の区切りを教える',
 	diaryDayHelp:
 		'botたんは毎日、1日の区切りの時刻に、その日のあなたの投稿をふりかえって日記を書きます。日記・カレンダー・感情グラフの「1日」も、ここで決めた区切りになります。',
 	diaryDayTimezoneLabel: 'タイムゾーン',
@@ -1902,20 +1902,118 @@ export const ja = {
 	diaryDayUnavailable: 'この設定はまだ使えません。しばらくしてから開き直してください。',
 	diaryDaySaving: '保存中…',
 	diaryDaySaved: 'botたんに伝えました。',
-	diaryDayLoadFailed: '日記の時間を読み込めませんでした',
 	diaryDaySaveFailed: '日記の時間を保存できませんでした',
-	diaryDayLoginRequired: '日記の時間を設定するにはログインしてください。',
+	settingsActivityAnalysisTitle: 'アクティビティ解析',
+	settingsActivityAnalysisDescription:
+		'日記・感情グラフ・年表・ふりかえり・関心テーマを作るかどうかを選べます',
+	activityAnalysisHelp:
+		'botたんは、あなたのNagiの投稿を読んで、日記・感情グラフ・自分年表・ふりかえり・関心テーマ（プロフィールの関心タグと、ニュースのおすすめ理由）を作っています。ここで止めると、これらをまとめて止めます。',
+	activityAnalysisLabel: 'アクティビティ解析を使う',
+	activityAnalysisSwitchHelp:
+		'止めると、メニューから「アクティビティ」が消え、称号・関心タグ・ふりかえりも表示しなくなります。おたすけも日記を参考にしなくなります。',
+	activityAnalysisNotesHeading: '止める前にご確認ください',
+	activityAnalysisNotePosts: '止めているあいだに書いた投稿は、再開した後も解析しません。',
+	activityAnalysisNoteRecords:
+		'これまでの日記や年表などの記録は消さずに残し、再開すると再び表示します。記録が消えるのは、設定の「全データ削除」ですべてのデータを削除したときです。',
+	activityAnalysisNoteBridge:
+		'止めているあいだは、Blueskyからの感情グラフの引き継ぎも行いません。途中だった引き継ぎは残さずに止めます。',
+	activityAnalysisNoteBluesky:
+		'Blueskyでのbotたんの日記モードは、Bluesky側の機能のため、この設定では止まりません。',
+	activityAnalysisPausedStatus: 'アクティビティ解析を止めています。',
+	activityAnalysisResumedStatus: 'アクティビティ解析を使っています。',
+	activityAnalysisLoadFailed: 'アクティビティ解析の設定を読み込めませんでした',
+	activityAnalysisSaveFailed:
+		'アクティビティ解析の設定を保存できませんでした。もう一度お試しください。',
+	activityAnalysisUnavailable: 'この設定はまだ使えません。しばらくしてから開き直してください。',
+	activityAnalysisLoginRequired: 'アクティビティ解析を設定するにはログインしてください。',
+	activityAnalysisPausedTitle: 'アクティビティ解析を止めています',
+	activityAnalysisPausedBody:
+		'日記・感情グラフ・自分年表・ふりかえりは、再開すると表示します。止めているあいだに書いた投稿は、再開した後も解析しません。',
+	activityAnalysisOpenSettings: 'アクティビティ解析の設定を開く',
+	bridgeMoodActivityPaused:
+		'アクティビティ解析を止めているため、感情グラフの引き継ぎは始められません。',
+	settingsBotAutomationTitle: 'botたんの自動機能',
+	settingsBotAutomationDescription:
+		'プレゼントお絵描き・おたすけ・自動リアクション・ラジオなどを使うかどうかを選べます',
+	botAutomationHelp:
+		'botたんが、頼まれなくても自動で行うことを選べます。切り替えるとすぐに反映します。',
+	botAutomationGroupReactions: 'botたんからの反応',
+	botAutomationGroupWriting: '書くとき',
+	botAutomationGroupMenu: 'メニュー',
+	botAutomationGroupPublic: '投稿の紹介',
+	botAutomationDrawingGift: 'プレゼントお絵描き',
+	botAutomationDrawingGiftHelp:
+		'気持ちが大きく動いた投稿に、botたんが宛名入りの絵を贈ります（1日1枚まで）。止めると、準備中や描いている途中の絵も贈りません。お絵描きを頼んだときは、止めていても描きます。',
+	botAutomationAutoReaction: '自動リアクション',
+	botAutomationAutoReactionHelp:
+		'botたんが返信する前や、ゼンカツの総評のあとに、絵文字のリアクションを1つ付けます。はじめての投稿に付ける「ようこそ」のリアクションも含みます。',
+	botAutomationPostAssist: 'おたすけbotたん',
+	botAutomationPostAssistHelp:
+		'書く手が止まったときに、書きかけの文章をサーバーへ送り、botたんがひとこと声をかけます。止めると、書きかけを送らなくなります。',
+	botAutomationRadio: 'botたんラジオ',
+	botAutomationRadioHelp:
+		'あなたの投稿からbotたんが曲を選び、コメントを添えて届けます。止めると、メニューからラジオが消え、新しい選曲もしなくなります。これまでの選曲は消えません。',
+	botAutomationSpacesBadge: 'Spaceの「開催中」の表示',
+	botAutomationSpacesBadgeHelp:
+		'Spaceで誰かが話しているときに、メニューの「Space」に「開催中」と表示します。止めても、Spaceのメニューは残ります。',
+	botAutomationVideoSelection: '動画に選ばれる',
+	botAutomationVideoSelectionHelp:
+		'botたんの夜の動画で、botたんが心を動かされた投稿を表示名つきで紹介することがあります。止めると、NagiとBlueskyのどちらの投稿も選ばれなくなります。',
+	botAutomationLoadFailed: 'botたんの自動機能の設定を読み込めませんでした',
+	botAutomationSaveFailed: '設定を保存できませんでした。もう一度お試しください。',
+	botAutomationUnavailable: 'まだ使えない設定があります。しばらくしてから開き直してください。',
+	botAutomationLoginRequired: 'botたんの自動機能を設定するにはログインしてください。',
+	botAutomationOpenSettings: 'botたんの自動機能の設定を開く',
+	settingsCardTitle: 'Nagiの名刺',
+	settingsCardDescription: 'botたんがあなたの投稿から作る名刺を表示するかどうかを選べます',
+	cardSettingsHelp:
+		'botたんがあなたの投稿から名刺とひとことの候補を作ります。候補は「これにする」を押すまでプロフィールに表示されません。',
+	cardSettingsLabel: '名刺を使う',
+	cardSettingsSwitchHelp: '切ると、今の名刺とひとことが表示されなくなり、新しい候補も作りません。',
+	cardSettingsCandidateHeading: '新しい名刺の候補',
+	cardSettingsNoCandidate:
+		'いまは選べる候補がありません。新しい候補ができると、通知とこのページでお知らせします。',
+	cardSettingsPausedStatus: '名刺を止めています。',
+	cardSettingsResumedStatus:
+		'名刺を使っています。新しい候補を作っていますので、できあがるまでお待ちください。',
+	cardSettingsAcceptedStatus: '名刺を更新しました。',
+	cardSettingsStoppedStatus: '名刺を非表示にしました。この設定からいつでも再開できます。',
+	cardSettingsReplacedStatus:
+		'新しい候補ができていたため、選んだ候補は反映していません。新しい候補をご確認ください。',
+	cardSettingsNotesHeading: 'ご確認ください',
+	cardSettingsNoteKeep: '候補を選ばなければ、今の名刺のまま変わりません。',
+	cardSettingsNoteLatest: '候補は最新の1件だけを残します。新しい候補ができると置き換わります。',
+	cardSettingsNoteResume:
+		'止めてから再開しても、前の名刺は戻りません。新しい候補を選ぶまで、名刺は表示されません。',
+	cardSettingsLoadFailed: '名刺の設定を読み込めませんでした',
+	cardSettingsSaveFailed: '設定を保存できませんでした。もう一度お試しください。',
+	cardSettingsUnavailable: 'この設定はまだ使えません。しばらくしてから開き直してください。',
+	cardSettingsLoginRequired: '名刺を設定するにはログインしてください。',
+	cardCandidateCommentLabel: 'botたんのひとこと',
+	cardCandidateNote: '「これにする」を押すまで、プロフィールには表示されません。',
+	cardCandidateAccept: 'これにする',
+	cardCandidateStop: '名刺を非表示にする',
+	cardCandidateStopConfirm:
+		'非表示にすると、新しい候補も作らなくなります。設定からいつでも再開できます。',
+	cardCandidateStopConfirmWithCard:
+		'今の名刺とひとことが表示されなくなります。設定からいつでも再開できます。',
+	cardCandidateStopConfirmButton: '非表示にする',
+	cardCandidateSaveFailed: '保存できませんでした。もう一度お試しください。',
+	cardCandidateOpenSettings: '名刺の設定を開く',
+	radioPausedTitle: 'botたんラジオを止めています',
+	radioPausedBody:
+		'新しい選曲はしていません。これまでの選曲は消えずに残っていて、再開すると表示します。',
 	botReplyLengthLabel: '返事の長さ',
 	botReplyLengthShort: '短め',
 	botReplyLengthNormal: 'ふつう',
 	botReplyLengthLong: '長め',
-	settingsBotReplyTitle: '返事の設定',
+	settingsBotReplyTitle: 'リプライ設定',
 	settingsBotReplyDescription: 'botたんがあなたの投稿に返事する確率と長さを設定',
 	botReplyLengthHelp:
 		'Nagiでのあなたの投稿や返信への返事の長さです。「長め」は以前と同じくらいの長さです。3行日記へのコメントなど、機能ごとの返事は変わりません。',
-	botReplyLoadFailed: '返事の設定を読み込めませんでした',
-	botReplySaveFailed: '返事の設定を保存できませんでした',
-	botReplyLoginRequired: '返事の設定を変えるにはログインしてください。',
+	botReplyLoadFailed: 'リプライ設定を読み込めませんでした',
+	botReplySaveFailed: 'リプライ設定を保存できませんでした',
+	botReplyLoginRequired: 'リプライ設定を変えるにはログインしてください。',
 	botReplyFreqHelp:
 		'あなたの投稿にbotたんが返事をする確率です。0%にすると返事をしなくなります。Blueskyのfreq設定と共用です。',
 	botReplyFreqLabel: '返信の確率',

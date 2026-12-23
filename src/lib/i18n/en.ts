@@ -1013,6 +1013,7 @@ export const en: Messages = {
 	notifReactedWithCardSuffix: ' to the card you drew',
 	notifMentionedSuffix: ' mentioned you',
 	notifDiarySuffix: ' wrote your diary for today',
+	notifCardCandidateSuffix: ' made a name card candidate for you',
 	notifAnalysisSuffix: ' updated your card',
 	notifGiftSuffix: ' received a card you shared',
 	notifEmojiSuffix: ' finished drawing your emoji',
@@ -1597,7 +1598,7 @@ export const en: Messages = {
 	notifPrefBotInteraction: 'Replies, mentions, and reactions',
 	notifPrefBotInteractionNote: 'Replies and the like from other people follow the settings above.',
 	notifPrefDiary: 'Diaries',
-	notifPrefAnalysis: 'Name card updates',
+	notifPrefAnalysis: 'Name card candidates',
 	notifPrefChronicle: 'Chronicle updates',
 	notifPrefMood: 'Mood graph',
 	notifPrefGift: 'When someone receives a card you shared',
@@ -1831,8 +1832,8 @@ export const en: Messages = {
 	displayNameLabel: 'Display name',
 	bioLabel: 'Bio',
 	save: 'Save',
-	settingsBotNameTitle: 'What Bot-tan calls you',
-	settingsBotNameDescription: 'Choose the name Bot-tan uses for you',
+	settingsBotNameTitle: 'How Bot-tan calls you',
+	settingsBotNameDescription: 'Choose what you want Bot-tan to call you',
 	botNameHelp:
 		'The name Bot-tan uses when addressing you. If you don\'t set one, your display name is used. Telling Bot-tan "call me ___" in a conversation saves it here too.',
 	botNameLabel: 'Name to be called',
@@ -1847,7 +1848,6 @@ export const en: Messages = {
 	botNameSaveFailed: 'Could not save your preferred name',
 	botNameLoginRequired: 'Log in to set how Bot-tan calls you.',
 	settingsBotDiaryDayTitle: 'Diary time',
-	settingsBotDiaryDayDescription: 'Tell Bot-tan your time zone and when your day ends',
 	diaryDayHelp:
 		'Every day, when your day ends, Bot-tan looks back on your posts and writes your diary. The "day" in your diary, calendar, and mood graph follows the same boundary.',
 	diaryDayTimezoneLabel: 'Time zone',
@@ -1867,14 +1867,114 @@ export const en: Messages = {
 	diaryDayUnavailable: "This setting isn't available yet. Please come back a little later.",
 	diaryDaySaving: 'Saving…',
 	diaryDaySaved: 'Bot-tan got it.',
-	diaryDayLoadFailed: 'Could not load your diary time',
 	diaryDaySaveFailed: 'Could not save your diary time',
-	diaryDayLoginRequired: 'Log in to set your diary time.',
+	settingsActivityAnalysisTitle: 'Activity analysis',
+	settingsActivityAnalysisDescription:
+		'Choose whether Bot-tan makes your diary, mood graph, timeline, recap, and interests',
+	activityAnalysisHelp:
+		'Bot-tan reads your Nagi posts to make your diary, mood graph, personal timeline, yearly recap, and interests (the interest tags on your profile and the reasons behind news picks). Turning this off pauses all of them at once.',
+	activityAnalysisLabel: 'Use activity analysis',
+	activityAnalysisSwitchHelp:
+		'When this is off, Activity disappears from the menu, and your titles, interest tags, and recap are no longer shown. Assist will also stop using your diary.',
+	activityAnalysisNotesHeading: 'Before you turn this off',
+	activityAnalysisNotePosts:
+		'Posts you write while this is off will not be analyzed, even after you turn it back on.',
+	activityAnalysisNoteRecords:
+		'Your existing diary, timeline, and other records are kept and will appear again when you turn this back on. They are removed only when you use "Delete all data" in Settings.',
+	activityAnalysisNoteBridge:
+		'While this is off, your mood graph will not be brought over from Bluesky. An import in progress will be stopped and not kept.',
+	activityAnalysisNoteBluesky:
+		"Bot-tan's diary mode on Bluesky is a Bluesky feature, so this setting does not stop it.",
+	activityAnalysisPausedStatus: 'Activity analysis is off.',
+	activityAnalysisResumedStatus: 'Activity analysis is on.',
+	activityAnalysisLoadFailed: 'Could not load your activity analysis setting',
+	activityAnalysisSaveFailed: 'Could not save your activity analysis setting. Please try again.',
+	activityAnalysisUnavailable: "This setting isn't available yet. Please come back a little later.",
+	activityAnalysisLoginRequired: 'Log in to set activity analysis.',
+	activityAnalysisPausedTitle: 'Activity analysis is off',
+	activityAnalysisPausedBody:
+		'Your diary, mood graph, personal timeline, and recap will appear again when you turn it back on. Posts you write while it is off will not be analyzed, even after you turn it back on.',
+	activityAnalysisOpenSettings: 'Open activity analysis settings',
+	bridgeMoodActivityPaused: 'Activity analysis is off, so your mood graph cannot be brought over.',
+	settingsBotAutomationTitle: 'Bot-tan automatic features',
+	settingsBotAutomationDescription:
+		'Choose whether to use gift drawings, Helper Bot-tan, automatic reactions, the radio, and more',
+	botAutomationHelp:
+		'Choose what Bot-tan does on its own without being asked. Changes take effect right away.',
+	botAutomationGroupReactions: 'Reactions from Bot-tan',
+	botAutomationGroupWriting: 'While writing',
+	botAutomationGroupMenu: 'Menu',
+	botAutomationGroupPublic: 'Featuring your posts',
+	botAutomationDrawingGift: 'Gift drawings',
+	botAutomationDrawingGiftHelp:
+		'When a post shows strong feelings, Bot-tan gives you a drawing with your name on it (up to one a day). When this is off, drawings being prepared or drawn are not given either. Drawings you ask for are still drawn.',
+	botAutomationAutoReaction: 'Automatic reactions',
+	botAutomationAutoReactionHelp:
+		'Bot-tan adds one emoji reaction before replying and after its Zenkatsu review. This includes the welcome reaction on your first post.',
+	botAutomationPostAssist: 'Helper Bot-tan',
+	botAutomationPostAssistHelp:
+		'When you pause while writing, your draft is sent to the server and Bot-tan says a few words. When this is off, your drafts are not sent.',
+	botAutomationRadio: 'Bot-tan Radio',
+	botAutomationRadioHelp:
+		'Bot-tan picks songs from your posts and sends them with a comment. When this is off, Radio leaves the menu and no new songs are picked. Your past songs are kept.',
+	botAutomationSpacesBadge: 'Live label on Space',
+	botAutomationSpacesBadgeHelp:
+		'Shows “Live” next to Space in the menu while someone is talking in Space. When this is off, the Space menu item stays.',
+	botAutomationVideoSelection: 'Featured in videos',
+	botAutomationVideoSelectionHelp:
+		'Bot-tan may feature posts that moved it in its nightly videos, with the display name. When this is off, neither your Nagi nor your Bluesky posts are picked.',
+	botAutomationLoadFailed: 'Could not load the Bot-tan automatic feature settings',
+	botAutomationSaveFailed: 'Could not save the setting. Please try again.',
+	botAutomationUnavailable: 'Some settings are not available yet. Please reopen this page later.',
+	botAutomationLoginRequired: 'Please sign in to set up Bot-tan automatic features.',
+	botAutomationOpenSettings: 'Open Bot-tan automatic feature settings',
+	settingsCardTitle: 'Nagi name card',
+	settingsCardDescription: 'Choose whether to show the name card Bot-tan makes from your posts',
+	cardSettingsHelp:
+		'Bot-tan makes candidates for your name card and comment from your posts. A candidate does not appear on your profile until you select "Use this".',
+	cardSettingsLabel: 'Use a name card',
+	cardSettingsSwitchHelp:
+		'Turning this off hides your current name card and comment, and no new candidates are made.',
+	cardSettingsCandidateHeading: 'New name card candidate',
+	cardSettingsNoCandidate:
+		'There is no candidate to choose right now. When a new one is ready, we will let you know in Notifications and on this page.',
+	cardSettingsPausedStatus: 'Your name card is turned off.',
+	cardSettingsResumedStatus:
+		'Your name card is on. A new candidate is being made, so please wait until it is ready.',
+	cardSettingsAcceptedStatus: 'Your name card has been updated.',
+	cardSettingsStoppedStatus:
+		'Your name card is now hidden. You can turn it back on here at any time.',
+	cardSettingsReplacedStatus:
+		'A newer candidate was made, so the one you chose was not applied. Please check the new candidate.',
+	cardSettingsNotesHeading: 'Please note',
+	cardSettingsNoteKeep: 'If you do not choose a candidate, your current name card stays as it is.',
+	cardSettingsNoteLatest:
+		'Only the latest candidate is kept. A new candidate replaces the previous one.',
+	cardSettingsNoteResume:
+		'If you turn it off and back on, your previous name card does not come back. No name card is shown until you choose a new candidate.',
+	cardSettingsLoadFailed: 'Could not load your name card settings',
+	cardSettingsSaveFailed: 'Could not save the setting. Please try again.',
+	cardSettingsUnavailable: 'This setting is not available yet. Please open this page again later.',
+	cardSettingsLoginRequired: 'Please sign in to set up your name card.',
+	cardCandidateCommentLabel: "Bot-tan's comment",
+	cardCandidateNote: 'This does not appear on your profile until you select "Use this".',
+	cardCandidateAccept: 'Use this',
+	cardCandidateStop: 'Hide name card',
+	cardCandidateStopConfirm:
+		'If you hide it, no new candidates will be made. You can turn it back on in Settings at any time.',
+	cardCandidateStopConfirmWithCard:
+		'Your current name card and comment will no longer be shown. You can turn it back on in Settings at any time.',
+	cardCandidateStopConfirmButton: 'Hide',
+	cardCandidateSaveFailed: 'Could not save. Please try again.',
+	cardCandidateOpenSettings: 'Open name card settings',
+	radioPausedTitle: 'Bot-tan Radio is off',
+	radioPausedBody:
+		'No new songs are being picked. Your past songs are kept and will be shown again when you turn it back on.',
 	botReplyLengthLabel: 'Reply length',
 	botReplyLengthShort: 'Short',
 	botReplyLengthNormal: 'Normal',
 	botReplyLengthLong: 'Long',
-	settingsBotReplyTitle: 'Replies',
+	settingsBotReplyTitle: 'Reply settings',
 	settingsBotReplyDescription: 'Set how often and how long Bot-tan replies to your posts',
 	botReplyLengthHelp:
 		"How long Bot-tan's replies to your posts and replies on Nagi are. Long is about the same length as before. Replies from specific features, such as comments on your 3 Lines diary, do not change.",

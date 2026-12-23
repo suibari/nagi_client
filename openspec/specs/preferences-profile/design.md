@@ -96,7 +96,7 @@ PDSの対応は、spaceの権限を持たないトークンでの `com.atproto.s
 
 **課題**：自分の投稿へのbotたんの返事が長くて読みづらいというフィードバックがあった（2026-12-04）。bot側は以前、字数の上限を指示していたが、Gemmaは守らなかったため、長さをモデルに任せて水増しの手口だけを禁じていた。その結果、返事は平均5文・160字ほどになっていた。
 
-**採用判断**：返事の長さを短め・ふつう・長めの3段階にし、既定を「ふつう」とした（PROFILE-02）。短めは1〜2文、ふつうは2〜3文で指示し、上限（2文・3文）を超えた分はbotが文の切れ目で切る。長めは従来のプロンプトのままで切らない。値は返信頻度と同じくbotの `followers` 行に置き、AppViewの設定（`replyLength`）で読み書きする。設定画面では返信の確率と同じ項目「返事の設定」に並べ、変えた項目だけを1回で保存する。どちらも自分の投稿への返事の出方を決める設定で、分けると探しにくいためである（change `merge-bot-reply-settings`、2026-12-04）。効く範囲が違う（確率はBlueskyと共用、長さはNagiの通常の返事だけ）ので、説明は行ごとに書く。旧 `/settings/bot-reply-freq` は新しいページへ転送する。効かせるのはNagiの通常の投稿・返信への返事（会話を含む）だけで、3行日記へのコメントなど機能ごとの返事と、Blueskyでの返事は変えない（利用者確認、2026-12-04）。30字以下の短い投稿への返事は、もともと1〜2文なので「ふつう」でも変えない。
+**採用判断**：返事の長さを短め・ふつう・長めの3段階にし、既定を「ふつう」とした（PROFILE-02）。短めは1〜2文、ふつうは2〜3文で指示し、上限（2文・3文）を超えた分はbotが文の切れ目で切る。長めは従来のプロンプトのままで切らない。値は返信頻度と同じくbotの `followers` 行に置き、AppViewの設定（`replyLength`）で読み書きする。設定画面では返信の確率と同じ項目「リプライ設定」（2026-12-23に「返事の設定」から改名）に並べ、変えた項目だけを1回で保存する。どちらも自分の投稿への返事の出方を決める設定で、分けると探しにくいためである（change `merge-bot-reply-settings`、2026-12-04）。効く範囲が違う（確率はBlueskyと共用、長さはNagiの通常の返事だけ）ので、説明は行ごとに書く。旧 `/settings/bot-reply-freq` は新しいページへ転送する。効かせるのはNagiの通常の投稿・返信への返事（会話を含む）だけで、3行日記へのコメントなど機能ごとの返事と、Blueskyでの返事は変えない（利用者確認、2026-12-04）。30字以下の短い投稿への返事は、もともと1〜2文なので「ふつう」でも変えない。
 
 **理由と制約**：字数とは違い、文数の指示はGemmaが守った。本番と同じモデルで各段階14件を生成し、短めが平均2.0文・64字、ふつうが2.8文・89字、長めが5.3文・155字になった（change `add-bot-reply-length` の `llm-samples.md`）。それでも超えることはあるので、切り詰めでも上限を保つ。切り詰めでは文末記号の後ろに続く絵文字や閉じ括弧を前の文に含め、文の途中では切らない。連続値の調節バーにしなかったのは、隣り合う値の違いが返事に現れないためである。既定を短くしたので、以前の長さに慣れた人のために、設定画面の説明で「長め」が以前と同じくらいであることを示す。生成を変えるときは、本番と同じモデルを実際に呼んで確かめる（利用者確認、2026-12-04）。
 
@@ -226,38 +226,76 @@ PDSの対応は、spaceの権限を持たないトークンでの `com.atproto.s
 
 ### D18: botの設定画面の読み込みと保存は、セッションのDIDに結び付ける
 
-**課題**：返事の設定と呼び名の設定は、開いた時点でセッションが無ければ読み込まずに終わり、既定値（100%・ふつう、呼び名は未設定）を出していた。OAuthの復元より先に開くとこの状態になり、値を変えて保存すると保存済みの値を上書きしえた。読み込みに失敗したときも入力欄を出したままで、既定値で保存できた（issue #476）。
+**課題**：リプライ設定と呼び名の設定は、開いた時点でセッションが無ければ読み込まずに終わり、既定値（100%・ふつう、呼び名は未設定）を出していた。OAuthの復元より先に開くとこの状態になり、値を変えて保存すると保存済みの値を上書きしえた。読み込みに失敗したときも入力欄を出したままで、既定値で保存できた（issue #476）。
 
 **採用判断**：セッションのDIDが決まってから、DIDごとに1回だけ読み込む。復元中は既存のスピナーを出す。保存は、今のDIDの設定を読み込めたときだけ送り、応答が届いた時点でDIDが変わっていたら結果を捨てる。読み込みに失敗したら入力欄を隠し、各ページの既存の「読み込めませんでした」と汎用の「もう一度」のボタンを出す（[PROFILE-02](spec.md#profile-02)）。日記の日の区切りの設定（DIARY-03）も同じ形にした。通知設定の同じ問題（issue #460、notifications-unread の[設計D12](../notifications-unread/design.md)）と形を揃えている。change [fix-bot-diary-settings-restore-race](../../changes/fix-bot-diary-settings-restore-race/proposal.md)（2026-12-20）。
 
-**理由と制約**：返事の設定は読み込んだ値との差だけを送るので、表示の条件だけに頼らず保存の処理でも読み込めたDIDを確かめる。読めていない状態で送ると、既定値との差が上書きになる。新しい文言は足さない（オーナー承認、2026-12-20）。使っているアプリの設定（`ProfileAppsSetting.svelte`）はDIDを受け取り、セッションがあるときだけ描かれるので、この形にはしていない。アカウントの切り替えは画面全体を読み込み直す（AUTH-11）ので、同じページのままDIDが変わる場面は通常の操作では起きない。DIDが変わったときの扱いは防御として置く。
+**理由と制約**：リプライ設定は読み込んだ値との差だけを送るので、表示の条件だけに頼らず保存の処理でも読み込めたDIDを確かめる。読めていない状態で送ると、既定値との差が上書きになる。新しい文言は足さない（オーナー承認、2026-12-20）。使っているアプリの設定（`ProfileAppsSetting.svelte`）はDIDを受け取り、セッションがあるときだけ描かれるので、この形にはしていない。アカウントの切り替えは画面全体を読み込み直す（AUTH-11）ので、同じページのままDIDが変わる場面は通常の操作では起きない。DIDが変わったときの扱いは防御として置く。
+
+### D19: 機能のスイッチは機能の名前ごとの真偽値で受け渡し、メニューの項目に名前を持たせる
+
+**課題**：日記・感情グラフ・年表・ふりかえり・関心テーマは本人の投稿から作るが、使いたくない人が止める方法が無かった（bot-tan-core #407）。続く #405・#406 でも、機能ごとに止める設定が増える。
+
+**採用判断**：AppViewの設定に `featureSwitches`（機能の名前から真偽値）を足し、保存は変えた機能だけを送る（[API-44](../appview-protocol/spec.md#api-44)）。クライアントの値は `$lib/preferences/feature-switches` の1つのストアが持ち、起動時の設定の取得と保存の応答から取り込む。端末には保存せず、アカウントを替えたら既定（すべて使う）へ戻す。止めているかを読めないあいだは止めない。ナビの項目には `feature` を書き、表示の直前に外す（[UI-28](../ui-platform/spec.md#ui-28)）。直接開いたページは、起動時の取得を終えるまで中身を読まない（[DIARY-13](../diary-trilines/spec.md#diary-13)）。change [add-activity-analysis-switch](../../changes/add-activity-analysis-switch/design.md)（2026-12-23）。
+
+**理由と制約**：止めていた期間の記録と、止めているあいだの材料・表示の除外はAppViewが受け持つ。クライアントが入口を消し損ねても、止めた人の結果は返らない。逆に、読めないときに入口を消すと使っている人から機能が消えるので、こちらへは倒さない。記録の途中削除は置かず、全データ削除（[PROFILE-09](spec.md#profile-09)）だけで消す。
+
+### D20: botたんの自動機能は #407 の機能のスイッチに名前を足す
+
+**課題**：プレゼントのお絵描き・おたすけ・自動リアクション・ラジオ・Spaceの開催中の印・動画選出を、使いたくない人が止められなかった（bot-tan-core #405）。
+
+**採用判断**：機能のスイッチ（[API-44](../appview-protocol/spec.md#api-44)）に6つの名前を足し（[API-45](../appview-protocol/spec.md#api-45)）、設定の「botたんの自動機能」で1つずつ保存する（[PROFILE-23](spec.md#profile-23)）。絵文字の候補はおたすけの一部として扱い、別の名前で出さない。change [add-bot-automation-switches](../../changes/add-bot-automation-switches/design.md)（2026-12-23）。
+
+**理由と制約**：正本は bot-tan-core の `affirmative_bot.feature_opt_outs`。動画選出は DID 単位で Bluesky の投稿にも効くので、表は Nagi の外に置く。止めているあいだの生成・投稿の停止はサーバーが受け持つ。
+
+### D21: 日記を書く時間はアクティビティ解析の画面で設定する
+
+**課題**：設定一覧のbotたんの欄に「日記を書く時間」と「アクティビティ解析」が並んでいた。日記を書く時間は、アクティビティ解析を止めていると効く場面が無いのに、止めていても一覧に出ていた。項目名も「botたんの呼び方」「返事の設定」が、誰から誰への呼び方か・何の設定かを読み取りにくかった（オーナー指示、2026-12-23）。
+
+**採用判断**：日記を書く時間を設定一覧から外し、「アクティビティ解析」の画面でスイッチの下に置く（[PROFILE-24](spec.md#profile-24)）。最初はサブ項目から別の画面へ移る形にしたが、2つを選ぶだけの設定に画面の行き来は要らないので、その画面で直接選んで保存する形に改めた（オーナー指示、2026-12-23、change [inline-diary-day-settings](../../changes/inline-diary-day-settings/design.md)）。使っているあいだだけ出し、スイッチを切るとすぐ消し（保存していない選択は捨てる）、入れ直すと保存済みの値で戻す。項目名は「botたんからの呼ばれ方」（How Bot-tan calls you）と「リプライ設定」（Reply settings）に改め、読み込み・保存の失敗とログインの案内の文言も新しい名前に揃える。呼び名の項目は最初「botたんからの呼び方」としたが、利用者が呼ばれる側であることを表すため「botたんからの呼ばれ方」に決め、説明も「botたんからどう呼ばれたいかを決める」（Choose what you want Bot-tan to call you）に揃えた（オーナー決定、2026-12-23）。英語の項目名は変えない。
+
+**理由と制約**：保存先（AppViewの `diaryDay`）と保存の挙動（「保存」で送る、反映される日を示す、自動のときは端末のタイムゾーンを伝える）は変えない。設定はアクティビティ解析の画面が1回だけ読み、日記を書く時間の欄に渡す。旧URL `/settings/diary` は、`/settings/bot-reply-freq` と同じくアクティビティ解析の画面へ転送する。止めている人が旧URLを開いても転送先では変えられないが、止めているあいだは効く場面が無い。サブ項目の出し分けはアクティビティ解析の画面が読んだ値（保存中は切り替えた先の値）に従い、AppViewが機能のスイッチを返さないときは使っているものとして出す。止めているかを読み込めなかったときは画面全体が再試行の表示になり、サブ項目も出ない。
+
+### D22: 名刺は候補を本人が選んだときだけ変える
+
+**課題**：名刺が自動で作り直され、本人の知らないうちにプロフィールが変わっていた。止める方法も無かった（bot-tan-core #406）。
+
+**採用判断**：自動の分析は候補（最新1件）にし、通知画面と設定の「Nagiの名刺」から選ぶ（[PROFILE-25](spec.md#profile-25)・[NOTIFY-18](../notifications-unread/spec.md#notify-18)・[API-46](../appview-protocol/spec.md#api-46)）。非表示にするのは機能のスイッチ `businessCard` で、「botたんの自動機能」には並べない。画面のURLは `/settings/card` で、旧URL `/settings/business-card` は転送する（change [rename-card-settings-path](../../changes/rename-card-settings-path/design.md)、2026-12-24）。change [add-business-card-approval](../../changes/add-business-card-approval/design.md)（2026-12-23）。
+
+**理由と制約**：候補の保存と公開、非表示にした名刺をプロフィール・ひとこと・人物検索から外すのはAppViewが受け持つ。また入れても前の名刺は戻さない（オーナー決定）。候補の通知は名刺の通知設定に従うので、通知を切った人のために設定からも選べるようにする。
 
 ## 実装の入口
 
 現在のコードを調べるための入口。行番号は管理せず、ファイル内の処理名・責務で探す。ファイル移動時はこの一覧を更新する。
 
-| ファイル                                                                                                                                    | 探す処理・責務                                   |
-| ------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
-| [src/lib/preferences/preferences.svelte.ts](../../../src/lib/preferences/preferences.svelte.ts)                                             | 同期の通信と送信直列化                           |
-| [src/lib/preferences/sync.svelte.ts](../../../src/lib/preferences/sync.svelte.ts)                                                           | 項目別マージ                                     |
-| [src/lib/private-list/private-list.svelte.ts](../../../src/lib/private-list/private-list.svelte.ts)                                         | 本人のホームリスト                               |
-| [src/lib/components/UserContextMenu.svelte](../../../src/lib/components/UserContextMenu.svelte)                                             | アバターの文脈メニュー                           |
-| [src/routes/settings/bot-reply/+page.svelte](../../../src/routes/settings/bot-reply/+page.svelte)                                           | 返事の設定（確率と長さ）                         |
-| [src/routes/settings/bot-name/+page.svelte](../../../src/routes/settings/bot-name/+page.svelte)                                             | botの呼び名の設定                                |
-| [src/lib/components/ProfileApps.svelte](../../../src/lib/components/ProfileApps.svelte)                                                     | 使っているアプリの並び                           |
-| [src/lib/components/ProfileAppWidget.svelte](../../../src/lib/components/ProfileAppWidget.svelte)                                           | ウィジェット1枚と、アプリごとの見た目            |
-| [src/lib/components/ProfileAppsSetting.svelte](../../../src/lib/components/ProfileAppsSetting.svelte)                                       | 使っているアプリの全体とアプリごとの設定         |
-| [src/lib/profile/apps.ts](../../../src/lib/profile/apps.ts)                                                                                 | アプリの名前・アイコン・リンク                   |
-| [src/lib/onboarding/tutorial.svelte.ts](../../../src/lib/onboarding/tutorial.svelte.ts)                                                     | 新規利用者向け進捗と初週の案内の選び方           |
-| [src/lib/components/WelcomeTutorialEntry.svelte](../../../src/lib/components/WelcomeTutorialEntry.svelte)                                   | フィードの入口の枠（初週の案内とチュートリアル） |
-| [src/lib/cards/draw-today.ts](../../../src/lib/cards/draw-today.ts)                                                                         | 今日のカードを引く共通の処理                     |
-| [src/routes/settings/delete-data/+page.svelte](../../../src/routes/settings/delete-data/+page.svelte)                                       | 全データ削除の順序と端末片付け                   |
-| [src/lib/private-space/delete-all.ts](../../../src/lib/private-space/delete-all.ts)                                                         | spaceを消せるかの判断とspaceの全削除             |
-| [src/routes/settings/delete-data/data-deletion-inventory.test.ts](../../../src/routes/settings/delete-data/data-deletion-inventory.test.ts) | 削除対象の一覧と実装の突き合わせ                 |
-| [src/lib/bluesky-bridge/offer.svelte.ts](../../../src/lib/bluesky-bridge/offer.svelte.ts)                                                   | 引き継ぎの案内の端末記録                         |
-| [src/lib/components/WelcomeTutorialHost.svelte](../../../src/lib/components/WelcomeTutorialHost.svelte)                                     | 引き継ぎの案内とチュートリアルの順序             |
-| [src/lib/bluesky-bridge/follows.ts](../../../src/lib/bluesky-bridge/follows.ts)                                                             | フォローの読み取り・候補の選定・取り込み         |
-| [src/routes/settings/bluesky-bridge/+page.svelte](../../../src/routes/settings/bluesky-bridge/+page.svelte)                                 | 引き継ぎの設定画面                               |
+| ファイル                                                                                                                                    | 探す処理・責務                                           |
+| ------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| [src/lib/preferences/preferences.svelte.ts](../../../src/lib/preferences/preferences.svelte.ts)                                             | 同期の通信と送信直列化                                   |
+| [src/lib/preferences/sync.svelte.ts](../../../src/lib/preferences/sync.svelte.ts)                                                           | 項目別マージ                                             |
+| [src/lib/private-list/private-list.svelte.ts](../../../src/lib/private-list/private-list.svelte.ts)                                         | 本人のホームリスト                                       |
+| [src/lib/components/UserContextMenu.svelte](../../../src/lib/components/UserContextMenu.svelte)                                             | アバターの文脈メニュー                                   |
+| [src/routes/settings/bot-reply/+page.svelte](../../../src/routes/settings/bot-reply/+page.svelte)                                           | リプライ設定（確率と長さ）                               |
+| [src/routes/settings/bot-name/+page.svelte](../../../src/routes/settings/bot-name/+page.svelte)                                             | botの呼び名の設定                                        |
+| [src/lib/components/ProfileApps.svelte](../../../src/lib/components/ProfileApps.svelte)                                                     | 使っているアプリの並び                                   |
+| [src/lib/components/ProfileAppWidget.svelte](../../../src/lib/components/ProfileAppWidget.svelte)                                           | ウィジェット1枚と、アプリごとの見た目                    |
+| [src/lib/components/ProfileAppsSetting.svelte](../../../src/lib/components/ProfileAppsSetting.svelte)                                       | 使っているアプリの全体とアプリごとの設定                 |
+| [src/lib/profile/apps.ts](../../../src/lib/profile/apps.ts)                                                                                 | アプリの名前・アイコン・リンク                           |
+| [src/lib/onboarding/tutorial.svelte.ts](../../../src/lib/onboarding/tutorial.svelte.ts)                                                     | 新規利用者向け進捗と初週の案内の選び方                   |
+| [src/lib/components/WelcomeTutorialEntry.svelte](../../../src/lib/components/WelcomeTutorialEntry.svelte)                                   | フィードの入口の枠（初週の案内とチュートリアル）         |
+| [src/lib/cards/draw-today.ts](../../../src/lib/cards/draw-today.ts)                                                                         | 今日のカードを引く共通の処理                             |
+| [src/routes/settings/delete-data/+page.svelte](../../../src/routes/settings/delete-data/+page.svelte)                                       | 全データ削除の順序と端末片付け                           |
+| [src/lib/private-space/delete-all.ts](../../../src/lib/private-space/delete-all.ts)                                                         | spaceを消せるかの判断とspaceの全削除                     |
+| [src/routes/settings/delete-data/data-deletion-inventory.test.ts](../../../src/routes/settings/delete-data/data-deletion-inventory.test.ts) | 削除対象の一覧と実装の突き合わせ                         |
+| [src/lib/bluesky-bridge/offer.svelte.ts](../../../src/lib/bluesky-bridge/offer.svelte.ts)                                                   | 引き継ぎの案内の端末記録                                 |
+| [src/lib/components/WelcomeTutorialHost.svelte](../../../src/lib/components/WelcomeTutorialHost.svelte)                                     | 引き継ぎの案内とチュートリアルの順序                     |
+| [src/lib/bluesky-bridge/follows.ts](../../../src/lib/bluesky-bridge/follows.ts)                                                             | フォローの読み取り・候補の選定・取り込み                 |
+| [src/routes/settings/bluesky-bridge/+page.svelte](../../../src/routes/settings/bluesky-bridge/+page.svelte)                                 | 引き継ぎの設定画面                                       |
+| [src/lib/preferences/feature-switches.ts](../../../src/lib/preferences/feature-switches.ts)                                                 | 止めた機能の状態と、メニューの絞り込み                   |
+| [src/routes/settings/activity-analysis/+page.svelte](../../../src/routes/settings/activity-analysis/+page.svelte)                           | アクティビティ解析の設定と、日記を書く時間の欄の出し分け |
+| [src/lib/components/DiaryDaySettings.svelte](../../../src/lib/components/DiaryDaySettings.svelte)                                           | 日記を書く時間の選択と保存                               |
+| [src/routes/settings/bot-automation/+page.svelte](../../../src/routes/settings/bot-automation/+page.svelte)                                 | botたんの自動機能の設定                                  |
+| [src/routes/settings/card/+page.svelte](../../../src/routes/settings/card/+page.svelte)                                                     | 名刺の設定と候補                                         |
+| [src/lib/components/BusinessCardCandidate.svelte](../../../src/lib/components/BusinessCardCandidate.svelte)                                 | 名刺の候補を選ぶ部品（通知・設定で共通）                 |
 
 ## 出典と変更時の扱い
 

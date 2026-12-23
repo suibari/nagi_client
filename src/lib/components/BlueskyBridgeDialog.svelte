@@ -10,6 +10,7 @@
 	import { canStartImport } from '$lib/bluesky-bridge/mood-import';
 	import { session } from '$lib/oauth/session.svelte';
 	import { m } from '$lib/i18n/i18n.svelte';
+	import { featureEnabled } from '$lib/preferences/feature-switches';
 	import Button from './Button.svelte';
 	import Icon from './shell/Icon.svelte';
 
@@ -74,7 +75,9 @@
 		};
 	});
 
-	const moodSelectable = $derived(moodAvailability === 'available');
+	// アクティビティ解析を止めているあいだは選べない（PROFILE-22）。
+	const activityAnalysis = featureEnabled('activityAnalysis');
+	const moodSelectable = $derived(moodAvailability === 'available' && $activityAnalysis);
 	const canStart = $derived(!busy && ((mood && moodSelectable) || (follows && followsAvailable)));
 
 	async function start() {
@@ -150,7 +153,9 @@
 					</span>
 					<span class="option-body">{m.bridgeMoodBody()}</span>
 					<span class="option-note">{m.bridgeMoodPrivacy()}</span>
-					{#if moodAvailability === 'unavailable'}
+					{#if !$activityAnalysis}
+						<span class="option-state">{m.bridgeMoodActivityPaused()}</span>
+					{:else if moodAvailability === 'unavailable'}
 						<span class="option-state">{m.bridgeUnavailable()}</span>
 					{:else if moodAvailability === 'started'}
 						<span class="option-state">{m.bridgeAlreadyStarted()}</span>
