@@ -548,6 +548,7 @@ export const ja = {
 	homeDigestSectionDiary: '3行日記',
 	homeDigestSectionCreative: '作品',
 	homeDigestMore: ({ count }: { count: number }) => `ほか ${count} 件`,
+	homeDigestShowRest: ({ count }: { count: number }) => `残り ${count} 件を見る`,
 	homeDigestHeavy: '投稿があります。開いて読むかはあなたが決めてね。',
 	homeDigestMasked: '注意書きのある投稿です',
 	homeDigestAck: 'わかった',

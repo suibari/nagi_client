@@ -30,6 +30,13 @@
 			minute: '2-digit',
 		}).format(new Date(digest.coveredUntil)),
 	);
+	/** 右ペインの出ない幅では先頭の3件まで（FEED-33）。 */
+	const FEED_VISIBLE_ITEMS = 3;
+	let expanded = $state(false);
+	const visibleItems = $derived(
+		variant === 'feed' && !expanded ? digest.items.slice(0, FEED_VISIBLE_ITEMS) : digest.items,
+	);
+	const hiddenCount = $derived(digest.items.length - visibleItems.length);
 	const author = (item: HomeDigestItem) => item.post?.author ?? item.author;
 	const name = (item: HomeDigestItem) => {
 		const actor = author(item);
@@ -56,7 +63,7 @@
 			{m.homeDigestReplaced()}
 		</p>{/if}
 	<ul class="home-digest-items">
-		{#each digest.items as item (item.uri)}
+		{#each visibleItems as item (item.uri)}
 			{@const actor = author(item)}
 			<li>
 				{#if item.heavy || !item.post}
@@ -93,6 +100,11 @@
 			</li>
 		{/each}
 	</ul>
+	{#if hiddenCount > 0}<button
+			type="button"
+			class="home-digest-expand"
+			onclick={() => (expanded = true)}>{m.homeDigestShowRest({ count: hiddenCount })}</button
+		>{/if}
 	<div class="home-digest-actions">
 		<Button
 			variant="primary"
@@ -146,6 +158,17 @@
 	.home-digest-note {
 		color: var(--text-muted);
 		font-size: 12px;
+	}
+	.home-digest-expand {
+		display: block;
+		margin: 4px 0 0;
+		padding: 6px 0;
+		background: none;
+		border: 0;
+		color: var(--accent-strong);
+		font: inherit;
+		font-size: 12px;
+		cursor: pointer;
 	}
 	.home-digest-items {
 		list-style: none;

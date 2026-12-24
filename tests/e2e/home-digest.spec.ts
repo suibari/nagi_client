@@ -272,8 +272,15 @@ test.describe('sp', () => {
 				() => document.documentElement.scrollWidth - document.documentElement.clientWidth,
 			),
 		).toBeLessThanOrEqual(0);
+		// 先頭の3件だけを出し、残りは「残り n 件を見る」で開く。
+		await expect(feed.locator('.home-digest-items > li')).toHaveCount(3);
+		await expect(feed.getByText('ひさしぶりに早起きして散歩した')).toHaveCount(0);
 		await shot(page, 'sp-home');
 		await shot(page, 'sp-home-full', true);
+		await feed.getByRole('button', { name: '残り 2 件を見る' }).click();
+		await expect(feed.locator('.home-digest-items > li')).toHaveCount(5);
+		await expect(feed.getByRole('button', { name: '残り 2 件を見る' })).toHaveCount(0);
+		await shot(page, 'sp-home-expanded', true);
 
 		await feed.getByRole('button', { name: 'わかった' }).click();
 		await expect(feed).toHaveCount(0);

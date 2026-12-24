@@ -530,6 +530,7 @@ export const en: Messages = {
 	homeDigestSectionDiary: '3-line diary',
 	homeDigestSectionCreative: 'Creation',
 	homeDigestMore: ({ count }: { count: number }) => `+${count} more`,
+	homeDigestShowRest: ({ count }: { count: number }) => `Show ${count} more`,
 	homeDigestHeavy: 'Posted something. Open it only if you want to.',
 	homeDigestMasked: 'This post has a content warning',
 	homeDigestAck: 'Got it',
