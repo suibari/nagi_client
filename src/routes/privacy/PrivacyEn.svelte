@@ -478,9 +478,9 @@
 			<tr>
 				<td>
 					Our hosting provider (<a
-						href="https://vercel.com/legal/privacy-policy"
+						href="https://www.cloudflare.com/privacypolicy/"
 						target="_blank"
-						rel="noreferrer noopener">Vercel</a
+						rel="noreferrer noopener">Cloudflare</a
 					>)
 				</td>
 				<td> Access records needed to serve the site, such as IP address and browser type </td>
@@ -751,9 +751,8 @@
 		outside the operator's control.
 	</li>
 	<li>
-		Anonymous, aggregated traffic statistics in Umami, and those that remain in Vercel Web
-		Analytics, which we used previously. They are not retained in association with an individual
-		user, so they cannot be deleted account by account.
+		Anonymous, aggregated traffic statistics in Umami. They are not retained in association with an
+		individual user, so they cannot be deleted account by account.
 	</li>
 </ul>
 <p>

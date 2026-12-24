@@ -857,10 +857,12 @@ ChromiumのE2Eテストで、開くまで引かないこと・送るのが URI �
 - 確認した範囲：`@vercel/analytics` の依存と読み込みを外したこと、OAuth・Pushの診断がUmamiへ固定パス（`/oauth`・`/push`）で送られることは単体テストで確かめた。`vercel.json` の規則は、Vercelの `@vercel/routing-utils` で変換でき、対象のパスと値、除外するパス（`/service-worker.js`・`/_app/env.js`・HTML・`/api/`）、規則が重ならないこと、欠けたファイルが `no-store` の404へ回ることを単体テストで確かめた。
 - 未確認：本番でハッシュパス配下の `/view` への送信が止まること、対象のファイルの `Cache-Control` が変わること、Cloudflareの再検証の回数が下がること、本番の欠けた画像が `no-store` の404になること。Previewとデプロイ後にオーナーとCloudflareの実測で確かめる（[SEO-18](specs/seo-deployment/spec.md#seo-18)）。
 - 未確認：OAuth診断が本番のUmamiに届き続けること。デプロイ後にUmamiのイベント一覧で `oauth_*` を確かめる。
-- 残した項目：Vercel Web Analyticsの過去の集計はVercel側に残る。Preview（nagi-dev）の閲覧と診断は、どの解析にも記録しなくなった。
+- 残した項目：Vercel Web Analyticsの過去の集計はVercel側に残る。Preview（nagi-dev）の閲覧と診断は、どの解析にも記録しなくなった。プライバシーポリシーの第9条からは、この集計の記述を2026-12-25に外した（#532、下の「Cloudflare Workersへの移行の確認境界」）。
 
 ## Cloudflare Workersへの移行の確認境界
 
 change [move-hosting-to-cloudflare-workers](changes/move-hosting-to-cloudflare-workers/proposal.md)（#532）。Vercel Web Analyticsは #528 で外れたため、Workersで読み込めない問題は無くなった。
+
+- 解消（2026-12-25、#532）：本番がWorkersからの配信になった後も、プライバシーポリシー（日英）の第6条はホスティング事業者をVercelとし、第9条は以前利用したVercel Web Analyticsに残る統計を削除の対象外に挙げていた。オーナーの指示で、ホスティング事業者をCloudflareに替え、Vercel Web Analyticsの記述を外した。更新日は2026-12-25（MOD-05）。
 
 確かめていないこと：本番のゾーンの設定でブラウザ向けに長いCache-Controlが付く静的ファイル（`/robots.txt`・`/client-metadata.json`・画像など）に、Workersの静的アセットでも同じ設定が効くか。ダッシュボードで付けたroute・カスタムドメインが、設定ファイルにrouteの無い `wrangler deploy` で残るか。どちらもnagi-devで確かめる（`worker/README.md`）。
