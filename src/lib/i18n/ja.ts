@@ -544,7 +544,7 @@ export const ja = {
 	radioShareFailed: '共有できませんでした',
 	radioMore: 'もっと見る',
 	homeDigestTitle: 'おるすばんbotたん',
-	homeDigestLead: 'ホームを見ていないあいだの投稿から、botたんが選んでおきました。',
+	homeDigestLead: 'ホームを見ていないあいだの投稿から、botたんが選びました。',
 	homeDigestSectionDiary: '3行日記',
 	homeDigestSectionCreative: '作品',
 	homeDigestMore: ({ count }: { count: number }) => `ほか ${count} 件`,
@@ -557,7 +557,7 @@ export const ja = {
 	homeDigestUnreadBadgeAria: 'おるすばんbotたんのまとめがあります',
 	homeDigestSetupTitle: 'おるすばんbotたんの準備',
 	homeDigestSetupLead:
-		'ホームを見ていないあいだの投稿から、botたんが気になる投稿を選んでおきます。次の項目を確認してください。',
+		'ホームを見ていないあいだの投稿から、botたんが気になる投稿を選びます。次の項目を確認してください。',
 	homeDigestSetupLeadDone: '準備ができました。ホームを開くと、botたんのまとめが表示されます。',
 	homeDigestSetupLoadFailed: '設定を読み込めませんでした。',
 	homeDigestSetupSaveFailed: '保存できませんでした。もう一度お試しください。',
