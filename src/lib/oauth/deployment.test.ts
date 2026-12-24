@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { createOAuthClientMetadata, PRODUCTION_ORIGIN, resolveOAuthDeployment } from './deployment';
+import {
+	createOAuthClientMetadata,
+	PRODUCTION_ORIGIN,
+	resolveDeploymentKind,
+	resolveOAuthDeployment,
+} from './deployment';
 
 describe('resolveOAuthDeployment', () => {
 	it('uses the public Nagi origin outside Vercel Preview', () => {
@@ -85,7 +90,7 @@ describe('resolveOAuthDeployment', () => {
 
 	it('fails Preview builds that cannot determine the stable branch URL', () => {
 		expect(() => resolveOAuthDeployment({ VERCEL_ENV: 'preview' })).toThrow(
-			'VERCEL_BRANCH_URL is required',
+			'Preview OAuth needs NAGI_CLIENT_ORIGIN',
 		);
 	});
 
@@ -151,5 +156,54 @@ describe('createOAuthClientMetadata', () => {
 			application_type: 'web',
 			scope: 'atproto repo:example.record',
 		});
+	});
+});
+
+describe('Cloudflare Workers Builds（NAGI_DEPLOY_ENV）', () => {
+	it('本番のWorkerは定数の本番originのまま', () => {
+		expect(
+			resolveOAuthDeployment({
+				WORKERS_CI: '1',
+				NAGI_DEPLOY_ENV: 'production',
+				NAGI_CLIENT_ORIGIN: 'https://nagi-dev.suibari.com',
+			}).clientOrigin,
+		).toBe(PRODUCTION_ORIGIN);
+	});
+
+	it('nagi-devのWorkerは NAGI_CLIENT_ORIGIN を正規originにする', () => {
+		expect(
+			resolveOAuthDeployment({
+				WORKERS_CI: '1',
+				NAGI_DEPLOY_ENV: 'preview',
+				NAGI_CLIENT_ORIGIN: 'https://nagi-dev.suibari.com',
+			}),
+		).toEqual({
+			clientOrigin: 'https://nagi-dev.suibari.com',
+			clientId: 'https://nagi-dev.suibari.com/client-metadata.json',
+			redirectUri: 'https://nagi-dev.suibari.com/oauth/callback',
+		});
+	});
+
+	it('Previewで NAGI_CLIENT_ORIGIN が無ければビルドを止める（ブランチURLの代わりは無い）', () => {
+		expect(() => resolveOAuthDeployment({ WORKERS_CI: '1', NAGI_DEPLOY_ENV: 'preview' })).toThrow(
+			'Preview OAuth needs NAGI_CLIENT_ORIGIN',
+		);
+	});
+
+	it('Workers Buildsで指定を忘れたら、本番を名乗らずにビルドを止める', () => {
+		expect(() => resolveOAuthDeployment({ WORKERS_CI: '1' })).toThrow(
+			'NAGI_DEPLOY_ENV is required',
+		);
+		expect(() => resolveDeploymentKind({ NAGI_DEPLOY_ENV: 'staging' })).toThrow(
+			'NAGI_DEPLOY_ENV must be',
+		);
+	});
+
+	it('Vercelでは VERCEL_ENV を優先し、手元のビルドはどちらでもない', () => {
+		expect(resolveDeploymentKind({ VERCEL_ENV: 'preview', NAGI_DEPLOY_ENV: 'production' })).toBe(
+			'preview',
+		);
+		expect(resolveDeploymentKind({ VERCEL_ENV: 'development' })).toBeUndefined();
+		expect(resolveDeploymentKind({})).toBeUndefined();
 	});
 });

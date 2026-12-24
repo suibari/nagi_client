@@ -1,22 +1,8 @@
-import {
-	adventYearAt,
-	parseAdventPresentToken,
-	parseCardLang,
-	isSafeDid,
-	omikujiYearAt,
-	parseSeasonalYear,
-	withOmikujiCardMeta,
-	withWrappedCardMeta,
-	isSafeRkey,
-	parseAdventDay,
-	withAdventCardMeta,
-	withPostCardMeta,
-	withProfileCardMeta,
-} from '../src/lib/og/html.js';
+import { renderSpa, type SpaQuery } from './_spa-shell.js';
 
 type FunctionRequest = {
 	method?: string;
-	query: Record<string, string | string[] | undefined>;
+	query: SpaQuery;
 };
 
 type FunctionResponse = {
@@ -24,10 +10,7 @@ type FunctionResponse = {
 	setHeader(name: string, value: string): void;
 	send(body: string): void;
 	end(): void;
-	redirect(code: number, destination: string): void;
 };
-
-const first = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value);
 
 function shellUrl() {
 	const env = (
@@ -43,58 +26,11 @@ function shellUrl() {
 }
 
 export default async function handler(request: FunctionRequest, response: FunctionResponse) {
-	// 本文のない SPA shell だけを検索から除外する。ブログの生成済み HTML は
-	// Vercel のファイル配信が優先され、この関数を通らないため索引可能なまま。
-	// vercel.json の /blog/* ヘッダでは生成済み記事まで noindex になる。
-	response.setHeader('X-Robots-Tag', 'noindex, follow');
-	if (request.method !== 'GET' && request.method !== 'HEAD') return response.status(405).end();
-	const kind = first(request.query.kind);
-	const advent = kind === 'advent';
-	const did = first(request.query.did);
-	if (!advent && !isSafeDid(did)) return response.status(404).end();
-	const wrappedYear =
-		kind === 'wrapped' ? parseSeasonalYear(first(request.query.year), 2026) : undefined;
-	if (kind === 'wrapped' && !wrappedYear) return response.status(404).end();
-	const omikujiYear =
-		kind === 'omikuji'
-			? (parseSeasonalYear(first(request.query.year), 2027) ?? omikujiYearAt())
-			: undefined;
-	const rkey = first(request.query.rkey);
-	const postKind = kind === 'post' || kind === 'blog' ? kind : undefined;
-
-	try {
-		const shell = await fetch(shellUrl(), {
-			headers: { Accept: 'text/html' },
-			signal: AbortSignal.timeout(5_000),
-		});
-		if (!shell.ok) throw new Error(`SPA shell returned ${shell.status}`);
-		const lang = parseCardLang(first(request.query.lang));
-		const html = wrappedYear
-			? withWrappedCardMeta(await shell.text(), did!, wrappedYear, lang)
-			: omikujiYear
-				? withOmikujiCardMeta(await shell.text(), did!, omikujiYear, lang)
-				: advent
-					? withAdventCardMeta(
-							await shell.text(),
-							parseAdventDay(first(request.query.day)),
-							adventYearAt(),
-							lang,
-							parseAdventPresentToken(first(request.query.present)),
-						)
-					: postKind && isSafeRkey(rkey)
-						? withPostCardMeta(await shell.text(), did!, rkey, postKind, lang)
-						: withProfileCardMeta(await shell.text(), did!, lang);
-		response.setHeader('Content-Type', 'text/html; charset=utf-8');
-		response.setHeader(
-			'Cache-Control',
-			'public, max-age=0, s-maxage=300, stale-while-revalidate=86400',
-		);
-		if (request.method === 'HEAD') return response.status(200).end();
-		return response.status(200).send(html);
-	} catch (error) {
-		console.error('Failed to render dynamic OGP shell:', error);
-		// Vercel の静的 shell 取得だけが失敗した場合は従来の /200 へ戻す。
-		// 通常は到達しないが、OGP補助の一時障害を固定HTMLより優先しない。
-		return response.redirect(307, '/200');
-	}
+	const rendered = await renderSpa(request.method, request.query, () =>
+		fetch(shellUrl(), { headers: { Accept: 'text/html' }, signal: AbortSignal.timeout(5_000) }),
+	);
+	rendered.headers.forEach((value, name) => response.setHeader(name, value));
+	response.status(rendered.status);
+	if (rendered.body === null) return response.end();
+	return response.send(await rendered.text());
 }

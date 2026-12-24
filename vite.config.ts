@@ -2,7 +2,7 @@ import tailwindcss from '@tailwindcss/vite';
 import adapter from '@sveltejs/adapter-static';
 import { sveltekit } from '@sveltejs/kit/vite';
 import { loadEnv } from 'vite';
-import { resolveOAuthDeployment } from './src/lib/oauth/deployment.ts';
+import { resolveDeploymentKind, resolveOAuthDeployment } from './src/lib/oauth/deployment.ts';
 import { defineConfig } from 'vitest/config';
 
 export default defineConfig(({ command, mode }) => {
@@ -11,9 +11,11 @@ export default defineConfig(({ command, mode }) => {
 	const publicEnv = loadEnv(mode, '.', 'PUBLIC_');
 	const deploymentEnv = loadEnv(mode, '.', '');
 	const umamiWebsiteId =
-		!isDev && deploymentEnv.VERCEL_ENV === 'production'
+		!isDev && resolveDeploymentKind(deploymentEnv) === 'production'
 			? (publicEnv.PUBLIC_UMAMI_WEBSITE_ID?.trim() ?? '')
 			: '';
+	// Vercel Web Analytics は Vercel が配る /_vercel/insights を使う。Vercel 以外では読み込まない（SEO-08）。
+	const vercelAnalytics = isDev || deploymentEnv.VERCEL === '1';
 	const directAppView = publicEnv.PUBLIC_APPVIEW_DIRECT === 'true';
 	const appViewTarget = publicEnv.PUBLIC_APPVIEW_URL || 'http://127.0.0.1:3202';
 	const oauthDeployment = resolveOAuthDeployment(deploymentEnv);
@@ -25,6 +27,7 @@ export default defineConfig(({ command, mode }) => {
 		define: {
 			__NAGI_OAUTH_DEPLOYMENT__: JSON.stringify(oauthDeployment),
 			__NAGI_UMAMI_WEBSITE_ID__: JSON.stringify(umamiWebsiteId),
+			__NAGI_VERCEL_ANALYTICS__: JSON.stringify(vercelAnalytics),
 		},
 		// ブラウザからローカル AppView を直接参照すると、svelte-kit sync が生成した本番用
 		// CSP を開発サーバーが再利用した際に拒否される。開発時は同一オリジンへ寄せ、
@@ -136,7 +139,7 @@ export default defineConfig(({ command, mode }) => {
 		// 対象は UI を持たない純ロジック（facet 計算・URL 解釈・レコード組み立てなど）。
 		// コンポーネントは jsdom を足すまで対象外なので、拾うのは .ts のテストだけにする。
 		test: {
-			include: ['src/**/*.test.ts', 'api/**/*.test.ts', 'og/**/*.test.ts'],
+			include: ['src/**/*.test.ts', 'api/**/*.test.ts', 'og/**/*.test.ts', 'worker/**/*.test.ts'],
 			environment: 'node',
 		},
 	};

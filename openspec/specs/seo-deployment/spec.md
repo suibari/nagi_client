@@ -6,7 +6,7 @@
 
 公開してよいページを検索やSNSから見つけられるようにし、共有時には内容に合うプレビューを返す配信機能である。中身のある公開記事と、ログイン後にデータを読む空のアプリ画面を区別し、こっそり投稿や保護対象の本文を検索・共有画像へ出さない。
 
-SvelteKitの静的HTMLとSPA fallback、Vercel Functionsを組み合わせる。共有画像の描画は配信の前段から切り離した別ホストのOG描画サービスで行う。OAuth用metadataやCSPも配信構成と整合させるが、記事の索引可否と利用者の認可は別の判断である。
+SvelteKitの静的HTMLとSPA fallbackに、Vercel Functions（移行後はCloudflare Workers）を組み合わせる。共有画像の描画は配信の前段から切り離した別ホストのOG描画サービスで行う。OAuth用metadataやCSPも配信構成と整合させるが、記事の索引可否と利用者の認可は別の判断である。
 
 ### 機能一覧
 
@@ -29,6 +29,7 @@ SvelteKitの静的HTMLとSPA fallback、Vercel Functionsを組み合わせる。
 | Push購読の計測         | 端末のPush購読の購読・解除・消失・無効化・自動の修復を記録する。     | [SEO-15](#seo-15)                     |
 | Previewの公開範囲      | developのPreviewを索引から外し、Pushを止め、共有URLの扱いを決める。  | [SEO-16](#seo-16) / [SEO-17](#seo-17) |
 | 共有画像の描画サービス | 共有画像を別ホストで描き、止まっていれば既定の画像へ劣化させる。     | [SEO-19](#seo-19)                     |
+| Cloudflare Workers配信 | Vercelと同じ規則・応答で、Workers Freeから配信する。                 | [SEO-20](#seo-20)                     |
 
 ### 主な利用の流れ
 
@@ -197,7 +198,7 @@ CSPはhashモードでbootstrapに追従し、任意PDS/OAuthのHTTPSと動画�
 
 ### Requirement: SEO-08 アクセス解析の送信範囲
 
-本番環境では、Cookieを使わないアクセス解析としてVercel Web AnalyticsとUmami Cloudへページの閲覧を送らなければならない（MUST）。UmamiはサイトIDが設定された本番ビルドを本番ホストで開いたときだけ読み込む。Umamiへは、URLのクエリ文字列とハッシュを送ってはならない。参照元は送る。解析の訪問者を利用者のDIDやアカウントと結び付けてはならない。ブラウザがDo Not Trackを送っている場合はUmamiへ送らない。CSPは、Umamiのトラッカーの配信元だけを外部のscriptとして許可する。送信先と送信内容を変えるときは、プライバシーポリシーの記述を同時に改める。
+本番環境では、Cookieを使わないアクセス解析としてUmami Cloudへページの閲覧を送らなければならない（MUST）。Vercelで配信するビルドでは、Vercel Web Analyticsへも送る。Vercel以外（Cloudflare Workers）で配信するビルドはVercel Web Analyticsを読み込まない（2026-12-24、#532。読み込み先の `/_vercel/insights` がVercelにしか無いため）。UmamiはサイトIDが設定された本番ビルド（AUTH-01の本番の判定）を本番ホストで開いたときだけ読み込む。Umamiへは、URLのクエリ文字列とハッシュを送ってはならない。参照元は送る。解析の訪問者を利用者のDIDやアカウントと結び付けてはならない。ブラウザがDo Not Trackを送っている場合はUmamiへ送らない。CSPは、Umamiのトラッカーの配信元だけを外部のscriptとして許可する。送信先と送信内容を変えるときは、プライバシーポリシーの記述を同時に改める。
 
 Umamiで参加CTAと新規作成ボタンのクリック、登録先の選択、認証受付から登録完了までの各段階を集計する（MUST）。ログイン画面で経路を選んだ後のイベントには `auth_path` を付ける。許可値はハンドル経由の `existing_account` とアカウント作成経由の `create_account` とする。
 
@@ -290,6 +291,11 @@ Umamiで参加CTAと新規作成ボタンのクリック、登録先の選択、
 
 - **WHEN** Umamiに登録イベントを送る
 - **THEN** イベント名、固定ページ種別、外部参照元のHTTP(S)オリジン、既存の端末等の統計項目を送る。DID、ハンドル、トークン、ページタイトル、URLのクエリとハッシュ、動的パスの値は送らない
+
+#### Scenario: Cloudflare Workersで配信する本番
+
+- **WHEN** Workers Buildsで作った本番ビルドを本番ホストで開く
+- **THEN** Umamiへページの閲覧を送り、Vercel Web Analyticsのスクリプトは読み込まない
 
 <a id="seo-09"></a>
 
@@ -585,6 +591,34 @@ Previewで開いているoriginから作る共有URLは、`nagi-dev.suibari.com`
 
 - **WHEN** 不正なDIDや、こっそり投稿のカードを要求する
 - **THEN** 従来どおりカードの処理が既定の共有画像への307を返し、前段はそれをそのまま返す
+
+<a id="seo-20"></a>
+
+### Requirement: SEO-20 Cloudflare Workersでの配信
+
+Cloudflare Workers（Freeプラン）で配信するときも、Vercelで配信していたときと同じURL・状態・ヘッダーで応答しなければならない（MUST、2026-12-24 オーナー決定、#532）。移行の間は `vercel.json` の rewrites・redirects・headers を唯一の表とし、静的アセットには `_headers`・`_redirects` に写し、アセットに無い要求はWorkerが同じ表で扱う。Workerの応答にも同じheadersの規則を付ける。生成済みのファイルは常にrewriteより優先する。ビルドに無い `/_app/immutable/` のファイルは、保存させない404にする。生成済みのブログ記事は、パスに `:` を含んだまま開ける。
+
+Workerは描画を行わず、共有画像はSEO-19の描画サービスへ中継する。Workerから描画サービスとAppViewのblobへの取得は、画像だけをエッジに保存し、失敗と既定画像への307は保存しない。Workers Paid・Workers Cacheは使わない（2026-12-24 オーナー決定）。本番の切り替えはWorkerのroute（失敗時はVercelへ流す設定）で行い、DNSは変えない。
+
+#### Scenario: アプリ専用ルート
+
+- **WHEN** Workersで配信している本番で /feed を開く
+- **THEN** 200.html を返し、Vercelのときと同じ X-Robots-Tag とセキュリティのヘッダーが付く
+
+#### Scenario: 生成済みのブログ記事
+
+- **WHEN** /blog/did:plc:…/<rkey> の生成済み記事を開く
+- **THEN** 転送なしで生成済みのHTMLを返す。生成されていない記事は /api/spa と同じOGP付きのshellを返す
+
+#### Scenario: デプロイの切り替わり中に古いチャンクを読む
+
+- **WHEN** ビルドに無い /_app/immutable/ のファイルを要求する
+- **THEN** Cache-Control・CDN-Cache-Control・Cloudflare-CDN-Cache-Control が no-store の404を返す
+
+#### Scenario: Freeの上限を超えた
+
+- **WHEN** その日のWorkerの起動回数がFreeプランの上限を超える
+- **THEN** routeの設定により、要求はWorkerを通らずにVercelの配信へ流れる（Vercelを残している間）
 
 ## 参照資料
 

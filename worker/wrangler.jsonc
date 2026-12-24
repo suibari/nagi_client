@@ -1,0 +1,34 @@
+// Nagi を Cloudflare Workers で配信する（#532）。本番 nagi-client、nagi-dev は --env dev の nagi-client-dev。
+// route・カスタムドメインはここに書かず、ダッシュボードで付ける（切り替えと戻しをデプロイと分けるため。worker/README.md）。
+{
+	"$schema": "./node_modules/wrangler/config-schema.json",
+	"name": "nagi-client",
+	"main": "index.ts",
+	"compatibility_date": "2026-12-01",
+	"assets": {
+		"directory": "../build",
+		"binding": "ASSETS",
+		"html_handling": "auto-trailing-slash",
+		// 一致しないアセットは Worker に回し、vercel.json の rewrite と同じ扱いにする。
+		"not_found_handling": "none",
+		// 生成済みの記事のパスの `:` をアセットの配信が直してしまうため、Worker が先に引く。
+		"run_worker_first": ["/blog/did:*"],
+	},
+	"vars": {
+		"NAGI_OG_ORIGIN": "https://nagi-og.suibari.com",
+	},
+	// NAGI_OG_KEY は secret（wrangler secret put NAGI_OG_KEY）。
+	"workers_dev": false,
+	"preview_urls": false,
+	"observability": { "enabled": true },
+	"env": {
+		"dev": {
+			"name": "nagi-client-dev",
+			"vars": {
+				"NAGI_OG_ORIGIN": "https://nagi-og.suibari.com",
+			},
+			"workers_dev": false,
+			"preview_urls": false,
+		},
+	},
+}

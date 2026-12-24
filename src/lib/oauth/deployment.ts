@@ -46,13 +46,33 @@ function previewOrigin(env: DeploymentEnvironment): `https://${string}` {
 	}
 	if (env.VERCEL_BRANCH_URL) return httpsOrigin(env.VERCEL_BRANCH_URL, 'VERCEL_BRANCH_URL');
 	throw new Error(
-		'VERCEL_BRANCH_URL is required for Preview OAuth. Enable Vercel system environment variables.',
+		'Preview OAuth needs NAGI_CLIENT_ORIGIN, or VERCEL_BRANCH_URL on Vercel (enable system environment variables).',
 	);
+}
+
+export type DeploymentKind = 'production' | 'preview';
+
+/**
+ * ビルドがどのデプロイ先に向けたものか（AUTH-01・SEO-08）。Vercel は VERCEL_ENV、
+ * Cloudflare Workers Builds は自前の NAGI_DEPLOY_ENV で示す。どちらも無ければ手元のビルド。
+ */
+export function resolveDeploymentKind(env: DeploymentEnvironment): DeploymentKind | undefined {
+	if (env.VERCEL_ENV) {
+		if (env.VERCEL_ENV === 'production' || env.VERCEL_ENV === 'preview') return env.VERCEL_ENV;
+		return undefined;
+	}
+	const configured = env.NAGI_DEPLOY_ENV?.trim();
+	if (configured === 'production' || configured === 'preview') return configured;
+	if (configured) throw new Error('NAGI_DEPLOY_ENV must be "production" or "preview"');
+	// 指定を忘れた nagi-dev のビルドが本番の client_id を名乗らないよう、Workers Builds では必須にする。
+	if (env.WORKERS_CI) throw new Error('NAGI_DEPLOY_ENV is required in Workers Builds');
+	return undefined;
 }
 
 /** AUTH-01: 本番は定数の origin のまま。NAGI_CLIENT_ORIGIN は Preview でだけ読む。 */
 export function resolveOAuthDeployment(env: DeploymentEnvironment): OAuthDeployment {
-	const clientOrigin = env.VERCEL_ENV === 'preview' ? previewOrigin(env) : PRODUCTION_ORIGIN;
+	const clientOrigin =
+		resolveDeploymentKind(env) === 'preview' ? previewOrigin(env) : PRODUCTION_ORIGIN;
 
 	return {
 		clientOrigin,

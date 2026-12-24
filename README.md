@@ -121,6 +121,7 @@ npm run build
 .
 ├── api/                  # Vercel Functions（SPAレスポンス、共有画像の中継）
 ├── og/                   # 共有画像の描画サービス（Zorinで動かす。og/README.md）
+├── worker/               # Cloudflare Workersでの配信（移行中。worker/README.md）
 ├── src/
 │   ├── lib/              # API、AT Protocol、状態管理、共通コンポーネント
 │   ├── routes/           # SvelteKitのページとエンドポイント
@@ -130,9 +131,11 @@ npm run build
 └── vercel.json           # Header、redirect、rewriteの設定
 ```
 
-Svelteコンポーネントではrunesモードを使用しています。ユニットテストは `src/**/*.test.ts`・`api/**/*.test.ts`・`og/**/*.test.ts` が対象です。
+Svelteコンポーネントではrunesモードを使用しています。ユニットテストは `src/**/*.test.ts`・`api/**/*.test.ts`・`og/**/*.test.ts`・`worker/**/*.test.ts` が対象です。
 
 ## Vercelへのデプロイ
+
+Cloudflare Workers Freeへ移行中です（#532）。Workersでの配信と切り替えの手順は [worker/README.md](./worker/README.md) にあります。移行の間、rewrite・redirect・headersの表は `vercel.json` の1つだけで、Workerも同じ表を使います。
 
 OAuthの `client_id` とcallbackは、デプロイ先ごとに次のoriginから組み立てます。
 

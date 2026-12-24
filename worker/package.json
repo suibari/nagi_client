@@ -1,0 +1,17 @@
+{
+	"name": "nagi-client-worker",
+	"private": true,
+	"type": "module",
+	"description": "Cloudflare Workers で Nagi を配信する Worker（静的アセット＋rewrite・OGP・中継）。",
+	"scripts": {
+		"assets-config": "node gen-assets-config.mjs ../build",
+		"check": "tsc -p tsconfig.json",
+		"dev": "wrangler dev -c wrangler.jsonc --port 8794",
+		"deploy": "wrangler deploy -c wrangler.jsonc",
+		"deploy:dev": "wrangler deploy -c wrangler.jsonc --env dev"
+	},
+	"devDependencies": {
+		"@cloudflare/workers-types": "^5.20261217.1",
+		"wrangler": "4.177.0"
+	}
+}

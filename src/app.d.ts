@@ -1,6 +1,7 @@
 declare global {
 	const __NAGI_OAUTH_DEPLOYMENT__: import('$lib/oauth/deployment').OAuthDeployment;
 	const __NAGI_UMAMI_WEBSITE_ID__: string;
+	const __NAGI_VERCEL_ANALYTICS__: boolean;
 
 	namespace App {
 		interface PageState {

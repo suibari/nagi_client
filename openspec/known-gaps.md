@@ -845,3 +845,9 @@ ChromiumのE2Eテストで、開くまで引かないこと・送るのが URI �
 - 試した範囲：ffmpeg（libx265、`hvc1`）で、edit list付きのtrim（キーフレームの途中から切る）、moovが末尾、空のedit、edit list無しのtrim、負のcomposition offset、`hev1` タグ、回転メタデータ、timescale 600、fragmented MP4 を作り、PlaywrightのWebKit（Linux版、GStreamer）に読ませた。どれも長さと縦横を正しく返し、再現しなかった。Chromium（Playwright同梱）はHEVCをデコードできず（縦横が0）、比較に使えない。10bit（Main10・HLG）はLinux版WebKitが落ちたが、GStreamer側の問題で、iPhoneとは関係しない。
 - 未確認：iPhoneのSafari（AVFoundation）で実際に落ちる理由。4つの理由のどれで落ちたかは、この変更の後の文言で分かる。実ファイル（カット編集後の書き出し）と、iOSのバージョン、編集前後の長さ・大きさがあれば確定できる。
 - 残した項目：基準（15秒・長さ・縦横・デコード可否）は緩めていない。理由が分かってから判断する。
+
+## Cloudflare Workersへの移行とVercel Web Analytics
+
+change [move-hosting-to-cloudflare-workers](changes/move-hosting-to-cloudflare-workers/proposal.md) で、Vercel Web AnalyticsをVercelのビルドでだけ読み込むようにした（[SEO-08](specs/seo-deployment/spec.md#seo-08)）。本番をWorkersへ切り替えると、Vercel Web Analyticsへは送らなくなる。プライバシーポリシーはVercel Web Analyticsへの送信を記述したままで、SEO-08の「送信先を変えるときはポリシーを同時に改める」と食い違う。送る先が減る向きの食い違いで、Vercelを戻し先として残す間（#532のD7）は残す。Vercelを止めるときに、オーナーが文面を決めて改める。
+
+確かめていないこと：本番のゾーンの設定でブラウザ向けに長いCache-Controlが付く静的ファイル（`/robots.txt`・`/client-metadata.json`・画像など）に、Workersの静的アセットでも同じ設定が効くか。ダッシュボードで付けたroute・カスタムドメインが、設定ファイルにrouteの無い `wrangler deploy` で残るか。どちらもnagi-devで確かめる（`worker/README.md`）。
