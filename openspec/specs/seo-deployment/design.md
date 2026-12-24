@@ -136,6 +136,24 @@ SEO-15では、Pushの購読・解除・消失の検出・サーバー側の無�
 
 **理由と制約**：Previewはアクセス制限をかけない方針で、noindexは索引の除外だけを担う。同じキーのヘッダーが複数の規則に当たったときの優先はVercelの文書に無いので、X-Robots-Tagを返す規則はすべてnoindexを含める（テストで固定）。どれが勝ってもnagi-devはnoindexになる。Pushを環境変数で止めるのは、コードに環境の分岐を増やさないため。共有URLは開いているoriginで作る作りで、Previewだけ本番へ書き換えると検証中のリンクが本番へ飛ぶ。Vercel Web Analyticsを外した（D6）ので、Previewの閲覧はどの解析にも記録しない。
 
+### D12. どのページでも読むJSを少数のチャンクに束ねる
+
+**課題**：D8の後も、`/_app/immutable/*` のCloudflareのミスが8日間で約9.9万回（月約37万回）あり、VercelのCDN Requestsの最大の要因だった（#527・#529）。Vite 8（Rolldown）の自動分割は、モジュールを「どのルートから使われるか」の組み合わせごとにチャンクへ分ける。SvelteKitは各ルートを別の入口として組むため、ルートレイアウトが使う部品も組み合わせの違いで細かく割れ、トップのHTMLが参照するJS・CSSは175ファイル（うち2KB未満が約120）になっていた。初回の訪問・bot・ヘッドレスのブラウザは、これを毎回すべて取得する。
+
+**採用判断**：クライアントのビルドだけ、`build.rolldownOptions.output.codeSplitting.groups` で、SvelteKitのクライアント本体（`entry.js`）・ルート表（`app.js`）・ルートレイアウト（`nodes/0.js`）から静的importで辿れるモジュールを、依存パッケージの `vendor` と自前のコードの `app` の2つのチャンクに束ねる。辿れる範囲はRolldownの `getModuleInfo` でビルドのたびに求める。それ以外のモジュール（各ページだけが使う部品や遅延読み込み）はRolldownの自動分割のままにする（`src/lib/build/always-loaded-chunks.ts`）。トップの取得は実ブラウザで185ファイルから43ファイルになり、JS・CSSの合計（brotli）は約702KBから約610KBに減った。トップで読むモジュールの集合は変わらず、遅延ルートのコードは混ざらない。
+
+**理由と制約**：束ねる対象は、もともとどのページでも最初に読むものだけなので、まとめても余分な取得は増えない。`vendor` と `app` を分けるのは、依存パッケージの更新が無いデプロイで `vendor` を再取得させないため。2つのグループは `vendor` を高い優先度にして先に取らせる（`app` のグループは依存を再帰的に取り込むため、優先度が同じだとパッケージも `app` に入る）。
+
+ルート表（`app.js`）は束ねない。ルート表は全ルートを動的importで持つので、各ルートが静的importするチャンクに入れると、SvelteKitがHTMLに書く依存を集める処理（`find_deps`）が、ルートの依存を動的import側から先に訪問済みにする。その結果、トップの `modulepreload` と `<link rel="stylesheet">` が21ファイル分漏れ、漏れたCSSは読み込まれなくなった（実験で確認）。
+
+次の案は採らなかった（数値は #529 のPRに残した比較表）。
+
+- 共有回数だけで束ねる（`minShareCount: 2` など）：ファイル数は8〜85まで減るが、トップに遅延ルートのコード（26〜92モジュール）が混ざる。
+- 小さいCSSのHTMLへのインライン化（`inlineStyleThreshold`）：SvelteKitは埋め込んだ `<style>` を外部CSSの `<link>` より前に置く。単独では見た目は変わらなかったが、上の束ね方と組み合わせると、ページの部品のCSSが `app` のCSS（tailwindを含む）より前に回り、`/news` の記事カードの `display` が変わった。束ね方だけでCSSは14ファイルになるため、組み合わせない。
+- `bundleStrategy: 'single'`：ファイルは2つになるが、全ルートのコードを最初に読み（約972KB）、どの変更でも全体を再取得させる。
+
+束ね方を変えたときは、トップの参照ファイル数に加えて、HTMLの `modulepreload` とCSSのリンクが静的importの閉包と一致すること、ページのCSSの規則がそろっていることを確かめる。CSSの並びは、`app` のCSSが部品のCSSより前になる（ルートレイアウトで `layout.css` を部品より先にimportする順と同じ）。主要な画面の計算済みスタイルが変わらないことは、PC・モバイル幅とライト・ダークで確かめた。
+
 ## 実装の入口
 
 現在のコードを調べるための入口。行番号は管理せず、ファイル内の処理名・責務で探す。ファイル移動時はこの一覧を更新する。
@@ -149,6 +167,7 @@ SEO-15では、Pushの購読・解除・消失の検出・サーバー側の無�
 | [api/\_card-render.test.ts](../../../api/_card-render.test.ts)                                     | 共有画像の実描画テスト              |
 | [scripts/check-share-images.mjs](../../../scripts/check-share-images.mjs)                          | 本番の共有画像の毎日の点検          |
 | [vite.config.ts](../../../vite.config.ts)                                                          | 静的生成とCSP                       |
+| [src/lib/build/always-loaded-chunks.ts](../../../src/lib/build/always-loaded-chunks.ts)            | どのページでも読むJSのチャンク      |
 | [vercel.json](../../../vercel.json)                                                                | ヘッダー・rewrite・Previewのnoindex |
 | [src/lib/analytics/umami.ts](../../../src/lib/analytics/umami.ts)                                  | Umamiの読み込み条件と送信属性       |
 | [src/lib/oauth/diagnostics.ts](../../../src/lib/oauth/diagnostics.ts)                              | OAuth診断と認可からの経過日数       |
