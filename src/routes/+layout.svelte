@@ -55,6 +55,7 @@
 	import { feedTabs } from '$lib/feed-tabs/feed-tabs.svelte';
 	import { tagFavorites } from '$lib/tag-favorites/tag-favorites.svelte';
 	import WelcomeTutorialHost from '$lib/components/WelcomeTutorialHost.svelte';
+	import HomeDigestSetupHost from '$lib/home-digest/HomeDigestSetupHost.svelte';
 	import EmojiExplanationLayer from '$lib/components/EmojiExplanationLayer.svelte';
 	import EmojiCardDialogHost from '$lib/components/EmojiCardDialogHost.svelte';
 	import { blueskyBridgeOffer } from '$lib/bluesky-bridge/offer.svelte';
@@ -400,6 +401,8 @@
 {#if $session}
 	<PostModal />
 	<WelcomeTutorialHost />
+	<!-- おるすばんbotたんの準備（PROFILE-27）。お知らせのリンクから開く。 -->
+	<HomeDigestSetupHost />
 	<!-- 記念日はその日しか来ないので、どの画面にいても受け取れるよう常駐させる。 -->
 	<AnniversaryCardHost />
 {:else if $oauthReady}

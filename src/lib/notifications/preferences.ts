@@ -30,13 +30,17 @@ export const NOTIFICATION_PREFERENCE_GROUPS = [
 	categories: readonly NotificationPreferenceCategory[];
 }>;
 
-/** 未設定は有効。list と push のどちらかでも生きていれば「オン」と見せる。 */
+/** 未設定でも送る種別の外。おるすばんbotたんの Push は選ぶまで送らない（NOTIFY-19）。 */
+const OFF_UNTIL_CHOSEN: readonly NotificationPreferenceCategory[] = ['homeDigest'];
+
+/** 未設定は有効（OFF_UNTIL_CHOSEN を除く）。list と push のどちらかでも生きていれば「オン」と見せる。 */
 export function isNotificationCategoryEnabled(
 	preferences: NotificationPreferences,
 	category: NotificationPreferenceCategory,
 ): boolean {
 	const preference = preferences[category];
-	return !preference || preference.list || preference.push;
+	if (!preference) return !OFF_UNTIL_CHOSEN.includes(category);
+	return preference.list || preference.push;
 }
 
 /** トグル1つ分の変更を、送信用の設定全体にして返す（サーバーは丸ごと置き換える）。 */

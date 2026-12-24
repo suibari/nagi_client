@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
-// FEED-33〜FEED-36・UI-30・PROFILE-26・NOTIFY-19: おるすばんbotたん。人物と本文はすべて合成。
+// FEED-33〜FEED-36・UI-30・PROFILE-26〜28・NOTIFY-19: おるすばんbotたん。人物と本文はすべて合成。
 const bot = {
 	did: 'did:plc:bot',
 	handle: 'bot-tan.example',
@@ -86,12 +86,22 @@ type Options = {
 	homeDigest?: boolean;
 	replaceOnAck?: boolean;
 	locale?: 'ja' | 'en';
+	/** サーバーにあるフィードのタブ。指定するとサーバー側を新しいものとして扱う。 */
+	feedTabs?: unknown[];
+	/** ホームリストの人。既定は botたんだけ（フォローを取り込んでいない）。 */
+	members?: unknown[];
+	notificationPreferences?: Record<string, { list: boolean; push: boolean }>;
 };
 
 async function mock(page: Page, options: Options = {}) {
 	const acks: unknown[] = [];
 	let current: typeof digest | undefined = digest;
-	let notificationPreferences = {};
+	let notificationPreferences = options.notificationPreferences ?? {};
+	let switches: Record<string, boolean> = { ...ALL_ON, homeDigest: options.homeDigest ?? true };
+	const puts: Record<string, unknown>[] = [];
+	const tabs = options.feedTabs
+		? { feedTabs: options.feedTabs, feedTabsUpdatedAt: '2026-12-24T00:00:00.000Z' }
+		: { feedTabs: [] };
 	await page.addInitScript(
 		(locale) => localStorage.setItem('nagi-locale', locale),
 		options.locale ?? 'ja',
@@ -104,24 +114,28 @@ async function mock(page: Page, options: Options = {}) {
 					json: {
 						readPositions: [],
 						emojiFavorites: [],
-						feedTabs: [],
+						...tabs,
 						notificationPreferences,
-						featureSwitches: { ...ALL_ON, homeDigest: options.homeDigest ?? true },
+						featureSwitches: switches,
 					},
 				});
 			case 'com.suibari.nagi.putPreferences': {
 				const body = request.postDataJSON();
+				puts.push(body);
 				notificationPreferences = body.notificationPreferences ?? notificationPreferences;
+				switches = { ...switches, ...body.featureSwitches };
 				return route.fulfill({
 					json: {
 						readPositions: [],
 						emojiFavorites: [],
-						feedTabs: [],
+						...tabs,
 						notificationPreferences,
-						featureSwitches: { ...ALL_ON, homeDigest: true, ...body.featureSwitches },
+						featureSwitches: switches,
 					},
 				});
 			}
+			case 'com.suibari.nagi.getPrivateList':
+				return route.fulfill({ json: { members: options.members ?? [bot] } });
 			case 'com.suibari.nagi.getHomeDigest':
 				return route.fulfill({ json: current ? { digest: current } : {} });
 			case 'com.suibari.nagi.ackHomeDigest':
@@ -166,7 +180,7 @@ async function mock(page: Page, options: Options = {}) {
 	});
 	await page.goto('/dev/e2e/home-digest');
 	await expect(page.getByRole('link', { name: 'Open Home' })).toBeVisible({ timeout: 20_000 });
-	return { acks };
+	return { acks, puts };
 }
 
 async function openHome(page: Page) {
@@ -278,11 +292,84 @@ test.describe('pc', () => {
 
 		await page.goto('/dev/e2e/home-digest');
 		await page.getByRole('link', { name: 'Open notification settings' }).click();
+		// Push は選ぶまでオフ（NOTIFY-19）。
 		const notify = page.getByRole('switch', { name: 'おるすばんbotたん' });
-		await expect(notify).toHaveAttribute('aria-checked', 'true');
+		await expect(notify).toHaveAttribute('aria-checked', 'false');
 		await expect(page.getByText('1日1回までPushでお知らせします')).toBeVisible();
 		await notify.scrollIntoViewIfNeeded();
 		await shot(page, 'settings-notifications', true);
+	});
+
+	test('お知らせのリンクから準備のモーダルを開き、その場でそろえる（PROFILE-27・28）', async ({
+		page,
+	}) => {
+		// フォローは取り込み済み・ホームタブなし・おるすばんは止めている・Push は未選択。
+		const { puts } = await mock(page, {
+			homeDigest: false,
+			feedTabs: [
+				{ id: 'recommended', kind: 'custom', source: 'recommended' },
+				{ id: 'global', kind: 'global' },
+			],
+			members: [bot, people[0], people[1]],
+		});
+		await page.getByRole('link', { name: 'Start home digest setup' }).click();
+		const dialog = page.getByRole('dialog', { name: 'おるすばんbotたんの準備' });
+		await expect(dialog).toBeVisible();
+		const item = (name: string) => dialog.getByRole('listitem').filter({ hasText: name });
+		await expect(item('Blueskyのフォローを取り込む')).toHaveClass(/finished/);
+		await expect(item('「ホーム」タブ')).not.toHaveClass(/finished/);
+		await expect(item('おるすばんbotたんをON')).not.toHaveClass(/finished/);
+		await expect(item('Push通知')).not.toHaveClass(/finished/);
+		await expect(dialog.getByText('1/4')).toBeVisible();
+		await shot(page, 'pc-setup-before');
+
+		await item('「ホーム」タブ').getByRole('button', { name: '先頭に置く' }).click();
+		await item('おるすばんbotたんをON').getByRole('button', { name: 'ONにする' }).click();
+		await item('Push通知').getByRole('button', { name: '受け取らない' }).click();
+		await expect(item('「ホーム」タブ')).toHaveClass(/finished/);
+		await expect(item('おるすばんbotたんをON')).toHaveClass(/finished/);
+		await expect(item('Push通知')).toHaveClass(/finished/);
+		await expect(item('Push通知').getByRole('button', { name: '受け取らない' })).toHaveAttribute(
+			'aria-pressed',
+			'true',
+		);
+		await expect(dialog.getByText('準備できたよ。')).toBeVisible();
+		await expect(dialog.getByText('4/4')).toBeVisible();
+		expect(puts).toContainEqual({ featureSwitches: { homeDigest: true } });
+		expect(puts.find((body) => body.notificationPreferences)?.notificationPreferences).toEqual({
+			homeDigest: { list: false, push: false },
+		});
+		// ホームタブはフィードの先頭に足す。
+		await expect
+			.poll(() =>
+				page.evaluate(() =>
+					JSON.parse(
+						localStorage.getItem('nagi:feed-tabs:v1.did%3Aplc%3Aplaywright-home-digest') ?? '{}',
+					).tabs?.map((tab: { id: string }) => tab.id),
+				),
+			)
+			.toEqual(['home', 'recommended', 'global']);
+		await shot(page, 'pc-setup-done');
+
+		await dialog.getByRole('button', { name: '閉じる' }).click();
+		await expect(dialog).toHaveCount(0);
+		await expect(page).not.toHaveURL(/setup=/);
+		await page.reload();
+		await expect(page.getByRole('dialog', { name: 'おるすばんbotたんの準備' })).toHaveCount(0);
+	});
+
+	test('すでにそろっている人には、全部チェック済みで出す', async ({ page }) => {
+		await mock(page, {
+			members: [bot, people[0]],
+			notificationPreferences: { homeDigest: { list: true, push: true } },
+		});
+		await page.getByRole('link', { name: 'Start home digest setup' }).click();
+		const dialog = page.getByRole('dialog', { name: 'おるすばんbotたんの準備' });
+		await expect(dialog.getByText('4/4')).toBeVisible({ timeout: 20_000 });
+		await expect(dialog.getByRole('button', { name: '受け取る' })).toHaveAttribute(
+			'aria-pressed',
+			'true',
+		);
 	});
 });
 
@@ -319,5 +406,18 @@ test.describe('sp', () => {
 		await feed.getByRole('button', { name: 'わかった' }).click();
 		await expect(feed).toHaveCount(0);
 		await shot(page, 'sp-after-ack');
+	});
+
+	test('準備のモーダルはスマホの幅でも収まる', async ({ page }) => {
+		await mock(page, {
+			feedTabs: [{ id: 'global', kind: 'global' }],
+		});
+		await page.getByRole('link', { name: 'Start home digest setup' }).click();
+		const dialog = page.getByRole('dialog', { name: 'おるすばんbotたんの準備' });
+		await expect(dialog.getByText('1/4')).toBeVisible();
+		const box = await dialog.boundingBox();
+		expect(box!.x).toBeGreaterThanOrEqual(0);
+		expect(box!.x + box!.width).toBeLessThanOrEqual(375);
+		await shot(page, 'sp-setup');
 	});
 });

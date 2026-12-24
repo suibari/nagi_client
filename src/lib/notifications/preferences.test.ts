@@ -12,6 +12,13 @@ describe('notification preferences', () => {
 		expect(isNotificationCategoryEnabled({}, 'botInteraction')).toBe(true);
 	});
 
+	it('おるすばんbotたんは、選ぶまでオフ（NOTIFY-19）', () => {
+		expect(isNotificationCategoryEnabled({}, 'homeDigest')).toBe(false);
+		expect(
+			isNotificationCategoryEnabled(withNotificationCategory({}, 'homeDigest', true), 'homeDigest'),
+		).toBe(true);
+	});
+
 	it('トグルは list と push に同じ値を書き、ほかのカテゴリは残す', () => {
 		const next = withNotificationCategory(
 			{ reply: { list: false, push: false } },
