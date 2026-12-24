@@ -36,6 +36,7 @@ async function setup(page: Page, path: string, options: Options) {
 					export class OAuthResponseError extends Error {}
 					export class TokenRefreshError extends Error {}
 					export class TokenRevokedError extends Error {}
+					export class FetchRequestError extends Error {}
 					export class BrowserOAuthClient {
 						async init() {}
 						async restore(did) {

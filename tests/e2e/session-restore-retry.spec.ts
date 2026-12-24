@@ -43,6 +43,7 @@ async function setup(
 					export class OAuthResponseError extends Error {}
 					export class TokenRefreshError extends Error {}
 					export class TokenRevokedError extends Error {}
+					export class FetchRequestError extends Error {}
 					export const isExpectedSessionError = (error) =>
 						error instanceof TokenRefreshError || error instanceof TokenRevokedError;
 					export class BrowserOAuthClient {
