@@ -65,10 +65,25 @@
 	let brokenAvatarDay6 = $state(false);
 	/** みんなの飾りの人数（SEASON-18・19）。25日を開いたときだけ灯る。 */
 	let people = $state(20);
-	/** ゲストとして見る（飾りは光の点だけ・プレゼントなし）。 */
+	/** ゲストとして見る（自分のプレゼントなし）。 */
 	let guest = $state(false);
 	/** 自分がプレゼントカードの対象者か（SEASON-20）。 */
 	let recipient = $state(true);
+	/** 自分を7日のカードに選ばれた人にする。選ばれた人にはプレゼントが無い（SEASON-20）。 */
+	let chosenViewer = $state(false);
+	const CHOSEN_DAY = 7;
+	/**
+	 * カードに選ばれた人もみんなの飾りの対象者に入れる（古い AppView の応答）。25日には番号付きの
+	 * 飾りと重ならないよう、クライアントがみんなの飾りから外す（SEASON-19）。
+	 */
+	let chosenInOrnaments = $state(true);
+	/**
+	 * 飾りにその人のプレゼントを付け、ゲストにも人を見せる（新しい AppView の応答、SEASON-19・27）。
+	 * 外すと古い応答（プレゼントなし、ゲストには位置だけ）。
+	 */
+	let ornamentPresents = $state(true);
+	/** ひと0をミュートした相手にする。AppView と同じく、飾りから人とプレゼントを外す。 */
+	let muteOrnament0 = $state(false);
 	/** プレゼントの手紙を開けたことにする。 */
 	let presentOpened = $state(false);
 	/** botたんが書いた個別の文面にする（外すと定型文、SEASON-23）。 */
@@ -107,6 +122,11 @@
 		});
 	}
 	const DEV_PRESENT_TOKEN = 'devPresentToken0000000';
+	/** ほかの人のプレゼントの個別の文面。奇数番目だけに付け、偶数番目は定型文にする。 */
+	const SAMPLE_PRESENT = (index: number): AdventPresentMessage => {
+		const [titleJa, titleEn, commentJa, commentEn] = SAMPLES[index % SAMPLES.length];
+		return { titleJa, titleEn, commentJa, commentEn };
+	};
 
 	const calendar = $derived.by<AdventCalendarView>(() => {
 		// 25日はカードを選ばない（SEASON-01）。
@@ -115,7 +135,7 @@
 			(_, index) => {
 				const day = index + 1;
 				const [titleJa, titleEn, commentJa, commentEn] = SAMPLES[index % SAMPLES.length];
-				const mine = day === mineDay;
+				const mine = day === mineDay || (chosenViewer && day === CHOSEN_DAY);
 				return {
 					year: 2026,
 					day,
@@ -142,23 +162,39 @@
 			},
 		);
 		const viewerDid = guest ? undefined : VIEWER;
+		// 3つに1つはカードに選ばれた人（本番も選ばれた人は対象者に入る）。
+		const chosenAuthors = chosenInOrnaments
+			? cards.map((card) => card.actor).filter((actor) => actor.did !== VIEWER)
+			: [];
 		const ornaments: AdventOrnamentView[] = ornamentPositions(people)
-			.map((position, index) => {
+			.flatMap((position, index): AdventOrnamentView[] => {
 				const mine = index === Math.min(5, people - 1);
+				// 新しい AppView は選ばれた人の飾りを返さない。
+				if (mine && chosenViewer && !chosenInOrnaments) return [];
+				const author = index % 3 === 1 ? chosenAuthors[(index - 1) / 3] : undefined;
 				const did = mine ? VIEWER : `did:plc:person${index}`;
-				return {
-					...position,
-					...(viewerDid
-						? {
-								actor: {
-									did,
-									handle: mine ? 'me.bsky.social' : `person${index}.bsky.social`,
-									displayName: mine ? 'わたし' : `ひと${index}`,
-									...(index % 3 === 2 ? {} : { avatar: '/nagi_icon_512.png' }),
-								},
-							}
-						: {}),
-				};
+				// 新しい AppView はゲストにも人とプレゼントを付け、ミュートした相手にだけ付けない。
+				const named =
+					(viewerDid || ornamentPresents) && !(viewerDid && muteOrnament0 && index === 0);
+				const gift = ornamentPresents && !author && !(mine && chosenViewer);
+				return [
+					{
+						...position,
+						...(named && gift
+							? { present: index % 2 ? { message: SAMPLE_PRESENT(index) } : {} }
+							: {}),
+						...(named
+							? {
+									actor: author ?? {
+										did,
+										handle: mine ? 'me.bsky.social' : `person${index}.bsky.social`,
+										displayName: mine ? 'わたし' : `ひと${index}`,
+										...(index % 3 === 2 ? {} : { avatar: '/nagi_icon_512.png' }),
+									},
+								}
+							: {}),
+					},
+				];
 			})
 			.sort((a, b) => a.y - b.y || a.x - b.x);
 		const hidden = muteDay3 && opened >= 3;
@@ -175,7 +211,7 @@
 				(card) => !(hidden && card.day === 3) && !(unavailable && card.day === 5),
 			),
 			...(opened >= 25 ? { ornaments } : {}),
-			...(opened >= 25 && viewerDid && recipient
+			...(opened >= 25 && viewerDid && recipient && !chosenViewer
 				? {
 						present: {
 							token: DEV_PRESENT_TOKEN,
@@ -237,6 +273,22 @@
 		自分をプレゼントカードの対象者にする
 	</label>
 	<label>
+		<input type="checkbox" bind:checked={chosenViewer} onchange={() => (version += 1)} />
+		自分を{CHOSEN_DAY}日のカードに選ばれた人にする
+	</label>
+	<label>
+		<input type="checkbox" bind:checked={chosenInOrnaments} />
+		カードに選ばれた人もみんなの飾りの対象者に入れる
+	</label>
+	<label>
+		<input type="checkbox" bind:checked={ornamentPresents} />
+		ほかの人の飾りにプレゼントを付ける
+	</label>
+	<label>
+		<input type="checkbox" bind:checked={muteOrnament0} />
+		ひと0をミュートした相手にする
+	</label>
+	<label>
 		<input type="checkbox" bind:checked={presentOpened} onchange={() => (version += 1)} />
 		プレゼントの手紙を開けたことにする
 	</label>
@@ -252,7 +304,7 @@
 	<AdventCalendar
 		{calendar}
 		viewerDid={guest ? undefined : VIEWER}
-		openedDays={presentOpened ? [25] : []}
+		openedDays={[...(presentOpened ? [25] : []), ...(chosenViewer ? [CHOSEN_DAY] : [])]}
 		{loadPresent}
 	/>
 {/key}

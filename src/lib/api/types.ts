@@ -1423,12 +1423,18 @@ export type AdventCalendarView = {
 };
 /**
  * みんなの飾り1つ（nagi-lexicon の getAdventCalendar#ornament と対）。座標はツリーの箱に対する
- * 1000 分率。actor は閲覧者付きの応答で、ミュートしていない相手にだけ付く。
+ * 1000 分率。actor はゲストの応答にも付き、閲覧者付きの応答ではミュートした相手にだけ付かない。
+ * 古い AppView はゲストの応答には付けない。
  */
 export type AdventOrnamentView = {
 	x: number;
 	y: number;
 	actor?: ActorView;
+	/**
+	 * その人のプレゼントカード（SEASON-27）。actor と同じ条件で付く。
+	 * 公開URLの値は含まない。付けない古い AppView では、押すと名前の吹き出しになる。
+	 */
+	present?: { message?: AdventPresentMessage };
 };
 /**
  * botたんが受け取った人の公開投稿から書いた、プレゼントカードの個別の文面（SEASON-23）。
