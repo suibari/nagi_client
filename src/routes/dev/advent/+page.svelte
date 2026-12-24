@@ -65,7 +65,7 @@
 	let brokenAvatarDay6 = $state(false);
 	/** みんなの飾りの人数（SEASON-18・19）。25日を開いたときだけ灯る。 */
 	let people = $state(20);
-	/** ゲストとして見る（飾りは光の点だけ・プレゼントなし）。 */
+	/** ゲストとして見る（自分のプレゼントなし）。 */
 	let guest = $state(false);
 	/** 自分がプレゼントカードの対象者か（SEASON-20）。 */
 	let recipient = $state(true);
@@ -77,7 +77,10 @@
 	 * 飾りと重ならないよう、クライアントがみんなの飾りから外す（SEASON-19）。
 	 */
 	let chosenInOrnaments = $state(true);
-	/** 飾りにその人のプレゼントを付ける（新しい AppView の応答、SEASON-20）。外すと古い応答。 */
+	/**
+	 * 飾りにその人のプレゼントを付け、ゲストにも人を見せる（新しい AppView の応答、SEASON-19・27）。
+	 * 外すと古い応答（プレゼントなし、ゲストには位置だけ）。
+	 */
 	let ornamentPresents = $state(true);
 	/** ひと0をミュートした相手にする。AppView と同じく、飾りから人とプレゼントを外す。 */
 	let muteOrnament0 = $state(false);
@@ -170,7 +173,9 @@
 				if (mine && chosenViewer && !chosenInOrnaments) return [];
 				const author = index % 3 === 1 ? chosenAuthors[(index - 1) / 3] : undefined;
 				const did = mine ? VIEWER : `did:plc:person${index}`;
-				const named = viewerDid && !(muteOrnament0 && index === 0);
+				// 新しい AppView はゲストにも人とプレゼントを付け、ミュートした相手にだけ付けない。
+				const named =
+					(viewerDid || ornamentPresents) && !(viewerDid && muteOrnament0 && index === 0);
 				const gift = ornamentPresents && !author && !(mine && chosenViewer);
 				return [
 					{

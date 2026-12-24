@@ -62,8 +62,12 @@ test('カードに選ばれた人のみんなの飾りは出さず、番号付�
 	await expect(tree.getByRole('button', { name: /ユーザー2さん/ })).toHaveCount(1);
 	await expect(group.getByRole('button', { name: /ユーザー\d+さん/ })).toHaveCount(0);
 
-	// ゲストには人の情報が無いので照合できず、全員ぶんの光が残る。
+	// ゲストにも人の情報が付くので、同じように1人1つになる。
 	await page.getByLabel('ゲストとして見る').check();
+	await expect(group.getByRole('button')).toHaveCount(27);
+	await expect(group.getByRole('button', { name: /ユーザー\d+さん/ })).toHaveCount(0);
+	// 古い AppView のゲスト向けの応答（位置だけ）では照合できず、全員ぶんの光が残る。
+	await page.getByLabel('ほかの人の飾りにプレゼントを付ける').uncheck();
 	await expect(group.locator('.dot')).toHaveCount(40);
 });
 
@@ -139,10 +143,24 @@ test('ほかの人の飾りを押すと、その人のプレゼントが開き�
 	await expect(page.getByRole('dialog', { name: /12月2日/ })).toBeVisible();
 	await page.getByRole('button', { name: '閉じる' }).click();
 
-	// ゲストには押せる飾りもプレゼントも無い。
+	// ゲストも、ほかの人の飾りからその人のプレゼントを開ける。シェアと公開URLの値は出ない。
 	await page.getByLabel('ゲストとして見る').check();
-	await expect(group.getByRole('button')).toHaveCount(0);
-	await expect(page.getByRole('dialog')).toHaveCount(0);
+	await page.getByLabel('ひと0をミュートした相手にする').check();
+	// ゲストにはミュートが無いので、ひと0も名前とプレゼントが出る。
+	await group
+		.getByRole('button', { name: 'ひと0さんの飾り（押すとプレゼントを開きます）' })
+		.click();
+	dialog = page.getByRole('dialog', { name: 'ひと0さんへのクリスマスプレゼント' });
+	await expect(dialog).toBeVisible();
+	await dialog.getByRole('button', { name: '閉じる' }).click();
+	await group
+		.getByRole('button', { name: 'ひと3さんの飾り（押すとプレゼントを開きます）' })
+		.click();
+	dialog = page.getByRole('dialog', { name: 'ひと3さんへのクリスマスプレゼント' });
+	await expect(dialog.getByRole('heading', { name: '資格試験に合格' })).toBeVisible();
+	await expect(dialog.getByRole('button', { name: /シェア|リンクをコピー/ })).toHaveCount(0);
+	expect(await page.content()).not.toContain('devPresentToken');
+	await expect(page.getByRole('button', { name: 'プレゼントを見る' })).toHaveCount(0);
 });
 
 test('重なった飾りでは、自分の飾りを手前に出す（SEASON-19）', async ({ page }) => {
@@ -178,10 +196,19 @@ test('選ばれた人は、自分の日の飾りを押すとカード、「自�
 	await expect(page.getByRole('dialog', { name: /12月7日/ })).toBeVisible();
 });
 
-test('ゲストには名前のない光の点だけを出す（SEASON-19）', async ({ page }) => {
+test('ゲストにもアバターと名前を見せ、自分の飾りやプレゼントの操作は出さない（SEASON-19）', async ({
+	page,
+}) => {
 	await open(page, 25, 10);
+	await page.getByLabel('カードに選ばれた人もみんなの飾りの対象者に入れる').uncheck();
 	await page.getByLabel('ゲストとして見る').check();
 	const group = page.getByRole('group', { name: /皆さんの飾り/ });
+	await expect(group.locator('.face')).toHaveCount(10);
+	await expect(group.locator('.mine')).toHaveCount(0);
+	await group.getByRole('button', { name: /ひと0さんの飾り/ }).hover();
+	await expect(page.getByRole('tooltip')).toContainText('ひと0');
+	// 古い AppView のゲスト向けの応答は位置だけなので、押せない光の点にする。
+	await page.getByLabel('ほかの人の飾りにプレゼントを付ける').uncheck();
 	await expect(group.getByRole('button')).toHaveCount(0);
 	await expect(group.locator('.dot')).toHaveCount(10);
 	await expect(page.getByRole('button', { name: '自分の飾りを見る' })).toHaveCount(0);

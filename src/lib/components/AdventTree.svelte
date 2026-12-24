@@ -8,7 +8,6 @@
 		adventSlots,
 		garlandPath,
 		treeHalfWidth,
-		type AdventOrnamentMode,
 	} from '$lib/advent/advent';
 	import { HoverCard } from '$lib/card/hover.svelte';
 	import { m } from '$lib/i18n/i18n.svelte';
@@ -27,7 +26,6 @@
 		viewerDid,
 		onselect,
 		ornaments = [],
-		ornamentMode = 'dot',
 		findMine = 0,
 		onopenmine,
 		onopenpresent,
@@ -42,7 +40,6 @@
 		onselect: (day: number) => void;
 		/** みんなの飾り（SEASON-18・19）。25日より前は使わず、固定の空の枠を描く。 */
 		ornaments?: readonly AdventOrnamentView[];
-		ornamentMode?: AdventOrnamentMode;
 		/** 増えるたびに自分の飾りを強調する。カードに選ばれた人は、その日の飾りが自分の飾り。 */
 		findMine?: number;
 		/** みんなの飾りのうち自分のものを押したとき（プレゼントを開く）。 */
@@ -140,7 +137,6 @@
 	<AdventOrnaments
 		{ornaments}
 		lit={openedDay >= ADVENT_DAYS}
-		mode={ornamentMode}
 		{viewerDid}
 		{findMine}
 		{openedDay}

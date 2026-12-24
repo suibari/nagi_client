@@ -10,7 +10,6 @@
 		ADVENT_CARD_DAYS,
 		ADVENT_DAYS,
 		ADVENT_PRESENT_OPENED_DAY,
-		adventOrnamentMode,
 		adventPresentCard,
 		hideAdventOrnamentActors,
 		hideSelectedAdventOrnaments,
@@ -63,7 +62,7 @@
 	);
 	const byDay = $derived(new Map(visible.cards.map((card) => [card.day, card])));
 
-	// SEASON-18・19: みんなの飾り。ゲストとミュートした相手には人の情報を出さない。
+	// SEASON-18・19: みんなの飾り。ミュートした相手には人の情報を出さない。
 	// カードに選ばれた人は番号付きの飾りで見えているので、みんなの飾りは出さない。
 	const ornaments = $derived(
 		hideSelectedAdventOrnaments(
@@ -71,7 +70,6 @@
 			visible.cards,
 		),
 	);
-	const ornamentMode = $derived(adventOrnamentMode(viewerDid));
 	const lit = $derived(calendar.openedDay >= ADVENT_DAYS);
 	const mineOrnament = $derived(
 		viewerDid ? ornaments.find((o) => o.actor?.did === viewerDid) : undefined,
@@ -243,10 +241,9 @@
 			{viewerDid}
 			onselect={select}
 			{ornaments}
-			{ornamentMode}
 			{findMine}
 			onopenmine={presentCard ? openPresent : undefined}
-			onopenpresent={viewerDid ? openPersonPresent : undefined}
+			onopenpresent={openPersonPresent}
 		/>
 	</div>
 	<div class="everyone">

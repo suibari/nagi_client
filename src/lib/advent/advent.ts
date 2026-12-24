@@ -227,16 +227,10 @@ export function adventPreludeLights(openedDay: number): { x: number; y: number }
 	return PRELUDE_ORDER.slice(0, count).map((index) => ADVENT_ORNAMENT_SOCKETS[index]);
 }
 
-export type AdventOrnamentMode = 'avatar' | 'dot';
-
-/** ほかの人の飾りの描き方（SEASON-19）。ログイン中は人数によらずアバター、ゲストは光の点。 */
-export function adventOrnamentMode(viewerDid: string | undefined): AdventOrnamentMode {
-	return viewerDid ? 'avatar' : 'dot';
-}
-
 /**
  * カードに選ばれた人のみんなの飾りを外す（SEASON-19）。その人は番号付きの飾りで見えている。
- * 人の情報が付いていない飾り（ゲスト・ミュートした相手）は照合できないので残す。位置は付け替えない。
+ * 人の情報が付いていない飾り（ミュートした相手、古い AppView のゲスト向けの応答）は照合できないので残す。
+ * 位置は付け替えない。
  */
 export function hideSelectedAdventOrnaments(
 	ornaments: readonly AdventOrnamentView[],
@@ -247,8 +241,8 @@ export function hideSelectedAdventOrnaments(
 }
 
 /**
- * 手元のミュート一覧で、飾りの人の情報を外す（SEASON-19）。ゲストには人の情報を出さないので、
- * AppView が付けていても外す（古いキャッシュや公開の取得へ落ちたとき向け）。
+ * 手元のミュート一覧で、ミュートした相手の飾りから人の情報とプレゼントを外す（SEASON-19）。
+ * ゲストはミュート一覧を持たないので、AppView の応答をそのまま使う。
  */
 export function hideAdventOrnamentActors(
 	ornaments: readonly AdventOrnamentView[],
@@ -256,7 +250,7 @@ export function hideAdventOrnamentActors(
 	isMuted: (did: string) => boolean,
 ): AdventOrnamentView[] {
 	return ornaments.map(({ x, y, actor, present }) =>
-		viewerDid && actor && !isMuted(actor.did)
+		actor && !(viewerDid && isMuted(actor.did))
 			? { x, y, actor, ...(present ? { present } : {}) }
 			: { x, y },
 	);

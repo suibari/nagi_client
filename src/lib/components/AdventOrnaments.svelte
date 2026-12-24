@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { AdventOrnamentView } from '$lib/api/types';
-	import { adventPreludeLights, type AdventOrnamentMode } from '$lib/advent/advent';
+	import { adventPreludeLights } from '$lib/advent/advent';
 	import { m } from '$lib/i18n/i18n.svelte';
 
 	/**
@@ -11,7 +11,6 @@
 	let {
 		ornaments,
 		lit,
-		mode,
 		viewerDid,
 		findMine = 0,
 		openedDay = 0,
@@ -21,7 +20,6 @@
 		ornaments: readonly AdventOrnamentView[];
 		/** 25日 0:00 を過ぎたか。過ぎる前は、25日にアバターに変わる位置の光の点だけを描く。 */
 		lit: boolean;
-		mode: AdventOrnamentMode;
 		viewerDid?: string;
 		/** 増えるたびに自分の飾りを強調して名前を出す（「自分の飾りを見る」）。 */
 		findMine?: number;
@@ -108,14 +106,11 @@
 		{#each ornaments as ornament, index (`${ornament.x}:${ornament.y}:${index}`)}
 			{@const actor = ornament.actor}
 			{@const mine = Boolean(actor && actor.did === viewerDid)}
-			{@const face = actor && (mine || mode === 'avatar')}
 			{#if actor}
 				<button
 					bind:this={buttons[index]}
 					type="button"
-					class="ornament"
-					class:face
-					class:dot={!face}
+					class="ornament face"
 					class:mine
 					class:spotlight={mine && spotlight}
 					style:left={`${ornament.x / 10}%`}
@@ -136,23 +131,19 @@
 					onfocus={() => (active = index)}
 					onblur={() => leave(index)}
 				>
-					{#if face}
-						<span class="ball">
-							{#if actor.avatar && !failedAvatars.has(actor.avatar)}
-								{@const src = actor.avatar}
-								<img
-									{src}
-									alt=""
-									loading="lazy"
-									onerror={() => (failedAvatars = new Set([...failedAvatars, src]))}
-								/>
-							{:else}
-								<span class="initial">{nameOf(ornament).slice(0, 1)}</span>
-							{/if}
-						</span>
-					{:else}
-						<span class="light"></span>
-					{/if}
+					<span class="ball">
+						{#if actor.avatar && !failedAvatars.has(actor.avatar)}
+							{@const src = actor.avatar}
+							<img
+								{src}
+								alt=""
+								loading="lazy"
+								onerror={() => (failedAvatars = new Set([...failedAvatars, src]))}
+							/>
+						{:else}
+							<span class="initial">{nameOf(ornament).slice(0, 1)}</span>
+						{/if}
+					</span>
 				</button>
 			{:else}
 				<span
@@ -251,7 +242,7 @@
 		width: 5cqw;
 		height: 5cqw;
 	}
-	/* 光の点は押しやすいよう、見た目より広い当たり判定を持つ。 */
+	/* 名前の付かない飾り（ミュートした相手など）は、押せない小さな光の点。 */
 	.dot {
 		width: 3.6cqw;
 		height: 3.6cqw;
@@ -291,10 +282,6 @@
 			0 0 0.8cqw var(--advent-light),
 			0 0 2cqw var(--advent-glow);
 		transition: transform 160ms ease;
-	}
-	.ornament:hover .light,
-	.ornament:focus-visible .light {
-		transform: scale(1.5);
 	}
 	/* 重なったときは自分の飾りを手前に出す（日ごとの飾りより上、吹き出しより下）。 */
 	.mine {

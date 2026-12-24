@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import type { AdventCardView } from '$lib/api/types';
 import {
 	ADVENT_ORNAMENT_SOCKETS,
-	adventOrnamentMode,
 	adventPresentCard,
 	adventPresentShareUrl,
 	hideAdventOrnamentActors,
@@ -182,11 +181,6 @@ describe('everyone ornaments (SEASON-18・19)', () => {
 		expect(Math.max(...ys) - Math.min(...ys)).toBeGreaterThan(300);
 	});
 
-	it('shows avatars to signed-in viewers whatever the count, and only lights to guests', () => {
-		expect(adventOrnamentMode('did:plc:viewer')).toBe('avatar');
-		expect(adventOrnamentMode(undefined)).toBe('dot');
-	});
-
 	it('drops the unnumbered ornaments of people chosen for a card, keeping positions', () => {
 		const cards = [
 			{ day: 3, actor: { did: 'did:plc:chosen' } },
@@ -203,9 +197,12 @@ describe('everyone ornaments (SEASON-18・19)', () => {
 		expect(kept.map((o) => o.actor?.did)).toEqual(['did:plc:a', undefined, 'did:plc:b']);
 		// 位置は付け替えない。
 		expect(kept.map((o) => o.y)).toEqual([list[0].y, list[2].y, list[4].y]);
-		// ミュートした相手やゲストの飾りは人が付かないので、照合できずに残る。
-		const hidden = hideAdventOrnamentActors(list, undefined, () => false);
+		// ミュートした相手の飾りは人が外れるので、照合できずに残る。
+		const hidden = hideAdventOrnamentActors(list, 'did:plc:v', () => true);
 		expect(hideSelectedAdventOrnaments(hidden, cards)).toHaveLength(5);
+		// ゲストにも人が付くので、選ばれた人の飾りは同じように外れる。
+		const guest = hideAdventOrnamentActors(list, undefined, () => true);
+		expect(hideSelectedAdventOrnaments(guest, cards)).toHaveLength(3);
 	});
 
 	it('keeps the present only on ornaments that keep their person', () => {
@@ -221,10 +218,15 @@ describe('everyone ornaments (SEASON-18・19)', () => {
 			undefined,
 			undefined,
 		]);
-		expect(hideAdventOrnamentActors(list, undefined, muted).every((o) => !o.present)).toBe(true);
+		// ゲストはミュート一覧を持たないので、応答のまま人とプレゼントを見せる。
+		expect(hideAdventOrnamentActors(list, undefined, muted).map((o) => o.present)).toEqual([
+			present,
+			present,
+			undefined,
+		]);
 	});
 
-	it('drops people from muted ornaments and for guests', () => {
+	it('drops people from muted ornaments only, and keeps them for guests', () => {
 		const list = [ornament(1, 'did:plc:a'), ornament(2, 'did:plc:muted'), ornament(3)];
 		const muted = (did: string) => did === 'did:plc:muted';
 		expect(hideAdventOrnamentActors(list, 'did:plc:v', muted).map((o) => o.actor?.did)).toEqual([
@@ -232,7 +234,11 @@ describe('everyone ornaments (SEASON-18・19)', () => {
 			undefined,
 			undefined,
 		]);
-		expect(hideAdventOrnamentActors(list, undefined, muted).every((o) => !o.actor)).toBe(true);
+		expect(hideAdventOrnamentActors(list, undefined, muted).map((o) => o.actor?.did)).toEqual([
+			'did:plc:a',
+			'did:plc:muted',
+			undefined,
+		]);
 	});
 });
 
