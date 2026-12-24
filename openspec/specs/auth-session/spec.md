@@ -32,6 +32,7 @@
 | 姉妹アプリ連携           | DIDヒントで移動を補助し、対象アプリにはクリック時に短期チケットを使う。          | [AUTH-06](#auth-06)                                             |
 | 認可の失敗の表示         | ログインや権限の更新に失敗したとき、押したボタンの近くで理由と次の行動が分かる。 | [AUTH-20](#auth-20) / [AUTH-21](#auth-21)                       |
 | ログインし直しの案内     | ログインが切れたとき、ハンドルを入れずにログインし直して元の画面へ戻る。         | [AUTH-22](#auth-22)                                             |
+| 長く続くログイン         | 認可サーバーへの要求にNagiの署名を付け、ログインを長く保つ。切り替え直後も続く。 | [AUTH-24](#auth-24) / [AUTH-25](#auth-25) / [AUTH-26](#auth-26) |
 
 ### 主な利用の流れ
 
@@ -86,6 +87,26 @@
 
 - **WHEN** Previewのビルドで NAGI_CLIENT_ORIGIN が空白だけになっている
 - **THEN** 未設定とみなし、固定ブランチoriginを基準にする
+
+#### Scenario: 公開鍵を設定したデプロイのmetadata
+
+- **WHEN** `NAGI_OAUTH_CLIENT_JWKS` にES256の公開鍵を1つ入れてビルドする
+- **THEN** /client-metadata.json は `token_endpoint_auth_method: private_key_jwt`、`token_endpoint_auth_signing_alg: ES256`、その公開鍵だけを持つ `jwks` を返し、ほかの項目は公開クライアントのときと同じにする
+
+#### Scenario: 公開鍵の形が違う
+
+- **WHEN** `NAGI_OAUTH_CLIENT_JWKS` がES256（P-256）の公開鍵でない、または `kid` の無い鍵を含む
+- **THEN** 構成エラーとしてビルドを止める
+
+#### Scenario: 本番で切り替える・切り戻す
+
+- **WHEN** 本番のVercelの設定で `NAGI_OAUTH_CLIENT_JWKS` を足す、または消して再デプロイする
+- **THEN** コードを変えずに、metadataとブラウザの署名が同じビルドでconfidential clientと公開クライアントの間を切り替わる
+
+#### Scenario: 秘密鍵を貼った
+
+- **WHEN** `NAGI_OAUTH_CLIENT_JWKS` の鍵に秘密鍵の成分 `d` が入っている
+- **THEN** 構成エラーとしてビルドを止め、秘密鍵をmetadataに載せない
 
 <a id="auth-02"></a>
 
@@ -808,15 +829,85 @@ Nagiのサーバーのログイン・登録・確認・許可・エラーの画�
 - **WHEN** トークンの更新が `invalid_grant` で拒否され、セッションが消える
 - **THEN** 試し直さずに未ログインの表示へ移り、AUTH-22のログインし直しの案内を出す。一時的な失敗のあとの拒否でも同じ案内を出す
 
+<a id="auth-24"></a>
+
+### Requirement: AUTH-24 confidential clientとしての署名
+
+ビルド時に公開鍵（`NAGI_OAUTH_CLIENT_JWKS`）を設定したデプロイでは、クライアントはconfidential client（`private_key_jwt`）として認可サーバーへ要求しなければならない（MUST）。PAR・トークン・失効の要求を送るたびに、AppViewの署名の口（API-49）から署名（`client_assertion`）を得て、要求に付け足す。AppViewへ送るのは要求先の認可サーバーのURLだけで、トークン・認可コード・DPoP鍵を送ってはならない（MUST NOT）。認可サーバーへの要求でないものには署名を付けない。公開鍵を設定していないデプロイ（ローカル開発を含む）は公開クライアントのまま動き、署名の口を呼ばない。
+
+#### Scenario: ログインを始める
+
+- **WHEN** 公開鍵を設定したデプロイで、利用者がハンドルを入れてログインを押す
+- **THEN** クライアントは認可サーバーのPARのURLをAppViewへ送って署名を得て、PARの要求に `client_assertion_type` と `client_assertion` を付けて送る
+- **AND** AppViewへの要求には、ハンドル・DID・トークン・DPoP鍵を含めない
+
+#### Scenario: トークンを更新する
+
+- **WHEN** ログイン中にアクセストークンの期限が近づき、ライブラリがトークンを更新する
+- **THEN** 更新の要求に署名を付けて認可サーバーへ直接送る。更新のトークンはAppViewを通らない
+
+#### Scenario: ログアウトする
+
+- **WHEN** 利用者がログアウトし、ライブラリがトークンを失効させる
+- **THEN** 失効の要求にも署名を付ける
+
+#### Scenario: PDSのAPIを呼ぶ
+
+- **WHEN** ログイン中にPDSやAppViewのAPIを呼ぶ
+- **THEN** 署名の口を呼ばず、要求に署名を付けない
+
+#### Scenario: 公開鍵を設定していない
+
+- **WHEN** `NAGI_OAUTH_CLIENT_JWKS` を設定せずにビルドしたデプロイでログイン・更新する
+- **THEN** 署名の口を呼ばず、今と同じ公開クライアントとして要求する
+
+<a id="auth-25"></a>
+
+### Requirement: AUTH-25 切り替え直後の食い違い
+
+認可サーバーが前のmetadataを覚えている間も、クライアントはログインと更新を続けられなければならない（MUST）。署名の有無を理由に `invalid_client` で拒まれたら、署名の有無を反対にして1回だけ送り直す。署名を外して通った認可サーバーには、しばらく署名を付けずに送り、とくに直後の認可コードの交換では付けない。公開クライアントとして作られたセッションも、認可サーバーが切り替えを読み込んだ後の更新でconfidential clientのセッションへ移り、ログインし直しを求めない（2026-12-24 オーナー決定）。
+
+#### Scenario: 認可サーバーがまだ公開クライアントとして覚えている
+
+- **WHEN** 切り替えの直後に、Nagiのサーバーの認可サーバーが署名付きのトークンの更新を `invalid_client`（資格を送った公開クライアント）で拒む
+- **THEN** 同じ更新のトークンで署名を外して1回だけ送り直し、更新に成功する。保存したセッションは消えない
+
+#### Scenario: PARのあとの認可コードの交換
+
+- **WHEN** PARが署名を外した送り直しで通った直後に、認可コードを交換する
+- **THEN** 交換の要求には署名を付けない
+
+#### Scenario: 認可サーバーが切り替えを読み込む
+
+- **WHEN** 公開クライアントとして作ったセッションを、認可サーバーがconfidential clientのmetadataを読み込んだあとに更新する
+- **THEN** 署名付きの更新が通り、ログインし直しを求めない
+
+<a id="auth-26"></a>
+
+### Requirement: AUTH-26 署名を得られないとき
+
+署名を得られないとき（通信の失敗、AppViewの429・5xxなど）は、要求を認可サーバーへ送らずに失敗としなければならない（MUST）。トークンの更新ではAUTH-23の一時的な失敗として保存したセッションを残す。ログインの開始ではAUTH-20の失敗表示で、接続できなかったサーバーとしてNagiのサーバーを名指しする（UI-26）。
+
+#### Scenario: 更新のときにNagiのサーバーに接続できない
+
+- **WHEN** トークンの更新のときに、署名の口へ接続できない
+- **THEN** 更新の要求を認可サーバーへ送らず、保存したセッションを残して、AUTH-23の間隔で試し直す
+
+#### Scenario: ログインの開始でNagiのサーバーに接続できない
+
+- **WHEN** ログインを押したときに、署名の口が503を返す
+- **THEN** ログインボタンの直下に、Nagiのサーバーに接続できなかったことを示す文言と、ステータスページへのリンクを出す
+
 ## 参照資料
 
 ### 外部資料
 
-| 資料                                                                                  | この機能で参照する理由                                   |
-| ------------------------------------------------------------------------------------- | -------------------------------------------------------- |
-| [AT Protocol — OAuth](https://atproto.com/specs/oauth)                                | 認証フロー、client metadata、callback、セッションの前提  |
-| [AT Protocol — Permissions](https://atproto.com/specs/permission)                     | scope、permission set、repo操作とRPCの認可境界           |
-| [MDN — IndexedDB API](https://developer.mozilla.org/en-US/docs/Web/API/IndexedDB_API) | ブラウザに保存するセッション・下書き・端末データの仕組み |
+| 資料                                                                                                 | この機能で参照する理由                                                        |
+| ---------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| [AT Protocol — OAuth](https://atproto.com/specs/oauth)                                               | 認証フロー、client metadata、callback、セッションの前提                       |
+| [AT Protocol — Permissions](https://atproto.com/specs/permission)                                    | scope、permission set、repo操作とRPCの認可境界                                |
+| [RFC 7523 — JWT Profile for OAuth 2.0 Client Authentication](https://www.rfc-editor.org/rfc/rfc7523) | `client_assertion` の形（iss・sub・aud・jti・exp）と `private_key_jwt` の前提 |
+| [MDN — IndexedDB API](https://developer.mozilla.org/en-US/docs/Web/API/IndexedDB_API)                | ブラウザに保存するセッション・下書き・端末データの仕組み                      |
 
 リンクの到達先と対象を2026-11-11に確認した。外部の説明は更新されるため、本リポジトリ固有の制約と外部仕様を区別する。現行実装の基準はこの文書の要件とし、外部仕様への追従で振る舞いを変える場合は差分を記録する。
 

@@ -45,6 +45,7 @@ AppViewは表示用の集約サーバー、PDSは本人の公開データの保�
 | 機能のスイッチ              | 本人が止められる機能の状態を、機能の名前ごとに受け渡す。                          | [API-44](#api-44)                                                             |
 | botたんの自動機能のスイッチ | 機能のスイッチに、botたんの自動機能を加える。                                     | [API-45](#api-45)                                                             |
 | 名刺の候補と公開            | 名刺の候補を返し、選んだものだけを公開する。止めた名刺は返さない。                | [API-46](#api-46)                                                             |
+| OAuthのクライアントの署名   | Nagiのクライアントの `client_assertion` に、送り先を確かめてから署名する。        | [API-49](#api-49) / [API-50](#api-50)                                         |
 
 ### 主な利用の流れ
 
@@ -1049,16 +1050,54 @@ AppViewは、機能のスイッチ（API-44）に `businessCard` を加え、`ge
 - **WHEN** 名刺を止めた人のプロフィールを引く
 - **THEN** 名刺・ひとこと・タグを返さない
 
+<a id="api-49"></a>
+
+### Requirement: API-49 OAuthのクライアントの署名
+
+AppViewは `POST /api/oauth/client-assertion` で、Nagiのクライアントの `client_assertion`（RFC 7523のJWT、ES256、60秒有効）を返さなければならない（MUST、AUTH-24）。本文は `{ "endpoint": "<認可サーバーのURL>" }` だけを受け取り、トークン・認可コード・DPoP鍵・DIDを受け取らない。応答は `{ "clientAssertionType": "urn:ietf:params:oauth:client-assertion-type:jwt-bearer", "clientAssertion": "<JWT>" }` とし、キャッシュさせない。署名した内容・送り先を保存しない。秘密鍵（`NAGI_OAUTH_CLIENT_PRIVATE_JWK`）が無い・不正なときは、AppView全体を止めずに署名だけを止め、501を返す。
+
+#### Scenario: Nagiのクライアントから署名を求める
+
+- **WHEN** `Origin: https://nagi.suibari.com` で、`endpoint` に `https://bsky.social/oauth/token` を送る
+- **THEN** `iss`・`sub` が `https://nagi.suibari.com/client-metadata.json`、`aud` が `https://bsky.social`、`exp` が60秒後のJWTを返す
+
+#### Scenario: 鍵を設定していない
+
+- **WHEN** 秘密鍵を設定していないAppViewに求める
+- **THEN** 501を返す。ほかのAPIは動き続ける
+
+<a id="api-50"></a>
+
+### Requirement: API-50 署名する前の確認
+
+AppViewは、API-49で署名する前に呼び出し元と送り先を確かめ、満たさなければ署名してはならない（MUST NOT）。`Origin` は許可するクライアントのorigin（`NAGI_CLIENT_ORIGIN`）のうちhttpsのものに限り、`iss`・`sub` はそのoriginの `client_id`（`<origin>/client-metadata.json`）にして、呼び出し側に選ばせない。`endpoint` はhttpsで、そのoriginの `/.well-known/oauth-authorization-server` が実在し、`issuer` がそのoriginと一致し、`endpoint` がPAR・トークン・失効のどれかのURLで、`private_key_jwt` に対応していなければならない。`aud` はその `issuer` にする。metadataは公開のホストからだけ取得し、しばらく覚える。同じIPからの回数は既定で1分に30回までとする。
+
+#### Scenario: 許可していないoriginから求める
+
+- **WHEN** `Origin` が無い、または許可していないoriginから求める
+- **THEN** 403を返し、署名しない
+
+#### Scenario: 認可サーバーでないURLを送る
+
+- **WHEN** `endpoint` のoriginに認可サーバーのmetadataが無い、`endpoint` がmetadataのPAR・トークン・失効のURLでない、または非公開のアドレスを指す
+- **THEN** 400を返し、署名しない
+
+#### Scenario: 同じIPから繰り返し求める
+
+- **WHEN** 同じIPから1分に上限を超えて求める
+- **THEN** 429と待つ秒数を返す
+
 ## 参照資料
 
 ### 外部資料
 
-| 資料                                                             | この機能で参照する理由                       |
-| ---------------------------------------------------------------- | -------------------------------------------- |
-| [AT Protocol — HTTP API (XRPC)](https://atproto.com/specs/xrpc)  | API呼び出し、プロキシとHTTPエラーの前提      |
-| [AT Protocol — Repository](https://atproto.com/specs/repository) | PDSに保存する公開レコードと参照関係          |
-| [AT Protocol — DID](https://atproto.com/specs/did)               | アカウント識別とPDS解決の前提                |
-| [AT Protocol — Blobs](https://atproto.com/specs/blob)            | 添付のBlobRef、CID、参照レコードと保持の関係 |
+| 資料                                                                                                 | この機能で参照する理由                       |
+| ---------------------------------------------------------------------------------------------------- | -------------------------------------------- |
+| [AT Protocol — HTTP API (XRPC)](https://atproto.com/specs/xrpc)                                      | API呼び出し、プロキシとHTTPエラーの前提      |
+| [AT Protocol — Repository](https://atproto.com/specs/repository)                                     | PDSに保存する公開レコードと参照関係          |
+| [AT Protocol — DID](https://atproto.com/specs/did)                                                   | アカウント識別とPDS解決の前提                |
+| [AT Protocol — Blobs](https://atproto.com/specs/blob)                                                | 添付のBlobRef、CID、参照レコードと保持の関係 |
+| [RFC 7523 — JWT Profile for OAuth 2.0 Client Authentication](https://www.rfc-editor.org/rfc/rfc7523) | API-49で返す `client_assertion` の形         |
 
 リンクの到達先と対象を2026-11-11に確認した。外部の説明は更新されるため、本リポジトリ固有の制約と外部仕様を区別する。現行実装の基準はこの文書の要件とし、外部仕様への追従で振る舞いを変える場合は差分を記録する。
 

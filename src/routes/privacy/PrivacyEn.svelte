@@ -245,11 +245,11 @@
 		check it.
 	</li>
 	<li>
-		<strong>Login tokens</strong>: Our servers do not receive them. When you log in and when your
-		login is renewed, the app sends the URL of your authorization server to our server and receives
-		a signature (valid for one minute) showing that the request comes from the Nagi app. The app
-		then asks your authorization server for tokens directly, with that signature attached. We do not
-		store the URL that is sent.
+		<strong>Login tokens</strong>: Our servers do not receive them. When you log in, when your login
+		is renewed, and when you log out, the app sends the URL of your authorization server to our
+		server and receives a signature (valid for one minute) showing that the request comes from the
+		Nagi app. The app then asks your authorization server directly to issue or revoke tokens, with
+		that signature attached. We do not store the URL that is sent.
 	</li>
 	<li>
 		<strong>Email addresses</strong>: We do not collect them unless you signed up on Nagi’s server.
