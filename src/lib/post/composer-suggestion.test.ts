@@ -30,8 +30,62 @@ describe('detectComposerSuggestionToken', () => {
 		expect(detectComposerSuggestionToken('12:30', 5, options)).toBeUndefined();
 		expect(detectComposerSuggestionToken('https://example.com', 19, options)).toBeUndefined();
 		expect(detectComposerSuggestionToken('word:cat', 8, options)).toBeUndefined();
-		expect(detectComposerSuggestionToken('時刻:猫', 4, options)).toBeUndefined();
 		expect(detectComposerSuggestionToken(':)', 2, options)).toBeUndefined();
+	});
+
+	it('detects a name right after Japanese text or a symbol, including a Japanese query (EMOJI-22)', () => {
+		expect(detectComposerSuggestionToken('時刻:猫', 4, options)).toEqual({
+			kind: 'emoji',
+			start: 2,
+			end: 4,
+			query: '猫',
+		});
+		expect(detectComposerSuggestionToken('楽しかった:楽しい', 9, options)).toEqual({
+			kind: 'emoji',
+			start: 5,
+			end: 9,
+			query: '楽しい',
+		});
+		expect(detectComposerSuggestionToken('やったー:ome', 8, options)).toEqual({
+			kind: 'emoji',
+			start: 4,
+			end: 8,
+			query: 'ome',
+		});
+		for (const text of ['！:cat', '）:cat', '」:cat', '」:ねこ', '!:cat', 'やったー:omeでとう'])
+			expect(detectComposerSuggestionToken(text, text.length, options)?.kind).toBe('emoji');
+		expect(detectComposerSuggestionToken('ねこ:party_hat-2', 14, options)?.query).toBe(
+			'party_hat-2',
+		);
+	});
+
+	it('detects a name right after completed :name: emoji written back to back (EMOJI-22)', () => {
+		expect(detectComposerSuggestionToken(':hoge::piyo', 11, options)).toEqual({
+			kind: 'emoji',
+			start: 6,
+			end: 11,
+			query: 'piyo',
+		});
+		for (const text of [':a::b::c', 'やったー:neko::ねこ', 'hello :party_hat::ne', '！:a::b'])
+			expect(detectComposerSuggestionToken(text, text.length, options)?.kind).toBe('emoji');
+	});
+
+	it('does not suggest after letters, digits (full-width too), a slash, or a bare colon (EMOJI-22)', () => {
+		for (const text of [
+			'１２:３０',
+			'１２:30',
+			'12:３０',
+			'Ａ:cat',
+			'é:cat',
+			'a/:cat',
+			'::piyo',
+			'12::30',
+			'１２::３０',
+			'12:30::cat',
+			'word:hoge::piyo',
+			'ねこ:)',
+		])
+			expect(detectComposerSuggestionToken(text, text.length, options)).toBeUndefined();
 	});
 
 	it('detects mentions', () => {

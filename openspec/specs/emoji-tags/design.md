@@ -154,6 +154,14 @@ PDS レコードは v0 と v1 を読む。既存の APNG と Lottie のインラ
 
 **理由と制約**：`:where` の詳細度は0なので、既存の上書き（`.emoji-generate-form label` など）との優先順位は変わらない。`.emoji-page` の中に要素指定を足すときも同じ除外を付ける。
 
+### D19: `:` 候補を出す境界
+
+**課題**：`:` 候補は `:` が行頭・空白・開き括弧の直後にあるときだけ出ていた。日本語の文は語の間に空白を入れないので、「やったー:ome」と書き続けても候補が出なかった（issue #544）。この境界は、日本語の検索語（`:ねこ`）を受けるようにしたとき（#153）に、時刻（`12:30`）・URL（`https://`）・英単語の中（`word:cat`）・日本語の文中の区切り（`時刻:猫`）での誤爆を防ぐために意図して狭くしたものである。
+
+**採用判断**：`:` の直前が英字・数字・`/`・`:` でなければ候補を出し、検索語は日本語も受ける（[EMOJI-22](spec.md#emoji-22)、2026-12-25 オーナー決定の案B、change `loosen-emoji-suggestion-boundary`）。行頭・空白・開き括弧の直後もこの規則に含まれる。
+
+**理由と制約**：オーナーは日本語で絵文字を探すことが多い。直後の検索語を英数字に限る案A（いったん実装した）では「楽しかった:楽しい」で候補が出ないため、案Bに改めた。その代わり、日本語の文中の区切り（`時刻:猫`）でも候補が出る。打ち続ければ候補が無くなるか、Esc で閉じられる。英字の判定はラテン文字全体（全角英字・アクセント付きを含む）、数字の判定は十進数字（全角数字を含む）で行い、`１２:３０` や `１２:30` を時刻として扱う。`/` は URL のパスの中（`/:id`）を、`:` は `::` の連なりを除くために含める。ただし絵文字を空白なしで続けて書く（`:hoge::piyo`）ために、直前の `:` が完成した `:name:` を閉じるときは出す（2026-12-25 オーナー決定）。その `:name:` の連なりの先頭も同じ境界の規則を満たすことを条件にし、`12:30::cat`・`word:hoge::piyo` のように時刻や英単語から始まる連なりは除く。
+
 ## 実装の入口
 
 現在のコードを調べるための入口。行番号は管理せず、ファイル内の処理名・責務で探す。ファイル移動時はこの一覧を更新する。
@@ -182,6 +190,7 @@ PDS レコードは v0 と v1 を読む。既存の APNG と Lottie のインラ
 | [src/lib/emoji/explanations.ts](../../../src/lib/emoji/explanations.ts)                                                   | 解説の問い合わせとキャッシュ                         |
 | [src/lib/emoji/suggestionMeaning.ts](../../../src/lib/emoji/suggestionMeaning.ts)                                         | `:` 候補の意味の出どころと追従                       |
 | [src/lib/components/EmojiSuggestionList.svelte](../../../src/lib/components/EmojiSuggestionList.svelte)                   | `:` 候補と下端の意味                                 |
+| [src/lib/post/composer-suggestion.ts](../../../src/lib/post/composer-suggestion.ts)                                       | `:` 候補を出す境界（EMOJI-22）                       |
 | [src/lib/emoji/reactionSuggestions.ts](../../../src/lib/emoji/reactionSuggestions.ts)                                     | リアクションのおすすめの取得・絞り込み・控え         |
 | [src/lib/components/QuickEmojiPalette.svelte](../../../src/lib/components/QuickEmojiPalette.svelte)                       | リアクションのパレットと「おすすめ」行               |
 | [src/lib/emoji/explanationPopover.svelte.ts](../../../src/lib/emoji/explanationPopover.svelte.ts)                         | 解説のホバー・フォーカス・タップ                     |
