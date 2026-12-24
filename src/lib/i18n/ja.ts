@@ -543,6 +543,18 @@ export const ja = {
 	radioCopied: 'コピーしました',
 	radioShareFailed: '共有できませんでした',
 	radioMore: 'もっと見る',
+	homeDigestTitle: 'おるすばんbotたん',
+	homeDigestLead: 'ホームを見ていないあいだの投稿から、botたんが選んでおいたよ。',
+	homeDigestSectionToViewer: 'あなた宛て',
+	homeDigestSectionDiary: '3行日記',
+	homeDigestSectionCreative: '作品',
+	homeDigestMore: ({ count }: { count: number }) => `ほか ${count} 件`,
+	homeDigestHeavy: '投稿があります。開いて読むかはあなたが決めてね。',
+	homeDigestMasked: '注意書きのある投稿です',
+	homeDigestAck: 'わかった',
+	homeDigestAckFailed: '閉じられませんでした。もう一度押してください。',
+	homeDigestReplaced: '新しい投稿が届いたので、まとめを作り直したよ。',
+	homeDigestUnreadBadgeAria: 'おるすばんbotたんのまとめがあります',
 	radioNew: 'NEW',
 	radioPlaylistAria: '届いたラジオのプレイリスト',
 	radioTrackCount: (o: { n: number }) => `${o.n}曲`,
@@ -1645,6 +1657,9 @@ export const ja = {
 	notifPrefSeasonal: '季節の特別なお知らせ',
 	notifPrefAnnouncement: 'Nagiからのお知らせ',
 	notifPrefAnnouncementNote: '重要なお知らせだけをPushでお送りします。通知一覧には載りません。',
+	notifPrefHomeDigest: 'おるすばんbotたん',
+	notifPrefHomeDigestNote:
+		'ホームのまとめができたときに、1日1回までPushでお知らせします。通知一覧には載りません。',
 	notifPrefLoadFailed: '通知の設定を読み込めませんでした。',
 	notifPrefSaveFailed: '通知の設定を保存できませんでした。もう一度お試しください。',
 	externalPublishingHelp:
@@ -1948,6 +1963,7 @@ export const ja = {
 	botAutomationGroupWriting: '書くとき',
 	botAutomationGroupMenu: 'メニュー',
 	botAutomationGroupPublic: '投稿の紹介',
+	botAutomationGroupHome: 'ホーム',
 	botAutomationDrawingGift: 'プレゼントお絵描き',
 	botAutomationDrawingGiftHelp:
 		'気持ちが大きく動いた投稿に、botたんが宛名入りの絵を贈ります（1日1枚まで）。止めると、準備中や描いている途中の絵も贈りません。お絵描きを頼んだときは、止めていても描きます。',
@@ -1963,6 +1979,9 @@ export const ja = {
 	botAutomationSpacesBadge: 'Spaceの「開催中」の表示',
 	botAutomationSpacesBadgeHelp:
 		'Spaceで誰かが話しているときに、メニューの「Space」に「開催中」と表示します。止めても、Spaceのメニューは残ります。',
+	botAutomationHomeDigest: 'おるすばんbotたん',
+	botAutomationHomeDigestHelp:
+		'しばらくホームを見ていないあいだに、botたんがホームの投稿から最大5つを選んでまとめておきます。止めると、まとめを作らなくなり、Pushも届きません。',
 	botAutomationVideoSelection: '動画に選ばれる',
 	botAutomationVideoSelectionHelp:
 		'botたんの夜の動画で、botたんが心を動かされた投稿を表示名つきで紹介することがあります。止めると、NagiとBlueskyのどちらの投稿も選ばれなくなります。',

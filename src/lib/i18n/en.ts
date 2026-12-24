@@ -525,6 +525,18 @@ export const en: Messages = {
 	radioCopied: 'Copied',
 	radioShareFailed: 'Could not share',
 	radioMore: 'See more',
+	homeDigestTitle: 'Bot-tan',
+	homeDigestLead: 'Bot-tan picked these from your home while you were away.',
+	homeDigestSectionToViewer: 'For you',
+	homeDigestSectionDiary: '3-line diary',
+	homeDigestSectionCreative: 'Creation',
+	homeDigestMore: ({ count }: { count: number }) => `+${count} more`,
+	homeDigestHeavy: 'Posted something. Open it only if you want to.',
+	homeDigestMasked: 'This post has a content warning',
+	homeDigestAck: 'Got it',
+	homeDigestAckFailed: 'Could not close this. Please try again.',
+	homeDigestReplaced: 'New posts arrived, so Bot-tan updated the summary.',
+	homeDigestUnreadBadgeAria: 'Bot-tan has a summary of your home',
 	radioNew: 'NEW',
 	radioPlaylistAria: 'Your radio playlist',
 	radioTrackCount: (o: { n: number }) => (o.n === 1 ? '1 track' : `${o.n} tracks`),
@@ -1610,6 +1622,9 @@ export const en: Messages = {
 	notifPrefAnnouncement: 'Announcements from Nagi',
 	notifPrefAnnouncementNote:
 		'Only important announcements are sent as push notifications. They do not appear in your notification list.',
+	notifPrefHomeDigest: 'Bot-tan home summary',
+	notifPrefHomeDigestNote:
+		'Sent as a push notification at most once a day when a summary of your home is ready. It does not appear in your notification list.',
 	notifPrefLoadFailed: 'Could not load your notification settings.',
 	notifPrefSaveFailed: 'Could not save your notification settings. Please try again.',
 	externalPublishingHelp: 'Manage crossposting to Bluesky and reading Bluesky feeds in a tab.',
@@ -1911,6 +1926,7 @@ export const en: Messages = {
 	botAutomationGroupWriting: 'While writing',
 	botAutomationGroupMenu: 'Menu',
 	botAutomationGroupPublic: 'Featuring your posts',
+	botAutomationGroupHome: 'Home',
 	botAutomationDrawingGift: 'Gift drawings',
 	botAutomationDrawingGiftHelp:
 		'When a post shows strong feelings, Bot-tan gives you a drawing with your name on it (up to one a day). When this is off, drawings being prepared or drawn are not given either. Drawings you ask for are still drawn.',
@@ -1926,6 +1942,9 @@ export const en: Messages = {
 	botAutomationSpacesBadge: 'Live label on Space',
 	botAutomationSpacesBadgeHelp:
 		'Shows “Live” next to Space in the menu while someone is talking in Space. When this is off, the Space menu item stays.',
+	botAutomationHomeDigest: 'Bot-tan home summary',
+	botAutomationHomeDigestHelp:
+		'While you are away from your home timeline, Bot-tan picks up to 5 posts from it for you. Turn this off to stop the summaries and their push notifications.',
 	botAutomationVideoSelection: 'Featured in videos',
 	botAutomationVideoSelectionHelp:
 		'Bot-tan may feature posts that moved it in its nightly videos, with the display name. When this is off, neither your Nagi nor your Bluesky posts are picked.',

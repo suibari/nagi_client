@@ -70,6 +70,7 @@
 	import { startZenkatsuNotice } from '$lib/zenkatsu/notice';
 	import { startCardDrawNotice } from '$lib/cards/draw-notice.svelte';
 	import { startRadioNotice } from '$lib/radio/radio.svelte';
+	import { startHomeDigestNotice } from '$lib/home-digest/home-digest.svelte';
 	import { startAdventNotice } from '$lib/advent/notice.svelte';
 	import { startSeasonalNotice } from '$lib/seasonal/notice.svelte';
 	import { startSpaceLiveNotice } from '$lib/space/live-notice';
@@ -252,6 +253,7 @@
 		const stopAnnouncementClock = announcementCenter.startClock();
 		const stopSound = startSound();
 		const stopRadioNotice = startRadioNotice();
+		const stopHomeDigestNotice = startHomeDigestNotice();
 		const stopZenkatsuNotice = startZenkatsuNotice();
 		const stopCardDrawNotice = startCardDrawNotice();
 		const stopChronicleNotice = startChronicleNotice();
@@ -286,6 +288,7 @@
 			stopAnnouncementClock();
 			stopSound();
 			stopRadioNotice();
+			stopHomeDigestNotice();
 			stopZenkatsuNotice();
 			stopCardDrawNotice();
 			stopChronicleNotice();

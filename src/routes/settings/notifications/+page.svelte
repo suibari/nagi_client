@@ -69,10 +69,12 @@
 		gift: () => m.notifPrefGift(),
 		seasonal: () => m.notifPrefSeasonal(),
 		announcement: () => m.notifPrefAnnouncement(),
+		homeDigest: () => m.notifPrefHomeDigest(),
 	};
 	const categoryNote: Partial<Record<NotificationPreferenceCategory, () => string>> = {
 		botInteraction: () => m.notifPrefBotInteractionNote(),
 		announcement: () => m.notifPrefAnnouncementNote(),
+		homeDigest: () => m.notifPrefHomeDigestNote(),
 	};
 	const blueskyLabel: Record<BlueskyPushCategory, () => string> = {
 		blueskyReply: () => m.notifPrefReply(),

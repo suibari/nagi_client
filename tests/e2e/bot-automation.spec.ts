@@ -12,6 +12,7 @@ const ALL_ON: Switches = {
 	radio: true,
 	spacesBadge: true,
 	videoSelection: true,
+	homeDigest: true,
 };
 
 async function open(page: Page, stored: Stored, options: { failPut?: boolean } = {}) {
@@ -47,7 +48,13 @@ test('turns off one switch at a time and saves only that switch', async ({ page 
 	await page.getByRole('link', { name: 'Open bot automation settings' }).click();
 	const gift = page.getByRole('switch', { name: 'プレゼントお絵描き' });
 	await expect(gift).toHaveAttribute('aria-checked', 'true');
-	for (const name of ['自動リアクション', 'おたすけbotたん', 'botたんラジオ', '動画に選ばれる'])
+	for (const name of [
+		'自動リアクション',
+		'おたすけbotたん',
+		'botたんラジオ',
+		'動画に選ばれる',
+		'おるすばんbotたん',
+	])
 		await expect(page.getByRole('switch', { name })).toHaveAttribute('aria-checked', 'true');
 	// 依頼のお絵描きは止まらないことを、切り替えより前に示す。
 	await expect(page.getByText('お絵描きを頼んだときは、止めていても描きます。')).toBeVisible();

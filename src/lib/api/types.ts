@@ -620,6 +620,28 @@ export type RadioQuoteView = {
 	publishedAt: string;
 	unavailable?: boolean;
 };
+/** おるすばんbotたん（API-49）。別枠は toViewer・diary・creative、本枠は main。 */
+export type HomeDigestSection = 'toViewer' | 'diary' | 'creative' | 'main';
+export type HomeDigestItem = {
+	section: HomeDigestSection;
+	/** 代表の投稿。 */
+	uri: string;
+	postCount: number;
+	authorCount: number;
+	/** 重い話を含む。post は無く、author だけが届く。 */
+	heavy: boolean;
+	rare: boolean;
+	post?: FeedItem;
+	author?: ActorView;
+};
+export type HomeDigest = {
+	digestId: string;
+	coveredFrom: string;
+	/** ackHomeDigest にそのまま送る。まとめの時刻にも使う（最新の投稿の時刻）。 */
+	coveredUntil: string;
+	items: HomeDigestItem[];
+};
+export type HomeDigestResponse = { digest?: HomeDigest };
 export type RadioTrackResponse = { track?: RadioTrack; hasUnread: boolean; unreadSlotKey?: string };
 export type RadioHistoryResponse = {
 	tracks: RadioTrack[];
@@ -865,7 +887,9 @@ export type NagiFeatureSwitch =
 	| 'radio'
 	| 'spacesBadge'
 	| 'videoSelection'
-	| 'businessCard';
+	| 'businessCard'
+	/** おるすばんbotたん（PROFILE-26）。 */
+	| 'homeDigest';
 /** true＝使う。 */
 export type FeatureSwitches = Record<NagiFeatureSwitch, boolean>;
 /** 日記の「1日」を決める設定。AppView の本人用の設定にだけあり、公開されない。 */
@@ -910,6 +934,8 @@ export type NotificationPreferenceCategory =
 	| 'seasonal'
 	/** Nagiからのお知らせ（NOTIFY-13）。Push だけで、list は使わない。 */
 	| 'announcement'
+	/** おるすばんbotたんのまとめ（NOTIFY-19）。Push だけで、list は使わない。 */
+	| 'homeDigest'
 	/** Bluesky の通知の Push（NOTIFY-08）。未設定は無効で、list は使わない。 */
 	| 'blueskyReply'
 	| 'blueskyMention'

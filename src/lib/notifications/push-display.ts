@@ -17,6 +17,7 @@ export function pushClickTarget(data: { url?: string; recipientDid?: string } | 
 	return `/switch-account?${new URLSearchParams({ did: data.recipientDid, next: url })}`;
 }
 
-/** 通知一覧に行を持つ通知だけが、アプリバッジの対象になる。 */
+/** 通知一覧に行を持つ通知だけが、アプリバッジの対象になる（おるすばんbotたんは NOTIFY-19）。 */
+const PUSH_ONLY_TYPES = new Set(['announcement', 'homeDigest']);
 export const countsTowardBadge = (type: string | undefined): boolean =>
-	type !== 'announcement' && !type?.startsWith('bluesky');
+	!PUSH_ONLY_TYPES.has(type ?? '') && !type?.startsWith('bluesky');
