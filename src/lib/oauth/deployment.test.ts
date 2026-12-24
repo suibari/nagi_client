@@ -1,5 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { createOAuthClientMetadata, PRODUCTION_ORIGIN, resolveOAuthDeployment } from './deployment';
+import {
+	createBrowserClientMetadata,
+	createOAuthClientMetadata,
+	PRODUCTION_ORIGIN,
+	resolveOAuthDeployment,
+} from './deployment';
+
+const PUBLIC_KEY = {
+	kty: 'EC',
+	crv: 'P-256',
+	x: 'f83OJ3D2xF1Bg8vub9tLe1gHMzV76e8Tus9uPHvRVEU',
+	y: 'x_FEzRu9m36HLN_tue659LNpXW6pCyStikYjKIWI5a0',
+	kid: 'nagi-oauth-client-2026-12-24',
+};
+const JWKS = JSON.stringify({ keys: [PUBLIC_KEY] });
 
 describe('resolveOAuthDeployment', () => {
 	it('uses the public Nagi origin outside Vercel Preview', () => {
@@ -151,5 +165,72 @@ describe('createOAuthClientMetadata', () => {
 			application_type: 'web',
 			scope: 'atproto repo:example.record',
 		});
+	});
+});
+
+describe('confidential client metadata（AUTH-24）', () => {
+	it('stays a public client without NAGI_OAUTH_CLIENT_JWKS', () => {
+		for (const value of [undefined, '', '   ']) {
+			const deployment = resolveOAuthDeployment({ NAGI_OAUTH_CLIENT_JWKS: value });
+			expect(deployment.clientJwks).toBeUndefined();
+			expect(createOAuthClientMetadata(deployment, 'atproto')).toEqual(
+				createBrowserClientMetadata(deployment, 'atproto'),
+			);
+		}
+	});
+
+	it('names private_key_jwt and publishes only the public key', () => {
+		const deployment = resolveOAuthDeployment({ NAGI_OAUTH_CLIENT_JWKS: JWKS });
+		const publicClient = createBrowserClientMetadata(deployment, 'atproto');
+		expect(createOAuthClientMetadata(deployment, 'atproto')).toEqual({
+			...publicClient,
+			token_endpoint_auth_method: 'private_key_jwt',
+			token_endpoint_auth_signing_alg: 'ES256',
+			jwks: { keys: [{ ...PUBLIC_KEY, alg: 'ES256', use: 'sig' }] },
+		});
+	});
+
+	it('keeps the library on the public client so it never needs the private key', () => {
+		const deployment = resolveOAuthDeployment({ NAGI_OAUTH_CLIENT_JWKS: JWKS });
+		const metadata = createBrowserClientMetadata(deployment, 'atproto');
+		expect(metadata.token_endpoint_auth_method).toBe('none');
+		expect(metadata).not.toHaveProperty('jwks');
+	});
+
+	it('reads the key on production and Preview builds alike', () => {
+		for (const env of [
+			{ VERCEL_ENV: 'production' },
+			{ VERCEL_ENV: 'preview', NAGI_CLIENT_ORIGIN: 'https://nagi-dev.suibari.com' },
+		]) {
+			expect(
+				resolveOAuthDeployment({ ...env, NAGI_OAUTH_CLIENT_JWKS: JWKS }).clientJwks?.keys[0].kid,
+			).toBe(PUBLIC_KEY.kid);
+		}
+	});
+
+	it('stops the build when the private key is pasted', () => {
+		const leaked = JSON.stringify({ keys: [{ ...PUBLIC_KEY, d: 'secret' }] });
+		expect(() => resolveOAuthDeployment({ NAGI_OAUTH_CLIENT_JWKS: leaked })).toThrow(
+			/private key material/,
+		);
+		// 鍵1つだけを貼った（JWKSで包まなかった）ときも止める。
+		expect(() =>
+			resolveOAuthDeployment({ NAGI_OAUTH_CLIENT_JWKS: JSON.stringify({ ...PUBLIC_KEY, d: 'x' }) }),
+		).toThrow();
+	});
+
+	it.each([
+		['not JSON', '{'],
+		['no keys', JSON.stringify({ keys: [] })],
+		['a bare key', JSON.stringify(PUBLIC_KEY)],
+		['no kid', JSON.stringify({ keys: [{ ...PUBLIC_KEY, kid: '' }] })],
+		['another curve', JSON.stringify({ keys: [{ ...PUBLIC_KEY, crv: 'P-384' }] })],
+		['an RSA key', JSON.stringify({ keys: [{ kty: 'RSA', n: 'x', e: 'AQAB', kid: 'r' }] })],
+		['another algorithm', JSON.stringify({ keys: [{ ...PUBLIC_KEY, alg: 'ES384' }] })],
+		['an encryption key', JSON.stringify({ keys: [{ ...PUBLIC_KEY, use: 'enc' }] })],
+	])('stops the build for %s', (_name, value) => {
+		expect(() => resolveOAuthDeployment({ NAGI_OAUTH_CLIENT_JWKS: value })).toThrow(
+			/NAGI_OAUTH_CLIENT_JWKS/,
+		);
 	});
 });

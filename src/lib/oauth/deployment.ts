@@ -1,9 +1,22 @@
 export const PRODUCTION_ORIGIN = 'https://nagi.suibari.com';
 
+/** client-metadata.json の jwks に載せる公開鍵（AUTH-24）。秘密鍵はAppViewにだけ置く。 */
+export type ClientPublicJwk = {
+	kty: 'EC';
+	crv: 'P-256';
+	x: string;
+	y: string;
+	kid: string;
+	alg: 'ES256';
+	use: 'sig';
+};
+
 export type OAuthDeployment = {
 	clientOrigin: `https://${string}`;
 	clientId: `https://${string}`;
 	redirectUri: `https://${string}`;
+	/** あるときだけ confidential client（private_key_jwt）になる。 */
+	clientJwks?: { keys: ClientPublicJwk[] };
 };
 
 type DeploymentEnvironment = Readonly<Record<string, string | undefined>>;
@@ -50,18 +63,65 @@ function previewOrigin(env: DeploymentEnvironment): `https://${string}` {
 	);
 }
 
-/** AUTH-01: 本番は定数の origin のまま。NAGI_CLIENT_ORIGIN は Preview でだけ読む。 */
+// JWK の秘密の成分（EC の d、RSA の p・q など、対称鍵の k）。
+const PRIVATE_JWK_MEMBERS = ['d', 'p', 'q', 'dp', 'dq', 'qi', 'oth', 'k'];
+
+function publicJwk(value: unknown): ClientPublicJwk {
+	const jwk = (value ?? {}) as Record<string, unknown>;
+	// 公開する metadata に秘密鍵を載せないよう、成分が1つでもあればビルドを止める。
+	if (PRIVATE_JWK_MEMBERS.some((member) => member in jwk)) {
+		throw new Error('NAGI_OAUTH_CLIENT_JWKS must not contain private key material');
+	}
+	const { kty, crv, x, y, kid, alg, use } = jwk;
+	if (
+		kty !== 'EC' ||
+		crv !== 'P-256' ||
+		typeof x !== 'string' ||
+		typeof y !== 'string' ||
+		typeof kid !== 'string' ||
+		!kid ||
+		(alg !== undefined && alg !== 'ES256') ||
+		(use !== undefined && use !== 'sig')
+	) {
+		throw new Error('NAGI_OAUTH_CLIENT_JWKS keys must be ES256 (P-256) public keys with a kid');
+	}
+	return { kty, crv, x, y, kid, alg: 'ES256', use: 'sig' };
+}
+
+function clientJwks(env: DeploymentEnvironment): OAuthDeployment['clientJwks'] {
+	const raw = env.NAGI_OAUTH_CLIENT_JWKS?.trim();
+	if (!raw) return undefined;
+	let parsed: unknown;
+	try {
+		parsed = JSON.parse(raw);
+	} catch {
+		throw new Error('NAGI_OAUTH_CLIENT_JWKS must be a JWKS JSON object');
+	}
+	const keys = (parsed as { keys?: unknown } | null)?.keys;
+	if (!Array.isArray(keys) || !keys.length) {
+		throw new Error('NAGI_OAUTH_CLIENT_JWKS must have at least one key');
+	}
+	return { keys: keys.map(publicJwk) };
+}
+
+/**
+ * AUTH-01: 本番は定数の origin のまま。NAGI_CLIENT_ORIGIN は Preview でだけ読む。
+ * NAGI_OAUTH_CLIENT_JWKS は本番でも読む（AUTH-24。切り替えをVercelの設定で行う）。
+ */
 export function resolveOAuthDeployment(env: DeploymentEnvironment): OAuthDeployment {
 	const clientOrigin = env.VERCEL_ENV === 'preview' ? previewOrigin(env) : PRODUCTION_ORIGIN;
+	const jwks = clientJwks(env);
 
 	return {
 		clientOrigin,
 		clientId: `${clientOrigin}/client-metadata.json` as `https://${string}`,
 		redirectUri: `${clientOrigin}/oauth/callback` as `https://${string}`,
+		...(jwks ? { clientJwks: jwks } : {}),
 	};
 }
 
-export function createOAuthClientMetadata(deployment: OAuthDeployment, scope: string) {
+/** ブラウザのライブラリに渡す metadata。ライブラリは公開クライアントのまま動かす（AUTH-24）。 */
+export function createBrowserClientMetadata(deployment: OAuthDeployment, scope: string) {
 	return {
 		client_id: deployment.clientId,
 		client_name: deployment.clientOrigin === PRODUCTION_ORIGIN ? 'Nagi' : 'Nagi Preview',
@@ -75,5 +135,17 @@ export function createOAuthClientMetadata(deployment: OAuthDeployment, scope: st
 		token_endpoint_auth_method: 'none' as const,
 		application_type: 'web' as const,
 		dpop_bound_access_tokens: true,
+	};
+}
+
+/** /client-metadata.json で配る metadata。公開鍵があれば confidential client を名乗る（AUTH-24）。 */
+export function createOAuthClientMetadata(deployment: OAuthDeployment, scope: string) {
+	const metadata = createBrowserClientMetadata(deployment, scope);
+	if (!deployment.clientJwks) return metadata;
+	return {
+		...metadata,
+		token_endpoint_auth_method: 'private_key_jwt' as const,
+		token_endpoint_auth_signing_alg: 'ES256' as const,
+		jwks: deployment.clientJwks,
 	};
 }

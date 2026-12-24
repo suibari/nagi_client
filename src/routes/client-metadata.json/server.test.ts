@@ -58,4 +58,25 @@ describe('/client-metadata.json', () => {
 			scope: FULL_SCOPE,
 		});
 	});
+
+	it('serves confidential client metadata when the public key is set（AUTH-24）', async () => {
+		const key = { kty: 'EC', crv: 'P-256', x: 'x', y: 'y', kid: 'k1' };
+		Object.assign(env, {
+			VERCEL_ENV: 'production',
+			NAGI_OAUTH_CLIENT_JWKS: JSON.stringify({ keys: [key] }),
+		});
+		expect(await metadata()).toMatchObject({
+			client_id: 'https://nagi.suibari.com/client-metadata.json',
+			token_endpoint_auth_method: 'private_key_jwt',
+			token_endpoint_auth_signing_alg: 'ES256',
+			jwks: { keys: [{ ...key, alg: 'ES256', use: 'sig' }] },
+		});
+	});
+
+	it('stays a public client without the public key', async () => {
+		Object.assign(env, { VERCEL_ENV: 'production' });
+		const body = await metadata();
+		expect(body.token_endpoint_auth_method).toBe('none');
+		expect(body).not.toHaveProperty('jwks');
+	});
 });
