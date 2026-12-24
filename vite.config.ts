@@ -3,6 +3,7 @@ import adapter from '@sveltejs/adapter-static';
 import { sveltekit } from '@sveltejs/kit/vite';
 import { loadEnv } from 'vite';
 import { resolveDeploymentKind, resolveOAuthDeployment } from './src/lib/oauth/deployment.ts';
+import { alwaysLoadedChunks } from './src/lib/build/always-loaded-chunks.ts';
 import { defineConfig } from 'vitest/config';
 
 export default defineConfig(({ command, mode }) => {
@@ -14,8 +15,6 @@ export default defineConfig(({ command, mode }) => {
 		!isDev && resolveDeploymentKind(deploymentEnv) === 'production'
 			? (publicEnv.PUBLIC_UMAMI_WEBSITE_ID?.trim() ?? '')
 			: '';
-	// Vercel Web Analytics は Vercel が配る /_vercel/insights を使う。Vercel 以外では読み込まない（SEO-08）。
-	const vercelAnalytics = isDev || deploymentEnv.VERCEL === '1';
 	const directAppView = publicEnv.PUBLIC_APPVIEW_DIRECT === 'true';
 	const appViewTarget = publicEnv.PUBLIC_APPVIEW_URL || 'http://127.0.0.1:3202';
 	const oauthDeployment = resolveOAuthDeployment(deploymentEnv);
@@ -27,7 +26,6 @@ export default defineConfig(({ command, mode }) => {
 		define: {
 			__NAGI_OAUTH_DEPLOYMENT__: JSON.stringify(oauthDeployment),
 			__NAGI_UMAMI_WEBSITE_ID__: JSON.stringify(umamiWebsiteId),
-			__NAGI_VERCEL_ANALYTICS__: JSON.stringify(vercelAnalytics),
 		},
 		// ブラウザからローカル AppView を直接参照すると、svelte-kit sync が生成した本番用
 		// CSP を開発サーバーが再利用した際に拒否される。開発時は同一オリジンへ寄せ、
@@ -46,6 +44,7 @@ export default defineConfig(({ command, mode }) => {
 					}
 				: undefined,
 		plugins: [
+			alwaysLoadedChunks(),
 			tailwindcss(),
 			sveltekit({
 				compilerOptions: {

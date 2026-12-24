@@ -18,12 +18,14 @@
 	/**
 	 * カードの拡大表示。リンク（OGP はこのカードの画像）をシェアできる（SEASON-14）。
 	 * present を渡すとプレゼントカード（SEASON-20・21）として、見出しとリンクだけを替える。
+	 * ほかの人のプレゼントカード（公開URLの値を持たない）は gift を渡し、シェアの操作を出さない。
 	 */
 	let {
 		card,
 		onclose,
 		arrived = false,
 		present,
+		gift = false,
 		viewerDid,
 	}: {
 		card: AdventCardView;
@@ -32,6 +34,8 @@
 		arrived?: boolean;
 		/** プレゼントカードの公開URLの値。 */
 		present?: string;
+		/** 公開URLの値の無いプレゼントカード。シェアの操作を出さない。 */
+		gift?: boolean;
 		/** 閲覧者。渡さなければログイン中のアカウント。 */
 		viewerDid?: string;
 	} = $props();
@@ -50,7 +54,7 @@
 			: m.adventShareText({ day: card.day, title: adventTitle(card, locale) }),
 	);
 	const heading = $derived(
-		present
+		present || gift
 			? mine
 				? m.adventPresentDialogTitleMine()
 				: m.adventPresentDialogTitle({ name: card.actor.displayName || card.actor.handle })
@@ -100,11 +104,13 @@
 			<p class="readable-comment">{adventComment(card, locale)}</p>
 		</div>
 		{#if mine}<p class="mine-note">
-				{present ? m.adventPresentMineNote() : m.adventMineNote()}
+				{present || gift ? m.adventPresentMineNote() : m.adventMineNote()}
 			</p>{/if}
-		<div class="actions">
-			<ShareActions url={shareUrl} text={shareText} kind="advent" onshared={onclose} />
-		</div>
+		{#if !gift}
+			<div class="actions">
+				<ShareActions url={shareUrl} text={shareText} kind="advent" onshared={onclose} />
+			</div>
+		{/if}
 		{#if card.postUri}
 			<a class="post-link" href={postPageHref({ uri: card.postUri })} onclick={onclose}
 				>{m.adventViewPost()} →</a

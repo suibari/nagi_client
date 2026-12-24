@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { composeIntentPath, composeIntentText, redactComposeIntentUrl } from './intent';
+import { composeIntentPath, composeIntentText } from './intent';
 
 const text = (query: string) => composeIntentText(new URLSearchParams(query));
 const query = (values: Record<string, string>) =>
@@ -29,14 +29,5 @@ describe('compose intent', () => {
 		const path = composeIntentPath(body);
 		expect(path.startsWith('/compose?text=')).toBe(true);
 		expect(composeIntentText(new URL(path, 'https://nagi.example').searchParams)).toBe(body);
-	});
-	it('removes the shared text from analytics without touching other pages', () => {
-		const event = {
-			type: 'pageview',
-			url: 'https://nagi.suibari.com/compose?text=secret',
-		} as const;
-		expect(redactComposeIntentUrl(event).url).toBe('https://nagi.suibari.com/compose');
-		const other = { type: 'pageview', url: 'https://nagi.suibari.com/search?q=a' } as const;
-		expect(redactComposeIntentUrl(other)).toBe(other);
 	});
 });

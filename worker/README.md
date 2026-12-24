@@ -75,7 +75,7 @@ node scripts/compare-deploy-routes.mjs https://nagi.suibari.com http://127.0.0.1
 3. 切り替え：ゾーン suibari.com の **Workers Routes → Add route** で `nagi.suibari.com/*` → `nagi-client` を足し、上限を超えたときの扱いを **Fail open** にします。既存の DNS レコード（Vercel 向け、プロキシ有効）はそのまま残します。
 4. 同時に、AppView の `NAGI_CLIENT_DEPLOY_HOOK_URL` を 2. の URL に替えます（ブログ公開時の再ビルド）。
 5. 1〜2週間、次を見ます。Worker の起動回数（10万/日に対する割合）、エラー（1027・1102）、`og/deploy/observe.sh`、Umami、OAuth 診断、毎日の共有画像の点検、`scripts/compare-deploy-routes.mjs`。
-6. 2週間後（D7）に Vercel のプロジェクトを止めます。そのとき、プライバシーポリシーの Vercel Web Analytics の記述を改めます（文面はオーナーが決める）。
+6. 2週間後（D7）に Vercel のプロジェクトを止めます。
 
 戻すとき：Workers Routes から `nagi.suibari.com/*` を消します。DNS は触りません。AppView のフックの URL も Vercel のものへ戻します。
 

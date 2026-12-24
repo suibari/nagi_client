@@ -17,7 +17,7 @@
 - **`/blog/did:*` だけWorkerを先に通す。** アセットの配信はパスの `:` を `%3A` に直して307を返すので、Workerが直したパスで記事を引く。記事が無いときは、直す前のパスで転送やrewriteを当てる（直したパスのまま転送すると、転送先に `%3A` が残る）。記事を開くたびに起動を1回使う。
 - **カードはOGサービスへ中継し、取得側でエッジに保存する。** Workerの応答はCloudflareのキャッシュに載らないので、OGサービスへの取得に `cacheEverything` を付け、カードの `s-maxage` で保存させる。3xx〜5xxには負のTTLを付けて保存しない。保存した画像は `nagi-og.suibari.com` のURLでも返るが、公開している画像と同じもので、Zorinを描かせない。`/api/blob` はCIDで中身が決まるので、2xxを1日、404を60秒保存し、5xxは保存しない。
 - **デプロイ先の判定は `NAGI_DEPLOY_ENV`。** Workers Buildsには `VERCEL_ENV` が無い。`WORKERS_CI` があるのに `NAGI_DEPLOY_ENV` が無いビルドは止める。指定を忘れたnagi-devのビルドが本番の `client_id` を名乗るのを防ぐ。Vercelでは従来どおり `VERCEL_ENV` を使う。
-- **Vercel Web AnalyticsはVercelのビルドだけ（`VERCEL=1`）。** Workersでは `/_vercel/insights/script.js` が404になる。そのうえ、ページを開くたびにWorkerの起動を使う。`track()` の呼び出しは、スクリプトが無ければ何も送らない。
+- **Umamiの本番の判定はAUTH-01と同じ。** `VERCEL_ENV` の無いWorkers Buildsでも、`NAGI_DEPLOY_ENV=production` ならUmamiを読み込む。Vercel Web Analyticsは #528 で外れたので、Workersで扱うものは無い。
 - **routeとカスタムドメインはダッシュボードで付ける。** 設定ファイルに書くと、デプロイのたびに切り替えが起き、戻しにもデプロイが要る。本番のrouteは失敗時の扱いを「Vercelへ流す（fail open）」にする。Freeの上限を超えた分は、Vercelを残している間（D7）はVercelが返す。
 - **ビルドはWorkers Builds、2つのWorker。** 本番 `nagi-client` はmain、`nagi-client-dev` はdevelopをビルドする（D3）。develop以外のPreviewは作らない（D4）。Workers Buildsは依存を自動で入れないので、ビルドのコマンドで `npm ci` する。
 
@@ -26,4 +26,3 @@
 - **ゾーンのキャッシュ設定。** 本番では `/robots.txt`・`/client-metadata.json`・画像などに、ゾーンの設定によるブラウザ向けの長いCache-Controlが付いている（Vercelの応答には無い）。Workersの静的アセットに同じ設定が効くかは確かめていない。効かなくても、静的アセットは起動に数えないので費用は増えない。nagi-devで確かめる。
 - **ダッシュボードで付けたroute・ドメインと `wrangler deploy`。** 設定ファイルにrouteが無いときに、デプロイがダッシュボードのrouteを消すかは公式文書に書かれていない。nagi-devで、カスタムドメインを付けた後にデプロイして確かめる。消える場合は、nagi-devのカスタムドメインを設定ファイルに書く。
 - **Worker専用の差。** `.html` 付きURLの転送が308でなく307になる。転送とWorkerの応答に、Vercelのときは付かなかったセキュリティのヘッダーが付く。どちらも害は無い。Range要求には206でなく200を返す。
-- **Vercel Web Analyticsの記録が止まる。** 移行後の数字はUmamiだけになる。プライバシーポリシーの記述は、Vercelを止めるときに改める（オーナーが判断する）。

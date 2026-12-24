@@ -15,6 +15,8 @@ import {
 	waitForVideoJob,
 	type MetadataVideo,
 } from './video';
+import type { ContainerVerdict } from './video-container';
+import { file as movFile, ftyp, mdat, screenRecordingMoov } from './video-container.fixtures';
 
 const codeOf = (run: () => unknown) => {
 	try {
@@ -70,8 +72,13 @@ describe('readVideoMetadata（#519）', () => {
 			error: null as { code: number; message: string } | null,
 			preload: '',
 			muted: false,
+			playsInline: false,
 			src: '',
 			onloadedmetadata: null as (() => void) | null,
+			ondurationchange: null as (() => void) | null,
+			onloadeddata: null as (() => void) | null,
+			oncanplay: null as (() => void) | null,
+			onresize: null as (() => void) | null,
 			onerror: null as (() => void) | null,
 			removeAttribute: vi.fn(),
 			load: vi.fn(),
@@ -79,11 +86,20 @@ describe('readVideoMetadata（#519）', () => {
 		};
 		return video;
 	};
-	const read = (video: ReturnType<typeof fakeVideo>, timeoutMs = 1_000) =>
+	const read = (
+		video: ReturnType<typeof fakeVideo>,
+		timeoutMs = 1_000,
+		readContainer: () => Promise<ContainerVerdict | undefined> = async () => undefined,
+	) =>
 		readVideoMetadata(new Blob(['x'], { type: 'video/quicktime' }), {
 			createVideo: () => video as unknown as MetadataVideo,
+			readContainer,
 			timeoutMs,
 		});
+	const parsed: ContainerVerdict = {
+		ok: true,
+		metadata: { duration: 8.5, aspectRatio: { width: 886, height: 1920 } },
+	};
 	const reasonOf = async (promise: Promise<unknown>) => {
 		try {
 			await promise;
@@ -106,6 +122,7 @@ describe('readVideoMetadata（#519）', () => {
 			aspectRatio: { width: 886, height: 1920 },
 		});
 		expect(video.preload).toBe('metadata');
+		expect(video.playsInline).toBe(true);
 		expect(video.removeAttribute).toHaveBeenCalledWith('src');
 		expect(video.load).toHaveBeenCalled();
 	});
@@ -137,6 +154,124 @@ describe('readVideoMetadata（#519）', () => {
 		expect(await promise).toMatchObject({ code: 'metadata', reason: 'timeout' });
 		expect(video.onloadedmetadata).toBeNull();
 		expect(video.onerror).toBeNull();
+	});
+
+	it('読み込みを明示的に始める', () => {
+		const video = fakeVideo({});
+		void read(video).catch(() => {});
+		expect(video.load).toHaveBeenCalledTimes(1);
+		expect(video.src).toMatch(/^blob:/);
+		video.onerror?.();
+	});
+
+	it('loadedmetadata が来なくても、ほかのイベントで値がそろえば受け取る', async () => {
+		const video = fakeVideo({});
+		const promise = read(video);
+		video.ondurationchange?.();
+		Object.assign(video, { duration: 8.084, videoWidth: 886, videoHeight: 1920 });
+		video.oncanplay?.();
+		await expect(promise).resolves.toEqual({
+			duration: 8.084,
+			aspectRatio: { width: 886, height: 1920 },
+		});
+	});
+
+	it('要素が5秒で答えなければ、ボックスを読んだ結果を使う', async () => {
+		vi.useFakeTimers();
+		const video = fakeVideo({});
+		let result: unknown;
+		void read(video, 15_000, async () => parsed).then((value) => (result = value));
+		await vi.advanceTimersByTimeAsync(4_999);
+		expect(result).toBeUndefined();
+		await vi.advanceTimersByTimeAsync(1);
+		expect(result).toEqual(parsed.metadata);
+		expect(video.onloadedmetadata).toBeNull();
+		expect(video.removeAttribute).toHaveBeenCalledWith('src');
+	});
+
+	it('ボックスの解析が5秒より後に終わっても、その時点で使う', async () => {
+		vi.useFakeTimers();
+		const video = fakeVideo({});
+		let finishParse: (verdict: ContainerVerdict) => void = () => {};
+		let result: unknown;
+		void read(video, 15_000, () => new Promise((resolve) => (finishParse = resolve))).then(
+			(value) => (result = value),
+		);
+		await vi.advanceTimersByTimeAsync(8_000);
+		expect(result).toBeUndefined();
+		finishParse(parsed);
+		await vi.advanceTimersByTimeAsync(0);
+		expect(result).toEqual(parsed.metadata);
+	});
+
+	it('5秒以内に要素が答えれば、要素の値を使う', async () => {
+		vi.useFakeTimers();
+		const video = fakeVideo({ duration: 3, videoWidth: 1080, videoHeight: 1920 });
+		const promise = read(video, 15_000, async () => parsed);
+		await vi.advanceTimersByTimeAsync(1_000);
+		video.onloadedmetadata?.();
+		await expect(promise).resolves.toEqual({
+			duration: 3,
+			aspectRatio: { width: 1080, height: 1920 },
+		});
+	});
+
+	it('要素がデコードできないと答えたら、ボックスが読めても落とす', async () => {
+		vi.useFakeTimers();
+		const video = fakeVideo({});
+		const promise = reasonOf(read(video, 15_000, async () => parsed));
+		await vi.advanceTimersByTimeAsync(100);
+		video.error = { code: 4, message: 'unsupported' };
+		video.onerror?.();
+		expect(await promise).toMatchObject({ reason: 'decode', mediaErrorCode: 4 });
+	});
+
+	it('ボックスで映像が無いと分かれば、5秒後にその理由で落とす', async () => {
+		vi.useFakeTimers();
+		const video = fakeVideo({});
+		const promise = reasonOf(
+			read(video, 15_000, async () => ({ ok: false, reason: 'no-picture' })),
+		);
+		await vi.advanceTimersByTimeAsync(5_000);
+		expect(await promise).toMatchObject({ code: 'metadata', reason: 'no-picture' });
+	});
+
+	it('ボックスも読めなければ、15秒で時間切れにする', async () => {
+		vi.useFakeTimers();
+		const video = fakeVideo({});
+		let settled = false;
+		const promise = reasonOf(read(video, 15_000, async () => undefined)).finally(
+			() => (settled = true),
+		);
+		await vi.advanceTimersByTimeAsync(14_999);
+		expect(settled).toBe(false);
+		await vi.advanceTimersByTimeAsync(1);
+		expect(await promise).toMatchObject({ code: 'metadata', reason: 'timeout' });
+	});
+
+	it('moov が末尾の MOV を要素が読めなくても、ボックスから長さと縦横を取る', async () => {
+		vi.useFakeTimers();
+		const video = fakeVideo({});
+		const promise = readVideoMetadata(movFile(ftyp, mdat(4096), screenRecordingMoov(42)), {
+			createVideo: () => video as unknown as MetadataVideo,
+		});
+		await vi.advanceTimersByTimeAsync(5_000);
+		await expect(promise).resolves.toEqual({
+			duration: 42,
+			aspectRatio: { width: 886, height: 1920 },
+		});
+	});
+
+	it('ボックスで読んだ長さも、10分の上限で落とす', async () => {
+		vi.useFakeTimers();
+		const video = fakeVideo({});
+		const promise = read(video, 15_000, async () => ({
+			ok: true,
+			metadata: { duration: 601, aspectRatio: { width: 886, height: 1920 } },
+		}));
+		await vi.advanceTimersByTimeAsync(5_000);
+		const metadata = await promise;
+		expect(codeOf(() => checkVideoMetadata(metadata))).toBe('duration');
 	});
 });
 

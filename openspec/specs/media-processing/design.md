@@ -24,6 +24,8 @@
 
 送る前の確認では、ブラウザの `<video>` にメタデータだけ読ませて長さと縦横を取る。読み込めない理由（デコード・時間切れ・映像なし・長さなし）は文言で分けて出す。iPhoneのSafariはAVFoundationで読み、ほかの環境で同じ動画を読めても実機で読めるとは限らない。利用者はconsoleを見られないので、報告から原因を切り分けられるよう画面に理由を出す（issue #519、change [name-video-read-failures](../../changes/name-video-read-failures/design.md)）。MediaErrorの `message` はブラウザごとに違うので、画面にはコードだけ出す。
 
+ブラウザが長さと縦横を返さないこともある（#519 では、iPhoneでカット編集した画面収録が15秒の時間切れで落ちた）。原因は確定していないので、要素の読み込み方をiOS向けにそろえる（見えない形で文書に付け、`playsinline` と明示的な `load()` を使い、`loadedmetadata` 以外のイベントでも受け取る）とともに、MP4・MOVのボックス（`moov`）を直接読む代わりの経路を持つ。ボックスの読み取りは要素と同時に始め、要素が5秒たっても答えなければボックスの結果を使い、どちらも無ければ15秒で時間切れにする。手元のファイルなら要素は1秒もかからず、デコードできるかは要素でしか分からないので、すぐには切り替えない。15秒待ってから切り替えると該当する動画が毎回15秒待たされるので、その間の5秒にした（実機で測った値ではない）。要素が `onerror` で答えたら、ボックスが読めても止める。長さは `mvhd` と各トラックの `tkhd` の大きい方（edit listのカットを反映した表示上の長さ）を使い、偽の短い `mvhd` で10分の確認をすり抜けさせない。`mdhd`（素材の長さ）はカット後も素材が残る動画を長いと誤るので使わない。縦横は映像トラックの `tkhd` を回転行列で入れ替え、ブラウザの `videoWidth`・`videoHeight` と同じ回転後の値にする。ボックス形式でないもの、壊れたもの、長さの無いfragmented MP4、読み出せないものは判断せず、従来どおり時間切れにする。ボックスで通した動画は送る前にデコードを確かめていないので、変換できなければ送信後に動画サービスの失敗として伝わる（change [read-video-metadata-from-container](../../changes/read-video-metadata-from-container/design.md)）。
+
 ### D3: HLSはMSE対応を優先する
 
 **課題**：ChromeはHLS対応をmaybeと返してもCDNへのリダイレクトで組み込み再生に失敗した実測がある。
@@ -56,16 +58,17 @@ Nagiの投稿OGPは最大2 MBの添付を配信できる。AppViewのリンク�
 
 現在のコードを調べるための入口。行番号は管理せず、ファイル内の処理名・責務で探す。ファイル移動時はこの一覧を更新する。
 
-| ファイル                                                                                      | 探す処理・責務           |
-| --------------------------------------------------------------------------------------------- | ------------------------ |
-| [src/lib/images.ts](../../../src/lib/images.ts)                                               | 画像処理と上限           |
-| [src/lib/gif-compression-core.ts](../../../src/lib/gif-compression-core.ts)                   | GIF圧縮方針              |
-| [src/lib/video.ts](../../../src/lib/video.ts)                                                 | 動画サービスの送信・変換 |
-| [src/lib/components/VideoPlayer.svelte](../../../src/lib/components/VideoPlayer.svelte)       | 再生経路                 |
-| [src/lib/components/LinkCardEditor.svelte](../../../src/lib/components/LinkCardEditor.svelte) | リンクカード編集         |
-| [src/lib/media/thumbnail.ts](../../../src/lib/media/thumbnail.ts)                             | 縮小版のURLと失敗の検知  |
-| [src/lib/components/Avatar.svelte](../../../src/lib/components/Avatar.svelte)                 | アバターの縮小版表示     |
-| [src/lib/components/BlogCard.svelte](../../../src/lib/components/BlogCard.svelte)             | ブログカードのカバー     |
+| ファイル                                                                                      | 探す処理・責務                         |
+| --------------------------------------------------------------------------------------------- | -------------------------------------- |
+| [src/lib/images.ts](../../../src/lib/images.ts)                                               | 画像処理と上限                         |
+| [src/lib/gif-compression-core.ts](../../../src/lib/gif-compression-core.ts)                   | GIF圧縮方針                            |
+| [src/lib/video.ts](../../../src/lib/video.ts)                                                 | 動画サービスの送信・変換               |
+| [src/lib/video-container.ts](../../../src/lib/video-container.ts)                             | MP4・MOVのボックスから長さと縦横を読む |
+| [src/lib/components/VideoPlayer.svelte](../../../src/lib/components/VideoPlayer.svelte)       | 再生経路                               |
+| [src/lib/components/LinkCardEditor.svelte](../../../src/lib/components/LinkCardEditor.svelte) | リンクカード編集                       |
+| [src/lib/media/thumbnail.ts](../../../src/lib/media/thumbnail.ts)                             | 縮小版のURLと失敗の検知                |
+| [src/lib/components/Avatar.svelte](../../../src/lib/components/Avatar.svelte)                 | アバターの縮小版表示                   |
+| [src/lib/components/BlogCard.svelte](../../../src/lib/components/BlogCard.svelte)             | ブログカードのカバー                   |
 
 ## 出典と変更時の扱い
 

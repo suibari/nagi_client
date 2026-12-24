@@ -10,26 +10,27 @@ SvelteKitの静的HTMLとSPA fallbackに、Vercel Functions（移行後はCloudf
 
 ### 機能一覧
 
-| 機能                   | 役割・利用者ができること                                             | 詳細要件                              |
-| ---------------------- | -------------------------------------------------------------------- | ------------------------------------- |
-| 索引可能なページの宣言 | 本文を返せたページだけが検索向けメタ情報を持つ。                     | [SEO-01](#seo-01)                     |
-| canonicalとsitemap     | 実体のあるURLを統一し、記事集合を共有する。                          | [SEO-02](#seo-02)                     |
-| 共有画像               | 投稿の添付やプロフィール・季節カードに応じたOGPを返す。              | [SEO-03](#seo-03)                     |
-| 外部取得の制限         | 画像やshell取得を信頼できる宛先へ限定する。                          | [SEO-04](#seo-04)                     |
-| 静的配信とfallback     | 生成済み本文を優先し、アプリ画面と未知URLを分ける。                  | [SEO-05](#seo-05)                     |
-| CSPとローカル開発      | 本番の制約と開発proxy、必要なmedia/worker経路を揃える。              | [SEO-06](#seo-06)                     |
-| 記事の検証情報         | 公開URLとstandard.siteレコードの対応をHTMLへ示す。                   | [SEO-07](#seo-07)                     |
-| アクセス解析           | 流入、ページ遷移、ログイン画面で選んだ経路ごとの認証段階を集計する。 | [SEO-08](#seo-08)                     |
-| ブラウザ用 favicon     | タブで Nagi を識別できる角丸のアイコンを表示する。                   | [SEO-09](#seo-09)                     |
-| 設置ページ別の登録計測 | 参加CTAの表示から登録までを設置ページ種別ごとに集計する。            | [SEO-10](#seo-10)                     |
-| OAuth終了の計測        | 手動ログアウトとセッション喪失の件数を理由別に集計する。             | [SEO-11](#seo-11)                     |
-| シェア操作の計測       | シェアの操作が押された回数を宛先とシェアの種類ごとに集計する。       | [SEO-12](#seo-12)                     |
-| 投稿インテントの解析   | `/compose` で受け取った文面をアクセス解析へ送らない。                | [SEO-13](#seo-13)                     |
-| 認可からの経過日数     | OAuth診断に、ログインの認可からの経過日数を付ける。                  | [SEO-14](#seo-14)                     |
-| Push購読の計測         | 端末のPush購読の購読・解除・消失・無効化・自動の修復を記録する。     | [SEO-15](#seo-15)                     |
-| Previewの公開範囲      | developのPreviewを索引から外し、Pushを止め、共有URLの扱いを決める。  | [SEO-16](#seo-16) / [SEO-17](#seo-17) |
-| 共有画像の描画サービス | 共有画像を別ホストで描き、止まっていれば既定の画像へ劣化させる。     | [SEO-19](#seo-19)                     |
-| Cloudflare Workers配信 | Vercelと同じ規則・応答で、Workers Freeから配信する。                 | [SEO-20](#seo-20)                     |
+| 機能                     | 役割・利用者ができること                                                 | 詳細要件                              |
+| ------------------------ | ------------------------------------------------------------------------ | ------------------------------------- |
+| 索引可能なページの宣言   | 本文を返せたページだけが検索向けメタ情報を持つ。                         | [SEO-01](#seo-01)                     |
+| canonicalとsitemap       | 実体のあるURLを統一し、記事集合を共有する。                              | [SEO-02](#seo-02)                     |
+| 共有画像                 | 投稿の添付やプロフィール・季節カードに応じたOGPを返す。                  | [SEO-03](#seo-03)                     |
+| 外部取得の制限           | 画像やshell取得を信頼できる宛先へ限定する。                              | [SEO-04](#seo-04)                     |
+| 静的配信とfallback       | 生成済み本文を優先し、アプリ画面と未知URLを分ける。                      | [SEO-05](#seo-05)                     |
+| CSPとローカル開発        | 本番の制約と開発proxy、必要なmedia/worker経路を揃える。                  | [SEO-06](#seo-06)                     |
+| 記事の検証情報           | 公開URLとstandard.siteレコードの対応をHTMLへ示す。                       | [SEO-07](#seo-07)                     |
+| アクセス解析             | 流入、ページ遷移、ログイン画面で選んだ経路ごとの認証段階を集計する。     | [SEO-08](#seo-08)                     |
+| ブラウザ用 favicon       | タブで Nagi を識別できる角丸のアイコンを表示する。                       | [SEO-09](#seo-09)                     |
+| 設置ページ別の登録計測   | 参加CTAの表示から登録までを設置ページ種別ごとに集計する。                | [SEO-10](#seo-10)                     |
+| OAuth終了の計測          | 手動ログアウトとセッション喪失の件数を理由別に集計する。                 | [SEO-11](#seo-11)                     |
+| シェア操作の計測         | シェアの操作が押された回数を宛先とシェアの種類ごとに集計する。           | [SEO-12](#seo-12)                     |
+| 投稿インテントの解析     | `/compose` で受け取った文面をアクセス解析へ送らない。                    | [SEO-13](#seo-13)                     |
+| 認可からの経過日数       | OAuth診断に、ログインの認可からの経過日数を付ける。                      | [SEO-14](#seo-14)                     |
+| Push購読の計測           | 端末のPush購読の購読・解除・消失・無効化・自動の修復を記録する。         | [SEO-15](#seo-15)                     |
+| Previewの公開範囲        | developのPreviewを索引から外し、Pushを止め、共有URLの扱いを決める。      | [SEO-16](#seo-16) / [SEO-17](#seo-17) |
+| 静的ファイルのキャッシュ | ハッシュの無い画像や起動用スクリプトを、種類ごとの期間キャッシュさせる。 | [SEO-18](#seo-18)                     |
+| 共有画像の描画サービス   | 共有画像を別ホストで描き、止まっていれば既定の画像へ劣化させる。         | [SEO-19](#seo-19)                     |
+| Cloudflare Workers配信   | Vercelと同じ規則・応答で、Workers Freeから配信する。                     | [SEO-20](#seo-20)                     |
 
 ### 主な利用の流れ
 
@@ -198,9 +199,14 @@ CSPはhashモードでbootstrapに追従し、任意PDS/OAuthのHTTPSと動画�
 
 ### Requirement: SEO-08 アクセス解析の送信範囲
 
-本番環境では、Cookieを使わないアクセス解析としてUmami Cloudへページの閲覧を送らなければならない（MUST）。Vercelで配信するビルドでは、Vercel Web Analyticsへも送る。Vercel以外（Cloudflare Workers）で配信するビルドはVercel Web Analyticsを読み込まない（2026-12-24、#532。読み込み先の `/_vercel/insights` がVercelにしか無いため）。UmamiはサイトIDが設定された本番ビルド（AUTH-01の本番の判定）を本番ホストで開いたときだけ読み込む。Umamiへは、URLのクエリ文字列とハッシュを送ってはならない。参照元は送る。解析の訪問者を利用者のDIDやアカウントと結び付けてはならない。ブラウザがDo Not Trackを送っている場合はUmamiへ送らない。CSPは、Umamiのトラッカーの配信元だけを外部のscriptとして許可する。送信先と送信内容を変えるときは、プライバシーポリシーの記述を同時に改める。
+本番環境では、Cookieを使わないアクセス解析としてUmami Cloudだけへページの閲覧を送らなければならない（MUST）。UmamiはサイトIDが設定された本番ビルド（AUTH-01の本番の判定）を本番ホストで開いたときだけ読み込む。Umamiへは、URLのクエリ文字列とハッシュを送ってはならない。参照元は送る。解析の訪問者を利用者のDIDやアカウントと結び付けてはならない。ブラウザがDo Not Trackを送っている場合はUmamiへ送らない。CSPは、Umamiのトラッカーの配信元だけを外部のscriptとして許可する。送信先と送信内容を変えるときは、プライバシーポリシーの記述を同時に改める。
 
 Umamiで参加CTAと新規作成ボタンのクリック、登録先の選択、認証受付から登録完了までの各段階を集計する（MUST）。ログイン画面で経路を選んだ後のイベントには `auth_path` を付ける。許可値はハンドル経由の `existing_account` とアカウント作成経由の `create_account` とする。
+
+#### Scenario: ほかの解析サービス
+
+- **WHEN** 本番でページを移動する、またはOAuthやPushの診断を記録する
+- **THEN** Vercel Web Analyticsなど、Umami以外の解析サービスへは送らない（2026-12-24 オーナー決定、#528）
 
 #### Scenario: 検索結果ページの閲覧
 
@@ -230,7 +236,7 @@ Umamiで参加CTAと新規作成ボタンのクリック、登録先の選択、
 #### Scenario: OAuth診断
 
 - **WHEN** OAuthの復旧結果を診断イベントとして記録する
-- **THEN** 同じ項目をVercelとUmamiの両方へ送り、Umamiが読み込まれていなければ失敗せずに省く
+- **THEN** 項目をUmamiへ送り、Umamiが読み込まれていなければ失敗せずに省く
 
 #### Scenario: ゲスト向け参加CTA
 
@@ -295,7 +301,7 @@ Umamiで参加CTAと新規作成ボタンのクリック、登録先の選択、
 #### Scenario: Cloudflare Workersで配信する本番
 
 - **WHEN** Workers Buildsで作った本番ビルドを本番ホストで開く
-- **THEN** Umamiへページの閲覧を送り、Vercel Web Analyticsのスクリプトは読み込まない
+- **THEN** Vercelで配信するときと同じくUmamiへページの閲覧を送る
 
 <a id="seo-09"></a>
 
@@ -355,7 +361,7 @@ SEO-08の登録計測に加え、Umamiで参加CTAの画面内表示を計測し
 
 ### Requirement: SEO-11 OAuthセッション終了の計測
 
-クライアントは、手動ログアウト、トークン更新拒否によるセッション喪失、その他のセッション喪失を区別して、SEO-08の送信条件でVercelとUmamiに記録しなければならない（MUST）。イベントは端末に保存されていたセッションの削除が成立した時点で、削除を実行したタブから対象の種類を1回だけ送る。イベントには固定の分類と既存の診断項目を使う。
+クライアントは、手動ログアウト、トークン更新拒否によるセッション喪失、その他のセッション喪失を区別して、SEO-08の送信条件でUmamiに記録しなければならない（MUST）。イベントは端末に保存されていたセッションの削除が成立した時点で、削除を実行したタブから対象の種類を1回だけ送る。イベントには固定の分類と既存の診断項目を使う。
 
 AUTH-02とAUTH-05は認証状態の復元とサインアウトの動作を、MOD-05は日英の法的文書の更新日を定める。
 
@@ -429,7 +435,7 @@ SEO-08の送信条件の範囲で、UI-13のシェアの操作と、UI-18の「N
 
 ### Requirement: SEO-13 投稿インテントの文面を解析へ送らない
 
-投稿インテント（POST-14）の `/compose` を開いたとき、Vercel Web AnalyticsとUmami Cloudのどちらへも、クエリ文字列とハッシュを送ってはならない（MUST NOT）。
+投稿インテント（POST-14）の `/compose` を開いたとき、アクセス解析へクエリ文字列とハッシュを送ってはならない（MUST NOT）。
 
 #### Scenario: 文面付きで開く
 
@@ -481,7 +487,7 @@ SEO-08の送信条件の範囲で、UI-13のシェアの操作と、UI-18の「N
 
 ### Requirement: SEO-15 Push購読の状態遷移の計測
 
-クライアントは、この端末のPush購読の状態遷移を、SEO-08のOAuth診断と同じ送信条件でVercelとUmamiに記録しなければならない（MUST）。イベントの種類は購読 `push_subscribed`、解除 `push_unsubscribed`、消失の検出 `push_subscription_lost`、サーバー側の無効化の検出 `push_server_invalidated`、自動の購読し直し `push_subscription_repaired` とする。各イベントには通知の許可状態 `permission`（`granted`・`denied`・`default`）と表示モード `display` を付ける。Umamiのページ欄は固定パス `/push` とする。
+クライアントは、この端末のPush購読の状態遷移を、SEO-08のOAuth診断と同じ送信条件でUmamiに記録しなければならない（MUST）。イベントの種類は購読 `push_subscribed`、解除 `push_unsubscribed`、消失の検出 `push_subscription_lost`、サーバー側の無効化の検出 `push_server_invalidated`、自動の購読し直し `push_subscription_repaired` とする。各イベントには通知の許可状態 `permission`（`granted`・`denied`・`default`）と表示モード `display` を付ける。Umamiのページ欄は固定パス `/push` とする。
 
 #### Scenario: Pushをオンにする
 
@@ -556,6 +562,29 @@ Previewで開いているoriginから作る共有URLは、`nagi-dev.suibari.com`
 
 - **WHEN** nagi-devでふりかえりのシェアのリンクをコピーする
 - **THEN** リンクは `https://nagi-dev.suibari.com` で始まる。リンク先のcanonicalとOGPの画像は本番originを指す
+
+<a id="seo-18"></a>
+
+### Requirement: SEO-18 ハッシュの無い静的ファイルのキャッシュ
+
+配信は、ファイル名に内容のハッシュを持たない次のファイルに、種類ごとに決めた期間のキャッシュを許さなければならない（MUST、2026-12-24 オーナー決定、#528）：`static/` の画像・フォント・音声、起動時に読む `theme-init.js` と `auth-init.js`、`robots.txt` とWebアプリのマニフェスト、OAuthのクライアントメタデータ（`/client-metadata.json`）とAndroidのアプリリンクの宣言（`/.well-known/assetlinks.json`）。Service Worker（`/service-worker.js`）、公開の環境変数（`/_app/env.js`）、HTMLには付けてはならない（MUST NOT）。対象のパスにファイルが無いときは、どのキャッシュにも保存させない404を返す。
+
+同名のまま内容を差し替えると、期間が過ぎるまで古い版が届くことがある。画像・フォント・音声を差し替えるときは、ファイル名を変える。
+
+#### Scenario: 画像を繰り返し読み込む
+
+- **WHEN** 同じアイコンや画像を、期間内に再び読み込む
+- **THEN** ブラウザと前段のCDNは保存した版を使い、配信元へ再検証しない
+
+#### Scenario: Service Workerと環境変数
+
+- **WHEN** 新しい版をデプロイした後に、`/service-worker.js` や `/_app/env.js` を取得する
+- **THEN** 長期のキャッシュは付かず、従来どおり新しい版を検知できる
+
+#### Scenario: 対象のパスにファイルが無い
+
+- **WHEN** 存在しない画像のパスや、デプロイの切り替わりの間にまだ無いファイルを取得する
+- **THEN** `no-store` の404を返し、その404をキャッシュに残さない
 
 <a id="seo-19"></a>
 
@@ -632,6 +661,7 @@ Workerは描画を行わず、共有画像はSEO-19の描画サービスへ中�
 | [Umami — Tracker configuration](https://docs.umami.is/docs/tracker-configuration)                                      | トラッカーの属性（除外・DNT・ドメイン限定）    |
 | [Umami — Event data](https://docs.umami.is/docs/event-data)                                                            | 認証経路とCTA設置ページの属性別集計            |
 | [Umami — Metric definitions](https://docs.umami.is/docs/metric-definitions)                                            | Cookieを使わない訪問者・セッションの判定方法   |
+| [Vercel — Project configuration: headers](https://vercel.com/docs/project-configuration#headers)                       | 静的ファイルへのCache-Controlの付け方          |
 
 リンクの到達先と対象を2026-11-11に確認した。外部の説明は更新されるため、本リポジトリ固有の制約と外部仕様を区別する。現行実装の基準はこの文書の要件とし、外部仕様への追従で振る舞いを変える場合は差分を記録する。
 

@@ -4,9 +4,14 @@
 
 ### Requirement: SEO-08 アクセス解析の送信範囲
 
-本番環境では、Cookieを使わないアクセス解析としてUmami Cloudへページの閲覧を送らなければならない（MUST）。Vercelで配信するビルドでは、Vercel Web Analyticsへも送る。Vercel以外（Cloudflare Workers）で配信するビルドはVercel Web Analyticsを読み込まない（2026-12-24、#532。読み込み先の `/_vercel/insights` がVercelにしか無いため）。UmamiはサイトIDが設定された本番ビルド（AUTH-01の本番の判定）を本番ホストで開いたときだけ読み込む。Umamiへは、URLのクエリ文字列とハッシュを送ってはならない。参照元は送る。解析の訪問者を利用者のDIDやアカウントと結び付けてはならない。ブラウザがDo Not Trackを送っている場合はUmamiへ送らない。CSPは、Umamiのトラッカーの配信元だけを外部のscriptとして許可する。送信先と送信内容を変えるときは、プライバシーポリシーの記述を同時に改める。
+本番環境では、Cookieを使わないアクセス解析としてUmami Cloudだけへページの閲覧を送らなければならない（MUST）。UmamiはサイトIDが設定された本番ビルド（AUTH-01の本番の判定）を本番ホストで開いたときだけ読み込む。Umamiへは、URLのクエリ文字列とハッシュを送ってはならない。参照元は送る。解析の訪問者を利用者のDIDやアカウントと結び付けてはならない。ブラウザがDo Not Trackを送っている場合はUmamiへ送らない。CSPは、Umamiのトラッカーの配信元だけを外部のscriptとして許可する。送信先と送信内容を変えるときは、プライバシーポリシーの記述を同時に改める。
 
 Umamiで参加CTAと新規作成ボタンのクリック、登録先の選択、認証受付から登録完了までの各段階を集計する（MUST）。ログイン画面で経路を選んだ後のイベントには `auth_path` を付ける。許可値はハンドル経由の `existing_account` とアカウント作成経由の `create_account` とする。
+
+#### Scenario: ほかの解析サービス
+
+- **WHEN** 本番でページを移動する、またはOAuthやPushの診断を記録する
+- **THEN** Vercel Web Analyticsなど、Umami以外の解析サービスへは送らない（2026-12-24 オーナー決定、#528）
 
 #### Scenario: 検索結果ページの閲覧
 
@@ -36,7 +41,7 @@ Umamiで参加CTAと新規作成ボタンのクリック、登録先の選択、
 #### Scenario: OAuth診断
 
 - **WHEN** OAuthの復旧結果を診断イベントとして記録する
-- **THEN** 同じ項目をVercelとUmamiの両方へ送り、Umamiが読み込まれていなければ失敗せずに省く
+- **THEN** 項目をUmamiへ送り、Umamiが読み込まれていなければ失敗せずに省く
 
 #### Scenario: ゲスト向け参加CTA
 
@@ -101,7 +106,7 @@ Umamiで参加CTAと新規作成ボタンのクリック、登録先の選択、
 #### Scenario: Cloudflare Workersで配信する本番
 
 - **WHEN** Workers Buildsで作った本番ビルドを本番ホストで開く
-- **THEN** Umamiへページの閲覧を送り、Vercel Web Analyticsのスクリプトは読み込まない
+- **THEN** Vercelで配信するときと同じくUmamiへページの閲覧を送る
 
 ## ADDED Requirements
 

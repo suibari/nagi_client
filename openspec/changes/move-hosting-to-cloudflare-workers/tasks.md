@@ -8,7 +8,7 @@
 
 - [x] 2.1 `worker/`（Worker・表の解釈・wrangler設定・`_headers`/`_redirects` の生成）を作る。
 - [x] 2.2 `/api/spa` とカードの中継の中身を分け、VercelとWorkerから使う。
-- [x] 2.3 `NAGI_DEPLOY_ENV` による本番・Previewの判定と、Vercel Web Analyticsの条件を入れる。
+- [x] 2.3 `NAGI_DEPLOY_ENV` による本番・Previewの判定を入れ、Umamiの本番の判定に使う。
 - [x] 2.4 手順（`worker/README.md`）と突き合わせのスクリプト（`scripts/compare-deploy-routes.mjs`）を置く。
 
 ## 3. 検証と同期

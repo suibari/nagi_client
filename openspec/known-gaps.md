@@ -412,6 +412,7 @@ change [light-advent-ornaments-for-everyone](changes/light-advent-ornaments-for-
 - 確認済み：対象者の取り込み（期間・こっそり投稿・リアクションだけの人・日付を偽ったレコード・削除・botたん・使えないアカウント・締め切り直後の取り込み・位置が動かないこと）、`getAdventCalendar` の `ornaments`・`present`（25日より前は返さない、位置の順、ゲストには位置だけ、ミュートした相手には人を付けない、選ばれた人にはプレゼントを渡さない）、`getAdventPresent` の見つからない扱い、全データ削除での行の削除は、AppView（suibari/bot-tan-core#306）のPostgresのテストで確かめた。カードの選出を24日までにしたこと（選出する日・選出通知の受け口）はAppViewの単体テストで確かめた。クライアントの25日前に飾り玉が日ごとに増えて24日にすべての枠が灯ること・点灯・閾値・飾りの大きさ（その日だけ大きい）・星に飾りが無いこと・25日以降の案内・プレゼントカード・シェアのリンクとOGPのメタは単体テストと開発用ページ（`/dev/advent`）のE2Eで確かめた。
 - 未実施：AppViewの本番への反映（反映までは本番のワーカーが25日のカードも選ぶ）と、`nagi.advent_ornaments` のスキーマの反映（`0116_advent_ornaments.sql`）。反映までは、25日以降もみんなの飾りが灯らず、プレゼントカードも出ない。lexiconの公開（`lex:publish`）。
 - 未確認：本番のAppViewにつないだ画面での点灯とプレゼントカード、共有画像の関数がプレゼントカードの画像を返すこと。25日のうちに新しく灯った飾りから、5分刻みで「その間に何かをした」ことは読み取れる（オーナー決定に伴う既知の制約、[design.md](specs/seasonal-events/design.md) D16）。 [SEASON-18](specs/seasonal-events/spec.md#season-18) [SEASON-21](specs/seasonal-events/spec.md#season-21)
+- change [dedupe-advent-everyone-ornaments](changes/dedupe-advent-everyone-ornaments/proposal.md)（2026-12-25、issue #542）：飾りを1人1つにし、ほかの人の飾りからその人のプレゼントを開く。同日のオーナー決定で、ゲストにも人とプレゼントを等価に見せる。飾りの `present` の形（`{ message? }`、文面が無ければ `{}`、tokenは含めない）はbot-tan-core#432の契約と突き合わせた。ゲストの応答に人と `present` を付けるサーバー側の変更は bot-tan-core#432 に入った（契約一致を確認、AppViewの反映は未実施）。反映までは古い応答どおりゲストには押せない光の点が残る（選ばれた人のぶんも照合できず重なる）。ログイン中のミュートした選ばれた人は照合できず、名前のない光が残る（オーナー決定で受け入れ）。単体テスト・`/dev/advent` のE2E・画面の撮影で確かめた。本番のアドカレでの確認は未実施。 [SEASON-19](specs/seasonal-events/spec.md#season-19) [SEASON-27](specs/seasonal-events/spec.md#season-27)
 
 ## アドカレのプレゼントカードの個別の文面（SEASON-23・24）
 
@@ -645,7 +646,7 @@ change [add-announcements](changes/add-announcements/proposal.md)（2026-12-16�
 - 未確認：public clientのOAuthセッション全体の上限が約14日であること、更新トークン単体の期限、Bluesky公式PDSとNagiのPDSで値が同じか。計測の `daysSinceAuthorized` の分布で確かめる。
 - 残した項目：この変更より前に認可したセッションには認可時刻の記録が無く、`daysSinceAuthorized` が `null` になる。デプロイから約14日は判定から外す。
 - 残した項目：Service Workerの `pushsubscriptionchange` での購読の差し替えと、その失敗は計測しない。画面を開いたときの `push_subscription_lost`・`push_server_invalidated` で後から分かる。
-- 残した項目：VercelのPush診断のURLは、既存の書き換えで `/oauth` になる。Umamiでは `/push` になる。
+- 解消（2026-12-24、#528）：Vercel Web Analyticsを外し、Push診断はUmamiの `/push` だけに送る。
 - 残した項目：`push_server_invalidated` は、AppViewが購読を失効させた場合と、installationがAppViewに無い場合を区別しない。理由はAppView側の記録（#461）で扱う。
 - 確認した範囲：経過日数の記録・計算・消去の順序、Pushの各経路でのイベントと項目は単体テストで確かめた。
 - 未確認：本番での送信と集計画面での見え方。OAuthセッション終了のE2E（`tests/e2e/oauth-session-analytics.spec.ts`）は、2026-12-20時点でmainでもテストの準備段階（`__SVELTEKIT_APP_VERSION__` が未定義）で失敗しており、実ブラウザーでの経過日数の付与は確かめていない。
@@ -800,7 +801,7 @@ ChromiumのE2Eテストで、開くまで引かないこと・送るのが URI �
 
 - 確認した範囲：originの解決（本番は環境変数を読まない、Previewで `NAGI_CLIENT_ORIGIN` あり・なし、不正値と本番originの拒否）、metadataの内容、`/client-metadata.json` の応答、`vercel.json` のホスト条件付きnoindexは単体テストで確かめた。
 - 未確認：Vercelのホスト条件付きヘッダーが実際に `nagi-dev.suibari.com` にだけ付くこと、Vercelの設定（`develop` だけの `NAGI_CLIENT_ORIGIN`、Previewの `PUBLIC_VAPID_KEY` が空、Deployment Protectionの無効化、System Environment Variables）、DNSと証明書、AppViewのCORSが `https://nagi-dev.suibari.com` を許すこと、実際のOAuthのサインイン・復元・ログアウト。デプロイ後にオーナーが確かめる（[SEO-16](specs/seo-deployment/spec.md#seo-16)・[AUTH-01](specs/auth-session/spec.md#auth-01)）。
-- 未確認：Vercel Web AnalyticsでPreviewの閲覧とOAuth診断が本番と別の環境として集計されること。
+- 解消（2026-12-24、#528）：Vercel Web Analyticsを外したため、Previewの閲覧とOAuth診断はどの解析にも記録しない。
 - 残した項目：AppView API・lexicon・DB変更の後方互換（[API-37](specs/appview-protocol/spec.md#api-37)・[API-38](specs/appview-protocol/spec.md#api-38)）は運用の原則で、既存のクライアントの全画面が項目の欠けに耐えるかは調べていない。正本をbot-tan-coreへ移すかは別issueで判断する。
 
 ## おたすけの絵文字候補の確認境界
@@ -839,15 +840,27 @@ ChromiumのE2Eテストで、開くまで引かないこと・送るのが URI �
 
 ## カット編集した動画を読み込めない（issue #519）の確認境界
 
-確認：2026-12-23、change [name-video-read-failures](changes/name-video-read-failures/design.md)
+確認：2026-12-23、change [name-video-read-failures](changes/name-video-read-failures/design.md)。更新：2026-12-24、change [read-video-metadata-from-container](changes/read-video-metadata-from-container/design.md)
 
 - 報告：iPhoneの画面収録（HEVC）は送れるが、iPhoneでカット編集したものは「動画を確認中…」の後に「この動画を読み込めませんでした」になる（[MEDIA-03](specs/media-processing/spec.md#media-03)）。
+- 確定（2026-12-24、報告者の再試行）：出た文言は「読み込みが15秒以内に終わりませんでした」。デコードの失敗ではなく、ブラウザが15秒以内に `loadedmetadata` を返していない。未編集は送れ、カット編集したものだけが落ちる。編集前後ともHEVC。
 - 試した範囲：ffmpeg（libx265、`hvc1`）で、edit list付きのtrim（キーフレームの途中から切る）、moovが末尾、空のedit、edit list無しのtrim、負のcomposition offset、`hev1` タグ、回転メタデータ、timescale 600、fragmented MP4 を作り、PlaywrightのWebKit（Linux版、GStreamer）に読ませた。どれも長さと縦横を正しく返し、再現しなかった。Chromium（Playwright同梱）はHEVCをデコードできず（縦横が0）、比較に使えない。10bit（Main10・HLG）はLinux版WebKitが落ちたが、GStreamer側の問題で、iPhoneとは関係しない。
-- 未確認：iPhoneのSafari（AVFoundation）で実際に落ちる理由。4つの理由のどれで落ちたかは、この変更の後の文言で分かる。実ファイル（カット編集後の書き出し）と、iOSのバージョン、編集前後の長さ・大きさがあれば確定できる。
-- 残した項目：基準（15秒・長さ・縦横・デコード可否）は緩めていない。理由が分かってから判断する。
+- 対処（2026-12-24、[MEDIA-08](specs/media-processing/spec.md#media-08)）：要素の読み込み方をiOS向けにそろえ、要素が5秒以内に答えなければMP4・MOVのボックスから長さと縦横を読む。ffmpegで作ったHEVC（moov末尾のtrim、faststartのtrim、回転、fragmented、音声のみ）で、ボックスの値がffprobeと、PlaywrightのWebKit（Linux版）の要素の値と一致することを確かめた。
+- 未確認：iPhoneのSafari（AVFoundation）で時間切れになる原因。要素の読み込み方の変更で直るのか、ボックスの経路で通るのか、iPhone実機と実ファイルでは確かめていない。どちらで通ったかは画面では区別できない。
+- 再試行で確かめる境界：本番に入ったら、報告者にカット編集した動画をもう一度添付してもらう。①5秒ほどで送信へ進み、変換まで終われば解決。②送信後に「動画を変換できませんでした」になれば、ボックスは読めたが動画サービスが変換できない（ファイル自体の問題）。③まだ15秒で「読み込みが15秒以内に終わりませんでした」になれば、ボックスも読めていない（ボックス形式でない、壊れている、長さの無いfragmented MP4、ファイルを読み出せない）。③のときは実ファイルが要る。あわせてiOSのバージョンと、エラーまでの時間を聞く。
+- 残した項目：形式・300MB・10分の基準と、15秒・文言は変えていない。ボックスで通した動画は、送る前にブラウザでのデコードを確かめていない。
 
-## Cloudflare Workersへの移行とVercel Web Analytics
+## CDN Requestsの削減（Vercel Analyticsの削除と静的ファイルのキャッシュ）の確認境界
 
-change [move-hosting-to-cloudflare-workers](changes/move-hosting-to-cloudflare-workers/proposal.md) で、Vercel Web AnalyticsをVercelのビルドでだけ読み込むようにした（[SEO-08](specs/seo-deployment/spec.md#seo-08)）。本番をWorkersへ切り替えると、Vercel Web Analyticsへは送らなくなる。プライバシーポリシーはVercel Web Analyticsへの送信を記述したままで、SEO-08の「送信先を変えるときはポリシーを同時に改める」と食い違う。送る先が減る向きの食い違いで、Vercelを戻し先として残す間（#532のD7）は残す。Vercelを止めるときに、オーナーが文面を決めて改める。
+確認：2026-12-24、change [reduce-cdn-requests](changes/reduce-cdn-requests/design.md)（issue #528、親 #527）
+
+- 確認した範囲：`@vercel/analytics` の依存と読み込みを外したこと、OAuth・Pushの診断がUmamiへ固定パス（`/oauth`・`/push`）で送られることは単体テストで確かめた。`vercel.json` の規則は、Vercelの `@vercel/routing-utils` で変換でき、対象のパスと値、除外するパス（`/service-worker.js`・`/_app/env.js`・HTML・`/api/`）、規則が重ならないこと、欠けたファイルが `no-store` の404へ回ることを単体テストで確かめた。
+- 未確認：本番でハッシュパス配下の `/view` への送信が止まること、対象のファイルの `Cache-Control` が変わること、Cloudflareの再検証の回数が下がること、本番の欠けた画像が `no-store` の404になること。Previewとデプロイ後にオーナーとCloudflareの実測で確かめる（[SEO-18](specs/seo-deployment/spec.md#seo-18)）。
+- 未確認：OAuth診断が本番のUmamiに届き続けること。デプロイ後にUmamiのイベント一覧で `oauth_*` を確かめる。
+- 残した項目：Vercel Web Analyticsの過去の集計はVercel側に残る。Preview（nagi-dev）の閲覧と診断は、どの解析にも記録しなくなった。
+
+## Cloudflare Workersへの移行の確認境界
+
+change [move-hosting-to-cloudflare-workers](changes/move-hosting-to-cloudflare-workers/proposal.md)（#532）。Vercel Web Analyticsは #528 で外れたため、Workersで読み込めない問題は無くなった。
 
 確かめていないこと：本番のゾーンの設定でブラウザ向けに長いCache-Controlが付く静的ファイル（`/robots.txt`・`/client-metadata.json`・画像など）に、Workersの静的アセットでも同じ設定が効くか。ダッシュボードで付けたroute・カスタムドメインが、設定ファイルにrouteの無い `wrangler deploy` で残るか。どちらもnagi-devで確かめる（`worker/README.md`）。

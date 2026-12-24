@@ -7,6 +7,29 @@
 			"headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }]
 		},
 		{
+			"source": "/((?!_app/|api/).*\\.(?:png|jpg|jpeg|webp|svg|ico|gif|woff2|mp3))",
+			"headers": [
+				{
+					"key": "Cache-Control",
+					"value": "public, max-age=604800, stale-while-revalidate=2592000"
+				}
+			]
+		},
+		{
+			"source": "/(theme-init\\.js|auth-init\\.js)",
+			"headers": [
+				{ "key": "Cache-Control", "value": "public, max-age=86400, stale-while-revalidate=604800" }
+			]
+		},
+		{
+			"source": "/(robots\\.txt|manifest\\.webmanifest|manifest\\.en\\.webmanifest)",
+			"headers": [{ "key": "Cache-Control", "value": "public, max-age=86400" }]
+		},
+		{
+			"source": "/(client-metadata\\.json|\\.well-known/assetlinks\\.json)",
+			"headers": [{ "key": "Cache-Control", "value": "public, max-age=3600" }]
+		},
+		{
 			"source": "/share-target",
 			"headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }]
 		},
@@ -183,6 +206,19 @@
 		{ "source": "/switch-account", "destination": "/200" },
 		{ "source": "/thread/:path*", "destination": "/200" },
 		{ "source": "/write", "destination": "/200" },
-		{ "source": "/write/:path*", "destination": "/200" }
+		{ "source": "/write/:path*", "destination": "/200" },
+		{
+			"source": "/((?!_app/|api/).*\\.(?:png|jpg|jpeg|webp|svg|ico|gif|woff2|mp3))",
+			"destination": "/api/missing-asset"
+		},
+		{ "source": "/(theme-init\\.js|auth-init\\.js)", "destination": "/api/missing-asset" },
+		{
+			"source": "/(robots\\.txt|manifest\\.webmanifest|manifest\\.en\\.webmanifest)",
+			"destination": "/api/missing-asset"
+		},
+		{
+			"source": "/(client-metadata\\.json|\\.well-known/assetlinks\\.json)",
+			"destination": "/api/missing-asset"
+		}
 	]
 }

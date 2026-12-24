@@ -9,6 +9,8 @@
  * Bluesky の投稿から参照されていない blob でも配信される（2026-10-09 実測）。
  */
 
+import { readContainerMetadata, type ContainerVerdict } from './video-container';
+
 export const VIDEO_SERVICE = 'https://video.bsky.app';
 const VIDEO_SERVICE_DID = 'did:web:video.bsky.app';
 /** Bluesky の動画アップロード上限（300MB）。 */
@@ -80,7 +82,7 @@ export function checkVideoFile(file: Pick<File, 'type' | 'size'>) {
 	if (file.size > MAX_VIDEO_SIZE) throw new VideoUploadError('Video is too large', 'size');
 }
 
-/** 動画を読み込めなかった理由（MEDIA-03）。 */
+/** 動画を読み込めなかった理由（MEDIA-08）。 */
 export type VideoMetadataReason = 'decode' | 'timeout' | 'no-picture' | 'no-duration';
 
 export class VideoMetadataError extends VideoUploadError {
@@ -103,6 +105,12 @@ export function checkVideoMetadata(metadata: VideoMetadata) {
 }
 
 const METADATA_TIMEOUT_MS = 15_000;
+/**
+ * `<video>` がこの時間で答えなければ、ボックスを直接読んだ結果を使う。
+ * 手元のファイルなら要素は普通1秒もかからない。デコードできるかは要素でしか分からないので、
+ * すぐには切り替えず、少し待ってからにする（media-processing design D2）。
+ */
+const CONTAINER_FALLBACK_MS = 5_000;
 
 export type MetadataVideo = Pick<
 	HTMLVideoElement,
@@ -112,49 +120,126 @@ export type MetadataVideo = Pick<
 	| 'error'
 	| 'preload'
 	| 'muted'
+	| 'playsInline'
 	| 'src'
 	| 'onloadedmetadata'
+	| 'ondurationchange'
+	| 'onloadeddata'
+	| 'oncanplay'
+	| 'onresize'
 	| 'onerror'
 	| 'removeAttribute'
 	| 'load'
 >;
 
-/** <video> に読ませて長さと縦横を取る。デコードできない動画はここで落ちる。 */
+/** iOS で読み込みが始まるよう、見えない形で文書に付ける。外す関数を返す。 */
+function attachHidden(video: MetadataVideo) {
+	if (typeof HTMLVideoElement === 'undefined' || !(video instanceof HTMLVideoElement))
+		return () => {};
+	video.setAttribute('aria-hidden', 'true');
+	Object.assign(video.style, {
+		position: 'fixed',
+		left: '0',
+		top: '0',
+		width: '1px',
+		height: '1px',
+		opacity: '0',
+		pointerEvents: 'none',
+	});
+	document.body.append(video);
+	return () => video.remove();
+}
+
+/**
+ * <video> に読ませて長さと縦横を取る。デコードできない動画はここで落ちる。
+ * 要素が答えないときは、MP4・MOV のボックスを直接読んだ結果で代える（MEDIA-08、#519）。
+ */
 export function readVideoMetadata(
 	file: Blob,
-	options: { createVideo?: () => MetadataVideo; timeoutMs?: number } = {},
+	options: {
+		createVideo?: () => MetadataVideo;
+		attach?: (video: MetadataVideo) => () => void;
+		readContainer?: (file: Blob) => Promise<ContainerVerdict | undefined>;
+		timeoutMs?: number;
+		fallbackMs?: number;
+	} = {},
 ): Promise<VideoMetadata> {
 	return new Promise((resolve, reject) => {
 		const url = URL.createObjectURL(file);
 		const video = options.createVideo?.() ?? document.createElement('video');
+		let settled = false;
+		let fallbackReady = false;
+		let container: ContainerVerdict | undefined;
+		const detach = (options.attach ?? attachHidden)(video);
 		const done = () => {
+			settled = true;
 			clearTimeout(timer);
+			clearTimeout(fallbackTimer);
 			video.onloadedmetadata = null;
+			video.ondurationchange = null;
+			video.onloadeddata = null;
+			video.oncanplay = null;
+			video.onresize = null;
 			video.onerror = null;
 			video.removeAttribute('src');
 			video.load();
+			detach();
 			URL.revokeObjectURL(url);
 		};
-		const timer = setTimeout(() => {
+		const finish = (result: VideoMetadata | VideoMetadataError) => {
+			if (settled) return;
 			done();
-			reject(new VideoMetadataError('Timed out reading video metadata', 'timeout'));
-		}, options.timeoutMs ?? METADATA_TIMEOUT_MS);
+			if (result instanceof VideoMetadataError) reject(result);
+			else resolve(result);
+		};
+		const fromContainer = (verdict: ContainerVerdict) =>
+			verdict.ok
+				? verdict.metadata
+				: verdict.reason === 'no-picture'
+					? new VideoMetadataError('Video has no picture', 'no-picture')
+					: new VideoMetadataError('Video duration is unavailable', 'no-duration');
+		const useContainer = () => {
+			if (fallbackReady && container) finish(fromContainer(container));
+		};
+		const timer = setTimeout(
+			() => finish(new VideoMetadataError('Timed out reading video metadata', 'timeout')),
+			options.timeoutMs ?? METADATA_TIMEOUT_MS,
+		);
+		const fallbackTimer = setTimeout(() => {
+			fallbackReady = true;
+			useContainer();
+		}, options.fallbackMs ?? CONTAINER_FALLBACK_MS);
+		const elementMetadata = () => ({
+			duration: video.duration,
+			aspectRatio: { width: video.videoWidth, height: video.videoHeight },
+		});
+		// loadedmetadata より先に、あるいは代わりに来るイベントでも、値がそろっていれば受け取る。
+		const tryComplete = () => {
+			const metadata = elementMetadata();
+			if (
+				Number.isFinite(metadata.duration) &&
+				metadata.duration > 0 &&
+				metadata.aspectRatio.width &&
+				metadata.aspectRatio.height
+			)
+				finish(metadata);
+		};
 		video.preload = 'metadata';
 		video.muted = true;
+		video.playsInline = true;
 		video.onloadedmetadata = () => {
-			const metadata = {
-				duration: video.duration,
-				aspectRatio: { width: video.videoWidth, height: video.videoHeight },
-			};
-			done();
+			const metadata = elementMetadata();
 			if (!metadata.aspectRatio.width || !metadata.aspectRatio.height)
-				reject(new VideoMetadataError('Video has no picture', 'no-picture'));
-			else resolve(metadata);
+				finish(new VideoMetadataError('Video has no picture', 'no-picture'));
+			else finish(metadata);
 		};
+		video.ondurationchange = tryComplete;
+		video.onloadeddata = tryComplete;
+		video.oncanplay = tryComplete;
+		video.onresize = tryComplete;
 		video.onerror = () => {
 			const error = video.error;
-			done();
-			reject(
+			finish(
 				new VideoMetadataError(
 					'Could not read video',
 					'decode',
@@ -164,6 +249,13 @@ export function readVideoMetadata(
 			);
 		};
 		video.src = url;
+		video.load();
+		(options.readContainer ?? readContainerMetadata)(file)
+			.catch(() => undefined)
+			.then((verdict) => {
+				container = verdict;
+				useContainer();
+			});
 	});
 }
 

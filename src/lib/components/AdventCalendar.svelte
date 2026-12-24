@@ -1,13 +1,18 @@
 <script lang="ts">
 	import { getAdventPresent } from '$lib/api/appview';
-	import type { ActorView, AdventCalendarView, AdventCardView } from '$lib/api/types';
+	import type {
+		ActorView,
+		AdventCalendarView,
+		AdventCardView,
+		AdventOrnamentView,
+	} from '$lib/api/types';
 	import {
 		ADVENT_CARD_DAYS,
 		ADVENT_DAYS,
 		ADVENT_PRESENT_OPENED_DAY,
-		adventOrnamentMode,
 		adventPresentCard,
 		hideAdventOrnamentActors,
+		hideSelectedAdventOrnaments,
 		hideMutedAdventCards,
 		unopenedOwnDays,
 		type AdventLocale,
@@ -57,14 +62,20 @@
 	);
 	const byDay = $derived(new Map(visible.cards.map((card) => [card.day, card])));
 
-	// SEASON-18・19: みんなの飾り。ゲストとミュートした相手には人の情報を出さない。
+	// SEASON-18・19: みんなの飾り。ミュートした相手には人の情報を出さない。
+	// カードに選ばれた人は番号付きの飾りで見えているので、みんなの飾りは出さない。
 	const ornaments = $derived(
-		hideAdventOrnamentActors(calendar.ornaments ?? [], viewerDid, (did) => mutes.hasActor(did)),
+		hideSelectedAdventOrnaments(
+			hideAdventOrnamentActors(calendar.ornaments ?? [], viewerDid, (did) => mutes.hasActor(did)),
+			visible.cards,
+		),
 	);
-	const ornamentMode = $derived(adventOrnamentMode(ornaments, viewerDid));
 	const lit = $derived(calendar.openedDay >= ADVENT_DAYS);
 	const mineOrnament = $derived(
 		viewerDid ? ornaments.find((o) => o.actor?.did === viewerDid) : undefined,
+	);
+	const chosen = $derived(
+		Boolean(viewerDid) && visible.cards.some((card) => card.actor.did === viewerDid),
 	);
 	let findMine = $state(0);
 	let treeWrap = $state<HTMLElement>();
@@ -95,6 +106,14 @@
 	});
 	let presentOpen = $state(false);
 	let presentLetter = $state(false);
+	/** ほかの人の飾りから開いた、その人のプレゼントカード（SEASON-27）。 */
+	let personPresent = $state<AdventCardView | undefined>();
+	function openPersonPresent({ actor, present }: AdventOrnamentView) {
+		if (!actor || !present) return;
+		arrivedFromLetter = false;
+		selectedDay = undefined;
+		personPresent = adventPresentCard(actor, calendar.year, present.message);
+	}
 
 	// SEASON-21: シェアされたプレゼントカード。ミュートした相手のものは伏せる。
 	let shared = $state<
@@ -163,6 +182,7 @@
 	function closeCard() {
 		selectedDay = undefined;
 		presentOpen = false;
+		personPresent = undefined;
 		shared = undefined;
 		ondaychange?.(undefined);
 	}
@@ -221,8 +241,9 @@
 			{viewerDid}
 			onselect={select}
 			{ornaments}
-			{ornamentMode}
 			{findMine}
+			onopenmine={presentCard ? openPresent : undefined}
+			onopenpresent={openPersonPresent}
 		/>
 	</div>
 	<div class="everyone">
@@ -235,7 +256,7 @@
 				{m.adventOrnamentsLit()}
 			{/if}
 		</p>
-		{#if (lit && mineOrnament) || presentCard}
+		{#if (lit && (mineOrnament || chosen)) || presentCard}
 			<div class="everyone-actions">
 				{#if presentCard}
 					<button type="button" class="advent-action primary" onclick={openPresent}>
@@ -243,7 +264,7 @@
 						{m.adventOpenPresent()}
 					</button>
 				{/if}
-				{#if lit && mineOrnament}
+				{#if lit && (mineOrnament || chosen)}
 					<button type="button" class="advent-action" onclick={showMine}>
 						<Icon name="search" size={18} />
 						{m.adventFindMine()}
@@ -266,6 +287,8 @@
 		arrived={arrivedFromLetter}
 		onclose={closeCard}
 	/>
+{:else if personPresent}
+	<AdventCardDialog {viewerDid} card={personPresent} gift onclose={closeCard} />
 {:else if shared?.kind === 'card' && sharedPresent}
 	<AdventCardDialog
 		{viewerDid}
