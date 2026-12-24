@@ -21,4 +21,5 @@
 
 - [ ] 4.1 `nagi-client-dev` を作り、nagi-devを切り替えて確かめる（`worker/README.md`）。
 - [ ] 4.2 `nagi-client` を作り、本番のrouteを足して観察する。AppViewのデプロイフックを替える。
-- [ ] 4.3 2週間後にVercelを止め、プライバシーポリシーの記述を改める。
+- [ ] 4.3 2週間後にVercelを止める。
+- [x] 4.4 プライバシーポリシー（日英）のホスティング事業者をCloudflareに替え、Vercel Web Analyticsの記述を外す。更新日を改める（2026-12-25、オーナーの指示）。

@@ -370,9 +370,9 @@
 			<tr>
 				<td>
 					ホスティング事業者（<a
-						href="https://vercel.com/legal/privacy-policy"
+						href="https://www.cloudflare.com/privacypolicy/"
 						target="_blank"
-						rel="noreferrer noopener">Vercel</a
+						rel="noreferrer noopener">Cloudflare</a
 					>）
 				</td>
 				<td> 画面の配信に伴うアクセス記録（IPアドレスやブラウザの種類など） </td>
@@ -559,8 +559,7 @@
 		他のAppViewや検索エンジンが取得・キャッシュした公開レコードの複製。運営者の制御は及びません。
 	</li>
 	<li>
-		Umamiの匿名化・集計されたアクセス統計。以前利用していたVercel Web
-		Analyticsに残る統計も同様です。利用者個人と結び付けて保持していないため、アカウント単位の削除対象にはなりません。
+		Umamiの匿名化・集計されたアクセス統計。利用者個人と結び付けて保持していないため、アカウント単位の削除対象にはなりません。
 	</li>
 </ul>
 <p>

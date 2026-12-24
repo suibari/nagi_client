@@ -60,7 +60,7 @@
 
 **理由と制約**：自サイト経由で中継すると、Umamiから見える送信元IPがVercelのものになり、訪問者の判定と地域の推定が崩れる。そのため直接読み込み、広告ブロッカーによる取りこぼしは許容する。クエリを捨てるとUTMと `/advent?day=` などの内訳を失うが、検索流入の詳細はGoogle Search Consoleで補う。送信内容を変えるときはプライバシーポリシー（MOD-05）も同時に改める。
 
-2026-12-24、VercelのCDN RequestsがHobbyの上限（1M）に達したため、Vercel Web Analyticsを外してUmamiに一本化した（#527・#528）。Vercelのトラッカーは閲覧のたびに同一オリジンへ送信し、8日間で約1.1万回（月約4.2万回）をCDN Requestsとして数えていた。Umamiは `cloud.umami.is` へ直接送るので数えられない。OAuthとPushの診断もUmamiだけへ送る。PreviewではUmamiを読み込まない（SEO-17）ため、Previewの閲覧と診断はどこにも記録されなくなる。Vercelの過去の集計はVercelの表示期間に従って残る。
+2026-12-24、VercelのCDN RequestsがHobbyの上限（1M）に達したため、Vercel Web Analyticsを外してUmamiに一本化した（#527・#528）。Vercelのトラッカーは閲覧のたびに同一オリジンへ送信し、8日間で約1.1万回（月約4.2万回）をCDN Requestsとして数えていた。Umamiは `cloud.umami.is` へ直接送るので数えられない。OAuthとPushの診断もUmamiだけへ送る。PreviewではUmamiを読み込まない（SEO-17）ため、Previewの閲覧と診断はどこにも記録されなくなる。Vercelの過去の集計はVercelの表示期間に従って残る。本番がCloudflare Workersからの配信に移った後（2026-12-25、#532）、プライバシーポリシーのホスティング事業者をCloudflareに替え、Vercel Web Analyticsの記述を外した。
 
 ### D6a. 登録計測は認可とプロフィール保存に基づける
 
