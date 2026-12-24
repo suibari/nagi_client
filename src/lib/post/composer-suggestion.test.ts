@@ -34,6 +34,33 @@ describe('detectComposerSuggestionToken', () => {
 		expect(detectComposerSuggestionToken(':)', 2, options)).toBeUndefined();
 	});
 
+	it('detects an ASCII name right after Japanese text or a symbol (EMOJI-22)', () => {
+		expect(detectComposerSuggestionToken('やったー:ome', 8, options)).toEqual({
+			kind: 'emoji',
+			start: 4,
+			end: 8,
+			query: 'ome',
+		});
+		for (const text of ['！:cat', '）:cat', '」:cat', '!:cat', ':neko::cat'])
+			expect(detectComposerSuggestionToken(text, text.length, options)?.kind).toBe('emoji');
+		expect(detectComposerSuggestionToken('ねこ:party_hat-2', 14, options)?.query).toBe(
+			'party_hat-2',
+		);
+	});
+
+	it('does not suggest after letters, digits, or with a non-ASCII query mid-text (EMOJI-22)', () => {
+		for (const text of [
+			'１２:３０',
+			'１２:30',
+			'Ａ:cat',
+			'é:cat',
+			'時刻:猫',
+			'やったー:omeでとう',
+			'ねこ:)',
+		])
+			expect(detectComposerSuggestionToken(text, text.length, options)).toBeUndefined();
+	});
+
 	it('detects mentions', () => {
 		expect(detectComposerSuggestionToken('@alice', 6, options)?.kind).toBe('mention');
 	});

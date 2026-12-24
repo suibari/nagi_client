@@ -665,3 +665,22 @@ test('止まったカーソルの上に `:` 候補が出ても、最初の候補
 	await page.keyboard.press('Enter');
 	await expect(page.locator('.inline-edit')).toContainText(':neko:');
 });
+
+// ---- 日本語の直後の `:` 候補（EMOJI-22） ----
+
+test('日本語の直後に `:名前` と打つと候補が出て、Enterで入り、Escで閉じる（EMOJI-22）', async ({
+	page,
+}) => {
+	await mockSuggest(page);
+	const input = await openSuggest(page, 'やったー:ne');
+	await expect(suggestOption(page, 'neko')).toHaveAttribute('aria-selected', 'true');
+	await page.keyboard.press('Enter');
+	await expect(suggestPortal(page)).toHaveCount(0);
+	await expect(page.locator('.inline-edit')).toContainText('やったー:neko:');
+
+	await input.pressSequentially('ね:ne');
+	await expect(suggestOptions(page).first()).toBeVisible();
+	await page.keyboard.press('Escape');
+	await expect(suggestPortal(page)).toHaveCount(0);
+	await expect(page.locator('.inline-edit')).toContainText('やったー:neko:ね:ne');
+});

@@ -29,15 +29,16 @@ export function detectComposerSuggestionToken(
 			query: tag[3],
 			marker: tag[2] as '#' | '＃',
 		};
-	// 絵文字は意味でも探すので、名前に使えない日本語（:ねこ）も検索語として受ける。
-	// 記号は受けない（顔文字の :) や URL の途中を候補にしない）。
-	const emoji = /(^|[\s(\[{]):([\p{L}\p{N}_-]+)$/u.exec(before);
-	if (emoji?.[2])
+	// EMOJI-22。境界の後では日本語の検索語（:ねこ）も受ける。
+	const emoji =
+		/(?:^|[\s(\[{]):([\p{L}\p{N}_-]+)$/u.exec(before) ??
+		/(?<=[^\p{Script=Latin}\p{Nd}]):([A-Za-z0-9_-]+)$/u.exec(before);
+	if (emoji?.[1])
 		return {
 			kind: 'emoji',
-			start: caret - emoji[2].length - 1,
+			start: caret - emoji[1].length - 1,
 			end: caret,
-			query: emoji[2],
+			query: emoji[1],
 		};
 }
 

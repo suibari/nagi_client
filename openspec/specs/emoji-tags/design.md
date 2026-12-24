@@ -154,6 +154,14 @@ PDS レコードは v0 と v1 を読む。既存の APNG と Lottie のインラ
 
 **理由と制約**：`:where` の詳細度は0なので、既存の上書き（`.emoji-generate-form label` など）との優先順位は変わらない。`.emoji-page` の中に要素指定を足すときも同じ除外を付ける。
 
+### D19: `:` 候補を出す境界
+
+**課題**：`:` 候補は `:` が行頭・空白・開き括弧の直後にあるときだけ出ていた。日本語の文は語の間に空白を入れないので、「やったー:ome」と書き続けても候補が出なかった（issue #544）。この境界は、日本語の検索語（`:ねこ`）を受けるようにしたとき（#153）に、時刻（`12:30`）・URL（`https://`）・英単語の中（`word:cat`）・日本語の文中の区切り（`時刻:猫`）での誤爆を防ぐために意図して狭くしたものである。
+
+**採用判断**：`:` の前の文字で検索語の範囲を変える（[EMOJI-22](spec.md#emoji-22)、2026-12-25 オーナー決定の案A、change `loosen-emoji-suggestion-boundary`）。行頭・空白・開き括弧の直後は今のまま日本語の検索語も受ける。英字・数字（全角を含む）の直後では出さない。それ以外（日本語・記号）の直後では、検索語が英数字と `_` `-` だけのときに出す。
+
+**理由と制約**：日本語の文中の区切りは検索語が日本語になるので出ず、絵文字の名前（英数字）を打ったときだけ出る。英字の判定はラテン文字全体（全角英字・アクセント付きを含む）、数字の判定は十進数字（全角数字を含む）で行い、`１２:30` のような混在も時刻として扱う。`:` 自身も記号なので、`:neko:` に続けて `:ne` と打つと候補が出る。日本語の後に英数字を `:` で区切る書き方（`開始:10時`）では英数字を打つ間だけ候補が出るが、日本語を続ければ消え、Esc で閉じられる。
+
 ## 実装の入口
 
 現在のコードを調べるための入口。行番号は管理せず、ファイル内の処理名・責務で探す。ファイル移動時はこの一覧を更新する。
@@ -182,6 +190,7 @@ PDS レコードは v0 と v1 を読む。既存の APNG と Lottie のインラ
 | [src/lib/emoji/explanations.ts](../../../src/lib/emoji/explanations.ts)                                                   | 解説の問い合わせとキャッシュ                         |
 | [src/lib/emoji/suggestionMeaning.ts](../../../src/lib/emoji/suggestionMeaning.ts)                                         | `:` 候補の意味の出どころと追従                       |
 | [src/lib/components/EmojiSuggestionList.svelte](../../../src/lib/components/EmojiSuggestionList.svelte)                   | `:` 候補と下端の意味                                 |
+| [src/lib/post/composer-suggestion.ts](../../../src/lib/post/composer-suggestion.ts)                                       | `:` 候補を出す境界（EMOJI-22）                       |
 | [src/lib/emoji/reactionSuggestions.ts](../../../src/lib/emoji/reactionSuggestions.ts)                                     | リアクションのおすすめの取得・絞り込み・控え         |
 | [src/lib/components/QuickEmojiPalette.svelte](../../../src/lib/components/QuickEmojiPalette.svelte)                       | リアクションのパレットと「おすすめ」行               |
 | [src/lib/emoji/explanationPopover.svelte.ts](../../../src/lib/emoji/explanationPopover.svelte.ts)                         | 解説のホバー・フォーカス・タップ                     |
