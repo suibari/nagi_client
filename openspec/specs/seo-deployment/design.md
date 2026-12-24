@@ -162,6 +162,14 @@ SEO-15では、Pushの購読・解除・消失の検出・サーバー側の無�
 
 **理由と制約**：AppViewはIndexerとAPIでビューを作るところで、OG生成は表示層の仕事なので、AppViewのプロセス・リポジトリには置かない（オーナー判断）。カードはクライアントのデザインの定数と `src/lib/og` の判定を使うので、このリポジトリに置けば写しが要らない。Zorinが止まると新しく作られる共有カードは既定の画像になり、外部サービスが保存したカードは戻らない。オーナーはこの劣化を受け入れた。`vercel.json` の外部rewriteはリクエストヘッダーを足せないため、中継は関数で行う。前段のCloudflareは `.png` のURLを既定でキャッシュするので、劣化の307には3種のCache-Controlの `no-store` を付ける（D8と同じ）。描画の取得はすべてZorinの1つのIPから来るため、AppViewのゲスト用レート制限（xrpc 毎分60回）に当たらないかを観察する。手順と観察項目は `og/README.md`。
 
+### D12. Cloudflare Workers Freeでは vercel.json を表として、アセットに無い要求だけをWorkerで扱う
+
+**課題**：Vercel Hobbyの上限に近づき、恒常費用を増やさずにCloudflare Workers Freeへ移る（#527・#532）。Workersには `vercel.json` も Functions も無く、`VERCEL_ENV`・`VERCEL_URL` も無い。 [SEO-20](spec.md#seo-20)
+
+**採用判断**：静的アセットはCloudflareが先に返し（`not_found_handling: none`）、残りの要求だけをWorker（`worker/index.ts`）が扱う。Workerは `vercel.json` を取り込み、rewrite・redirect・headersをVercelと同じ意味で当てる（`worker/routes.ts`）。静的アセット向けには、ビルドの後に同じ表から `_headers`・`_redirects` を作る。`/api/spa` の差し込みとカードの中継は、Vercelの関数と同じ中身（`api/_spa-shell.ts`・`api/_og-relay.ts`）を使う。デプロイ先の判定はWorkers Buildsの `NAGI_DEPLOY_ENV`（AUTH-01）で、Umamiの本番の判定にも同じものを使う（SEO-08）。本番の切り替えはfail openのrouteで、DNSは変えない。
+
+**理由と制約**：移行の間は2つの配信先が同じ表を使うので、片方だけを直す食い違いが起きない。rewriteを `_redirects` の200にしないのは、`_redirects` がファイルの有無にかかわらず先に効くため。`_headers` はWorkerの応答に付かないので、Workerが同じ規則を付ける。アセットの配信はパスの `:` を `%3A` に直して307を返すので、`/blog/did:*` だけWorkerを先に通す。Workerの応答はエッジに載らないので、カードとblobは取得側で保存させ、失敗は保存しない。手順と、確かめていない点（ゾーンのキャッシュ設定、ダッシュボードのrouteと `wrangler deploy`）は `worker/README.md` と change の design に置く。
+
 ## 実装の入口
 
 現在のコードを調べるための入口。行番号は管理せず、ファイル内の処理名・責務で探す。ファイル移動時はこの一覧を更新する。
@@ -170,11 +178,12 @@ SEO-15では、Pushの購読・解除・消失の検出・サーバー側の無�
 | -------------------------------------------------------------------------------------------------- | ----------------------------------- |
 | [src/lib/seo/seo.ts](../../../src/lib/seo/seo.ts)                                                  | PageSeo / SITE_ORIGIN               |
 | [src/routes/sitemap.xml/+server.ts](../../../src/routes/sitemap.xml/+server.ts)                    | 公開URL集合                         |
-| [api/spa.ts](../../../api/spa.ts)                                                                  | shell取得と索引制御                 |
+| [api/\_spa-shell.ts](../../../api/_spa-shell.ts)                                                   | shell取得と索引制御                 |
 | [og/cards/post-card.tsx](../../../og/cards/post-card.tsx)                                          | 投稿OGPの非公開境界と添付の選択     |
 | [og/cards/card-render.test.ts](../../../og/cards/card-render.test.ts)                              | 共有画像の実描画テスト              |
 | [og/server.ts](../../../og/server.ts)、[og/pool.ts](../../../og/pool.ts)                           | OG描画サービスの鍵・待ち・締め切り  |
 | [api/\_og-relay.ts](../../../api/_og-relay.ts)                                                     | 共有画像の中継と既定画像への劣化    |
+| [worker/index.ts](../../../worker/index.ts)、[worker/routes.ts](../../../worker/routes.ts)         | Workersでの振り分けと規則の解釈     |
 | [scripts/check-share-images.mjs](../../../scripts/check-share-images.mjs)                          | 本番の共有画像の毎日の点検          |
 | [vite.config.ts](../../../vite.config.ts)                                                          | 静的生成とCSP                       |
 | [src/lib/build/always-loaded-chunks.ts](../../../src/lib/build/always-loaded-chunks.ts)            | どのページでも読むJSのチャンク      |

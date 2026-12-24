@@ -29,49 +29,71 @@ function toSearch(query: FunctionRequest['query']) {
 	return search ? `?${search}` : '';
 }
 
-function fallback(response: FunctionResponse) {
+const FALLBACK_HEADERS = {
 	// 前段の Cloudflare は .png の URL を既定でキャッシュする。一時的な劣化を保存させない。
-	response.setHeader('Cache-Control', 'no-store');
-	response.setHeader('CDN-Cache-Control', 'no-store');
-	response.setHeader('Cloudflare-CDN-Cache-Control', 'no-store');
-	response.setHeader('Location', '/nagi_ogp.jpg');
-	response.status(307);
-	return response.end();
+	'Cache-Control': 'no-store',
+	'CDN-Cache-Control': 'no-store',
+	'Cloudflare-CDN-Cache-Control': 'no-store',
+	Location: '/nagi_ogp.jpg',
+};
+
+export const cardFallback = () => new Response(null, { status: 307, headers: FALLBACK_HEADERS });
+
+export type CardRelayEnv = { NAGI_OG_ORIGIN?: string; NAGI_OG_KEY?: string };
+
+/**
+ * OGサービス（og/）にカードを描かせる（SEO-19）。Vercelの関数とWorkerの両方から使う。
+ * 画像か、カードの処理が返した307ならそのまま返し、それ以外は保存させない既定画像への307にする。
+ */
+export async function fetchCard(
+	card: string,
+	method: string | undefined,
+	search: string,
+	env: CardRelayEnv,
+	init: RequestInit = {},
+): Promise<Response> {
+	const { NAGI_OG_ORIGIN: origin, NAGI_OG_KEY: key } = env;
+	if (!origin || !key) {
+		console.error('NAGI_OG_ORIGIN or NAGI_OG_KEY is not set');
+		return cardFallback();
+	}
+	const head = method === 'HEAD';
+	try {
+		const upstream = await fetch(`${origin}/api/og/${card}${search}`, {
+			...init,
+			method: head ? 'HEAD' : 'GET',
+			headers: { [OG_KEY_HEADER]: key },
+			redirect: 'manual',
+			signal: AbortSignal.timeout(OG_RELAY_TIMEOUT_MS),
+		});
+		if (upstream.status >= 400) {
+			console.warn(`og service returned ${upstream.status} for ${card}`);
+			return cardFallback();
+		}
+		// 時間切れの中で本文まで読み切る。途中で切れたら既定画像へ逃がす。
+		const body = head ? null : await upstream.arrayBuffer();
+		const headers = new Headers();
+		for (const name of PASSED_HEADERS) {
+			const value = upstream.headers.get(name);
+			if (value !== null) headers.set(name, value);
+		}
+		return new Response(body, { status: upstream.status, headers });
+	} catch (error) {
+		console.warn(`og service failed for ${card}:`, error);
+		return cardFallback();
+	}
 }
 
 /**
- * OGカードの関数を、OGサービス（og/）への中継にする（SEO-19）。
+ * Vercelの関数として、カードをOGサービスへ中継する。
  * vercel.json の外部rewriteではリクエストヘッダー（鍵）を足せないため、関数で中継する。
  */
 export function relayCard(card: string, env: () => Env = processEnv) {
 	return async function handler(request: FunctionRequest, response: FunctionResponse) {
-		const { NAGI_OG_ORIGIN: origin, NAGI_OG_KEY: key } = env();
-		if (!origin || !key) {
-			console.error('NAGI_OG_ORIGIN or NAGI_OG_KEY is not set');
-			return fallback(response);
-		}
-		const method = request.method === 'HEAD' ? 'HEAD' : 'GET';
-		try {
-			const upstream = await fetch(`${origin}/api/og/${card}${toSearch(request.query)}`, {
-				method,
-				headers: { [OG_KEY_HEADER]: key },
-				redirect: 'manual',
-				signal: AbortSignal.timeout(OG_RELAY_TIMEOUT_MS),
-			});
-			if (upstream.status >= 400) {
-				console.warn(`og service returned ${upstream.status} for ${card}`);
-				return fallback(response);
-			}
-			const body = method === 'HEAD' ? undefined : new Uint8Array(await upstream.arrayBuffer());
-			for (const name of PASSED_HEADERS) {
-				const value = upstream.headers.get(name);
-				if (value !== null) response.setHeader(name, value);
-			}
-			response.status(upstream.status);
-			return response.end(body);
-		} catch (error) {
-			console.warn(`og service failed for ${card}:`, error);
-			return fallback(response);
-		}
+		const relayed = await fetchCard(card, request.method, toSearch(request.query), env());
+		relayed.headers.forEach((value, name) => response.setHeader(name, value));
+		response.status(relayed.status);
+		if (request.method === 'HEAD' || relayed.body === null) return response.end();
+		return response.end(new Uint8Array(await relayed.arrayBuffer()));
 	};
 }

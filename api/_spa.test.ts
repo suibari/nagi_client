@@ -16,7 +16,6 @@ function responseMock() {
 		setHeader: vi.fn(),
 		send: vi.fn(),
 		end: vi.fn(),
-		redirect: vi.fn(),
 	};
 }
 
@@ -33,7 +32,7 @@ describe('SPA fallback SEO', () => {
 		await handler({ method, query: { did } }, response);
 
 		expect(response.status).toHaveBeenCalledWith(200);
-		expect(response.setHeader).toHaveBeenCalledWith('X-Robots-Tag', 'noindex, follow');
+		expect(response.setHeader).toHaveBeenCalledWith('x-robots-tag', 'noindex, follow');
 		if (method === 'GET') {
 			expect(response.send).toHaveBeenCalledWith(expect.stringContaining('/api/profile-card'));
 			expect(response.send).toHaveBeenCalledWith(
@@ -117,7 +116,8 @@ describe('SPA fallback SEO', () => {
 
 		await handler({ method: 'GET', query: { did } }, response);
 
-		expect(response.setHeader).toHaveBeenCalledWith('X-Robots-Tag', 'noindex, follow');
-		expect(response.redirect).toHaveBeenCalledWith(307, '/200');
+		expect(response.setHeader).toHaveBeenCalledWith('x-robots-tag', 'noindex, follow');
+		expect(response.status).toHaveBeenCalledWith(307);
+		expect(response.setHeader).toHaveBeenCalledWith('location', '/200');
 	});
 });

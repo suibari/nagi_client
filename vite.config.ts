@@ -2,7 +2,7 @@ import tailwindcss from '@tailwindcss/vite';
 import adapter from '@sveltejs/adapter-static';
 import { sveltekit } from '@sveltejs/kit/vite';
 import { loadEnv } from 'vite';
-import { resolveOAuthDeployment } from './src/lib/oauth/deployment.ts';
+import { resolveDeploymentKind, resolveOAuthDeployment } from './src/lib/oauth/deployment.ts';
 import { alwaysLoadedChunks } from './src/lib/build/always-loaded-chunks.ts';
 import { defineConfig } from 'vitest/config';
 
@@ -12,7 +12,7 @@ export default defineConfig(({ command, mode }) => {
 	const publicEnv = loadEnv(mode, '.', 'PUBLIC_');
 	const deploymentEnv = loadEnv(mode, '.', '');
 	const umamiWebsiteId =
-		!isDev && deploymentEnv.VERCEL_ENV === 'production'
+		!isDev && resolveDeploymentKind(deploymentEnv) === 'production'
 			? (publicEnv.PUBLIC_UMAMI_WEBSITE_ID?.trim() ?? '')
 			: '';
 	const directAppView = publicEnv.PUBLIC_APPVIEW_DIRECT === 'true';
@@ -138,7 +138,7 @@ export default defineConfig(({ command, mode }) => {
 		// 対象は UI を持たない純ロジック（facet 計算・URL 解釈・レコード組み立てなど）。
 		// コンポーネントは jsdom を足すまで対象外なので、拾うのは .ts のテストだけにする。
 		test: {
-			include: ['src/**/*.test.ts', 'api/**/*.test.ts', 'og/**/*.test.ts'],
+			include: ['src/**/*.test.ts', 'api/**/*.test.ts', 'og/**/*.test.ts', 'worker/**/*.test.ts'],
 			environment: 'node',
 		},
 	};

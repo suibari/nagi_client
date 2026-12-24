@@ -858,3 +858,9 @@ ChromiumのE2Eテストで、開くまで引かないこと・送るのが URI �
 - 未確認：本番でハッシュパス配下の `/view` への送信が止まること、対象のファイルの `Cache-Control` が変わること、Cloudflareの再検証の回数が下がること、本番の欠けた画像が `no-store` の404になること。Previewとデプロイ後にオーナーとCloudflareの実測で確かめる（[SEO-18](specs/seo-deployment/spec.md#seo-18)）。
 - 未確認：OAuth診断が本番のUmamiに届き続けること。デプロイ後にUmamiのイベント一覧で `oauth_*` を確かめる。
 - 残した項目：Vercel Web Analyticsの過去の集計はVercel側に残る。Preview（nagi-dev）の閲覧と診断は、どの解析にも記録しなくなった。
+
+## Cloudflare Workersへの移行の確認境界
+
+change [move-hosting-to-cloudflare-workers](changes/move-hosting-to-cloudflare-workers/proposal.md)（#532）。Vercel Web Analyticsは #528 で外れたため、Workersで読み込めない問題は無くなった。
+
+確かめていないこと：本番のゾーンの設定でブラウザ向けに長いCache-Controlが付く静的ファイル（`/robots.txt`・`/client-metadata.json`・画像など）に、Workersの静的アセットでも同じ設定が効くか。ダッシュボードで付けたroute・カスタムドメインが、設定ファイルにrouteの無い `wrangler deploy` で残るか。どちらもnagi-devで確かめる（`worker/README.md`）。

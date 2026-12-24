@@ -49,7 +49,7 @@
 
 ### Requirement: AUTH-01 正規originと遅延初期化
 
-クライアントは本番では https://nagi.suibari.com をOAuthの基準にしなければならない（MUST）。本番の基準はコード内の定数とし、環境変数で変えない。Vercel Previewでは、環境変数 NAGI_CLIENT_ORIGIN があればそのoriginを、無ければ VERCEL_BRANCH_URL の固定ブランチoriginを基準にする（2026-12-22 オーナー決定）。NAGI_CLIENT_ORIGIN は `develop` ブランチのPreviewにだけ設定し、ブランチ名では判定しない。client_idは /client-metadata.json、callbackは /oauth/callback とし、ビルドに埋め込むOAuth設定とmetadataは同じoriginから組み立てる。Previewのoriginが無い・不正なら構成エラーとする。IndexedDBを開くOAuthクライアントはブラウザ内だけで生成し、共有する。
+クライアントは本番では https://nagi.suibari.com をOAuthの基準にしなければならない（MUST）。本番の基準はコード内の定数とし、環境変数で変えない。Previewでは、環境変数 NAGI_CLIENT_ORIGIN があればそのoriginを、無ければVercelの VERCEL_BRANCH_URL の固定ブランチoriginを基準にする（2026-12-22 オーナー決定）。本番かPreviewかは、Vercelでは VERCEL_ENV、Cloudflare Workers Buildsでは NAGI_DEPLOY_ENV（`production` か `preview`）で決める（2026-12-24、#532）。Workers BuildsでNAGI_DEPLOY_ENVが無い・不正なら構成エラーとし、本番のclient_idを名乗らせない。Workers BuildsのPreviewは NAGI_CLIENT_ORIGIN を必須とする（固定ブランチURLに当たるものが無い）。NAGI_CLIENT_ORIGIN は `develop` ブランチのPreviewにだけ設定し、ブランチ名では判定しない。client_idは /client-metadata.json、callbackは /oauth/callback とし、ビルドに埋め込むOAuth設定とmetadataは同じoriginから組み立てる。Previewのoriginが無い・不正なら構成エラーとする。IndexedDBを開くOAuthクライアントはブラウザ内だけで生成し、共有する。
 
 #### Scenario: Previewの固有URLから開く
 
@@ -86,6 +86,16 @@
 
 - **WHEN** Previewのビルドで NAGI_CLIENT_ORIGIN が空白だけになっている
 - **THEN** 未設定とみなし、固定ブランチoriginを基準にする
+
+#### Scenario: Cloudflareのnagi-devをビルドする
+
+- **WHEN** Workers Buildsで NAGI_DEPLOY_ENV=preview と NAGI_CLIENT_ORIGIN=https://nagi-dev.suibari.com を設定してビルドする
+- **THEN** https://nagi-dev.suibari.com を基準にし、Vercelのnagi-devと同じmetadataを返す
+
+#### Scenario: Workers Buildsで指定を忘れた
+
+- **WHEN** Workers Buildsで NAGI_DEPLOY_ENV を設定せずにビルドする
+- **THEN** 構成エラーとしてビルドを止める
 
 <a id="auth-02"></a>
 
