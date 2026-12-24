@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import adventCard from './advent-card.js';
 import omikujiCard from './omikuji-card.js';
-import type { FunctionRequest, ImageFunctionResponse } from './_ogp.js';
+import type { FunctionRequest, ImageFunctionResponse } from './ogp.js';
 import postCard from './post-card.js';
 import profileCard from './profile-card.js';
 import wrappedCard from './wrapped-card.js';
@@ -50,13 +50,13 @@ const APPVIEW: Record<string, unknown> = {
 	},
 };
 
-// api/tsconfig は @types/node を持たないため、node:fs は型の付かない動的 import で読む。
+// カードのコードは @types/node を前提にしないため、node:fs は型の付かない動的 import で読む。
 const { readFile } = (await import(/* @vite-ignore */ 'node:fs/promises' as string)) as {
 	readFile(path: URL): Promise<Uint8Array<ArrayBuffer>>;
 };
 
 const FONT_URL = 'https://fonts.gstatic.test/font.ttf';
-const FONT_FILE = new URL('../node_modules/@vercel/og/dist/Geist-Regular.ttf', import.meta.url);
+const FONT_FILE = new URL('../../node_modules/@vercel/og/dist/Geist-Regular.ttf', import.meta.url);
 
 async function stubFetch(input: string | URL | Request) {
 	const url = new URL(input instanceof Request ? input.url : input);
@@ -66,7 +66,7 @@ async function stubFetch(input: string | URL | Request) {
 	}
 	// カードが読む自サイトの画像は static/ の実物を返す。
 	if (url.origin === 'https://nagi.suibari.com' && url.pathname.endsWith('.png')) {
-		const file = await readFile(new URL(`../static${url.pathname}`, import.meta.url));
+		const file = await readFile(new URL(`../../static${url.pathname}`, import.meta.url));
 		return new Response(file, { headers: { 'content-type': 'image/png' } });
 	}
 	// Google Fonts の代わりに、@vercel/og 同梱の TTF を返す（ネットワークに出ない）。

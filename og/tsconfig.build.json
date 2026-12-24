@@ -1,0 +1,10 @@
+{
+	"extends": "./tsconfig.json",
+	"compilerOptions": {
+		"noEmit": false,
+		"rootDir": "..",
+		"outDir": "./dist"
+	},
+	"include": ["./main.ts", "./render-worker.ts", "./cards/index.ts"],
+	"exclude": ["./**/*.test.ts"]
+}

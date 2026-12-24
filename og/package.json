@@ -1,0 +1,14 @@
+{
+	"name": "nagi-og",
+	"private": true,
+	"type": "module",
+	"description": "Nagi の OG カードを描くサービス（SEO-19）。カードのコードとリポジトリ直下の依存を使う。",
+	"scripts": {
+		"build": "rm -rf dist && tsc -p tsconfig.build.json",
+		"check": "tsc -p tsconfig.json",
+		"start": "node dist/og/main.js"
+	},
+	"devDependencies": {
+		"@types/node": "^22.19.0"
+	}
+}

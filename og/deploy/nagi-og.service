@@ -1,0 +1,22 @@
+# NagiのOGカードを描くサービス（127.0.0.1:8790、SEO-19）。~/.config/systemd/user/ に置く（og/README.md）。
+# ログ: journalctl --user -u nagi-og -f
+[Unit]
+Description=Nagi OG card renderer (127.0.0.1:8790)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h/services/nagi-og/og
+# NAGI_OG_KEY（Vercelの NAGI_OG_KEY と同じ値）などを置く。リポジトリには入れない。
+EnvironmentFile=%h/.config/nagi-og/env
+ExecStart=/usr/local/bin/node dist/og/main.js
+Restart=always
+RestartSec=5
+# 描画が暴れてもZorinの他のサービス（GPU・音声）を押さないようにする。
+Nice=10
+MemoryMax=1500M
+CPUQuota=200%
+
+[Install]
+WantedBy=default.target

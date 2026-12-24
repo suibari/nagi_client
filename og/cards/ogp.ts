@@ -1,6 +1,6 @@
 /**
  * OGP 画像関数どうしで共有する取得・整形処理。
- * `_` 始まりのファイルは Vercel の関数として公開されない。
+ * 描画はOGサービス（og/server.ts）のworkerで行う（SEO-19）。
  */
 
 export const APPVIEW_ORIGIN = 'https://nagi-api.suibari.com';
