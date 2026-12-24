@@ -41,6 +41,7 @@ node scripts/compare-deploy-routes.mjs https://nagi.suibari.com http://127.0.0.1
    - Deploy command：`npm --prefix worker run deploy:dev`
    - Root directory：`/`（リポジトリ直下）
    - **Builds for non-production branches を無効**にする（D4）
+   - Workers Builds は Build command の前に、`pnpm-lock.yaml` を見て `pnpm install --frozen-lockfile` を自動で実行します。pnpm の版は `package.json` の `packageManager`（Corepack）で固定してあります。既定の pnpm 9 では `pnpm-workspace.yaml` の `overrides` が読まれず、frozen の導入に失敗します。
 2. **Settings → Build → Build variables and secrets** に入れます。
    - `NAGI_DEPLOY_ENV=preview`
    - `NAGI_CLIENT_ORIGIN=https://nagi-dev.suibari.com`
