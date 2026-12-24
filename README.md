@@ -119,7 +119,8 @@ npm run build
 
 ```text
 .
-├── api/                  # Vercel Functions（OGP画像、SPAレスポンス）
+├── api/                  # Vercel Functions（SPAレスポンス、共有画像の中継）
+├── og/                   # 共有画像の描画サービス（Zorinで動かす。og/README.md）
 ├── src/
 │   ├── lib/              # API、AT Protocol、状態管理、共通コンポーネント
 │   ├── routes/           # SvelteKitのページとエンドポイント
@@ -129,7 +130,7 @@ npm run build
 └── vercel.json           # Header、redirect、rewriteの設定
 ```
 
-Svelteコンポーネントではrunesモードを使用しています。ユニットテストは `src/**/*.test.ts` と `api/**/*.test.ts` が対象です。
+Svelteコンポーネントではrunesモードを使用しています。ユニットテストは `src/**/*.test.ts`・`api/**/*.test.ts`・`og/**/*.test.ts` が対象です。
 
 ## Vercelへのデプロイ
 
@@ -150,6 +151,7 @@ VercelのProject Settingsでは次を設定してください。
 - Domainsで `nagi-dev.suibari.com` を `develop` ブランチへ割り当てる。
 - Preview環境の `PUBLIC_APPVIEW_URL` を `https://nagi-api.suibari.com` にする。
 - Preview環境の `PUBLIC_VAPID_KEY` を空にする（キーは残す）。PreviewではPush通知を無効にし、本番の通知との重複を防ぎます。
+- `NAGI_OG_ORIGIN=https://nagi-og.suibari.com` と `NAGI_OG_KEY`（OGサービスと同じ鍵）を、ProductionとPreviewに設定する。無いと共有画像はすべて既定の画像になります（[og/README.md](./og/README.md)）。
 - Project Settings > Deployment Protection > Vercel AuthenticationでPreviewの保護を無効化する。OAuthの認可サーバーはVercelへログインできないため、`/client-metadata.json` が未認証で `200 application/json` を返す必要があります。
 
 `develop` のPreviewは本番のAppView・PDS・データに接続します。投稿やリアクションは本番のデータに書き込まれ、OAuthのセッションは本番とは別になります（初回は同意し直しになります）。Previewは公開で到達できますが、`nagi-dev.suibari.com` には `vercel.json` で `X-Robots-Tag: noindex` を付けて検索結果から外しています。Previewでシェアしたリンクは `nagi-dev.suibari.com` になりますが、canonicalとOGPは本番のURLのままです。

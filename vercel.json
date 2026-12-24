@@ -1,11 +1,6 @@
 {
 	"$schema": "https://openapi.vercel.sh/vercel.json",
 	"cleanUrls": true,
-	"functions": {
-		"api/*.tsx": {
-			"excludeFiles": "node_modules/{sharp,@img}/**"
-		}
-	},
 	"headers": [
 		{
 			"source": "/_app/immutable/(.*)",

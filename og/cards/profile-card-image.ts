@@ -1,4 +1,4 @@
-import { isSafeDid } from '../src/lib/og/html.js';
+import { isSafeDid } from '../../src/lib/og/html.js';
 
 const MAX_AVATAR_BYTES = 1_000_000;
 const RENDERABLE_MEDIA_TYPES = new Set(['image/jpeg', 'image/png']);

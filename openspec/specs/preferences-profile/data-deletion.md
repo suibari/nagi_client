@@ -51,22 +51,24 @@
 
 space `com.suibari.nagi.private`（skey `self`）の本人のレコードを、コレクションを指定せずにすべて消す。下の表に無い古い・将来のコレクションも消える。対象は、AppViewに保存先の記録がある人（今の保存先が自分のPDS・移行中、または移した後でNagiに戻した人）。下書きの画像（blob）は、参照する下書きを消すことで消す。
 
-| コレクション                                       | 中身                                         |
-| -------------------------------------------------- | -------------------------------------------- |
-| `com.suibari.nagi.private.mute`                    | ミュート                                     |
-| `com.suibari.nagi.private.listMember`              | ホームリスト                                 |
-| `com.suibari.nagi.private.bookmarkFolder`          | ブックマークのフォルダ                       |
-| `com.suibari.nagi.private.bookmark`                | ブックマーク                                 |
-| `com.suibari.nagi.private.draft`                   | 下書き（画像・リンクカードのサムネイル付き） |
-| `com.suibari.nagi.private.languagePreferences`     | 言語の設定                                   |
-| `com.suibari.nagi.private.moderationPreferences`   | モデレーションの設定                         |
-| `com.suibari.nagi.private.notificationPreferences` | 通知の設定                                   |
-| `com.suibari.nagi.private.bookmarkPreferences`     | ブックマークの設定                           |
-| `com.suibari.nagi.private.diaryDay`                | 自分で選んだ日記の区切り                     |
-| `com.suibari.nagi.private.emojiFavorites`          | お気に入りの絵文字                           |
-| `com.suibari.nagi.private.tagFavorites`            | お気に入りのタグ                             |
-| `com.suibari.nagi.private.feedTabs`                | フィードのタブ                               |
-| `com.suibari.nagi.private.reaction`                | 移した後に付けたリアクション                 |
+| コレクション                                       | 中身                                          |
+| -------------------------------------------------- | --------------------------------------------- |
+| `com.suibari.nagi.private.mute`                    | ミュート                                      |
+| `com.suibari.nagi.private.listMember`              | ホームリスト                                  |
+| `com.suibari.nagi.private.bookmarkFolder`          | ブックマークのフォルダ                        |
+| `com.suibari.nagi.private.bookmark`                | ブックマーク                                  |
+| `com.suibari.nagi.private.draft`                   | 下書き（画像・リンクカードのサムネイル付き）  |
+| `com.suibari.nagi.private.languagePreferences`     | 言語の設定                                    |
+| `com.suibari.nagi.private.moderationPreferences`   | モデレーションの設定                          |
+| `com.suibari.nagi.private.notificationPreferences` | 通知の設定                                    |
+| `com.suibari.nagi.private.bookmarkPreferences`     | ブックマークの設定                            |
+| `com.suibari.nagi.private.diaryDay`                | 自分で選んだ日記の区切り                      |
+| `com.suibari.nagi.private.emojiFavorites`          | お気に入りの絵文字                            |
+| `com.suibari.nagi.private.tagFavorites`            | お気に入りのタグ                              |
+| `com.suibari.nagi.private.feedTabs`                | フィードのタブ                                |
+| `com.suibari.nagi.private.reaction`                | 移した後に付けたリアクション                  |
+| `com.suibari.nagi.private.featureSwitch`           | botたんの自動機能のスイッチ（PREF-10）        |
+| `com.suibari.nagi.private.activityAnalysisPause`   | アクティビティ解析を止めていた期間（PREF-10） |
 
 ## 3. Nagiのサーバ（AppView）
 

@@ -1367,11 +1367,16 @@ export const ja = {
 	privateSpaceBenefitRevert: 'いつでもNagiに戻せます。戻しても、自分のPDSのデータは消えません。',
 	privateSpaceMovesTitle: '自分のPDSへ移るもの',
 	privateSpaceMovesList:
-		'ミュート、ホームリスト、ブックマーク、下書き、言語・モデレーション・通知の設定、自分で選んだ日記の区切り、お気に入りの絵文字とタグ、フィードのタブ、これから付けるリアクション',
+		'ミュート、ホームリスト、ブックマーク、下書き、言語・モデレーション・通知の設定、自分で選んだ日記の区切り、お気に入りの絵文字とタグ、フィードのタブ、botたんの自動機能とアクティビティ解析の設定（止めていた期間を含む）、これから付けるリアクション',
 	privateSpaceReactionsNote:
 		'移す前に付けたリアクションは公開のまま残り、誰が誰に付けたかを辿れます。',
 	privateSpaceStaysTitle: 'Nagiに残るもの',
-	privateSpaceStaysList: '既読、botたんの呼び名、カード、通知、Push、年齢確認',
+	privateSpaceStaysList:
+		'既読、botたんの呼び名、カード、通知、Push、年齢確認、名刺とその候補、日記・感情グラフ・年表などの解析の結果',
+	privateSpaceSettingsPending:
+		'botたんの自動機能とアクティビティ解析の設定は、まだNagiに保存されています。次にNagiを開いたときに、自分のPDSへ移します。',
+	privateSpacePausesBundled: ({ count }: { count: number }) =>
+		`アクティビティ解析を止めていた期間が多いため、古い${count}件の期間を1つにまとめて扱っています。まとめた期間に書いた投稿も解析しません。`,
 	privateSpaceVisibilityNote:
 		'移した先のデータは暗号化されません。あなたのPDSの運営者は中身を読めます（今はNagiの運営者が読める状態です）。ほかの人やほかのアプリには公開されません。',
 	privateSpaceMigrate: '自分のPDSへ移す',
@@ -1917,6 +1922,8 @@ export const ja = {
 		'これまでの日記や年表などの記録は消さずに残し、再開すると再び表示します。記録が消えるのは、設定の「全データ削除」ですべてのデータを削除したときです。',
 	activityAnalysisNoteBridge:
 		'止めているあいだは、Blueskyからの感情グラフの引き継ぎも行いません。途中だった引き継ぎは残さずに止めます。',
+	activityAnalysisPausesBundled: ({ count }: { count: number }) =>
+		`止めていた期間が多いため、古い${count}件の期間を1つにまとめて扱っています。まとめた期間に書いた投稿も解析しません。`,
 	activityAnalysisNoteBluesky:
 		'Blueskyでのbotたんの日記モードは、Bluesky側の機能のため、この設定では止まりません。',
 	activityAnalysisPausedStatus: 'アクティビティ解析を止めています。',

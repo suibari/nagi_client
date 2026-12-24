@@ -1548,10 +1548,12 @@ export const abortPrivateSpaceMigration = (oauthSession?: OAuthSession) =>
 		'required',
 		oauthSession,
 	);
-export const exportPrivateData = (oauthSession?: OAuthSession) =>
+/** scope: settings は、移行済みの人の機能のスイッチだけ（PREF-12）。 */
+export type PrivateDataScope = 'all' | 'settings';
+export const exportPrivateData = (oauthSession?: OAuthSession, scope: PrivateDataScope = 'all') =>
 	call<{ records: PrivateRecordWrite[] }>(
 		'com.suibari.nagi.exportPrivateData',
-		'/xrpc/com.suibari.nagi.exportPrivateData',
+		`/xrpc/com.suibari.nagi.exportPrivateData${scope === 'all' ? '' : `?scope=${scope}`}`,
 		{},
 		'required',
 		oauthSession,
@@ -1559,11 +1561,15 @@ export const exportPrivateData = (oauthSession?: OAuthSession) =>
 export const completePrivateSpaceMigration = (
 	delegationToken: string,
 	oauthSession?: OAuthSession,
+	scope: PrivateDataScope = 'all',
 ) =>
 	call<PrivateSpaceStatus & { mismatched: number }>(
 		'com.suibari.nagi.completePrivateSpaceMigration',
 		'/xrpc/com.suibari.nagi.completePrivateSpaceMigration',
-		{ method: 'POST', body: JSON.stringify({ delegationToken }) },
+		{
+			method: 'POST',
+			body: JSON.stringify(scope === 'all' ? { delegationToken } : { delegationToken, scope }),
+		},
 		'required',
 		oauthSession,
 	);

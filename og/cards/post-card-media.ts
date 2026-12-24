@@ -1,5 +1,5 @@
-import { isSafeDid } from '../src/lib/og/html.js';
-import { APPVIEW_ORIGIN, NAGI_ORIGIN } from './_ogp.js';
+import { isSafeDid } from '../../src/lib/og/html.js';
+import { APPVIEW_ORIGIN, NAGI_ORIGIN } from './ogp.js';
 
 const VIDEO_ORIGIN = 'https://video.bsky.app';
 const VIDEO_CDN_ORIGIN = 'https://video.cdn.bsky.app';

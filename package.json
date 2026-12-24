@@ -17,6 +17,7 @@
 		"format:check": "prettier --check .",
 		"check": "npm run check:api && svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
 		"check:api": "tsc -p api/tsconfig.json",
+		"check:og": "tsc -p og/tsconfig.json",
 		"check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch"
 	},
 	"devDependencies": {

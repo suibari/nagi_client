@@ -12,6 +12,7 @@
 	import SettingsSection from '$lib/components/SettingsSection.svelte';
 	import ToggleSwitch from '$lib/components/ToggleSwitch.svelte';
 	import { adoptFeatureSwitches } from '$lib/preferences/feature-switches';
+	import { privateStorage } from '$lib/private-space/state.svelte';
 	import type { DiaryDayPreferences } from '$lib/api/types';
 
 	// PROFILE-22。止めるかどうかの正本は AppView なので、開くたびに読み直す。
@@ -123,6 +124,11 @@
 		{:else if changed}
 			<p class="settings-status" role="status">
 				{enabled ? m.activityAnalysisResumedStatus() : m.activityAnalysisPausedStatus()}
+			</p>
+		{/if}
+		{#if loadedFor && privateStorage.settingsInSpace(loadedFor) && privateStorage.bundledPausePeriods > 0}
+			<p class="settings-status">
+				{m.activityAnalysisPausesBundled({ count: privateStorage.bundledPausePeriods })}
 			</p>
 		{/if}
 		{#if enabled && loadedFor}
