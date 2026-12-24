@@ -10,6 +10,8 @@ type Event = {
 
 declare global {
 	interface Window {
+		/** Vercel Web Analytics のキュー。外したので、何も入らないことを確かめる（SEO-08）。 */
+		va?: (type: string, payload?: unknown) => void;
 		oauthProbe: {
 			events: Event[];
 			vercel: Event[];
@@ -147,9 +149,7 @@ async function openTab(
 					);
 				},
 			};
-			window.va = (type, payload) => {
-				if (type === 'event') vercel.push(payload as Event);
-			};
+			window.va = (_type, payload) => vercel.push(payload as Event);
 			window.oauthProbe = {
 				events,
 				vercel,
@@ -172,7 +172,7 @@ async function expectEvents(page: Page, names: string[]) {
 	const recorded = await page.evaluate(() => window.oauthProbe.events);
 	expect(recorded.map(({ name }) => name)).toEqual(names);
 	const vercel = await page.evaluate(() => window.oauthProbe.vercel);
-	expect(vercel).toEqual(recorded.map(({ name, data }) => ({ name, data })));
+	expect(vercel).toEqual([]);
 	expect(recorded.every(({ url }) => url === '/oauth')).toBe(true);
 	expect(JSON.stringify(recorded)).not.toMatch(/did:plc:|test-access|test-refresh|secret/);
 }

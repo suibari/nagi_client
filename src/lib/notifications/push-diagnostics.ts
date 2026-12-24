@@ -1,5 +1,5 @@
-import { PUSH_DIAGNOSTIC_PATH } from '$lib/analytics/umami';
-import { displayMode, sendDiagnosticEvent } from '$lib/oauth/diagnostics';
+import { PUSH_DIAGNOSTIC_PATH, trackUmami } from '$lib/analytics/umami';
+import { displayMode } from '$lib/oauth/diagnostics';
 
 /** SEO-15 */
 export type PushDiagnostic =
@@ -31,7 +31,7 @@ export function reportPushDiagnostic(diagnostic: PushDiagnostic): void {
 			display: displayMode(),
 		};
 		console.info(`[push] ${event}`, properties);
-		sendDiagnosticEvent(`push_${event.replaceAll('-', '_')}`, PUSH_DIAGNOSTIC_PATH, properties);
+		trackUmami(`push_${event.replaceAll('-', '_')}`, PUSH_DIAGNOSTIC_PATH, properties);
 	} catch {
 		// 計測の失敗をPushの操作へ波及させない。
 	}

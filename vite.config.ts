@@ -3,6 +3,7 @@ import adapter from '@sveltejs/adapter-static';
 import { sveltekit } from '@sveltejs/kit/vite';
 import { loadEnv } from 'vite';
 import { resolveOAuthDeployment } from './src/lib/oauth/deployment.ts';
+import { alwaysLoadedChunks } from './src/lib/build/always-loaded-chunks.ts';
 import { defineConfig } from 'vitest/config';
 
 export default defineConfig(({ command, mode }) => {
@@ -43,6 +44,7 @@ export default defineConfig(({ command, mode }) => {
 					}
 				: undefined,
 		plugins: [
+			alwaysLoadedChunks(),
 			tailwindcss(),
 			sveltekit({
 				compilerOptions: {

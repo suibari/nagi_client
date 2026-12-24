@@ -1,5 +1,3 @@
-import type { BeforeSendEvent } from '@vercel/analytics';
-
 export const COMPOSE_INTENT_PATH = '/compose';
 
 /** 別のURLの途中（`https://a.example` に対する `https://a.example/x`）は、含まれていると数えない。 */
@@ -21,10 +19,3 @@ export function composeIntentText(params: URLSearchParams): string {
 /** ログイン後に戻るパス。受け取った文面だけを残し、ほかのクエリは引き継がない。 */
 export const composeIntentPath = (text: string) =>
 	text ? `${COMPOSE_INTENT_PATH}?${new URLSearchParams({ text })}` : COMPOSE_INTENT_PATH;
-
-/** SEO-13: 文面を解析へ送らない。 */
-export function redactComposeIntentUrl(event: BeforeSendEvent): BeforeSendEvent {
-	const url = new URL(event.url, 'https://nagi.suibari.com');
-	if (url.pathname !== COMPOSE_INTENT_PATH) return event;
-	return { ...event, url: url.origin + url.pathname };
-}

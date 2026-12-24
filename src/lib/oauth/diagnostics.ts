@@ -1,16 +1,9 @@
-import { track, type BeforeSendEvent } from '@vercel/analytics';
-import { OAUTH_DIAGNOSTIC_PATH, trackUmami, type DiagnosticPath } from '$lib/analytics/umami';
+import { OAUTH_DIAGNOSTIC_PATH, trackUmami } from '$lib/analytics/umami';
 
 const LAST_SUCCESS_KEY = 'nagi.oauth.last-success-at';
 const AUTHORIZED_AT_KEY = 'nagi.oauth.authorized-at';
 const DAY_MS = 86_400_000;
 const MAX_DAYS_SINCE_AUTHORIZED = 365;
-
-export function redactOAuthAnalyticsUrl(event: BeforeSendEvent): BeforeSendEvent {
-	return event.type === 'event'
-		? { ...event, url: new URL(OAUTH_DIAGNOSTIC_PATH, location.origin).href }
-		: event;
-}
 
 export type OAuthFailureKind =
 	| 'network'
@@ -176,19 +169,5 @@ export function reportOAuthDiagnostic(
 		daysSinceAuthorized: daysSinceAuthorized(did),
 	};
 	console.warn(`[oauth] ${event}`, properties);
-	sendDiagnosticEvent(`oauth_${event.replaceAll('-', '_')}`, OAUTH_DIAGNOSTIC_PATH, properties);
-}
-
-/** SEO-08の診断と同じ条件で、VercelとUmamiへ同じ項目を送る。 */
-export function sendDiagnosticEvent(
-	name: string,
-	path: DiagnosticPath,
-	properties: Record<string, string | number | boolean | null>,
-): void {
-	try {
-		track(name, properties);
-	} catch {
-		// Vercelの送信に失敗してもUmamiへは送る。
-	}
-	trackUmami(name, path, properties);
+	trackUmami(`oauth_${event.replaceAll('-', '_')}`, OAUTH_DIAGNOSTIC_PATH, properties);
 }

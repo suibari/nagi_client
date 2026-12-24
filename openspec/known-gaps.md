@@ -645,7 +645,7 @@ change [add-announcements](changes/add-announcements/proposal.md)（2026-12-16�
 - 未確認：public clientのOAuthセッション全体の上限が約14日であること、更新トークン単体の期限、Bluesky公式PDSとNagiのPDSで値が同じか。計測の `daysSinceAuthorized` の分布で確かめる。
 - 残した項目：この変更より前に認可したセッションには認可時刻の記録が無く、`daysSinceAuthorized` が `null` になる。デプロイから約14日は判定から外す。
 - 残した項目：Service Workerの `pushsubscriptionchange` での購読の差し替えと、その失敗は計測しない。画面を開いたときの `push_subscription_lost`・`push_server_invalidated` で後から分かる。
-- 残した項目：VercelのPush診断のURLは、既存の書き換えで `/oauth` になる。Umamiでは `/push` になる。
+- 解消（2026-12-24、#528）：Vercel Web Analyticsを外し、Push診断はUmamiの `/push` だけに送る。
 - 残した項目：`push_server_invalidated` は、AppViewが購読を失効させた場合と、installationがAppViewに無い場合を区別しない。理由はAppView側の記録（#461）で扱う。
 - 確認した範囲：経過日数の記録・計算・消去の順序、Pushの各経路でのイベントと項目は単体テストで確かめた。
 - 未確認：本番での送信と集計画面での見え方。OAuthセッション終了のE2E（`tests/e2e/oauth-session-analytics.spec.ts`）は、2026-12-20時点でmainでもテストの準備段階（`__SVELTEKIT_APP_VERSION__` が未定義）で失敗しており、実ブラウザーでの経過日数の付与は確かめていない。
@@ -800,7 +800,7 @@ ChromiumのE2Eテストで、開くまで引かないこと・送るのが URI �
 
 - 確認した範囲：originの解決（本番は環境変数を読まない、Previewで `NAGI_CLIENT_ORIGIN` あり・なし、不正値と本番originの拒否）、metadataの内容、`/client-metadata.json` の応答、`vercel.json` のホスト条件付きnoindexは単体テストで確かめた。
 - 未確認：Vercelのホスト条件付きヘッダーが実際に `nagi-dev.suibari.com` にだけ付くこと、Vercelの設定（`develop` だけの `NAGI_CLIENT_ORIGIN`、Previewの `PUBLIC_VAPID_KEY` が空、Deployment Protectionの無効化、System Environment Variables）、DNSと証明書、AppViewのCORSが `https://nagi-dev.suibari.com` を許すこと、実際のOAuthのサインイン・復元・ログアウト。デプロイ後にオーナーが確かめる（[SEO-16](specs/seo-deployment/spec.md#seo-16)・[AUTH-01](specs/auth-session/spec.md#auth-01)）。
-- 未確認：Vercel Web AnalyticsでPreviewの閲覧とOAuth診断が本番と別の環境として集計されること。
+- 解消（2026-12-24、#528）：Vercel Web Analyticsを外したため、Previewの閲覧とOAuth診断はどの解析にも記録しない。
 - 残した項目：AppView API・lexicon・DB変更の後方互換（[API-37](specs/appview-protocol/spec.md#api-37)・[API-38](specs/appview-protocol/spec.md#api-38)）は運用の原則で、既存のクライアントの全画面が項目の欠けに耐えるかは調べていない。正本をbot-tan-coreへ移すかは別issueで判断する。
 
 ## おたすけの絵文字候補の確認境界
@@ -845,3 +845,12 @@ ChromiumのE2Eテストで、開くまで引かないこと・送るのが URI �
 - 試した範囲：ffmpeg（libx265、`hvc1`）で、edit list付きのtrim（キーフレームの途中から切る）、moovが末尾、空のedit、edit list無しのtrim、負のcomposition offset、`hev1` タグ、回転メタデータ、timescale 600、fragmented MP4 を作り、PlaywrightのWebKit（Linux版、GStreamer）に読ませた。どれも長さと縦横を正しく返し、再現しなかった。Chromium（Playwright同梱）はHEVCをデコードできず（縦横が0）、比較に使えない。10bit（Main10・HLG）はLinux版WebKitが落ちたが、GStreamer側の問題で、iPhoneとは関係しない。
 - 未確認：iPhoneのSafari（AVFoundation）で実際に落ちる理由。4つの理由のどれで落ちたかは、この変更の後の文言で分かる。実ファイル（カット編集後の書き出し）と、iOSのバージョン、編集前後の長さ・大きさがあれば確定できる。
 - 残した項目：基準（15秒・長さ・縦横・デコード可否）は緩めていない。理由が分かってから判断する。
+
+## CDN Requestsの削減（Vercel Analyticsの削除と静的ファイルのキャッシュ）の確認境界
+
+確認：2026-12-24、change [reduce-cdn-requests](changes/reduce-cdn-requests/design.md)（issue #528、親 #527）
+
+- 確認した範囲：`@vercel/analytics` の依存と読み込みを外したこと、OAuth・Pushの診断がUmamiへ固定パス（`/oauth`・`/push`）で送られることは単体テストで確かめた。`vercel.json` の規則は、Vercelの `@vercel/routing-utils` で変換でき、対象のパスと値、除外するパス（`/service-worker.js`・`/_app/env.js`・HTML・`/api/`）、規則が重ならないこと、欠けたファイルが `no-store` の404へ回ることを単体テストで確かめた。
+- 未確認：本番でハッシュパス配下の `/view` への送信が止まること、対象のファイルの `Cache-Control` が変わること、Cloudflareの再検証の回数が下がること、本番の欠けた画像が `no-store` の404になること。Previewとデプロイ後にオーナーとCloudflareの実測で確かめる（[SEO-18](specs/seo-deployment/spec.md#seo-18)）。
+- 未確認：OAuth診断が本番のUmamiに届き続けること。デプロイ後にUmamiのイベント一覧で `oauth_*` を確かめる。
+- 残した項目：Vercel Web Analyticsの過去の集計はVercel側に残る。Preview（nagi-dev）の閲覧と診断は、どの解析にも記録しなくなった。
