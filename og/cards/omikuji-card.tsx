@@ -1,8 +1,8 @@
 import { ImageResponse } from '@vercel/og';
 import React from 'react';
-import { CARD_HEIGHT, CARD_WIDTH } from '../src/lib/card/design.js';
-import { isSafeDid } from '../src/lib/og/html.js';
-import { omikujiNumber, toKanjiNumber } from '../src/lib/og/omikuji.js';
+import { CARD_HEIGHT, CARD_WIDTH } from '../../src/lib/card/design.js';
+import { isSafeDid } from '../../src/lib/og/html.js';
+import { omikujiNumber, toKanjiNumber } from '../../src/lib/og/omikuji.js';
 import {
 	absoluteAvatar,
 	appViewJson,
@@ -14,8 +14,8 @@ import {
 	loadMinchoFont,
 	type FunctionRequest,
 	type ImageFunctionResponse,
-} from './_ogp.js';
-import { prepareOgpAvatar } from './_profile-card-image.js';
+} from './ogp.js';
+import { prepareOgpAvatar } from './profile-card-image.js';
 
 /**
  * 初凪のおみくじの共有画像（SEASON-12）。左に画面と同じ明朝体の紙（番号・縦書きの題・

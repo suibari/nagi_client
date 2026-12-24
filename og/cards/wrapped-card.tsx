@@ -1,8 +1,8 @@
 import { ImageResponse } from '@vercel/og';
 import React from 'react';
-import { CARD_HEIGHT, CARD_WIDTH } from '../src/lib/card/design.js';
-import { isSafeDid } from '../src/lib/og/html.js';
-import { CLOUD_EMOJI_PX, layoutEmojis } from '../src/lib/og/cloud.js';
+import { CARD_HEIGHT, CARD_WIDTH } from '../../src/lib/card/design.js';
+import { isSafeDid } from '../../src/lib/og/html.js';
+import { CLOUD_EMOJI_PX, layoutEmojis } from '../../src/lib/og/cloud.js';
 import {
 	absoluteAvatar,
 	appViewJson,
@@ -13,8 +13,8 @@ import {
 	loadFonts,
 	type FunctionRequest,
 	type ImageFunctionResponse,
-} from './_ogp.js';
-import { prepareOgpAvatar } from './_profile-card-image.js';
+} from './ogp.js';
+import { prepareOgpAvatar } from './profile-card-image.js';
 
 /**
  * ふりかえりの共有画像（SEASON-07）。Nagi の名物の絵文字のクラウドを左に大きく置き、

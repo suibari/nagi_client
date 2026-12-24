@@ -1,15 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@vercel/og', () => ({ ImageResponse: vi.fn() }));
-vi.mock('./_ogp.js', async (importOriginal) => ({
-	...(await importOriginal<typeof import('./_ogp.js')>()),
+vi.mock('./ogp.js', async (importOriginal) => ({
+	...(await importOriginal<typeof import('./ogp.js')>()),
 	appViewJson: vi.fn(),
 	getProfile: vi.fn(),
 	loadFonts: vi.fn(),
 	fallback: vi.fn(),
 }));
 import { ImageResponse } from '@vercel/og';
-import { appViewJson, fallback, getProfile } from './_ogp.js';
+import { appViewJson, fallback, getProfile } from './ogp.js';
 import handler from './post-card.js';
 
 beforeEach(() => vi.clearAllMocks());

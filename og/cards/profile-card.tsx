@@ -18,9 +18,9 @@ import {
 	QR_Y,
 	TAGLINE_FONT_SIZE,
 	TAGLINE_MAX_WIDTH,
-} from '../src/lib/card/design.js';
-import { qrRenderData } from '../src/lib/card/qr.js';
-import { isSafeDid, parseCardLang, type CardLang } from '../src/lib/og/html.js';
+} from '../../src/lib/card/design.js';
+import { qrRenderData } from '../../src/lib/card/qr.js';
+import { isSafeDid, parseCardLang, type CardLang } from '../../src/lib/og/html.js';
 import {
 	NAGI_ORIGIN,
 	absoluteAvatar,
@@ -31,8 +31,8 @@ import {
 	initials,
 	type FunctionRequest,
 	type ImageFunctionResponse,
-} from './_ogp.js';
-import { prepareOgpAvatar } from './_profile-card-image.js';
+} from './ogp.js';
+import { prepareOgpAvatar } from './profile-card-image.js';
 
 const TEXT = {
 	ja: {

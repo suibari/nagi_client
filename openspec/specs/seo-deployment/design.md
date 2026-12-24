@@ -122,7 +122,7 @@ SEO-15では、Pushの購読・解除・消失の検出・サーバー側の無�
 
 **課題**：依存の脆弱性修正（#434）で `@vercel/og` を 1.0.1 から 1.0.3 に上げたところ、本番の共有画像の関数がすべて、ハンドラに入る前に `FUNCTION_INVOCATION_FAILED` で落ちた（#445）。1.0.2・1.0.3 の Node 用ビルドは satori 0.33 系とともに harfbuzzjs を同梱するが、ESM のバンドル内で `require("fs")` を呼ぶため、読み込んだ時点で未処理の reject が起きてプロセスが終わる。既存のテストは `@vercel/og` をモックしていたため、この失敗に気づけなかった。
 
-**採用判断**：`@vercel/og` は動作を確かめた 1.0.1 に完全一致で固定する（`^` を付けない。付けると lockfile を作り直したときに 1.0.3 へ戻る）。共有画像の関数は本物の `ImageResponse` で描き、PNG 1200×630 が返ることをテストする（`api/_card-render.test.ts`）。本番は GitHub Actions で毎日、5種の関数を日英で点検する（`scripts/check-share-images.mjs`）。引数なしで既定の画像への 307 になること（読み込みで落ちていない）と、点検に使えるデータがある種類では 307 に逃げずに PNG を返すことを確かめる。
+**採用判断**：`@vercel/og` は動作を確かめた 1.0.1 に完全一致で固定する（`^` を付けない。付けると lockfile を作り直したときに 1.0.3 へ戻る）。共有画像の関数は本物の `ImageResponse` で描き、PNG 1200×630 が返ることをテストする（`og/cards/card-render.test.ts`）。本番は GitHub Actions で毎日、5種の関数を日英で点検する（`scripts/check-share-images.mjs`）。引数なしで既定の画像への 307 になること（読み込みで落ちていない）と、点検に使えるデータがある種類では 307 に逃げずに PNG を返すことを確かめる。
 
 **理由と制約**：1.0.1 が依存する satori 0.29.0 には、SVG のエスケープ不備（GHSA-wx4j-mvgx-mqwp、moderate）が残る。共有画像は SVG を外に出さず、resvg で PNG にしてから返す。1.1.0 以降（satori 0.65 以降）は読み込めるが、描画の変化を確かめていないので、上げるときは実描画テストと本番の点検に加え、各カードの見た目を確かめる。Vercel の関数は Node で動くため、点検は workerd ではなく Node の実行で行う。ふりかえりとおみくじは、期間外やデータが無い時期には読み込みの点検だけになる。
 
@@ -134,6 +134,14 @@ SEO-15では、Pushの購読・解除・消失の検出・サーバー側の無�
 
 **理由と制約**：Previewはアクセス制限をかけない方針で、noindexは索引の除外だけを担う。同じキーのヘッダーが複数の規則に当たったときの優先はVercelの文書に無いので、X-Robots-Tagを返す規則はすべてnoindexを含める（テストで固定）。どれが勝ってもnagi-devはnoindexになる。Pushを環境変数で止めるのは、コードに環境の分岐を増やさないため。共有URLは開いているoriginで作る作りで、Previewだけ本番へ書き換えると検証中のリンクが本番へ飛ぶ。Vercel Web AnalyticsはPreviewを本番と別の環境として記録する。
 
+### D11. 共有画像はZorinの別サービスで描き、止まれば既定の画像へ劣化させる
+
+**課題**：Vercel Hobbyの上限に近づき、Cloudflare Workers Freeへ移る（#527・#532）。Workers Freeは1要求のCPUが10msまでで、共有画像の描画（Zorinで1枚78〜188ms、Pi 5で580〜1,025ms）は収まらない。Workers Paid（$5/月）は使わない（2026-12-24 オーナー決定）。 [SEO-19](spec.md#seo-19)
+
+**採用判断**：描画をZorin（suibari-zorin）の別サービスに出す（2026-12-24 オーナー決定）。コードはこのリポジトリの `og/` に置き、カードの関数（`og/cards/`）をworker_threadsで呼ぶ素のNodeのHTTPサーバーにする。同時2枚・待ち16件・受け付けから4.5秒で諦め、混雑・時間切れ・失敗は `no-store` の503で返す。前段（Vercelの `api/*-card`、移行後はWorker）は鍵のヘッダーを付けて中継し、5秒以内に画像が返らなければ保存させない307で `/nagi_ogp.jpg` へ逃がす。データはAppViewの公開APIから取る。キャッシュは前段のCDNだけで、カードの `Cache-Control` をそのまま返す。
+
+**理由と制約**：AppViewはIndexerとAPIでビューを作るところで、OG生成は表示層の仕事なので、AppViewのプロセス・リポジトリには置かない（オーナー判断）。カードはクライアントのデザインの定数と `src/lib/og` の判定を使うので、このリポジトリに置けば写しが要らない。Zorinが止まると新しく作られる共有カードは既定の画像になり、外部サービスが保存したカードは戻らない。オーナーはこの劣化を受け入れた。`vercel.json` の外部rewriteはリクエストヘッダーを足せないため、中継は関数で行う。前段のCloudflareは `.png` のURLを既定でキャッシュするので、劣化の307には3種のCache-Controlの `no-store` を付ける（D8と同じ）。描画の取得はすべてZorinの1つのIPから来るため、AppViewのゲスト用レート制限（xrpc 毎分60回）に当たらないかを観察する。手順と観察項目は `og/README.md`。
+
 ## 実装の入口
 
 現在のコードを調べるための入口。行番号は管理せず、ファイル内の処理名・責務で探す。ファイル移動時はこの一覧を更新する。
@@ -143,8 +151,10 @@ SEO-15では、Pushの購読・解除・消失の検出・サーバー側の無�
 | [src/lib/seo/seo.ts](../../../src/lib/seo/seo.ts)                                                  | PageSeo / SITE_ORIGIN               |
 | [src/routes/sitemap.xml/+server.ts](../../../src/routes/sitemap.xml/+server.ts)                    | 公開URL集合                         |
 | [api/spa.ts](../../../api/spa.ts)                                                                  | shell取得と索引制御                 |
-| [api/post-card.tsx](../../../api/post-card.tsx)                                                    | 投稿OGPの非公開境界と添付の選択     |
-| [api/\_card-render.test.ts](../../../api/_card-render.test.ts)                                     | 共有画像の実描画テスト              |
+| [og/cards/post-card.tsx](../../../og/cards/post-card.tsx)                                          | 投稿OGPの非公開境界と添付の選択     |
+| [og/cards/card-render.test.ts](../../../og/cards/card-render.test.ts)                              | 共有画像の実描画テスト              |
+| [og/server.ts](../../../og/server.ts)、[og/pool.ts](../../../og/pool.ts)                           | OG描画サービスの鍵・待ち・締め切り  |
+| [api/\_og-relay.ts](../../../api/_og-relay.ts)                                                     | 共有画像の中継と既定画像への劣化    |
 | [scripts/check-share-images.mjs](../../../scripts/check-share-images.mjs)                          | 本番の共有画像の毎日の点検          |
 | [vite.config.ts](../../../vite.config.ts)                                                          | 静的生成とCSP                       |
 | [vercel.json](../../../vercel.json)                                                                | ヘッダー・rewrite・Previewのnoindex |

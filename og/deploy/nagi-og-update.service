@@ -1,0 +1,8 @@
+# main の更新を nagi-og に反映する（og/README.md）。nagi-og-update.timer から呼ぶ。
+[Unit]
+Description=Update Nagi OG card renderer from main
+
+[Service]
+Type=oneshot
+ExecStart=%h/services/nagi-og/og/deploy/update.sh main --if-changed
+Environment=PATH=/usr/local/bin:/usr/bin:/bin

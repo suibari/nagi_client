@@ -1,14 +1,14 @@
 import { ImageResponse } from '@vercel/og';
 import React from 'react';
-import type { PostView } from '../src/lib/api/types.js';
-import { CARD_COLOR, CARD_HEIGHT, CARD_WIDTH } from '../src/lib/card/design.js';
+import type { PostView } from '../../src/lib/api/types.js';
+import { CARD_COLOR, CARD_HEIGHT, CARD_WIDTH } from '../../src/lib/card/design.js';
 import {
 	POST_ATTACHMENT_CARD_VERSION,
 	POST_CARD_ALT,
 	isSafeDid,
 	isSafeRkey,
 	parseCardLang,
-} from '../src/lib/og/html.js';
+} from '../../src/lib/og/html.js';
 import {
 	NAGI_ORIGIN,
 	absoluteAvatar,
@@ -22,9 +22,9 @@ import {
 	type FunctionRequest,
 	type ImageFunctionResponse,
 	type OgpProfile,
-} from './_ogp.js';
-import { prepareOgpAvatar } from './_profile-card-image.js';
-import { fetchPostCardMedia } from './_post-card-media.js';
+} from './ogp.js';
+import { prepareOgpAvatar } from './profile-card-image.js';
+import { fetchPostCardMedia } from './post-card-media.js';
 
 type ThreadPost = Pick<PostView, 'images' | 'video'> & {
 	uri: string;

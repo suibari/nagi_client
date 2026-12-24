@@ -1,12 +1,12 @@
 import { ImageResponse } from '@vercel/og';
 import React from 'react';
-import { CARD_HEIGHT, CARD_WIDTH } from '../src/lib/card/design.js';
+import { CARD_HEIGHT, CARD_WIDTH } from '../../src/lib/card/design.js';
 import {
 	adventPresentText,
 	parseAdventDay,
 	parseAdventPresentToken,
 	type AdventPresentText,
-} from '../src/lib/og/html.js';
+} from '../../src/lib/og/html.js';
 import {
 	NAGI_ORIGIN,
 	absoluteAvatar,
@@ -18,8 +18,8 @@ import {
 	loadFonts,
 	type FunctionRequest,
 	type ImageFunctionResponse,
-} from './_ogp.js';
-import { prepareOgpAvatar } from './_profile-card-image.js';
+} from './ogp.js';
+import { prepareOgpAvatar } from './profile-card-image.js';
 
 /**
  * アドカレのクリスマスカードの共有画像。アプリ内のカード（AdventCard.svelte）と同じ構図で、

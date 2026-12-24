@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { bskyCdnJpegUrl, prepareOgpAvatar } from './_profile-card-image.js';
+import { bskyCdnJpegUrl, prepareOgpAvatar } from './profile-card-image.js';
 
 const BLOB_URL = 'https://nagi-api.example/api/blob/did%3Aplc%3Aalice/bafkreiavatar';
 const CDN_URL = 'https://cdn.bsky.app/img/avatar/plain/did:plc:alice/bafkreiavatar@jpeg';
