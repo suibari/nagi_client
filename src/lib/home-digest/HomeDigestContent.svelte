@@ -30,13 +30,15 @@
 			minute: '2-digit',
 		}).format(new Date(digest.coveredUntil)),
 	);
-	/** 右ペインの出ない幅では先頭の3件まで（FEED-33）。 */
+	/** 右ペインの出ない幅では先頭の3件まで（FEED-36）。 */
 	const FEED_VISIBLE_ITEMS = 3;
 	let expanded = $state(false);
 	const visibleItems = $derived(
 		variant === 'feed' && !expanded ? digest.items.slice(0, FEED_VISIBLE_ITEMS) : digest.items,
 	);
 	const hiddenCount = $derived(digest.items.length - visibleItems.length);
+	/** botたんの1文は日本語だけ。英語の表示では今の形（本文の書き出し）だけにする（FEED-35）。 */
+	const summaryOf = (item: HomeDigestItem) => (i18n.locale === 'ja' ? item.summary : undefined);
 	const author = (item: HomeDigestItem) => item.post?.author ?? item.author;
 	const name = (item: HomeDigestItem) => {
 		const actor = author(item);
@@ -72,6 +74,7 @@
 						<Avatar {actor} size="small" />
 						<span class="home-digest-body">
 							<span class="home-digest-meta"><strong>{name(item)}</strong></span>
+							{#if summaryOf(item)}<span class="home-digest-summary">{summaryOf(item)}</span>{/if}
 							<span class="home-digest-text muted">{m.homeDigestHeavy()}</span>
 						</span>
 					</a>
@@ -86,7 +89,11 @@
 										>{sectionLabel[item.section]()}</span
 									>{/if}
 							</span>
-							{#if excerpt.text}<span class="home-digest-text"
+							{#if summaryOf(item)}<span class="home-digest-summary">{summaryOf(item)}</span>{/if}
+							<!-- 1文があっても本文の書き出しは残す（FEED-35）。 -->
+							{#if excerpt.text}<span
+									class="home-digest-text"
+									class:home-digest-excerpt={!!summaryOf(item)}
 									>{excerpt.text}{excerpt.masked ? '…' : ''}</span
 								>{/if}
 							{#if excerpt.masked}<span class="home-digest-text muted">{m.homeDigestMasked()}</span
@@ -158,6 +165,19 @@
 	.home-digest-note {
 		color: var(--text-muted);
 		font-size: 12px;
+	}
+	.home-digest-summary {
+		display: block;
+		line-height: 1.6;
+	}
+	.home-digest-excerpt {
+		color: var(--text-muted);
+		font-size: 12px;
+		display: -webkit-box;
+		-webkit-line-clamp: 2;
+		line-clamp: 2;
+		-webkit-box-orient: vertical;
+		overflow: hidden;
 	}
 	.home-digest-expand {
 		display: block;

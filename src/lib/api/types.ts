@@ -633,6 +633,8 @@ export type HomeDigestItem = {
 	rare: boolean;
 	post?: FeedItem;
 	author?: ActorView;
+	/** botたんの1文（日本語だけ）。作れなかった件には無い（FEED-35）。 */
+	summary?: string;
 };
 export type HomeDigest = {
 	digestId: string;

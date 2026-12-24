@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
-// FEED-33・FEED-34・UI-30・PROFILE-26・NOTIFY-19: おるすばんbotたん。人物と本文はすべて合成。
+// FEED-33〜FEED-36・UI-30・PROFILE-26・NOTIFY-19: おるすばんbotたん。人物と本文はすべて合成。
 const bot = {
 	did: 'did:plc:bot',
 	handle: 'bot-tan.example',
@@ -34,6 +34,7 @@ const items = [
 	{
 		section: 'diary',
 		post: post(people[0], 'p1', 'このまえ教えてもらった店、行ってきたよ！ほんとにおいしかった'),
+		summary: 'さっき、あおいさんが教えてもらった店に行って、ほんとにおいしかったって書いてたよ！',
 	},
 	{
 		section: 'creative',
@@ -49,7 +50,12 @@ const items = [
 		section: 'main',
 		post: post(people[3], 'p4', 'ひさしぶりに早起きして散歩した。空気が冷たくて気持ちいい'),
 	},
-	{ section: 'main', heavy: true, author: people[4] },
+	{
+		section: 'main',
+		heavy: true,
+		author: people[4],
+		summary: 'さっき、くろさん、しんどいことがあったみたい。',
+	},
 ].map((item) => ({
 	uri: item.post?.uri ?? `at://${people[4].did}/com.suibari.nagi.post/p5`,
 	postCount: 1,
@@ -75,13 +81,21 @@ const ALL_ON = {
 	videoSelection: true,
 	businessCard: true,
 };
-type Options = { radioAt?: string; homeDigest?: boolean; replaceOnAck?: boolean };
+type Options = {
+	radioAt?: string;
+	homeDigest?: boolean;
+	replaceOnAck?: boolean;
+	locale?: 'ja' | 'en';
+};
 
 async function mock(page: Page, options: Options = {}) {
 	const acks: unknown[] = [];
 	let current: typeof digest | undefined = digest;
 	let notificationPreferences = {};
-	await page.addInitScript(() => localStorage.setItem('nagi-locale', 'ja'));
+	await page.addInitScript(
+		(locale) => localStorage.setItem('nagi-locale', locale),
+		options.locale ?? 'ja',
+	);
 	await page.route('**/xrpc/**', (route) => {
 		const request = route.request();
 		switch (new URL(request.url()).pathname.split('/').pop()) {
@@ -187,6 +201,17 @@ test.describe('pc', () => {
 			'href',
 			'/profile/did:plc:e',
 		);
+		// botたんの1文は作者の下に出し、本文の書き出しはその下に残す。重い話は一般的な言葉だけ。
+		const first = sidebar.getByRole('listitem').first();
+		await expect(first.locator('.home-digest-summary')).toHaveText(
+			'さっき、あおいさんが教えてもらった店に行って、ほんとにおいしかったって書いてたよ！',
+		);
+		await expect(first.locator('.home-digest-excerpt')).toContainText('このまえ教えてもらった店');
+		await expect(sidebar.getByText('さっき、くろさん、しんどいことがあったみたい。')).toBeVisible();
+		// 1文の無い件は今の形のまま。
+		await expect(sidebar.getByRole('listitem').nth(1).locator('.home-digest-summary')).toHaveCount(
+			0,
+		);
 		// 広い幅では、ホームの上には出さない。
 		await expect(card(page, 'feed')).toBeHidden();
 		await expect(
@@ -224,6 +249,15 @@ test.describe('pc', () => {
 		await expect(sidebar.getByRole('listitem')).toHaveCount(4);
 		expect(acks).toHaveLength(1);
 		await shot(page, 'pc-replaced');
+	});
+
+	test('英語の表示では1文を出さず、本文の書き出しだけにする', async ({ page }) => {
+		await mock(page, { locale: 'en' });
+		await openHome(page);
+		const sidebar = card(page, 'sidebar');
+		await expect(sidebar.getByRole('listitem')).toHaveCount(5);
+		await expect(sidebar.locator('.home-digest-summary')).toHaveCount(0);
+		await expect(sidebar.getByText('このまえ教えてもらった店', { exact: false })).toBeVisible();
 	});
 
 	test('止めているあいだは出さない', async ({ page }) => {
