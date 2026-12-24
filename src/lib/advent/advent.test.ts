@@ -208,6 +208,22 @@ describe('everyone ornaments (SEASON-18・19)', () => {
 		expect(hideSelectedAdventOrnaments(hidden, cards)).toHaveLength(5);
 	});
 
+	it('keeps the present only on ornaments that keep their person', () => {
+		const present = { message: { titleJa: 't', titleEn: 't', commentJa: 'c', commentEn: 'c' } };
+		const list = [
+			{ ...ornament(1, 'did:plc:a'), present },
+			{ ...ornament(2, 'did:plc:muted'), present },
+			{ ...ornament(3, 'did:plc:b') },
+		];
+		const muted = (did: string) => did === 'did:plc:muted';
+		expect(hideAdventOrnamentActors(list, 'did:plc:v', muted).map((o) => o.present)).toEqual([
+			present,
+			undefined,
+			undefined,
+		]);
+		expect(hideAdventOrnamentActors(list, undefined, muted).every((o) => !o.present)).toBe(true);
+	});
+
 	it('drops people from muted ornaments and for guests', () => {
 		const list = [ornament(1, 'did:plc:a'), ornament(2, 'did:plc:muted'), ornament(3)];
 		const muted = (did: string) => did === 'did:plc:muted';

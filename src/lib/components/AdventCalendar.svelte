@@ -1,6 +1,11 @@
 <script lang="ts">
 	import { getAdventPresent } from '$lib/api/appview';
-	import type { ActorView, AdventCalendarView, AdventCardView } from '$lib/api/types';
+	import type {
+		ActorView,
+		AdventCalendarView,
+		AdventCardView,
+		AdventOrnamentView,
+	} from '$lib/api/types';
 	import {
 		ADVENT_CARD_DAYS,
 		ADVENT_DAYS,
@@ -103,6 +108,14 @@
 	});
 	let presentOpen = $state(false);
 	let presentLetter = $state(false);
+	/** ほかの人の飾りから開いた、その人のプレゼントカード（SEASON-27）。 */
+	let personPresent = $state<AdventCardView | undefined>();
+	function openPersonPresent({ actor, present }: AdventOrnamentView) {
+		if (!actor || !present) return;
+		arrivedFromLetter = false;
+		selectedDay = undefined;
+		personPresent = adventPresentCard(actor, calendar.year, present.message);
+	}
 
 	// SEASON-21: シェアされたプレゼントカード。ミュートした相手のものは伏せる。
 	let shared = $state<
@@ -171,6 +184,7 @@
 	function closeCard() {
 		selectedDay = undefined;
 		presentOpen = false;
+		personPresent = undefined;
 		shared = undefined;
 		ondaychange?.(undefined);
 	}
@@ -232,6 +246,7 @@
 			{ornamentMode}
 			{findMine}
 			onopenmine={presentCard ? openPresent : undefined}
+			onopenpresent={viewerDid ? openPersonPresent : undefined}
 		/>
 	</div>
 	<div class="everyone">
@@ -275,6 +290,8 @@
 		arrived={arrivedFromLetter}
 		onclose={closeCard}
 	/>
+{:else if personPresent}
+	<AdventCardDialog {viewerDid} card={personPresent} gift onclose={closeCard} />
 {:else if shared?.kind === 'card' && sharedPresent}
 	<AdventCardDialog
 		{viewerDid}

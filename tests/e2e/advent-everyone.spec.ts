@@ -84,9 +84,64 @@ test('自分の飾りを押すと、選ばれなかった人はプレゼント�
 	).toBeVisible();
 	await page.getByRole('button', { name: '閉じる' }).click();
 
-	// ほかの人の飾りは名前の吹き出し。
+	// 飾りにプレゼントを付けない古い AppView では、ほかの人の飾りは名前の吹き出し。
+	await page.getByLabel('ほかの人の飾りにプレゼントを付ける').uncheck();
 	await group.getByRole('button', { name: 'ひと0さんの飾り' }).click();
 	await expect(page.getByRole('tooltip')).toContainText('ひと0');
+	await expect(page.getByRole('dialog')).toHaveCount(0);
+});
+
+test('ほかの人の飾りを押すと、その人のプレゼントが開き、シェアは出さない（SEASON-20）', async ({
+	page,
+}) => {
+	await open(page, 25, 40);
+	await page.getByLabel('プレゼントの手紙を開けたことにする').check();
+	const group = page.getByRole('group', { name: /皆さんの飾り/ });
+
+	// 選ばれなかった人の視点。個別の文面のある人。
+	await group
+		.getByRole('button', { name: 'ひと3さんの飾り（押すとプレゼントを開きます）' })
+		.click();
+	let dialog = page.getByRole('dialog', { name: 'ひと3さんへのクリスマスプレゼント' });
+	await expect(dialog.getByRole('heading', { name: '資格試験に合格' })).toBeVisible();
+	for (const name of ['Nagiでシェア', 'Blueskyでシェア', 'Xでシェア', 'リンクをコピー'])
+		await expect(dialog.getByRole('button', { name })).toHaveCount(0);
+	await dialog.getByRole('button', { name: '閉じる' }).click();
+	// 個別の文面が無い人は定型文。
+	await group
+		.getByRole('button', { name: 'ひと0さんの飾り（押すとプレゼントを開きます）' })
+		.click();
+	dialog = page.getByRole('dialog', { name: 'ひと0さんへのクリスマスプレゼント' });
+	await expect(
+		dialog.getByRole('heading', { name: '12月のNagiで、いっしょに過ごせたこと' }),
+	).toBeVisible();
+	await dialog.getByRole('button', { name: '閉じる' }).click();
+
+	// ミュートした相手の飾りは名前のない光で、押せない。
+	await page.getByLabel('ひと0をミュートした相手にする').check();
+	await expect(group.getByRole('button', { name: /ひと0さん/ })).toHaveCount(0);
+	await expect(group.locator('.quiet')).toHaveCount(1);
+	await page.getByLabel('ひと0をミュートした相手にする').uncheck();
+
+	// 選ばれた人の視点でも、ほかの人のプレゼントを開ける。番号付きの飾りはその日のカード。
+	await page.getByLabel('自分を7日のカードに選ばれた人にする').check();
+	await group
+		.getByRole('button', { name: 'ひと3さんの飾り（押すとプレゼントを開きます）' })
+		.click();
+	await expect(
+		page.getByRole('dialog', { name: 'ひと3さんへのクリスマスプレゼント' }),
+	).toBeVisible();
+	await page.getByRole('button', { name: '閉じる' }).click();
+	await page
+		.locator('.tree-box')
+		.getByRole('button', { name: /12月2日/ })
+		.click();
+	await expect(page.getByRole('dialog', { name: /12月2日/ })).toBeVisible();
+	await page.getByRole('button', { name: '閉じる' }).click();
+
+	// ゲストには押せる飾りもプレゼントも無い。
+	await page.getByLabel('ゲストとして見る').check();
+	await expect(group.getByRole('button')).toHaveCount(0);
 	await expect(page.getByRole('dialog')).toHaveCount(0);
 });
 
@@ -94,6 +149,9 @@ test('重なった飾りでは、自分の飾りを手前に出す（SEASON-19�
 	await open(page, 25, 200);
 	await page.getByLabel('プレゼントの手紙を開けたことにする').check();
 	const mine = page.locator('.layer .mine');
+	await mine.scrollIntoViewIfNeeded();
+	// 点灯の演出が終わってから見る。
+	await page.waitForTimeout(1500);
 	const box = (await mine.boundingBox())!;
 	const top = await page.evaluate(
 		([x, y]) => document.elementFromPoint(x, y)?.closest('button')?.className ?? '',

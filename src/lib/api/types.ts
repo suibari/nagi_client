@@ -1429,6 +1429,11 @@ export type AdventOrnamentView = {
 	x: number;
 	y: number;
 	actor?: ActorView;
+	/**
+	 * その人のプレゼントカード（SEASON-27）。閲覧者付きの応答で、actor の付く飾りにだけ付く。
+	 * 公開URLの値は含まない。付けない古い AppView では、押すと名前の吹き出しになる。
+	 */
+	present?: { message?: AdventPresentMessage };
 };
 /**
  * botたんが受け取った人の公開投稿から書いた、プレゼントカードの個別の文面（SEASON-23）。

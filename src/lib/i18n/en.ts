@@ -2635,6 +2635,8 @@ export const en: Messages = {
 	adventPersonOrnamentAria: (p: { name: string }) => `${p.name}’s ornament`,
 	adventOrnamentMineAria: 'Your ornament',
 	adventOrnamentMinePresentAria: 'Your ornament (opens your present)',
+	adventPersonPresentOrnamentAria: (p: { name: string }) =>
+		`${p.name}’s ornament (opens their present)`,
 	adventFindMine: 'Find my ornament',
 	adventOpenPresent: 'Open your present',
 	adventPresentArrived: 'A present from Bot-tan has arrived.',

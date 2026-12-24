@@ -16,6 +16,7 @@
 		findMine = 0,
 		openedDay = 0,
 		onopenmine,
+		onopenpresent,
 	}: {
 		ornaments: readonly AdventOrnamentView[];
 		/** 25日 0:00 を過ぎたか。過ぎる前は、25日にアバターに変わる位置の光の点だけを描く。 */
@@ -28,6 +29,8 @@
 		openedDay?: number;
 		/** 自分の飾りを押したとき（SEASON-20）。無ければほかの人と同じく名前の吹き出しを開け閉めする。 */
 		onopenmine?: () => void;
+		/** ほかの人の飾りを押したとき、その人のプレゼントを開く（SEASON-27）。飾りに present が無ければ吹き出し。 */
+		onopenpresent?: (ornament: AdventOrnamentView) => void;
 	} = $props();
 
 	const prelude = $derived(lit ? [] : adventPreludeLights(openedDay));
@@ -75,6 +78,12 @@
 			onopenmine();
 			return;
 		}
+		const ornament = ornaments[index];
+		if (index !== mineIndex && ornament?.actor && ornament.present && onopenpresent) {
+			active = undefined;
+			onopenpresent(ornament);
+			return;
+		}
 		active = type === 'mouse' || before !== index ? index : undefined;
 	}
 	function enter(event: PointerEvent, index: number) {
@@ -116,7 +125,9 @@
 						? onopenmine
 							? m.adventOrnamentMinePresentAria()
 							: m.adventOrnamentMineAria()
-						: m.adventPersonOrnamentAria({ name: nameOf(ornament) })}
+						: ornament.present && onopenpresent
+							? m.adventPersonPresentOrnamentAria({ name: nameOf(ornament) })
+							: m.adventPersonOrnamentAria({ name: nameOf(ornament) })}
 					aria-describedby={active === index ? 'advent-ornament-tip' : undefined}
 					onpointerdown={press}
 					onclick={() => toggle(index)}

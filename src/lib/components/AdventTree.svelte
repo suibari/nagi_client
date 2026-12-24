@@ -30,6 +30,7 @@
 		ornamentMode = 'dot',
 		findMine = 0,
 		onopenmine,
+		onopenpresent,
 	}: {
 		cards: AdventCardView[];
 		/** ミュートした相手のカードを伏せた日。日付だけの無地の飾りにする（SEASON-03）。 */
@@ -46,6 +47,8 @@
 		findMine?: number;
 		/** みんなの飾りのうち自分のものを押したとき（プレゼントを開く）。 */
 		onopenmine?: () => void;
+		/** ほかの人のみんなの飾りを押したとき（その人のプレゼントを開く）。 */
+		onopenpresent?: (ornament: AdventOrnamentView) => void;
 	} = $props();
 
 	const hover = new HoverCard();
@@ -142,6 +145,7 @@
 		{findMine}
 		{openedDay}
 		{onopenmine}
+		{onopenpresent}
 	/>
 	{#each slots as slot (slot.day)}
 		{@const card = byDay.get(slot.day)}

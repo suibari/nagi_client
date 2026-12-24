@@ -255,8 +255,10 @@ export function hideAdventOrnamentActors(
 	viewerDid: string | undefined,
 	isMuted: (did: string) => boolean,
 ): AdventOrnamentView[] {
-	return ornaments.map(({ x, y, actor }) =>
-		viewerDid && actor && !isMuted(actor.did) ? { x, y, actor } : { x, y },
+	return ornaments.map(({ x, y, actor, present }) =>
+		viewerDid && actor && !isMuted(actor.did)
+			? { x, y, actor, ...(present ? { present } : {}) }
+			: { x, y },
 	);
 }
 
