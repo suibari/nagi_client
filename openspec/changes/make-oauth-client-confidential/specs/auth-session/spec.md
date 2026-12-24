@@ -71,8 +71,6 @@
 
 クライアントは本番では https://nagi.suibari.com をOAuthの基準にしなければならない（MUST）。本番の基準はコード内の定数とし、環境変数で変えない。Vercel Previewでは、環境変数 NAGI_CLIENT_ORIGIN があればそのoriginを、無ければ VERCEL_BRANCH_URL の固定ブランチoriginを基準にする（2026-12-22 オーナー決定）。NAGI_CLIENT_ORIGIN は `develop` ブランチのPreviewにだけ設定し、ブランチ名では判定しない。client_idは /client-metadata.json、callbackは /oauth/callback とし、ビルドに埋め込むOAuth設定とmetadataは同じoriginから組み立てる。Previewのoriginが無い・不正なら構成エラーとする。IndexedDBを開くOAuthクライアントはブラウザ内だけで生成し、共有する。
 
-ビルド時に `NAGI_OAUTH_CLIENT_JWKS`（公開鍵のJWKS）があれば、metadataを `token_endpoint_auth_method: private_key_jwt`・`token_endpoint_auth_signing_alg: ES256` とし、その `jwks` を載せる（AUTH-24）。値はES256（P-256）の公開鍵で、各鍵に `kid` が要る。秘密鍵の成分を含む・形が不正な値は構成エラーとしてビルドを止める。本番もこの環境変数を読む。切り替えと切り戻しを、コードを変えずにVercelの設定と再デプロイで行うため。
-
 #### Scenario: Previewの固有URLから開く
 
 - **WHEN** loopback以外の非正規originで認証を開始する
@@ -113,6 +111,16 @@
 
 - **WHEN** `NAGI_OAUTH_CLIENT_JWKS` にES256の公開鍵を1つ入れてビルドする
 - **THEN** /client-metadata.json は `token_endpoint_auth_method: private_key_jwt`、`token_endpoint_auth_signing_alg: ES256`、その公開鍵だけを持つ `jwks` を返し、ほかの項目は公開クライアントのときと同じにする
+
+#### Scenario: 公開鍵の形が違う
+
+- **WHEN** `NAGI_OAUTH_CLIENT_JWKS` がES256（P-256）の公開鍵でない、または `kid` の無い鍵を含む
+- **THEN** 構成エラーとしてビルドを止める
+
+#### Scenario: 本番で切り替える・切り戻す
+
+- **WHEN** 本番のVercelの設定で `NAGI_OAUTH_CLIENT_JWKS` を足す、または消して再デプロイする
+- **THEN** コードを変えずに、metadataとブラウザの署名が同じビルドでconfidential clientと公開クライアントの間を切り替わる
 
 #### Scenario: 秘密鍵を貼った
 
