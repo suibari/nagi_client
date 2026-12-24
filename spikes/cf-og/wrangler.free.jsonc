@@ -1,0 +1,16 @@
+// Workers Free 構成のスパイク。deploy しない（wrangler dev と --dry-run だけで使う）。
+{
+	"name": "nagi-client-free-spike",
+	"main": "worker-free.ts",
+	"compatibility_date": "2026-12-01",
+	"assets": {
+		"directory": "../../build",
+		"binding": "ASSETS",
+		"html_handling": "auto-trailing-slash",
+		"not_found_handling": "none",
+		"run_worker_first": ["/blog/did:*"],
+	},
+	"vars": { "OG_ORIGIN": "http://127.0.0.1:8790" },
+	"tsconfig": "./tsconfig.json",
+	"workers_dev": false,
+}
