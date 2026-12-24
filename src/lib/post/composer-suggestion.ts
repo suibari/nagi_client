@@ -29,10 +29,8 @@ export function detectComposerSuggestionToken(
 			query: tag[3],
 			marker: tag[2] as '#' | '＃',
 		};
-	// EMOJI-22。境界の後では日本語の検索語（:ねこ）も受ける。
-	const emoji =
-		/(?:^|[\s(\[{]):([\p{L}\p{N}_-]+)$/u.exec(before) ??
-		/(?<=[^\p{Script=Latin}\p{Nd}]):([A-Za-z0-9_-]+)$/u.exec(before);
+	// EMOJI-22。\p{Script=Latin} と \p{Nd} は全角英数字も含む（１２:３０ を防ぐ）。
+	const emoji = /(?:^|(?<=[^\p{Script=Latin}\p{Nd}/:])):([\p{L}\p{N}_-]+)$/u.exec(before);
 	if (emoji?.[1])
 		return {
 			kind: 'emoji',

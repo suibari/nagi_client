@@ -684,3 +684,17 @@ test('日本語の直後に `:名前` と打つと候補が出て、Enterで入�
 	await expect(suggestPortal(page)).toHaveCount(0);
 	await expect(page.locator('.inline-edit')).toContainText('やったー:neko:ね:ne');
 });
+
+test('日本語の直後に日本語の検索語を打っても候補が出る（EMOJI-22）', async ({ page }) => {
+	await mockSuggest(page);
+	const queries: string[] = [];
+	page.on('request', (request) => {
+		const url = new URL(request.url());
+		if (url.pathname.endsWith('/com.suibari.nagi.searchEmojis'))
+			queries.push(url.searchParams.get('q') ?? '');
+	});
+	await openSuggest(page, '楽しかった:楽しい');
+	expect(queries).toContain('楽しい');
+	await page.keyboard.press('Enter');
+	await expect(page.locator('.inline-edit')).toContainText('楽しかった:neko:');
+});

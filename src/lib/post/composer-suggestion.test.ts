@@ -30,32 +30,44 @@ describe('detectComposerSuggestionToken', () => {
 		expect(detectComposerSuggestionToken('12:30', 5, options)).toBeUndefined();
 		expect(detectComposerSuggestionToken('https://example.com', 19, options)).toBeUndefined();
 		expect(detectComposerSuggestionToken('word:cat', 8, options)).toBeUndefined();
-		expect(detectComposerSuggestionToken('時刻:猫', 4, options)).toBeUndefined();
 		expect(detectComposerSuggestionToken(':)', 2, options)).toBeUndefined();
 	});
 
-	it('detects an ASCII name right after Japanese text or a symbol (EMOJI-22)', () => {
+	it('detects a name right after Japanese text or a symbol, including a Japanese query (EMOJI-22)', () => {
+		expect(detectComposerSuggestionToken('時刻:猫', 4, options)).toEqual({
+			kind: 'emoji',
+			start: 2,
+			end: 4,
+			query: '猫',
+		});
+		expect(detectComposerSuggestionToken('楽しかった:楽しい', 9, options)).toEqual({
+			kind: 'emoji',
+			start: 5,
+			end: 9,
+			query: '楽しい',
+		});
 		expect(detectComposerSuggestionToken('やったー:ome', 8, options)).toEqual({
 			kind: 'emoji',
 			start: 4,
 			end: 8,
 			query: 'ome',
 		});
-		for (const text of ['！:cat', '）:cat', '」:cat', '!:cat', ':neko::cat'])
+		for (const text of ['！:cat', '）:cat', '」:cat', '」:ねこ', '!:cat', 'やったー:omeでとう'])
 			expect(detectComposerSuggestionToken(text, text.length, options)?.kind).toBe('emoji');
 		expect(detectComposerSuggestionToken('ねこ:party_hat-2', 14, options)?.query).toBe(
 			'party_hat-2',
 		);
 	});
 
-	it('does not suggest after letters, digits, or with a non-ASCII query mid-text (EMOJI-22)', () => {
+	it('does not suggest after letters, digits (full-width too), a slash, or a colon (EMOJI-22)', () => {
 		for (const text of [
 			'１２:３０',
 			'１２:30',
+			'12:３０',
 			'Ａ:cat',
 			'é:cat',
-			'時刻:猫',
-			'やったー:omeでとう',
+			'a/:cat',
+			':neko::cat',
 			'ねこ:)',
 		])
 			expect(detectComposerSuggestionToken(text, text.length, options)).toBeUndefined();
