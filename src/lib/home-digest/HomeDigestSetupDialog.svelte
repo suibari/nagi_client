@@ -5,13 +5,16 @@
 	import type { NotificationPreferences } from '$lib/api/types';
 	import Icon from '$lib/components/shell/Icon.svelte';
 	import Spinner from '$lib/components/Spinner.svelte';
+	import ToggleSwitch from '$lib/components/ToggleSwitch.svelte';
 	import { feedTabs } from '$lib/feed-tabs/feed-tabs.svelte';
 	import { tabIdentity } from '$lib/feed-tabs/types';
 	import { m } from '$lib/i18n/i18n.svelte';
 	import { enablePush, isPushSupported, pushState } from '$lib/notifications/push.svelte';
-	import { withNotificationCategory } from '$lib/notifications/preferences';
+	import {
+		isNotificationCategoryEnabled,
+		withNotificationCategory,
+	} from '$lib/notifications/preferences';
 	import { session } from '$lib/oauth/session.svelte';
-	import { adoptFeatureSwitches } from '$lib/preferences/feature-switches';
 	import { hasOthersInHome } from '$lib/private-list/guide.svelte';
 	import { privateList } from '$lib/private-list/private-list.svelte';
 
@@ -24,23 +27,21 @@
 
 	let loading = $state(true);
 	let loadFailed = $state(false);
-	let digestOn = $state(false);
 	let notificationPreferences = $state<NotificationPreferences>({});
-	let busy = $state<'digest' | 'push-on' | 'push-off'>();
+	let pushSaving = $state(false);
 	let error = $state('');
-	/** 「受け取る」を選んだが、この端末に登録できなかった（PROFILE-28）。 */
+	/** Push をオンにしたが、この端末に登録できなかった（PROFILE-28）。 */
 	let pushNotRegistered = $state(false);
 
 	const did = $derived($session?.did);
-	const followsDone = $derived(
+	/** botたんのほかに誰かがリストにいるか（FEED-26 と同じ判定）。 */
+	const listDone = $derived(
 		Boolean(did) && privateList.loaded && hasOthersInHome(privateList.members, did!),
 	);
 	const homeTabDone = $derived(feedTabs.tabs.some((tab) => tabIdentity(tab) === 'list:home'));
-	const pushChoice = $derived(notificationPreferences.homeDigest);
-	const pushDone = $derived(Boolean(pushChoice));
-	const pushOn = $derived(Boolean(pushChoice && (pushChoice.list || pushChoice.push)));
-	const doneCount = $derived([followsDone, homeTabDone, digestOn, pushDone].filter(Boolean).length);
-	const complete = $derived(!loading && !loadFailed && doneCount === 4);
+	/** 未設定はオフ（NOTIFY-19）。 */
+	const pushOn = $derived(isNotificationCategoryEnabled(notificationPreferences, 'homeDigest'));
+	const complete = $derived(!loading && !loadFailed && listDone && homeTabDone);
 
 	onMount(() => {
 		const previousFocus = document.activeElement;
@@ -67,8 +68,6 @@
 				getPreferences(),
 				privateList.loaded ? Promise.resolve() : privateList.load(),
 			]);
-			adoptFeatureSwitches(view);
-			digestOn = view.featureSwitches?.homeDigest !== false;
 			notificationPreferences = view.notificationPreferences ?? {};
 		} catch (caught) {
 			console.error('[home-digest-setup] load failed', caught);
@@ -83,47 +82,36 @@
 		void goto('/settings/bluesky-bridge?follows=1');
 	}
 
+	/** ほかのタブの並びは変えず、末尾に足す（PROFILE-28）。 */
 	function addHomeTab() {
 		if (homeTabDone) return;
-		feedTabs.replace([{ id: 'home', kind: 'list', source: 'home' }, ...feedTabs.tabs]);
+		feedTabs.replace([...feedTabs.tabs, { id: 'home', kind: 'list', source: 'home' }]);
 	}
 
-	async function turnOnDigest() {
-		if (digestOn || busy) return;
-		busy = 'digest';
-		error = '';
-		try {
-			const view = await putPreferences({ featureSwitches: { homeDigest: true } });
-			adoptFeatureSwitches(view);
-			digestOn = view.featureSwitches?.homeDigest !== false;
-		} catch (caught) {
-			console.error('[home-digest-setup] switch failed', caught);
-			error = m.homeDigestSetupSaveFailed();
-		} finally {
-			busy = undefined;
-		}
-	}
-
-	async function choosePush(enabled: boolean) {
-		if (busy) return;
-		busy = enabled ? 'push-on' : 'push-off';
+	async function togglePush(enabled: boolean) {
+		if (pushSaving) return;
+		pushSaving = true;
 		error = '';
 		pushNotRegistered = false;
+		const previous = notificationPreferences;
+		const next = withNotificationCategory(previous, 'homeDigest', enabled);
+		notificationPreferences = next;
 		try {
-			// 登録できなくても選択は保存する（PROFILE-28）。許可のダイアログは押した直後に出す。
+			// 登録できなくても設定は保存する（PROFILE-28）。許可のダイアログは押した直後に出す。
 			if (enabled && !pushState.registered)
 				pushNotRegistered = !(isPushSupported() && (await enablePush()));
-			const next = withNotificationCategory(notificationPreferences, 'homeDigest', enabled);
 			const view = await putPreferences({
 				notificationPreferences: next,
 				notificationPreferencesUpdatedAt: new Date().toISOString(),
 			});
 			notificationPreferences = view.notificationPreferences ?? next;
 		} catch (caught) {
-			console.error('[home-digest-setup] push choice failed', caught);
+			console.error('[home-digest-setup] push save failed', caught);
+			notificationPreferences = previous;
+			pushNotRegistered = false;
 			error = m.homeDigestSetupSaveFailed();
 		} finally {
-			busy = undefined;
+			pushSaving = false;
 		}
 	}
 </script>
@@ -147,11 +135,6 @@
 			<span class="title-icon" aria-hidden="true"><Icon name="home" size={18} /></span>
 			{m.homeDigestSetupTitle()}
 		</h2>
-		{#if !loading && !loadFailed}
-			<span class="count" aria-label={m.tutorialProgressAria({ done: doneCount, total: 4 })}
-				>{doneCount}/4</span
-			>
-		{/if}
 	</header>
 	<p class="lead">{complete ? m.homeDigestSetupLeadDone() : m.homeDigestSetupLead()}</p>
 
@@ -162,22 +145,24 @@
 		<button type="button" class="pill" onclick={load}>{m.retry()}</button>
 	{:else}
 		<ul class="tasks">
-			<li class="task" class:finished={followsDone}>
+			<li class="task with-action" class:finished={listDone}>
 				<span class="task-icon" aria-hidden="true">
-					<Icon name={followsDone ? 'checkCircle' : 'bluesky'} size={18} />
+					<Icon name={listDone ? 'checkCircle' : 'user'} size={18} />
 				</span>
 				<span class="task-text">
 					<span class="task-title">
-						{m.homeDigestSetupFollowsTitle()}
-						{#if followsDone}<span class="visually-hidden">（{m.tutorialDoneAria()}）</span>{/if}
+						{m.homeDigestSetupListTitle()}
+						{#if listDone}<span class="visually-hidden">（{m.tutorialDoneAria()}）</span>{/if}
 					</span>
-					<span class="task-body">{m.homeDigestSetupFollowsBody()}</span>
+					<span class="task-body">{m.homeDigestSetupListBody()}</span>
 				</span>
-				<button type="button" class="pill" class:quiet={followsDone} onclick={openFollows}>
-					{followsDone ? m.homeDigestSetupFollowsMore() : m.homeDigestSetupFollowsAction()}
-				</button>
+				{#if !listDone}
+					<button type="button" class="pill" onclick={openFollows}>
+						{m.homeDigestSetupFollowsAction()}
+					</button>
+				{/if}
 			</li>
-			<li class="task" class:finished={homeTabDone}>
+			<li class="task with-action" class:finished={homeTabDone}>
 				<span class="task-icon" aria-hidden="true">
 					<Icon name={homeTabDone ? 'checkCircle' : 'apps'} size={18} />
 				</span>
@@ -194,66 +179,23 @@
 					</button>
 				{/if}
 			</li>
-			<li class="task" class:finished={digestOn}>
-				<span class="task-icon" aria-hidden="true">
-					<Icon name={digestOn ? 'checkCircle' : 'sprout'} size={18} />
-				</span>
+			<li class="task">
+				<span class="task-icon" aria-hidden="true"><Icon name="bell" size={18} /></span>
 				<span class="task-text">
-					<span class="task-title">
-						{m.homeDigestSetupDigestTitle()}
-						{#if digestOn}<span class="visually-hidden">（{m.tutorialDoneAria()}）</span>{/if}
-					</span>
-					<span class="task-body">{m.homeDigestSetupDigestBody()}</span>
-				</span>
-				{#if !digestOn}
-					<button
-						type="button"
-						class="pill"
-						aria-busy={busy === 'digest'}
-						disabled={Boolean(busy)}
-						onclick={turnOnDigest}
-					>
-						{#if busy === 'digest'}<Spinner size="sm" inline decorative />{/if}
-						{m.homeDigestSetupDigestAction()}
-					</button>
-				{/if}
-			</li>
-			<li class="task push" class:finished={pushDone}>
-				<span class="task-icon" aria-hidden="true">
-					<Icon name={pushDone ? 'checkCircle' : 'bell'} size={18} />
-				</span>
-				<span class="task-text">
-					<span class="task-title">
-						{m.homeDigestSetupPushTitle()}
-						{#if pushDone}<span class="visually-hidden">（{m.tutorialDoneAria()}）</span>{/if}
-					</span>
-					<span class="task-body">{m.homeDigestSetupPushBody()}</span>
+					<span class="task-title" id={`${id}-push`}>{m.homeDigestSetupPushTitle()}</span>
+					<span class="task-body" id={`${id}-push-body`}>{m.homeDigestSetupPushBody()}</span>
 					{#if pushNotRegistered}
 						<span class="task-note" role="status">{m.homeDigestSetupPushNotRegistered()}</span>
 					{/if}
 				</span>
-				<span class="choice" role="group" aria-label={m.homeDigestSetupPushTitle()}>
-					<button
-						type="button"
-						class="option"
-						aria-pressed={pushDone && pushOn}
-						disabled={Boolean(busy)}
-						onclick={() => choosePush(true)}
-					>
-						{#if busy === 'push-on'}<Spinner size="sm" inline decorative />{/if}
-						{m.homeDigestSetupPushOn()}
-					</button>
-					<button
-						type="button"
-						class="option"
-						aria-pressed={pushDone && !pushOn}
-						disabled={Boolean(busy)}
-						onclick={() => choosePush(false)}
-					>
-						{#if busy === 'push-off'}<Spinner size="sm" inline decorative />{/if}
-						{m.homeDigestSetupPushOff()}
-					</button>
-				</span>
+				{#if pushSaving}<Spinner size="sm" inline />{/if}
+				<ToggleSwitch
+					checked={pushOn}
+					labelledby={`${id}-push`}
+					describedby={`${id}-push-body`}
+					disabled={pushSaving}
+					onchange={(enabled) => void togglePush(enabled)}
+				/>
 			</li>
 		</ul>
 		{#if error}<p class="error" role="alert">{error}</p>{/if}
@@ -304,13 +246,6 @@
 	.title-icon {
 		display: inline-flex;
 		color: var(--accent-strong);
-	}
-	.count {
-		flex: 0 0 auto;
-		color: var(--text-faint);
-		font-size: 0.78rem;
-		font-weight: 700;
-		font-variant-numeric: tabular-nums;
 	}
 	.lead {
 		margin: 8px 0 12px;
@@ -369,8 +304,7 @@
 		font-size: 0.78rem;
 		line-height: 1.6;
 	}
-	.pill,
-	.option {
+	.pill {
 		display: inline-flex;
 		flex: 0 0 auto;
 		align-items: center;
@@ -387,32 +321,14 @@
 		white-space: nowrap;
 		cursor: pointer;
 	}
-	.pill.quiet,
-	.option {
-		border-color: var(--line);
-		background: var(--bg-raised);
-		color: var(--text-sub);
-	}
-	.option[aria-pressed='true'] {
-		border-color: var(--accent-strong);
-		background: var(--accent-strong);
-		color: var(--text-on-accent);
-	}
-	.pill:disabled,
-	.option:disabled {
+	.pill:disabled {
 		cursor: progress;
 		opacity: 0.7;
 	}
 	.pill:focus-visible,
-	.option:focus-visible,
 	.close:focus-visible {
 		outline: 2px solid var(--focus-ring);
 		outline-offset: 2px;
-	}
-	.choice {
-		display: inline-flex;
-		flex: 0 0 auto;
-		gap: 6px;
 	}
 	.error {
 		margin: 8px 0 0;
@@ -451,14 +367,15 @@
 		font-size: 0.85rem;
 		font-weight: 700;
 	}
+	/* 狭い幅では、ボタンを説明の下へ回して文字を潰さない。 */
 	@media (max-width: 520px) {
-		.task.push {
+		.task.with-action {
 			flex-wrap: wrap;
 		}
-		.task.push .task-text {
+		.task.with-action .task-text {
 			flex-basis: calc(100% - 30px);
 		}
-		.task.push .choice {
+		.task.with-action .pill {
 			margin-inline-start: 30px;
 		}
 	}

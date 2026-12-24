@@ -303,9 +303,8 @@ test.describe('pc', () => {
 	test('お知らせのリンクから準備のモーダルを開き、その場でそろえる（PROFILE-27・28）', async ({
 		page,
 	}) => {
-		// フォローは取り込み済み・ホームタブなし・おるすばんは止めている・Push は未選択。
+		// リストに人はいる・ホームタブなし・Push は未設定（＝オフ）。
 		const { puts } = await mock(page, {
-			homeDigest: false,
 			feedTabs: [
 				{ id: 'recommended', kind: 'custom', source: 'recommended' },
 				{ id: 'global', kind: 'global' },
@@ -316,30 +315,21 @@ test.describe('pc', () => {
 		const dialog = page.getByRole('dialog', { name: 'おるすばんbotたんの準備' });
 		await expect(dialog).toBeVisible();
 		const item = (name: string) => dialog.getByRole('listitem').filter({ hasText: name });
-		await expect(item('Blueskyのフォローを取り込む')).toHaveClass(/finished/);
+		await expect(dialog.getByRole('listitem')).toHaveCount(3);
+		await expect(item('リストに誰かを追加する')).toHaveClass(/finished/);
+		// 取り込みはリストが空のときだけ出す。
+		await expect(dialog.getByRole('button', { name: 'Blueskyのフォローを取り込む' })).toHaveCount(
+			0,
+		);
 		await expect(item('「ホーム」タブ')).not.toHaveClass(/finished/);
-		await expect(item('おるすばんbotたんをON')).not.toHaveClass(/finished/);
-		await expect(item('Push通知')).not.toHaveClass(/finished/);
-		await expect(dialog.getByText('1/4')).toBeVisible();
+		const push = dialog.getByRole('switch', { name: 'Push通知を受け取る' });
+		await expect(push).toHaveAttribute('aria-checked', 'false');
 		await shot(page, 'pc-setup-before');
 
-		await item('「ホーム」タブ').getByRole('button', { name: '先頭に置く' }).click();
-		await item('おるすばんbotたんをON').getByRole('button', { name: 'ONにする' }).click();
-		await item('Push通知').getByRole('button', { name: '受け取らない' }).click();
+		await item('「ホーム」タブ').getByRole('button', { name: '追加する' }).click();
 		await expect(item('「ホーム」タブ')).toHaveClass(/finished/);
-		await expect(item('おるすばんbotたんをON')).toHaveClass(/finished/);
-		await expect(item('Push通知')).toHaveClass(/finished/);
-		await expect(item('Push通知').getByRole('button', { name: '受け取らない' })).toHaveAttribute(
-			'aria-pressed',
-			'true',
-		);
-		await expect(dialog.getByText('準備できたよ。')).toBeVisible();
-		await expect(dialog.getByText('4/4')).toBeVisible();
-		expect(puts).toContainEqual({ featureSwitches: { homeDigest: true } });
-		expect(puts.find((body) => body.notificationPreferences)?.notificationPreferences).toEqual({
-			homeDigest: { list: false, push: false },
-		});
-		// ホームタブはフィードの先頭に足す。
+		await expect(dialog.getByText('準備ができました。')).toBeVisible();
+		// ホームタブは末尾に足し、ほかの並びは変えない。
 		await expect
 			.poll(() =>
 				page.evaluate(() =>
@@ -348,28 +338,39 @@ test.describe('pc', () => {
 					).tabs?.map((tab: { id: string }) => tab.id),
 				),
 			)
-			.toEqual(['home', 'recommended', 'global']);
+			.toEqual(['recommended', 'global', 'home']);
 		await shot(page, 'pc-setup-done');
+
+		// Push はスイッチ。オフに戻すと list・push とも false で保存する。
+		await push.click();
+		await expect(push).toHaveAttribute('aria-checked', 'true');
+		await push.click();
+		await expect(push).toHaveAttribute('aria-checked', 'false');
+		await expect
+			.poll(
+				() => puts.filter((body) => body.notificationPreferences).at(-1)?.notificationPreferences,
+			)
+			.toEqual({ homeDigest: { list: false, push: false } });
 
 		await dialog.getByRole('button', { name: '閉じる' }).click();
 		await expect(dialog).toHaveCount(0);
 		await expect(page).not.toHaveURL(/setup=/);
-		await page.reload();
-		await expect(page.getByRole('dialog', { name: 'おるすばんbotたんの準備' })).toHaveCount(0);
 	});
 
-	test('すでにそろっている人には、全部チェック済みで出す', async ({ page }) => {
-		await mock(page, {
-			members: [bot, people[0]],
-			notificationPreferences: { homeDigest: { list: true, push: true } },
-		});
+	test('リストが空なら、Blueskyのフォローの取り込みを出す', async ({ page }) => {
+		await mock(page, { notificationPreferences: { homeDigest: { list: true, push: true } } });
 		await page.getByRole('link', { name: 'Start home digest setup' }).click();
 		const dialog = page.getByRole('dialog', { name: 'おるすばんbotたんの準備' });
-		await expect(dialog.getByText('4/4')).toBeVisible({ timeout: 20_000 });
-		await expect(dialog.getByRole('button', { name: '受け取る' })).toHaveAttribute(
-			'aria-pressed',
+		const list = dialog.getByRole('listitem').filter({ hasText: 'リストに誰かを追加する' });
+		await expect(list).not.toHaveClass(/finished/);
+		await expect(dialog.getByRole('switch', { name: 'Push通知を受け取る' })).toHaveAttribute(
+			'aria-checked',
 			'true',
 		);
+		await shot(page, 'pc-setup-empty-list');
+		await list.getByRole('button', { name: 'Blueskyのフォローを取り込む' }).click();
+		await expect(page).toHaveURL(/\/settings\/bluesky-bridge\?follows=1/);
+		await expect(dialog).toHaveCount(0);
 	});
 });
 
@@ -414,10 +415,13 @@ test.describe('sp', () => {
 		});
 		await page.getByRole('link', { name: 'Start home digest setup' }).click();
 		const dialog = page.getByRole('dialog', { name: 'おるすばんbotたんの準備' });
-		await expect(dialog.getByText('1/4')).toBeVisible();
+		await expect(dialog.getByRole('switch', { name: 'Push通知を受け取る' })).toBeVisible();
 		const box = await dialog.boundingBox();
 		expect(box!.x).toBeGreaterThanOrEqual(0);
 		expect(box!.x + box!.width).toBeLessThanOrEqual(375);
+		// 取り込みのボタンで項目名が細く折り返されない。
+		const title = await dialog.getByText('リストに誰かを追加する').boundingBox();
+		expect(title!.height).toBeLessThan(30);
 		await shot(page, 'sp-setup');
 	});
 });
