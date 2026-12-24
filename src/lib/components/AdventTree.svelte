@@ -29,6 +29,7 @@
 		ornaments = [],
 		ornamentMode = 'dot',
 		findMine = 0,
+		onopenmine,
 	}: {
 		cards: AdventCardView[];
 		/** ミュートした相手のカードを伏せた日。日付だけの無地の飾りにする（SEASON-03）。 */
@@ -41,15 +42,18 @@
 		/** みんなの飾り（SEASON-18・19）。25日より前は使わず、固定の空の枠を描く。 */
 		ornaments?: readonly AdventOrnamentView[];
 		ornamentMode?: AdventOrnamentMode;
-		/** 増えるたびに自分の飾りを強調する。 */
+		/** 増えるたびに自分の飾りを強調する。カードに選ばれた人は、その日の飾りが自分の飾り。 */
 		findMine?: number;
+		/** みんなの飾りのうち自分のものを押したとき（プレゼントを開く）。 */
+		onopenmine?: () => void;
 	} = $props();
 
 	const hover = new HoverCard();
 	$effect(() => () => hover.destroy());
 
 	function openCard(event: Event, card?: AdventCardView) {
-		if (card) hover.open(card.actor.did, event.currentTarget as HTMLElement);
+		if (card && card.day !== spotlightDay)
+			hover.open(card.actor.did, event.currentTarget as HTMLElement);
 	}
 
 	const slots = adventSlots();
@@ -64,6 +68,26 @@
 	const avatarFailed = (src: string) => {
 		failedAvatars = new Set([...failedAvatars, src]);
 	};
+
+	// 「自分の飾りを見る」（SEASON-19）。カードに選ばれた人のみんなの飾りは出さないので、
+	// その人の自分の飾りは日ごとの飾りになる。強調して名前を出す（名刺は重ねない）。
+	const mineDays = $derived(
+		viewerDid ? cards.filter((card) => card.actor.did === viewerDid).map((card) => card.day) : [],
+	);
+	let dayButtons: Record<number, HTMLButtonElement> = $state({});
+	let spotlightDay = $state<number | undefined>();
+	let spotlightTimer: ReturnType<typeof setTimeout> | undefined;
+	$effect(() => {
+		const day = mineDays[0];
+		if (!findMine || day === undefined) return;
+		hover.closeNow();
+		spotlightDay = day;
+		dayButtons[day]?.focus({ preventScroll: true });
+		clearTimeout(spotlightTimer);
+		spotlightTimer = setTimeout(() => (spotlightDay = undefined), 2600);
+	});
+	$effect(() => () => clearTimeout(spotlightTimer));
+	const spotlightSlot = $derived(slots.find((slot) => slot.day === spotlightDay));
 
 	/** 枝の層。上から重ねて、裾の広いもみの木にする。 */
 	const LAYERS = [
@@ -117,30 +141,38 @@
 		{viewerDid}
 		{findMine}
 		{openedDay}
+		{onopenmine}
 	/>
 	{#each slots as slot (slot.day)}
 		{@const card = byDay.get(slot.day)}
 		{@const veiled = !card && (mutedDays.includes(slot.day) || unavailableDays.includes(slot.day))}
 		{@const open = Boolean(card) || veiled}
 		<button
+			bind:this={dayButtons[slot.day]}
 			type="button"
 			class="ornament"
 			class:open
 			class:veiled
 			class:mine={card && card.actor.did === viewerDid}
 			class:latest={slot === today}
+			class:spotlight={slot.day === spotlightDay}
 			style:left={`${slot.x}%`}
 			style:top={`${slot.y}%`}
 			disabled={!open}
 			aria-label={label(slot.day, card)}
+			aria-describedby={slot.day === spotlightDay ? 'advent-day-mine-tip' : undefined}
 			onclick={() => {
+				spotlightDay = undefined;
 				hover.closeNow();
 				onselect(slot.day);
 			}}
 			onmouseenter={(event) => openCard(event, card)}
 			onmouseleave={hover.close}
 			onfocus={(event) => openCard(event, card)}
-			onblur={hover.close}
+			onblur={() => {
+				if (slot.day === spotlightDay) spotlightDay = undefined;
+				hover.close();
+			}}
 		>
 			<span class="ball">
 				{#if card?.actor.avatar && !failedAvatars.has(card.actor.avatar)}
@@ -155,6 +187,19 @@
 			{#if open && !veiled}<span class="tag">{slot.day}</span>{/if}
 		</button>
 	{/each}
+	{#if spotlightSlot && byDay.get(spotlightSlot.day)}
+		{@const actor = byDay.get(spotlightSlot.day)!.actor}
+		<div
+			id="advent-day-mine-tip"
+			class={`tip tip-${spotlightSlot.x < 22 ? 'start' : spotlightSlot.x > 78 ? 'end' : 'center'}`}
+			style:left={`${spotlightSlot.x}%`}
+			style:top={`${spotlightSlot.y}%`}
+			role="tooltip"
+		>
+			<span class="tip-name">{actor.displayName || actor.handle}</span>
+			<span class="tip-mine">{m.adventOrnamentMineAria()}</span>
+		</div>
+	{/if}
 </div>
 
 {#if hover.card && hover.anchor}
@@ -214,6 +259,10 @@
 		transform: translate(-50%, -50%);
 		cursor: pointer;
 		color: var(--advent-cream);
+	}
+	/* 重なったときは自分の飾りを手前に出す。 */
+	.ornament.mine {
+		z-index: 2;
 	}
 	.ornament.latest {
 		z-index: 1;
@@ -312,6 +361,51 @@
 		font-size: 2.6cqw;
 	}
 
+	.spotlight .ball {
+		animation: spotlight 1300ms ease-in-out 2;
+	}
+	@keyframes spotlight {
+		50% {
+			transform: scale(1.45);
+		}
+	}
+	.tip {
+		position: absolute;
+		z-index: 3;
+		display: flex;
+		align-items: center;
+		gap: 6px;
+		max-width: min(70cqw, 260px);
+		padding: 5px 10px;
+		border-radius: 999px;
+		background: var(--advent-night-deep);
+		color: var(--advent-cream);
+		box-shadow:
+			0 0 0 1px var(--advent-gold),
+			0 4px 12px var(--advent-shadow);
+		font-size: 0.85rem;
+		line-height: 1.2;
+		white-space: nowrap;
+		pointer-events: none;
+		transform: translate(-50%, calc(-100% - 3.6cqw));
+	}
+	.tip-start {
+		transform: translate(-1.5cqw, calc(-100% - 3.6cqw));
+	}
+	.tip-end {
+		transform: translate(calc(-100% + 1.5cqw), calc(-100% - 3.6cqw));
+	}
+	.tip-name {
+		overflow: hidden;
+		text-overflow: ellipsis;
+		font-weight: 700;
+	}
+	.tip-mine {
+		flex: none;
+		color: var(--advent-gold-soft);
+		font-size: 0.78rem;
+	}
+
 	/* てっぺんの星は装飾だけ。25日に灯る。 */
 	.star {
 		position: absolute;
@@ -331,6 +425,10 @@
 	@media (prefers-reduced-motion: reduce) {
 		.ball {
 			transition: none;
+		}
+		.spotlight .ball {
+			animation: none;
+			transform: scale(1.3);
 		}
 	}
 </style>

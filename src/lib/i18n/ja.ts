@@ -2649,6 +2649,7 @@ export const ja = {
 	adventOrnamentsLit: '12月にNagiに来てくださった皆さんの飾りが灯りました。',
 	adventPersonOrnamentAria: (p: { name: string }) => `${p.name}さんの飾り`,
 	adventOrnamentMineAria: 'あなたの飾り',
+	adventOrnamentMinePresentAria: 'あなたの飾り（押すとプレゼントを開きます）',
 	adventFindMine: '自分の飾りを見る',
 	adventOpenPresent: 'プレゼントを見る',
 	adventPresentArrived: 'botたんからプレゼントが届いています。',

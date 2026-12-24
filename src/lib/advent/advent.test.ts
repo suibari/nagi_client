@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { AdventCardView } from '$lib/api/types';
 import {
-	ADVENT_ORNAMENT_AVATAR_LIMIT,
 	ADVENT_ORNAMENT_SOCKETS,
 	adventOrnamentMode,
 	adventPresentCard,
 	adventPresentShareUrl,
 	hideAdventOrnamentActors,
+	hideSelectedAdventOrnaments,
 	parseAdventPresentToken,
 	adventDayFromReasonUri,
 	adventOpenedDay,
@@ -182,14 +182,30 @@ describe('everyone ornaments (SEASON-18・19)', () => {
 		expect(Math.max(...ys) - Math.min(...ys)).toBeGreaterThan(300);
 	});
 
-	it('shows avatars up to the socket count, then lights, and only lights for guests', () => {
-		const few = Array.from({ length: ADVENT_ORNAMENT_AVATAR_LIMIT }, (_, i) =>
-			ornament(i, `did:plc:u${i}`),
-		);
-		const many = [...few, ornament(99, 'did:plc:extra')];
-		expect(adventOrnamentMode(few, 'did:plc:viewer')).toBe('avatar');
-		expect(adventOrnamentMode(many, 'did:plc:viewer')).toBe('dot');
-		expect(adventOrnamentMode(few, undefined)).toBe('dot');
+	it('shows avatars to signed-in viewers whatever the count, and only lights to guests', () => {
+		expect(adventOrnamentMode('did:plc:viewer')).toBe('avatar');
+		expect(adventOrnamentMode(undefined)).toBe('dot');
+	});
+
+	it('drops the unnumbered ornaments of people chosen for a card, keeping positions', () => {
+		const cards = [
+			{ day: 3, actor: { did: 'did:plc:chosen' } },
+			{ day: 9, actor: { did: 'did:plc:viewer' } },
+		] as AdventCardView[];
+		const list = [
+			ornament(1, 'did:plc:a'),
+			ornament(2, 'did:plc:chosen'),
+			ornament(3),
+			ornament(4, 'did:plc:viewer'),
+			ornament(5, 'did:plc:b'),
+		];
+		const kept = hideSelectedAdventOrnaments(list, cards);
+		expect(kept.map((o) => o.actor?.did)).toEqual(['did:plc:a', undefined, 'did:plc:b']);
+		// 位置は付け替えない。
+		expect(kept.map((o) => o.y)).toEqual([list[0].y, list[2].y, list[4].y]);
+		// ミュートした相手やゲストの飾りは人が付かないので、照合できずに残る。
+		const hidden = hideAdventOrnamentActors(list, undefined, () => false);
+		expect(hideSelectedAdventOrnaments(hidden, cards)).toHaveLength(5);
 	});
 
 	it('drops people from muted ornaments and for guests', () => {

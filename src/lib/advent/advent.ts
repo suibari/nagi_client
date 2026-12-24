@@ -212,12 +212,6 @@ export const ADVENT_ORNAMENT_SOCKETS: readonly { x: number; y: number }[] = [
 	[900, 895],
 ].map(([x, y]) => ({ x, y }));
 
-/**
- * これを超えたら、ほかの人の飾りをアバターの丸から光の点にする（SEASON-19）。
- * 枠の数と同じ。それを超えると枠の外のハッシュで決めた位置になり、丸どうしが重なりうるため。
- */
-export const ADVENT_ORNAMENT_AVATAR_LIMIT = ADVENT_ORNAMENT_SOCKETS.length;
-
 /** 枠に光の点を灯す順。木の上下左右に散らばるよう、固定の並びにしてある（人や人数によらない）。 */
 const PRELUDE_ORDER: readonly number[] = ADVENT_ORNAMENT_SOCKETS.map((_, index) => index).sort(
 	(a, b) => ((a * 23) % 37) - ((b * 23) % 37),
@@ -235,15 +229,21 @@ export function adventPreludeLights(openedDay: number): { x: number; y: number }
 
 export type AdventOrnamentMode = 'avatar' | 'dot';
 
+/** ほかの人の飾りの描き方（SEASON-19）。ログイン中は人数によらずアバター、ゲストは光の点。 */
+export function adventOrnamentMode(viewerDid: string | undefined): AdventOrnamentMode {
+	return viewerDid ? 'avatar' : 'dot';
+}
+
 /**
- * ほかの人の飾りの描き方。ゲストは常に光の点。閾値は応答の飾りの数（名前を伏せた飾りも含む）で
- * 決め、閲覧者ごとに見え方が変わらないようにする。自分の飾りはこれによらずアバターにする。
+ * カードに選ばれた人のみんなの飾りを外す（SEASON-19）。その人は番号付きの飾りで見えている。
+ * 人の情報が付いていない飾り（ゲスト・ミュートした相手）は照合できないので残す。位置は付け替えない。
  */
-export function adventOrnamentMode(
+export function hideSelectedAdventOrnaments(
 	ornaments: readonly AdventOrnamentView[],
-	viewerDid: string | undefined,
-): AdventOrnamentMode {
-	return viewerDid && ornaments.length <= ADVENT_ORNAMENT_AVATAR_LIMIT ? 'avatar' : 'dot';
+	cards: readonly AdventCardView[],
+): AdventOrnamentView[] {
+	const selected = new Set(cards.map((card) => card.actor.did));
+	return ornaments.filter((o) => !o.actor || !selected.has(o.actor.did));
 }
 
 /**

@@ -30,9 +30,10 @@ test('25日より前は、アバターになる位置の光の点が日ごとに
 	await expect(page.getByRole('group', { name: /皆さんの飾り/ })).toHaveCount(1);
 });
 
-test('25日に灯り、少ないうちはアバター、多ければ光の点にする（SEASON-19）', async ({ page }) => {
+test('25日に灯り、ログイン中は人数によらずアバターにする（SEASON-19）', async ({ page }) => {
 	await open(page, 25, 10);
 	await page.getByLabel('プレゼントの手紙を開けたことにする').check();
+	await page.getByLabel('カードに選ばれた人もみんなの飾りの対象者に入れる').uncheck();
 	const group = page.getByRole('group', { name: /皆さんの飾り/ });
 	await expect(group.getByRole('button')).toHaveCount(10);
 	await expect(group.locator('.face')).toHaveCount(10);
@@ -40,13 +41,83 @@ test('25日に灯り、少ないうちはアバター、多ければ光の点に
 	await page.getByLabel(/みんなの飾りの人数/).fill('37');
 	await expect(group.locator('.face')).toHaveCount(37);
 	await page.getByLabel(/みんなの飾りの人数/).fill('40');
-	await expect(group.locator('.face')).toHaveCount(1);
+	await expect(group.locator('.face')).toHaveCount(40);
+	await expect(group.locator('.dot')).toHaveCount(0);
 	await expect(group.locator('.mine.face')).toHaveCount(1);
-	await expect(group.locator('.dot')).toHaveCount(39);
 	await expect(page.getByText(/\d+人/)).toHaveCount(0);
 
 	await page.getByRole('button', { name: '自分の飾りを見る' }).click();
 	await expect(page.getByRole('tooltip')).toContainText('あなたの飾り');
+});
+
+test('カードに選ばれた人のみんなの飾りは出さず、番号付きの飾りだけにする（SEASON-19）', async ({
+	page,
+}) => {
+	await open(page, 25, 40);
+	await page.getByLabel('プレゼントの手紙を開けたことにする').check();
+	const group = page.getByRole('group', { name: /皆さんの飾り/ });
+	// 40人のうち、3つに1つ（13人）はカードに選ばれた人。
+	await expect(group.getByRole('button')).toHaveCount(27);
+	const tree = page.locator('.tree-box');
+	await expect(tree.getByRole('button', { name: /ユーザー2さん/ })).toHaveCount(1);
+	await expect(group.getByRole('button', { name: /ユーザー\d+さん/ })).toHaveCount(0);
+
+	// ゲストには人の情報が無いので照合できず、全員ぶんの光が残る。
+	await page.getByLabel('ゲストとして見る').check();
+	await expect(group.locator('.dot')).toHaveCount(40);
+});
+
+test('自分の飾りを押すと、選ばれなかった人はプレゼントが開く（SEASON-20）', async ({ page }) => {
+	await open(page, 25, 40);
+	await page.getByLabel('プレゼントの手紙を開けたことにする').check();
+	const group = page.getByRole('group', { name: /皆さんの飾り/ });
+	const mine = group.getByRole('button', { name: 'あなたの飾り（押すとプレゼントを開きます）' });
+	await mine.click();
+	await expect(
+		page.getByRole('dialog', { name: 'あなたへのクリスマスプレゼントです' }),
+	).toBeVisible();
+	await page.getByRole('button', { name: '閉じる' }).click();
+	// 「プレゼントを見る」も残す。
+	await page.getByRole('button', { name: 'プレゼントを見る' }).click();
+	await expect(
+		page.getByRole('dialog', { name: 'あなたへのクリスマスプレゼントです' }),
+	).toBeVisible();
+	await page.getByRole('button', { name: '閉じる' }).click();
+
+	// ほかの人の飾りは名前の吹き出し。
+	await group.getByRole('button', { name: 'ひと0さんの飾り' }).click();
+	await expect(page.getByRole('tooltip')).toContainText('ひと0');
+	await expect(page.getByRole('dialog')).toHaveCount(0);
+});
+
+test('重なった飾りでは、自分の飾りを手前に出す（SEASON-19）', async ({ page }) => {
+	await open(page, 25, 200);
+	await page.getByLabel('プレゼントの手紙を開けたことにする').check();
+	const mine = page.locator('.layer .mine');
+	const box = (await mine.boundingBox())!;
+	const top = await page.evaluate(
+		([x, y]) => document.elementFromPoint(x, y)?.closest('button')?.className ?? '',
+		[box.x + box.width / 2, box.y + box.height / 2],
+	);
+	expect(top).toContain('mine');
+});
+
+test('選ばれた人は、自分の日の飾りを押すとカード、「自分の飾りを見る」でその飾りを示す（SEASON-19）', async ({
+	page,
+}) => {
+	await open(page, 25, 40);
+	await page.getByLabel('自分を7日のカードに選ばれた人にする').check();
+	const group = page.getByRole('group', { name: /皆さんの飾り/ });
+	await expect(group.locator('.mine')).toHaveCount(0);
+	await expect(page.getByRole('button', { name: 'プレゼントを見る' })).toHaveCount(0);
+	await page.getByRole('button', { name: '自分の飾りを見る' }).click();
+	await expect(page.getByRole('tooltip')).toContainText('あなたの飾り');
+	await expect(page.locator('.tree-box > .ornament.spotlight')).toHaveCount(1);
+	await page
+		.locator('.tree-box')
+		.getByRole('button', { name: /12月7日/ })
+		.click();
+	await expect(page.getByRole('dialog', { name: /12月7日/ })).toBeVisible();
 });
 
 test('ゲストには名前のない光の点だけを出す（SEASON-19）', async ({ page }) => {

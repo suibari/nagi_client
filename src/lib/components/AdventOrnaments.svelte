@@ -15,6 +15,7 @@
 		viewerDid,
 		findMine = 0,
 		openedDay = 0,
+		onopenmine,
 	}: {
 		ornaments: readonly AdventOrnamentView[];
 		/** 25日 0:00 を過ぎたか。過ぎる前は、25日にアバターに変わる位置の光の点だけを描く。 */
@@ -25,6 +26,8 @@
 		findMine?: number;
 		/** 公開済みの最新の日。25日より前の光の点の数を決める（SEASON-18）。 */
 		openedDay?: number;
+		/** 自分の飾りを押したとき（SEASON-20）。無ければほかの人と同じく名前の吹き出しを開け閉めする。 */
+		onopenmine?: () => void;
 	} = $props();
 
 	const prelude = $derived(lit ? [] : adventPreludeLights(openedDay));
@@ -67,6 +70,11 @@
 	function toggle(index: number) {
 		const { type, before } = pressed ?? { type: 'keyboard', before: active };
 		pressed = undefined;
+		if (index === mineIndex && onopenmine) {
+			active = undefined;
+			onopenmine();
+			return;
+		}
 		active = type === 'mouse' || before !== index ? index : undefined;
 	}
 	function enter(event: PointerEvent, index: number) {
@@ -105,7 +113,9 @@
 					style:top={`${ornament.y / 10}%`}
 					style:--delay={delay(ornament)}
 					aria-label={mine
-						? m.adventOrnamentMineAria()
+						? onopenmine
+							? m.adventOrnamentMinePresentAria()
+							: m.adventOrnamentMineAria()
 						: m.adventPersonOrnamentAria({ name: nameOf(ornament) })}
 					aria-describedby={active === index ? 'advent-ornament-tip' : undefined}
 					onpointerdown={press}
@@ -275,9 +285,9 @@
 	.ornament:focus-visible .light {
 		transform: scale(1.5);
 	}
-	/* 自分の飾りは人数によらずアバターで、大きさは同じまま縁取りで光らせる。 */
+	/* 重なったときは自分の飾りを手前に出す（日ごとの飾りより上、吹き出しより下）。 */
 	.mine {
-		z-index: 1;
+		z-index: 2;
 	}
 	.mine .ball {
 		box-shadow:
