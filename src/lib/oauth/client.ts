@@ -16,7 +16,9 @@ import {
 import { parseSignupAuthPath, trackSignupEvent, type SignupAuthPath } from '$lib/analytics/umami';
 import { dev } from '$app/environment';
 import { env } from '$env/dynamic/public';
-import { createOAuthClientMetadata } from './deployment';
+import { PUBLIC_APPVIEW_URL } from '$env/static/public';
+import { createClientAssertionFetch } from './client-assertion';
+import { createBrowserClientMetadata, type OAuthDeployment } from './deployment';
 import { isTransientOAuthFailure, reportOAuthDiagnostic } from './diagnostics';
 import { clearRefreshDeferred, markRefreshDeferred, wasRefreshDeferred } from './refresh-retry';
 import { BLUESKY_ENTRYWAY_URL } from './signup-hosts';
@@ -493,7 +495,7 @@ export function getOAuthClient(): NagiOAuthClient {
 		// 本番だけでなく preview(develop) でもサインインできるよう、client metadata は
 		// デプロイ先から組み立てる。ローカル開発だけは loopback client を使う。
 		clientMetadata: !localDevelopment
-			? createOAuthClientMetadata(__NAGI_OAUTH_DEPLOYMENT__, scope)
+			? createBrowserClientMetadata(__NAGI_OAUTH_DEPLOYMENT__, scope)
 			: {
 					client_id: `http://localhost?redirect_uri=${encodeURIComponent(`${origin}/oauth/callback`)}&scope=${encodeURIComponent(scope)}`,
 					client_name: 'Nagi (local development)',
@@ -507,9 +509,32 @@ export function getOAuthClient(): NagiOAuthClient {
 					dpop_bound_access_tokens: true,
 				},
 		handleResolver: BLUESKY_ENTRYWAY_URL,
+		...(!localDevelopment ? confidentialClientOptions(__NAGI_OAUTH_DEPLOYMENT__) : {}),
 		...localNetworkOptions(localDevelopment),
 	});
 	return oauthClient;
+}
+
+/** AppView の署名の口（API-49）。検証のときだけ PUBLIC_OAUTH_CLIENT_ASSERTION_URL で差し替える。 */
+export function clientAssertionUrl(
+	appviewUrl: string | undefined,
+	override: string | undefined,
+): string {
+	return (
+		override?.trim() ||
+		`${(appviewUrl || 'http://localhost:3002').replace(/\/+$/, '')}/api/oauth/client-assertion`
+	);
+}
+
+/** AUTH-24: 公開鍵を設定したデプロイだけ、認可サーバーへの要求に署名を足す。 */
+function confidentialClientOptions(deployment: OAuthDeployment) {
+	if (!deployment.clientJwks) return {};
+	return {
+		fetch: createClientAssertionFetch({
+			clientId: deployment.clientId,
+			assertionUrl: clientAssertionUrl(PUBLIC_APPVIEW_URL, env.PUBLIC_OAUTH_CLIENT_ASSERTION_URL),
+		}),
+	};
 }
 
 /**
