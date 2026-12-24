@@ -357,7 +357,7 @@ test('動画はサムネイルと再生ボタンで表示し、タップで hls.
 	await expect(frame.locator('.video-error')).toHaveCount(0);
 });
 
-test('ブラウザが読み込めない動画は、理由を添えて選び直してもらう（MEDIA-03, #519）', async ({
+test('ブラウザが読み込めない動画は、理由を添えて選び直してもらう（MEDIA-08, #519）', async ({
 	page,
 }) => {
 	const calls = await mockServices(page);

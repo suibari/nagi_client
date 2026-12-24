@@ -13,7 +13,7 @@ const failed = (reason?: VideoMetadataReason, mediaErrorCode?: number) => {
 	return render(VideoAttachmentEditor, { props: { video } }).body;
 };
 
-describe('VideoAttachmentEditor の読み込めない動画（MEDIA-03, #519）', () => {
+describe('VideoAttachmentEditor の読み込めない動画（MEDIA-08, #519）', () => {
 	it('読み込めなかった理由を文言で伝える', () => {
 		expect(failed('decode', 4)).toContain(
 			'この動画を読み込めませんでした。このブラウザでは再生できない形式の可能性があります（MediaError 4）',

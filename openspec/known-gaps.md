@@ -839,12 +839,15 @@ ChromiumのE2Eテストで、開くまで引かないこと・送るのが URI �
 
 ## カット編集した動画を読み込めない（issue #519）の確認境界
 
-確認：2026-12-23、change [name-video-read-failures](changes/name-video-read-failures/design.md)
+確認：2026-12-23、change [name-video-read-failures](changes/name-video-read-failures/design.md)。更新：2026-12-24、change [read-video-metadata-from-container](changes/read-video-metadata-from-container/design.md)
 
 - 報告：iPhoneの画面収録（HEVC）は送れるが、iPhoneでカット編集したものは「動画を確認中…」の後に「この動画を読み込めませんでした」になる（[MEDIA-03](specs/media-processing/spec.md#media-03)）。
+- 確定（2026-12-24、報告者の再試行）：出た文言は「読み込みが15秒以内に終わりませんでした」。デコードの失敗ではなく、ブラウザが15秒以内に `loadedmetadata` を返していない。未編集は送れ、カット編集したものだけが落ちる。編集前後ともHEVC。
 - 試した範囲：ffmpeg（libx265、`hvc1`）で、edit list付きのtrim（キーフレームの途中から切る）、moovが末尾、空のedit、edit list無しのtrim、負のcomposition offset、`hev1` タグ、回転メタデータ、timescale 600、fragmented MP4 を作り、PlaywrightのWebKit（Linux版、GStreamer）に読ませた。どれも長さと縦横を正しく返し、再現しなかった。Chromium（Playwright同梱）はHEVCをデコードできず（縦横が0）、比較に使えない。10bit（Main10・HLG）はLinux版WebKitが落ちたが、GStreamer側の問題で、iPhoneとは関係しない。
-- 未確認：iPhoneのSafari（AVFoundation）で実際に落ちる理由。4つの理由のどれで落ちたかは、この変更の後の文言で分かる。実ファイル（カット編集後の書き出し）と、iOSのバージョン、編集前後の長さ・大きさがあれば確定できる。
-- 残した項目：基準（15秒・長さ・縦横・デコード可否）は緩めていない。理由が分かってから判断する。
+- 対処（2026-12-24、[MEDIA-08](specs/media-processing/spec.md#media-08)）：要素の読み込み方をiOS向けにそろえ、要素が5秒以内に答えなければMP4・MOVのボックスから長さと縦横を読む。ffmpegで作ったHEVC（moov末尾のtrim、faststartのtrim、回転、fragmented、音声のみ）で、ボックスの値がffprobeと、PlaywrightのWebKit（Linux版）の要素の値と一致することを確かめた。
+- 未確認：iPhoneのSafari（AVFoundation）で時間切れになる原因。要素の読み込み方の変更で直るのか、ボックスの経路で通るのか、iPhone実機と実ファイルでは確かめていない。どちらで通ったかは画面では区別できない。
+- 再試行で確かめる境界：本番に入ったら、報告者にカット編集した動画をもう一度添付してもらう。①5秒ほどで送信へ進み、変換まで終われば解決。②送信後に「動画を変換できませんでした」になれば、ボックスは読めたが動画サービスが変換できない（ファイル自体の問題）。③まだ15秒で「読み込みが15秒以内に終わりませんでした」になれば、ボックスも読めていない（ボックス形式でない、壊れている、長さの無いfragmented MP4、ファイルを読み出せない）。③のときは実ファイルが要る。あわせてiOSのバージョンと、エラーまでの時間を聞く。
+- 残した項目：形式・300MB・10分の基準と、15秒・文言は変えていない。ボックスで通した動画は、送る前にブラウザでのデコードを確かめていない。
 
 ## CDN Requestsの削減（Vercel Analyticsの削除と静的ファイルのキャッシュ）の確認境界
 
