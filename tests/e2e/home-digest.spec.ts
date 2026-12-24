@@ -32,7 +32,7 @@ const post = (
 });
 const items = [
 	{
-		section: 'toViewer',
+		section: 'diary',
 		post: post(people[0], 'p1', 'このまえ教えてもらった店、行ってきたよ！ほんとにおいしかった'),
 	},
 	{
@@ -175,7 +175,7 @@ test.describe('pc', () => {
 		const sidebar = card(page, 'sidebar');
 		await expect(sidebar.getByText('おるすばんbotたん')).toBeVisible();
 		await expect(sidebar.getByRole('listitem')).toHaveCount(5);
-		await expect(sidebar.getByText('あなた宛て')).toBeVisible();
+		await expect(sidebar.getByText('3行日記')).toBeVisible();
 		await expect(sidebar.getByText('作品')).toBeVisible();
 		await expect(sidebar.getByText('ほか 3 件')).toBeVisible();
 		await expect(sidebar.getByRole('link', { name: /このまえ教えてもらった店/ })).toHaveAttribute(

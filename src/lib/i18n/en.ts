@@ -527,7 +527,6 @@ export const en: Messages = {
 	radioMore: 'See more',
 	homeDigestTitle: 'Bot-tan',
 	homeDigestLead: 'Bot-tan picked these from your home while you were away.',
-	homeDigestSectionToViewer: 'For you',
 	homeDigestSectionDiary: '3-line diary',
 	homeDigestSectionCreative: 'Creation',
 	homeDigestMore: ({ count }: { count: number }) => `+${count} more`,

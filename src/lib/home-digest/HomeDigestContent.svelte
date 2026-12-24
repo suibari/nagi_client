@@ -18,7 +18,6 @@
 	} = $props();
 
 	const sectionLabel: Record<Exclude<HomeDigestSection, 'main'>, () => string> = {
-		toViewer: () => m.homeDigestSectionToViewer(),
 		diary: () => m.homeDigestSectionDiary(),
 		creative: () => m.homeDigestSectionCreative(),
 	};

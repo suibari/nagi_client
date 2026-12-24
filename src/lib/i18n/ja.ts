@@ -545,7 +545,6 @@ export const ja = {
 	radioMore: 'もっと見る',
 	homeDigestTitle: 'おるすばんbotたん',
 	homeDigestLead: 'ホームを見ていないあいだの投稿から、botたんが選んでおいたよ。',
-	homeDigestSectionToViewer: 'あなた宛て',
 	homeDigestSectionDiary: '3行日記',
 	homeDigestSectionCreative: '作品',
 	homeDigestMore: ({ count }: { count: number }) => `ほか ${count} 件`,

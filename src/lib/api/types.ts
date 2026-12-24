@@ -620,8 +620,8 @@ export type RadioQuoteView = {
 	publishedAt: string;
 	unavailable?: boolean;
 };
-/** おるすばんbotたん（API-49）。別枠は toViewer・diary・creative、本枠は main。 */
-export type HomeDigestSection = 'toViewer' | 'diary' | 'creative' | 'main';
+/** おるすばんbotたん（API-49）。別枠は diary・creative、本枠は main。 */
+export type HomeDigestSection = 'diary' | 'creative' | 'main';
 export type HomeDigestItem = {
 	section: HomeDigestSection;
 	/** 代表の投稿。 */
