@@ -59,7 +59,18 @@ describe('detectComposerSuggestionToken', () => {
 		);
 	});
 
-	it('does not suggest after letters, digits (full-width too), a slash, or a colon (EMOJI-22)', () => {
+	it('detects a name right after completed :name: emoji written back to back (EMOJI-22)', () => {
+		expect(detectComposerSuggestionToken(':hoge::piyo', 11, options)).toEqual({
+			kind: 'emoji',
+			start: 6,
+			end: 11,
+			query: 'piyo',
+		});
+		for (const text of [':a::b::c', 'やったー:neko::ねこ', 'hello :party_hat::ne', '！:a::b'])
+			expect(detectComposerSuggestionToken(text, text.length, options)?.kind).toBe('emoji');
+	});
+
+	it('does not suggest after letters, digits (full-width too), a slash, or a bare colon (EMOJI-22)', () => {
 		for (const text of [
 			'１２:３０',
 			'１２:30',
@@ -67,7 +78,11 @@ describe('detectComposerSuggestionToken', () => {
 			'Ａ:cat',
 			'é:cat',
 			'a/:cat',
-			':neko::cat',
+			'::piyo',
+			'12::30',
+			'１２::３０',
+			'12:30::cat',
+			'word:hoge::piyo',
 			'ねこ:)',
 		])
 			expect(detectComposerSuggestionToken(text, text.length, options)).toBeUndefined();

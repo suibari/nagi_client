@@ -698,3 +698,16 @@ test('日本語の直後に日本語の検索語を打っても候補が出る�
 	await page.keyboard.press('Enter');
 	await expect(page.locator('.inline-edit')).toContainText('楽しかった:neko:');
 });
+
+test('確定した `:neko:` の直後に続けて `:ne` と打っても候補が出る（EMOJI-22）', async ({
+	page,
+}) => {
+	await mockSuggest(page);
+	const input = await openSuggest(page, ':ne');
+	await page.keyboard.press('Enter');
+	await expect(suggestPortal(page)).toHaveCount(0);
+	await input.pressSequentially(':ne');
+	await expect(suggestOption(page, 'neko')).toBeVisible();
+	await page.keyboard.press('Enter');
+	await expect(page.locator('.inline-edit')).toContainText(':neko::neko:');
+});
