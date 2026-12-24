@@ -544,7 +544,7 @@ export const ja = {
 	radioShareFailed: '共有できませんでした',
 	radioMore: 'もっと見る',
 	homeDigestTitle: 'おるすばんbotたん',
-	homeDigestLead: 'ホームを見ていないあいだの投稿から、botたんが選んでおいたよ。',
+	homeDigestLead: 'ホームを見ていないあいだの投稿から、botたんが選んでおきました。',
 	homeDigestSectionDiary: '3行日記',
 	homeDigestSectionCreative: '作品',
 	homeDigestMore: ({ count }: { count: number }) => `ほか ${count} 件`,
