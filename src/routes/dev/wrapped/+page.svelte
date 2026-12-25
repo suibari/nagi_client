@@ -60,6 +60,13 @@
 		emojis: [
 			{ emoji: '🎉', count: 50, weight: 3 },
 			{ emoji: '🙏', count: 33, weight: 3 },
+			// カスタム絵文字（解説とえもじずかんの詳細への入口。E2Eでは定義と解説を差し替える）。
+			{
+				emoji: ':neko:',
+				emojiUri: 'at://did:plc:emoji-maker/blue.moji.collection.item/neko',
+				count: 24,
+				weight: 3,
+			},
 			{ emoji: '☀', count: 20, weight: 3 },
 			{ emoji: '🍛', count: 11, weight: 3 },
 			{ emoji: '🐈', count: 9, weight: 3 },

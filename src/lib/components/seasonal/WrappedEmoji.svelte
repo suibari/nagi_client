@@ -4,15 +4,17 @@
 	import BluemojiMedia from '../BluemojiMedia.svelte';
 	import { mutedEmoji } from '$lib/emoji/hiddenEmoji';
 
-	/** ふりかえりの絵文字1つ。カスタム絵文字は定義を引いて画像で出し、引けなければ名前で出す。 */
-	let { item }: { item: WrappedEmojiView } = $props();
+	/**
+	 * ふりかえりの絵文字1つ。カスタム絵文字は定義を引いて画像で出し、引けなければ名前で出す。
+	 * 引けた定義は custom で親へ返す（解説の入口に使う）。
+	 */
+	let { item, custom = $bindable() }: { item: WrappedEmojiView; custom?: EmojiView } = $props();
 	// 以前の集計は異体字セレクタを外していた。文字表示が既定の1文字（☀ など）は絵文字として出す。
 	const glyph = $derived(
 		[...item.emoji].length === 1 && !/\p{Emoji_Presentation}/u.test(item.emoji)
 			? `${item.emoji}\uFE0F`
 			: item.emoji,
 	);
-	let custom = $state<EmojiView>();
 
 	$effect(() => {
 		const uri = item.emojiUri;
