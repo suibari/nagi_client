@@ -170,7 +170,7 @@
 				<div class="page-body">
 					<TranslateToggle uri={entry.uri} cid={entry.cid} text={entry.text} langs={entry.langs} />
 				</div>
-				<p class="signature">{botActor?.displayName ?? m.botBadge()}</p>
+				<p class="notebook-signature">{botActor?.displayName ?? m.botBadge()}</p>
 			</article>
 		{/key}
 		{#if onflip}
@@ -309,11 +309,6 @@
 	}
 	.page-body :global(.post-text) {
 		font-family: inherit;
-	}
-	.signature {
-		margin-top: var(--line-step);
-		text-align: end;
-		color: var(--ink-soft);
 	}
 	.turn-next {
 		animation: turn-next 0.32s ease-in;

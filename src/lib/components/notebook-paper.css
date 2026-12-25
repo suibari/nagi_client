@@ -59,6 +59,12 @@
 .notebook-paper > * {
 	position: relative;
 }
+/* 紙の末尾に右寄せで書く botたんの署名。 */
+.notebook-signature {
+	margin-top: var(--line-step);
+	text-align: end;
+	color: var(--ink-soft);
+}
 :root[data-theme='dark'] .notebook-paper {
 	--paper: #ece6d8;
 	--rule: #c4cfd8;

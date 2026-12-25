@@ -326,7 +326,10 @@
 	<section class="review notebook-paper">
 		<header class="review-head"><h3>{m.wrappedReviewTitle()}</h3></header>
 		{#if paragraphs.length}
-			{#each paragraphs as paragraph, i (i)}<p>{paragraph}</p>{/each}
+			<div class="review-body">
+				{#each paragraphs as paragraph, i (i)}<p>{paragraph}</p>{/each}
+			</div>
+			<p class="notebook-signature">{view.botActor?.displayName ?? m.botBadge()}</p>
 		{:else if view.preview && view.previewGeneration?.state === 'generating'}
 			<!-- 公開前プレビューの仮生成中（SEASON-28）。書けなかったときだけ「書けませんでした」にする。 -->
 			<p class="note generating">
@@ -664,13 +667,13 @@
 	.review-head {
 		margin-bottom: var(--line-step);
 	}
-	.review p {
+	.review-body p {
 		margin: 0;
 		line-height: var(--line-step);
 		white-space: pre-line;
 		overflow-wrap: anywhere;
 	}
-	.review p + p {
+	.review-body p + p {
 		margin-top: var(--line-step);
 	}
 	.review .note {
