@@ -3,6 +3,7 @@
 	import { i18n, m } from '$lib/i18n/i18n.svelte';
 	import { weekRange } from '$lib/seasonal/cloud';
 	import { CLOUD_EMOJI_PX, layoutEmojis } from '$lib/og/cloud';
+	import Spinner from '../Spinner.svelte';
 	import Icon from '../shell/Icon.svelte';
 	import WrappedBuzzwords from './WrappedBuzzwords.svelte';
 	import WrappedEmoji from './WrappedEmoji.svelte';
@@ -324,6 +325,11 @@
 		<header class="block-head"><h3>{m.wrappedReviewTitle()}</h3></header>
 		{#if paragraphs.length}
 			{#each paragraphs as paragraph, i (i)}<p>{paragraph}</p>{/each}
+		{:else if view.preview && view.previewGeneration?.state === 'generating'}
+			<!-- 公開前プレビューの仮生成中（SEASON-28）。書けなかったときだけ「書けませんでした」にする。 -->
+			<p class="note generating">
+				<Spinner size="sm" inline decorative />{m.wrappedReviewPreviewGenerating()}
+			</p>
 		{:else}
 			<p class="note">{m.wrappedReviewMissing()}</p>
 		{/if}
@@ -331,6 +337,11 @@
 </div>
 
 <style>
+	.note.generating {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+	}
 	.report {
 		display: grid;
 		gap: 16px;

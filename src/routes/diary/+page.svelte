@@ -15,7 +15,7 @@
 	import WrappedPanel from '$lib/components/seasonal/WrappedPanel.svelte';
 	import { isWrappedTabSeason } from '$lib/seasonal/calendar';
 	import { wrappedUnread } from '$lib/seasonal/notice.svelte';
-	import { seasonPreviewRequested } from '$lib/seasonal/preview';
+	import { seasonPreviewRefreshRequested, seasonPreviewRequested } from '$lib/seasonal/preview';
 	import Button from '$lib/components/Button.svelte';
 	import Spinner from '$lib/components/Spinner.svelte';
 	import { featureEnabled, featureSwitchesSettledFor } from '$lib/preferences/feature-switches';
@@ -203,7 +203,11 @@
 			<ChronicleTimeline did={$session.did} {displayName} {avatar} />
 		{:else if tab === 'wrapped'}
 			{#key $session}
-				<WrappedPanel did={$session.did} requestPreview={previewRequested} />
+				<WrappedPanel
+					did={$session.did}
+					requestPreview={previewRequested}
+					requestRefresh={seasonPreviewRefreshRequested(page.url)}
+				/>
 			{/key}
 		{:else}
 			<MonthlyActivity did={$session.did} bind:month bind:selected={selectedDate} {botActor} />

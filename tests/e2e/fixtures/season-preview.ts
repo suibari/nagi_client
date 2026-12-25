@@ -10,7 +10,7 @@ export const AFTER_HATSUNAGI = new Date('2027-01-02T10:00:00+09:00');
 
 const actor = (did: string) => ({ did, handle: 'preview.test', displayName: '運営プレビュー' });
 
-/** 結果の行がまだ無いときのプレビュー（集計だけの ready。総評・流行語大賞なし）。 */
+/** 結果の行がまだ無いときのプレビューの集計（ready）。総評・流行語大賞は wrappedGeneration で足す。 */
 export const wrappedView = (did: string) => ({
 	year: 2026,
 	actor: actor(did),
@@ -37,6 +37,31 @@ export const wrappedView = (did: string) => ({
 		{ emoji: '🐈', count: 9, weight: 1 },
 	],
 });
+
+export const GENERATED_AT = '2026-12-25T03:01:00.000Z';
+export const REVIEW = '合成の1年でした。カレーをつくった日のことを、botたんはよく覚えているよ。';
+export const BUZZWORD = '合成カレー';
+
+/** 仮生成（SEASON-28）の状態ごとの応答の差分。ready は総評と流行語大賞と生成日時を持つ。 */
+export const wrappedGeneration = {
+	generating: { previewGeneration: { state: 'generating' } },
+	regenerating: {
+		previewGeneration: { state: 'generating', generatedAt: GENERATED_AT },
+		review: REVIEW,
+		reviewLang: 'ja',
+		buzzwords: [{ term: BUZZWORD, comment: 'まいにち作りたくなる言葉だね。' }],
+		botActor: { did: 'did:plc:bot', handle: 'bot.test', displayName: 'botたん' },
+	},
+	ready: {
+		previewGeneration: { state: 'ready', generatedAt: GENERATED_AT },
+		review: REVIEW,
+		reviewLang: 'ja',
+		buzzwords: [{ term: BUZZWORD, comment: 'まいにち作りたくなる言葉だね。' }],
+		botActor: { did: 'did:plc:bot', handle: 'bot.test', displayName: 'botたん' },
+	},
+	failed: { previewGeneration: { state: 'failed' } },
+} as const;
+export type WrappedGenerationStep = keyof typeof wrappedGeneration;
 
 const paper = (title: string, items: [string, string, string][]) => ({
 	year: 2027,
@@ -78,7 +103,7 @@ const emptyBoard = (year: number, drawOpen: boolean) => ({
 	reservedSlots: [],
 });
 
-export type Call = { method: string; search: URLSearchParams; httpMethod: string };
+export type Call = { method: string; search: URLSearchParams; httpMethod: string; body?: string };
 
 /** 季節イベントの書き込み（シェア・既読・引く・結ぶ・PDS の控え）。プレビューでは1つも送らない。 */
 export const WRITE_METHODS =
@@ -88,15 +113,33 @@ export const WRITE_METHODS =
  * AppView の差し替え。サーバー側の境界（bot-tan-core の seasonPreview.ts）と同じく、
  * preview は「運営者が公開前に見る」ときだけ効き、それ以外は通常の応答にする。
  */
-export async function mockAppView(page: Page, { now, viewer }: { now: Date; viewer?: string }) {
+export async function mockAppView(
+	page: Page,
+	{
+		now,
+		viewer,
+		generation = ['generating', 'ready'],
+	}: {
+		now: Date;
+		viewer?: string;
+		/** プレビューの getWrapped が順に返す仮生成の状態。最後のものを繰り返す。 */
+		generation?: WrappedGenerationStep[];
+	},
+) {
 	const calls: Call[] = [];
+	let previewReads = 0;
 	const operator = viewer === OPERATOR;
 	const beforeWrapped = now.getTime() < Date.parse('2026-12-26T00:00:00+09:00');
 	const december = now.getTime() < Date.parse('2027-01-01T00:00:00+09:00');
 	await page.route('**/xrpc/**', async (route) => {
 		const url = new URL(route.request().url());
 		const method = url.pathname.split('/').pop() ?? '';
-		calls.push({ method, search: url.searchParams, httpMethod: route.request().method() });
+		calls.push({
+			method,
+			search: url.searchParams,
+			httpMethod: route.request().method(),
+			body: route.request().postData() ?? undefined,
+		});
 		const preview = url.searchParams.get('preview') === '1';
 		if (method === 'com.suibari.nagi.getPreferences')
 			return route.fulfill({
@@ -113,8 +156,13 @@ export async function mockAppView(page: Page, { now, viewer }: { now: Date; view
 			if (url.searchParams.get('actor') !== viewer)
 				return route.fulfill({ status: 404, json: { error: 'NotFound' } });
 			if (!beforeWrapped) return route.fulfill({ json: wrappedView(viewer!) });
-			if (preview && operator)
-				return route.fulfill({ json: { ...wrappedView(viewer!), preview: true } });
+			if (preview && operator) {
+				const step = generation[Math.min(previewReads, generation.length - 1)];
+				previewReads += 1;
+				return route.fulfill({
+					json: { ...wrappedView(viewer!), preview: true, ...wrappedGeneration[step] },
+				});
+			}
 			return route.fulfill({ status: 404, json: { error: 'NotFound' } });
 		}
 		if (method === 'com.suibari.nagi.getOmikujiBoard') {

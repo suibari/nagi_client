@@ -23,6 +23,7 @@
 
 {#if ready}
 	<a href="/diary?tab=wrapped&preview=1">Open wrapped preview</a>
+	<a href="/diary?tab=wrapped&preview=1&refresh=1">Regenerate wrapped preview</a>
 	<a href="/diary?tab=wrapped">Open wrapped</a>
 	<a href="/hatsunagi?preview=1">Open hatsunagi preview</a>
 	<a href="/hatsunagi">Open hatsunagi</a>

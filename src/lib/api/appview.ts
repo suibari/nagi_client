@@ -1137,13 +1137,15 @@ export const getWrapped = (
 	actor: string,
 	year?: number,
 	auth: 'optional' | 'required' | 'none' = 'optional',
-	{ preview = false }: { preview?: boolean } = {},
+	{ preview = false, refresh = false }: { preview?: boolean; refresh?: boolean } = {},
 ) => {
 	const lxm = 'com.suibari.nagi.getWrapped';
+	// refresh はプレビューの総評・流行語大賞の作り直し（SEASON-28）。preview と一緒のときだけ送る。
 	const query = new URLSearchParams({
 		actor,
 		...(year ? { year: String(year) } : {}),
 		...(preview ? { preview: '1' } : {}),
+		...(preview && refresh ? { refresh: '1' } : {}),
 	});
 	return call<WrappedView>(lxm, `/xrpc/${lxm}?${query}`, {}, auth);
 };

@@ -1,13 +1,23 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
+	import { replaceState } from '$app/navigation';
+	import { page } from '$app/state';
 	import { getWrapped, isAuthorizationError, putWrappedShare } from '$lib/api/appview';
 	import type { WrappedView } from '$lib/api/types';
-	import { i18n, m } from '$lib/i18n/i18n.svelte';
+	import { dateLocale, i18n, m } from '$lib/i18n/i18n.svelte';
 	import { wrappedYear } from '$lib/seasonal/calendar';
 	import { markSeasonalSeen } from '$lib/seasonal/notice.svelte';
-	import { isSeasonPreview } from '$lib/seasonal/preview';
+	import {
+		WRAPPED_PREVIEW_POLL_LIMIT_MS,
+		WRAPPED_PREVIEW_POLL_MS,
+		formatPreviewGeneratedAt,
+		isSeasonPreview,
+		withoutPreviewRefresh,
+		wrappedPreviewGenerating,
+	} from '$lib/seasonal/preview';
 	import { wrappedShareUrl } from '$lib/seasonal/wrapped';
 	import Button from '../Button.svelte';
+	import Spinner from '../Spinner.svelte';
 	import PermissionRefreshButton from '../PermissionRefreshButton.svelte';
 	import SeasonPreviewBanner from './SeasonPreviewBanner.svelte';
 	import ShareActions from '../share/ShareActions.svelte';
@@ -18,12 +28,19 @@
 	 * アクティビティの「ふりかえり」タブ（SEASON-06/07）。本人の結果を読み、シェアを切り替える。
 	 * demo を渡すと API を呼ばずにその結果を描く（開発用のデモページ）。
 	 * requestPreview は運営者の公開前プレビューを頼む（SEASON-28）。切り替えは応答の preview で決める。
+	 * requestRefresh はプレビューの総評・流行語大賞の作り直しを頼む。最初の取得で1回だけ送り、URL から消す。
 	 */
 	let {
 		did,
 		demo,
 		requestPreview = false,
-	}: { did: string; demo?: WrappedView; requestPreview?: boolean } = $props();
+		requestRefresh = false,
+	}: {
+		did: string;
+		demo?: WrappedView;
+		requestPreview?: boolean;
+		requestRefresh?: boolean;
+	} = $props();
 
 	// demo はデモページで最初に渡すだけで、あとから差し替えない。
 	let view = $state<WrappedView | undefined>(untrack(() => demo));
@@ -41,6 +58,10 @@
 		wrappedShareUrl(typeof location === 'undefined' ? '' : location.origin, did, year, i18n.locale),
 	);
 
+	// 仮生成を聞き直し始めた時刻と、聞き直しを諦めたか（SEASON-28）。
+	let pollStartedAt = 0;
+	let pollStopped = $state(false);
+
 	$effect(() => {
 		if (demo) return;
 		let active = true;
@@ -48,10 +69,15 @@
 		loading = true;
 		error = '';
 		needsAuth = false;
-		getWrapped(did, year, 'required', { preview: requestPreview })
+		pollStopped = false;
+		// 作り直しは最初の1回だけ。送ったら URL から消し、再読み込みや聞き直しで作り直さない。
+		const refresh = untrack(() => requestPreview && requestRefresh);
+		if (refresh) replaceState(withoutPreviewRefresh(page.url), page.state);
+		getWrapped(did, year, 'required', { preview: requestPreview, refresh })
 			.then((result) => {
 				if (!active) return;
 				view = result;
+				pollStartedAt = Date.now();
 			})
 			.catch((cause) => {
 				if (!active) return;
@@ -64,6 +90,44 @@
 		return () => {
 			active = false;
 		};
+	});
+
+	// プレビューの仮生成が書き終わるまで聞き直す（SEASON-28）。聞き直しは refresh を付けないので、
+	// サーバーは同じ生成を待つだけで作り直さない。書けた・書けなかった・聞けなかったら止める。
+	$effect(() => {
+		if (demo || pollStopped || !wrappedPreviewGenerating(view)) return;
+		if (Date.now() - pollStartedAt > WRAPPED_PREVIEW_POLL_LIMIT_MS) {
+			pollStopped = true;
+			return;
+		}
+		let active = true;
+		const timer = setTimeout(() => {
+			getWrapped(did, year, 'required', { preview: true })
+				.then((result) => {
+					if (active) view = result;
+				})
+				.catch(() => {
+					if (active) pollStopped = true;
+				});
+		}, WRAPPED_PREVIEW_POLL_MS);
+		return () => {
+			active = false;
+			clearTimeout(timer);
+		};
+	});
+
+	const generation = $derived(previewing ? view?.previewGeneration : undefined);
+	const generatedAt = $derived(formatPreviewGeneratedAt(generation?.generatedAt, dateLocale()));
+	const generationMessage = $derived.by(() => {
+		if (!generation) return '';
+		if (generation.state === 'generating') {
+			if (pollStopped) return m.wrappedPreviewPollStopped();
+			return generatedAt
+				? m.wrappedPreviewRegenerating({ at: generatedAt })
+				: m.wrappedPreviewGenerating();
+		}
+		if (generation.state === 'ready') return m.wrappedPreviewReady({ at: generatedAt });
+		return m.wrappedPreviewFailed();
 	});
 
 	// 結果を画面に出したら既読にする（未読の点を消す）。
@@ -108,6 +172,14 @@
 		<p class="status">{m.wrappedEmpty()}</p>
 	{:else if view}
 		<WrappedHeader {view} owner />
+		{#if generation}
+			<div class="preview-generation" data-state={generation.state} role="status">
+				{#if generation.state === 'generating' && !pollStopped}
+					<Spinner size="sm" inline decorative />
+				{/if}
+				<p>{generationMessage}</p>
+			</div>
+		{/if}
 		{#if !previewing}
 			<section class="share">
 				{#if view.shared}
@@ -203,5 +275,22 @@
 		margin: 0;
 		color: var(--danger);
 		font-size: 0.85rem;
+	}
+	.preview-generation {
+		display: flex;
+		align-items: center;
+		gap: 0.6rem;
+		padding: 0.6rem 0.85rem;
+		border: 1px solid var(--line);
+		border-radius: var(--radius-m, 12px);
+		background: var(--bg-raised);
+		font-size: 0.85rem;
+		line-height: 1.6;
+	}
+	.preview-generation p {
+		margin: 0;
+	}
+	.preview-generation[data-state='failed'] {
+		border-color: var(--danger);
 	}
 </style>

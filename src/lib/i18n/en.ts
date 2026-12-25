@@ -2551,6 +2551,17 @@ export const en: Messages = {
 	wrappedShareText: (p: { year: number }) => `My ${p.year} on Nagi`,
 	wrappedLoadError: "Couldn't load the year in review",
 	seasonPreviewBanner: 'This is a preview before release. You can’t share or save anything here.',
+	wrappedReviewPreviewGenerating: 'Generating a draft review…',
+	wrappedPreviewGenerating:
+		'Generating a draft review and Feel-Good Word of the Year. The stats are shown first.',
+	wrappedPreviewRegenerating: (p: { at: string }) =>
+		`Regenerating the review and Feel-Good Word of the Year. Showing the previous draft (${p.at}) for now.`,
+	wrappedPreviewReady: (p: { at: string }) =>
+		`The review and Feel-Good Word of the Year are a draft for preview (generated ${p.at}). They will be generated again at release.`,
+	wrappedPreviewPollStopped:
+		'We lost track of the draft generation. Please reload the page in a little while.',
+	wrappedPreviewFailed:
+		'The draft review and Feel-Good Word of the Year could not be generated, so only the stats are shown. To try again, open the page with &refresh=1 added to the URL.',
 	wrappedNotFound: "This year in review isn't available.",
 	wrappedNeedsAuth: 'To see your year in review, Nagi needs updated permissions.',
 	wrappedProfileButton: (p: { year: number }) => `See ${p.year} in review`,
