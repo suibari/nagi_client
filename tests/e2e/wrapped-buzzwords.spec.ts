@@ -58,61 +58,64 @@ test('シェアした画面にも同じ大賞と一言を出す', async ({ page 
 const buzzSection = (page: import('@playwright/test').Page) =>
 	page.locator('section', { has: page.getByRole('heading', { name: '全肯定流行語大賞' }) });
 
-test('代表ポストのある言葉は、大賞もノミネートも元の投稿へのリンクにする', async ({ page }) => {
+test('代表ポストのある言葉は、言葉の下に「元のポストを見る」リンクを添える', async ({ page }) => {
 	await page.goto('/dev/wrapped');
 	const section = buzzSection(page);
-	const grand = section.getByRole('link', { name: '「ぬか床」の元の投稿を見る' });
-	await expect(grand).toHaveText('「ぬか床」');
+	// 言葉そのものはリンクにしない。
+	await expect(section.locator('.term a')).toHaveCount(0);
+	await expect(section.getByRole('link')).toHaveCount(3);
+	await expect(section.getByRole('link', { name: '元のポストを見る' })).toHaveCount(3);
+	const grand = section.locator('.grand').getByRole('link');
+	await expect(grand).toHaveText('元のポストを見る');
+	await expect(grand).toHaveAccessibleName('「ぬか床」の元のポストを見る');
 	await expect(grand).toHaveAttribute('href', '/thread/did:plc:wrapped-preview/3lnukadoko000');
 	await expect(grand).not.toHaveAttribute('target', /.+/);
 	await expect(grand).toHaveCSS('text-decoration-line', 'underline');
 	await expect(
-		section.getByRole('link', { name: '「プリン会議」の元の投稿を見る' }),
+		section.getByRole('link', { name: '「プリン会議」の元のポストを見る' }),
 	).toHaveAttribute('href', '/thread/did:plc:wrapped-preview/3lpurinkaigi0');
-	await expect(section.getByRole('link', { name: '「それな〜」の元の投稿を見る' })).toHaveAttribute(
-		'href',
-		'/thread/did:plc:wrapped-preview/3lsorenaaaaa0',
+	await expect(
+		section.getByRole('link', { name: '「それな〜」の元のポストを見る' }),
+	).toHaveAttribute('href', '/thread/did:plc:wrapped-preview/3lsorenaaaaa0');
+	// リンクは各語の直後（言葉と選評のあいだ）に置く。
+	await expect(section.locator('.nominees li').first().locator('.term + a.post-link')).toHaveCount(
+		1,
 	);
-	// リンクにしても、言葉の大きさと色の階層（大賞はアクセント色で大きく）は変えない。
-	const [grandTerm, nomineeTerm] = await Promise.all([
-		section.locator('.grand .term a').evaluate((a) => getComputedStyle(a).fontSize),
-		section
-			.locator('.nominees .term a')
-			.first()
-			.evaluate((a) => getComputedStyle(a).fontSize),
-	]);
-	expect(parseFloat(grandTerm)).toBeGreaterThan(parseFloat(nomineeTerm));
+	await expect(section.locator('.grand .term + a.post-link')).toHaveCount(1);
 	await expect(section).not.toContainText(/\d/);
 	await grand.click();
 	await expect(page).toHaveURL(/\/thread\/did:plc:wrapped-preview\/3lnukadoko000$/);
 });
 
-test('代表ポストの無い旧結果は、リンクにせず今までどおり文字で出す', async ({ page }) => {
+test('代表ポストの無い旧結果は、リンクを出さず言葉も文字だけで出す', async ({ page }) => {
 	await page.goto('/dev/wrapped?buzz=legacy');
 	const section = buzzSection(page);
 	await expect(section.getByText('「ぬか床」', { exact: true })).toBeVisible();
 	await expect(section.getByText('「プリン会議」', { exact: true })).toBeVisible();
 	await expect(section.getByRole('link')).toHaveCount(0);
+	await expect(section.getByText('元のポストを見る')).toHaveCount(0);
 });
 
-test('シェアした画面・プレビューでも言葉を元の投稿へのリンクにする', async ({ page }) => {
+test('シェアした画面・プレビューでも「元のポストを見る」リンクを添える', async ({ page }) => {
 	for (const url of ['/dev/wrapped?view=shared', '/dev/wrapped?preview=1']) {
 		await page.goto(url);
+		const section = buzzSection(page);
+		await expect(section.locator('.term a')).toHaveCount(0);
 		await expect(
-			buzzSection(page).getByRole('link', { name: '「ぬか床」の元の投稿を見る' }),
+			section.getByRole('link', { name: '「ぬか床」の元のポストを見る' }),
 		).toHaveAttribute('href', '/thread/did:plc:wrapped-preview/3lnukadoko000');
 	}
 });
 
 test.describe('英語表示', () => {
 	test.use({ locale: 'en-US' });
-	test('リンクの目的を英語で読み上げる', async ({ page }) => {
+	test('リンクの文言と読み上げを英語にする', async ({ page }) => {
 		await page.goto('/dev/wrapped?view=shared');
 		const section = page.locator('section', {
 			has: page.getByRole('heading', { name: 'Feel-Good Word of the Year' }),
 		});
-		await expect(
-			section.getByRole('link', { name: 'View the original post for 「ぬか床」' }),
-		).toHaveText('「ぬか床」');
+		const link = section.locator('.grand').getByRole('link');
+		await expect(link).toHaveText('See the original post');
+		await expect(link).toHaveAccessibleName('See the original post for 「ぬか床」');
 	});
 });

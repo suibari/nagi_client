@@ -12,18 +12,22 @@
 	const nominees = $derived(buzzwords.slice(1));
 </script>
 
-{#snippet term(item: WrappedBuzzwordView)}
+{#snippet postLink(item: WrappedBuzzwordView)}
 	{@const href = buzzwordPostHref(item.postUri)}
-	{@const text = quoteBuzzword(item.term)}
-	{#if href}<a {href} aria-label={m.wrappedBuzzwordPostAria({ term: text })}>{text}</a
-		>{:else}{text}{/if}
+	{#if href}<a
+			class="post-link"
+			{href}
+			aria-label={m.wrappedBuzzwordPostAria({ term: quoteBuzzword(item.term) })}
+			>{m.wrappedBuzzwordPostLink()}</a
+		>{/if}
 {/snippet}
 
 <section class="block">
 	<header class="block-head"><h3>{m.wrappedBuzzwordsTitle()}</h3></header>
 	<div class="grand">
 		<span class="label">{m.wrappedBuzzwordGrand()}</span>
-		<p class="term">{@render term(grand)}</p>
+		<p class="term">{quoteBuzzword(grand.term)}</p>
+		{@render postLink(grand)}
 		<div class="say">
 			<!-- 話し手は botたんのアバター画像で示す。取れなかったときは汎用アイコンで代えず、出さない。 -->
 			{#if botActor?.avatar}<span class="bot" aria-hidden="true"><Avatar actor={botActor} /></span
@@ -36,7 +40,8 @@
 			{#each nominees as item (item.term)}
 				<li>
 					<span class="label small">{m.wrappedBuzzwordNominee()}</span>
-					<p class="term small">{@render term(item)}</p>
+					<p class="term small">{quoteBuzzword(item.term)}</p>
+					{@render postLink(item)}
 					<p class="comment">{item.comment}</p>
 				</li>
 			{/each}
@@ -98,15 +103,16 @@
 		font-size: 1.375rem;
 		color: var(--text-strong);
 	}
-	/* 文字の大きさと色は言葉の階層のまま、下線でリンクと分かるようにする。 */
-	.term a {
+	/* 言葉の直下に添える。文字は選評より小さく、下線でリンクと示す。 */
+	.post-link {
+		font-size: 0.8125rem;
+		color: var(--accent-strong);
 		text-decoration: underline;
-		text-decoration-thickness: 0.06em;
-		text-underline-offset: 0.18em;
+		text-underline-offset: 3px;
 		border-radius: 4px;
 	}
-	.term a:hover {
-		text-decoration-thickness: 0.12em;
+	.post-link:hover {
+		text-decoration-thickness: 2px;
 	}
 	.say {
 		display: flex;
