@@ -2529,6 +2529,7 @@ export const en: Messages = {
 	wrappedBuzzwordGrand: 'Grand prize',
 	wrappedBuzzwordNominee: 'Nominee',
 	wrappedBuzzwordsNote: 'Bot-tan picked the most characteristic words from the happy posts',
+	wrappedBuzzwordPostAria: (p: { term: string }) => `View the original post for ${p.term}`,
 	wrappedEmojisTitle: 'Emoji you used often',
 	wrappedEmojisNote: 'Counted from the emoji in your posts and the reactions you sent',
 	wrappedCount: (p: { count: number }) => `${p.count}×`,

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { ActorView, WrappedBuzzwordView } from '$lib/api/types';
 	import { m } from '$lib/i18n/i18n.svelte';
+	import { buzzwordPostHref, quoteBuzzword } from '$lib/seasonal/buzzwords';
 	import Avatar from '../Avatar.svelte';
 
 	/** 全肯定流行語大賞（SEASON-25）。先頭が大賞。回数・順位の数字は出さない。 */
@@ -9,18 +10,20 @@
 
 	const grand = $derived(buzzwords[0]);
 	const nominees = $derived(buzzwords.slice(1));
-	// 日本語の言葉は「」、それ以外は “” で囲む。
-	const quote = (term: string) =>
-		/[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Han}]/u.test(term)
-			? `「${term}」`
-			: `“${term}”`;
 </script>
+
+{#snippet term(item: WrappedBuzzwordView)}
+	{@const href = buzzwordPostHref(item.postUri)}
+	{@const text = quoteBuzzword(item.term)}
+	{#if href}<a {href} aria-label={m.wrappedBuzzwordPostAria({ term: text })}>{text}</a
+		>{:else}{text}{/if}
+{/snippet}
 
 <section class="block">
 	<header class="block-head"><h3>{m.wrappedBuzzwordsTitle()}</h3></header>
 	<div class="grand">
 		<span class="label">{m.wrappedBuzzwordGrand()}</span>
-		<p class="term">{quote(grand.term)}</p>
+		<p class="term">{@render term(grand)}</p>
 		<div class="say">
 			<!-- 話し手は botたんのアバター画像で示す。取れなかったときは汎用アイコンで代えず、出さない。 -->
 			{#if botActor?.avatar}<span class="bot" aria-hidden="true"><Avatar actor={botActor} /></span
@@ -33,7 +36,7 @@
 			{#each nominees as item (item.term)}
 				<li>
 					<span class="label small">{m.wrappedBuzzwordNominee()}</span>
-					<p class="term small">{quote(item.term)}</p>
+					<p class="term small">{@render term(item)}</p>
 					<p class="comment">{item.comment}</p>
 				</li>
 			{/each}
@@ -94,6 +97,16 @@
 	.term.small {
 		font-size: 1.375rem;
 		color: var(--text-strong);
+	}
+	/* 文字の大きさと色は言葉の階層のまま、下線でリンクと分かるようにする。 */
+	.term a {
+		text-decoration: underline;
+		text-decoration-thickness: 0.06em;
+		text-underline-offset: 0.18em;
+		border-radius: 4px;
+	}
+	.term a:hover {
+		text-decoration-thickness: 0.12em;
 	}
 	.say {
 		display: flex;

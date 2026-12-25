@@ -54,3 +54,65 @@ test('シェアした画面にも同じ大賞と一言を出す', async ({ page 
 	await expect(section.getByText(/大賞に選んだよ/)).toBeVisible();
 	await expect(page.getByRole('heading', { name: '週ごとの気分' })).toHaveCount(0);
 });
+
+const buzzSection = (page: import('@playwright/test').Page) =>
+	page.locator('section', { has: page.getByRole('heading', { name: '全肯定流行語大賞' }) });
+
+test('代表ポストのある言葉は、大賞もノミネートも元の投稿へのリンクにする', async ({ page }) => {
+	await page.goto('/dev/wrapped');
+	const section = buzzSection(page);
+	const grand = section.getByRole('link', { name: '「ぬか床」の元の投稿を見る' });
+	await expect(grand).toHaveText('「ぬか床」');
+	await expect(grand).toHaveAttribute('href', '/thread/did:plc:wrapped-preview/3lnukadoko000');
+	await expect(grand).not.toHaveAttribute('target', /.+/);
+	await expect(grand).toHaveCSS('text-decoration-line', 'underline');
+	await expect(
+		section.getByRole('link', { name: '「プリン会議」の元の投稿を見る' }),
+	).toHaveAttribute('href', '/thread/did:plc:wrapped-preview/3lpurinkaigi0');
+	await expect(section.getByRole('link', { name: '「それな〜」の元の投稿を見る' })).toHaveAttribute(
+		'href',
+		'/thread/did:plc:wrapped-preview/3lsorenaaaaa0',
+	);
+	// リンクにしても、言葉の大きさと色の階層（大賞はアクセント色で大きく）は変えない。
+	const [grandTerm, nomineeTerm] = await Promise.all([
+		section.locator('.grand .term a').evaluate((a) => getComputedStyle(a).fontSize),
+		section
+			.locator('.nominees .term a')
+			.first()
+			.evaluate((a) => getComputedStyle(a).fontSize),
+	]);
+	expect(parseFloat(grandTerm)).toBeGreaterThan(parseFloat(nomineeTerm));
+	await expect(section).not.toContainText(/\d/);
+	await grand.click();
+	await expect(page).toHaveURL(/\/thread\/did:plc:wrapped-preview\/3lnukadoko000$/);
+});
+
+test('代表ポストの無い旧結果は、リンクにせず今までどおり文字で出す', async ({ page }) => {
+	await page.goto('/dev/wrapped?buzz=legacy');
+	const section = buzzSection(page);
+	await expect(section.getByText('「ぬか床」', { exact: true })).toBeVisible();
+	await expect(section.getByText('「プリン会議」', { exact: true })).toBeVisible();
+	await expect(section.getByRole('link')).toHaveCount(0);
+});
+
+test('シェアした画面・プレビューでも言葉を元の投稿へのリンクにする', async ({ page }) => {
+	for (const url of ['/dev/wrapped?view=shared', '/dev/wrapped?preview=1']) {
+		await page.goto(url);
+		await expect(
+			buzzSection(page).getByRole('link', { name: '「ぬか床」の元の投稿を見る' }),
+		).toHaveAttribute('href', '/thread/did:plc:wrapped-preview/3lnukadoko000');
+	}
+});
+
+test.describe('英語表示', () => {
+	test.use({ locale: 'en-US' });
+	test('リンクの目的を英語で読み上げる', async ({ page }) => {
+		await page.goto('/dev/wrapped?view=shared');
+		const section = page.locator('section', {
+			has: page.getByRole('heading', { name: 'Feel-Good Word of the Year' }),
+		});
+		await expect(
+			section.getByRole('link', { name: 'View the original post for 「ぬか床」' }),
+		).toHaveText('「ぬか床」');
+	});
+});

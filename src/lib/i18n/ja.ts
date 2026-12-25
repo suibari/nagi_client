@@ -2550,6 +2550,7 @@ export const ja = {
 	wrappedBuzzwordGrand: '大賞',
 	wrappedBuzzwordNominee: 'ノミネート',
 	wrappedBuzzwordsNote: 'うれしい気持ちの投稿から、らしさの出る言葉をbotたんが選びました',
+	wrappedBuzzwordPostAria: (p: { term: string }) => `${p.term}の元の投稿を見る`,
 	wrappedEmojisTitle: 'よく使った絵文字',
 	wrappedEmojisNote: '投稿の絵文字と、送ったリアクションをあわせて数えています',
 	wrappedCount: (p: { count: number }) => `${p.count}回`,
