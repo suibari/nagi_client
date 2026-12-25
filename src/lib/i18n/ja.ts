@@ -2570,6 +2570,18 @@ export const ja = {
 	wrappedShareFailed: 'シェアの設定を変えられませんでした',
 	wrappedShareText: (p: { year: number }) => `Nagiの${p.year}年のふりかえり`,
 	wrappedLoadError: 'ふりかえりを読み込めませんでした',
+	seasonPreviewBanner: '公開前のプレビューです。シェアや保存はできません。',
+	wrappedReviewPreviewGenerating: '総評を仮に生成しています。',
+	wrappedPreviewGenerating:
+		'総評と全肯定流行語大賞を仮に生成しています。先に集計を表示しています。',
+	wrappedPreviewRegenerating: (p: { at: string }) =>
+		`総評と全肯定流行語大賞を作り直しています。いまは前回（${p.at}）の仮生成を表示しています。`,
+	wrappedPreviewReady: (p: { at: string }) =>
+		`総評と全肯定流行語大賞は公開前の仮生成です（${p.at} に生成）。公開時にはあらためて生成します。`,
+	wrappedPreviewPollStopped:
+		'仮生成の状態を確認できなくなりました。しばらくしてから再読み込みしてください。',
+	wrappedPreviewFailed:
+		'総評と全肯定流行語大賞を仮に生成できませんでした。集計だけを表示しています。作り直すには、URL に &refresh=1 を付けて開いてください。',
 	wrappedNotFound: 'このふりかえりは見られません。',
 	wrappedNeedsAuth: 'ふりかえりを見るには、Nagiの権限の更新が必要です。',
 	wrappedProfileButton: (p: { year: number }) => `${p.year}年のふりかえりを見る`,
@@ -2603,6 +2615,7 @@ export const ja = {
 	hatsunagiTiedBy: (p: { name: string }) => `${p.name}さんが結んだおみくじ`,
 	hatsunagiKnotAria: (p: { name: string }) => `${p.name}さんのおみくじ`,
 	hatsunagiMineKnotAria: 'あなたのおみくじ',
+	hatsunagiSampleKnotAria: '見本のおみくじ',
 	hatsunagiMutedKnotAria: 'ミュートしている人のおみくじ',
 	hatsunagiMutedBody: 'ミュートしている人のおみくじのため表示していません。',
 	hatsunagiUnavailableKnotAria: '表示できないおみくじ',

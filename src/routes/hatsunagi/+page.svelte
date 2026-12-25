@@ -1,6 +1,7 @@
 <script lang="ts">
-	import { tick } from 'svelte';
+	import { tick, untrack } from 'svelte';
 	import { get } from 'svelte/store';
+	import { page } from '$app/state';
 	import {
 		ApiRequestError,
 		drawOmikuji,
@@ -23,12 +24,18 @@
 	import OmikujiPaper from '$lib/components/seasonal/OmikujiPaper.svelte';
 	import OmikujiRope from '$lib/components/seasonal/OmikujiRope.svelte';
 	import OmikujiShake from '$lib/components/seasonal/OmikujiShake.svelte';
+	import SeasonPreviewBanner from '$lib/components/seasonal/SeasonPreviewBanner.svelte';
 	import { omikujiNumber } from '$lib/seasonal/omikuji';
 	import { m } from '$lib/i18n/i18n.svelte';
 	import { mutes } from '$lib/mute/mutes.svelte';
 	import { oauthReady, session, type OAuthSession } from '$lib/oauth/session.svelte';
 	import { omikujiYear } from '$lib/seasonal/calendar';
 	import { markSeasonalSeen } from '$lib/seasonal/notice.svelte';
+	import {
+		hatsunagiPreviewYear,
+		isSeasonPreview,
+		seasonPreviewRequested,
+	} from '$lib/seasonal/preview';
 
 	/** 初凪（SEASON-08〜12）。最初の年より前は、紐だけを描いて開始を案内する。 */
 	const FIRST_YEAR = 2027;
@@ -62,6 +69,12 @@
 	let unfold = $state(false);
 	let loadVersion = 0;
 	let openVersion = 0;
+	// 公開前プレビュー（SEASON-28）。
+	const previewYear = untrack(() =>
+		seasonPreviewRequested(page.url) ? hatsunagiPreviewYear() : undefined,
+	);
+	let previewing = $state(false);
+	let previewDrawn = $state(false);
 
 	const mine = $derived(board.mine);
 	const choosing = $derived(
@@ -82,10 +95,37 @@
 		}
 	}
 
+	/** プレビューを頼み、運営者として返ってきたら true。それ以外は通常の表示へ戻す。 */
+	async function loadPreview(viewer: OAuthSession): Promise<boolean> {
+		if (previewYear === undefined) return false;
+		const version = ++loadVersion;
+		try {
+			const result = await getOmikujiBoard(previewYear, { preview: true });
+			if (version !== loadVersion || get(session) !== viewer) return true;
+			if (!isSeasonPreview(result)) return false;
+			// 書き込みへ進まないよう、引ける・自分の紙がある状態は受け取らない。
+			board = { ...result, drawOpen: false, mine: undefined };
+			previewing = true;
+			return true;
+		} catch {
+			// 運営者でなければサーバーは未来の年を断る。通常の表示のままにする。
+			return version !== loadVersion || get(session) !== viewer;
+		}
+	}
+
+	async function start(viewer: OAuthSession | null) {
+		if (viewer && (await loadPreview(viewer))) return;
+		if (get(session) !== viewer) return;
+		if (viewer && !notStarted && year === omikujiYear()) void markSeasonalSeen('hatsunagi', year);
+		await load();
+	}
+
 	$effect(() => {
 		if (!$oauthReady) return;
-		if ($session && !notStarted && year === omikujiYear()) void markSeasonalSeen('hatsunagi', year);
+		const viewer = $session;
 		board = emptyBoard;
+		previewing = false;
+		previewDrawn = false;
 		opened = undefined;
 		selected = undefined;
 		pendingMine = undefined;
@@ -96,7 +136,7 @@
 		unfold = false;
 		actionError = '';
 		loadError = '';
-		void load();
+		void untrack(() => start(viewer));
 		return () => {
 			loadVersion++;
 			openVersion++;
@@ -104,7 +144,7 @@
 	});
 	// 解説は引いた直後に書かれるので、書き終わるまで少しずつ取り直す。
 	$effect(() => {
-		if (mine?.paper.commentStatus !== 'writing') return;
+		if (previewing || mine?.paper.commentStatus !== 'writing') return;
 		const timer = setTimeout(() => void load(), 4_000);
 		return () => clearTimeout(timer);
 	});
@@ -115,9 +155,18 @@
 	}
 
 	let pendingMine: OmikujiBoardView['mine'];
+	/** プレビューの「引く」。API を呼ばず、見本の紙で箱を振る演出から紙を開くまでを再生する。 */
+	function drawPreview() {
+		if (!board.previewPaper || shaking) return;
+		previewDrawn = false;
+		unfold = false;
+		drawnNumber = omikujiNumber(board.previewPaper.title);
+		shaking = true;
+	}
+
 	async function draw() {
 		const viewer = get(session);
-		if (!viewer || busy) return;
+		if (!viewer || busy || previewing) return;
 		busy = true;
 		actionError = '';
 		drawnNumber = undefined;
@@ -138,6 +187,11 @@
 
 	function revealPaper() {
 		shaking = false;
+		if (previewing) {
+			previewDrawn = true;
+			unfold = true;
+			return;
+		}
 		if (!pendingMine) return;
 		board = { ...board, mine: pendingMine };
 		pendingMine = undefined;
@@ -145,7 +199,7 @@
 	}
 
 	async function saveRecord(viewer: OAuthSession, recordYear: number, slot: number) {
-		if (get(session) !== viewer) return;
+		if (get(session) !== viewer || previewing) return;
 		try {
 			await createOmikujiRecord(recordYear, slot);
 			if (get(session) !== viewer) return;
@@ -160,7 +214,7 @@
 
 	async function tie() {
 		const viewer = get(session);
-		if (!viewer || busy || selected === undefined) return;
+		if (!viewer || busy || selected === undefined || previewing) return;
 		busy = true;
 		actionError = '';
 		let tied = false;
@@ -201,6 +255,10 @@
 	async function open(knot: OmikujiKnotView) {
 		const viewer = get(session);
 		const version = ++openVersion;
+		if (previewing && knot.dummy) {
+			opened = knot.paper ? { paper: knot.paper } : { unavailable: true };
+			return;
+		}
 		if (knot.unavailable) {
 			opened = { unavailable: true };
 			return;
@@ -215,7 +273,7 @@
 		}
 		opened = { actor: knot.actor };
 		try {
-			const result = await getOmikuji(knot.actor.did, year);
+			const result = await getOmikuji(knot.actor.did, board.year);
 			if (get(session) !== viewer || version !== openVersion) return;
 			opened =
 				'muted' in result
@@ -245,10 +303,25 @@
 
 <PageHeader title={m.hatsunagiTitle()} />
 <div class="page">
+	{#if previewing}
+		<SeasonPreviewBanner />
+	{/if}
 	<p class="lead">{m.hatsunagiIntro()}</p>
 
 	<section class="status" aria-live="polite">
-		{#if notStarted}
+		{#if previewing}
+			{#if previewDrawn && board.previewPaper}
+				<OmikujiPaper paper={board.previewPaper} {unfold} />
+			{/if}
+			{#if board.previewPaper}
+				<Button
+					variant={previewDrawn ? 'secondary' : 'primary'}
+					size={previewDrawn ? 'md' : 'lg'}
+					disabled={shaking}
+					onclick={drawPreview}>{m.hatsunagiDraw()}</Button
+				>
+			{/if}
+		{:else if notStarted}
 			<p>{m.hatsunagiNotStarted()}</p>
 		{:else if loadError}
 			<p role="alert">{loadError}</p>

@@ -1494,6 +1494,20 @@ export type WrappedView = {
 	people?: WrappedPersonView[];
 	review?: string;
 	reviewLang?: 'ja' | 'en';
+	/** 運営者の公開前プレビュー（SEASON-28）。true のときは shared が常に false。 */
+	preview?: boolean;
+	/**
+	 * プレビューで仮に書く総評・流行語大賞の状態（SEASON-28）。結果の行がまだ無いプレビューにだけ付く。
+	 * 書けたものは review / buzzwords に入る（作り直し中は前の結果）。
+	 */
+	previewGeneration?: WrappedPreviewGenerationView;
+};
+
+/** generating: 書いている（作り直し中を含む） / ready: 書けた / failed: 書けなかった（集計だけ）。 */
+export type WrappedPreviewGenerationView = {
+	state: 'generating' | 'ready' | 'failed';
+	/** 書き終えた時刻（ISO 8601）。作り直し中は前の結果の時刻。 */
+	generatedAt?: string;
 };
 
 /** 項目と、その欄に書く botたんの一言（SEASON-10）。 */
@@ -1525,6 +1539,9 @@ export type OmikujiKnotView = {
 	actor?: ActorView;
 	muted?: boolean;
 	unavailable?: boolean;
+	/** プレビュー（SEASON-28）の見本の結び目。actor を持たず、紙を同梱する。 */
+	dummy?: boolean;
+	paper?: OmikujiPaperView;
 };
 export type OmikujiMineView = {
 	paper: OmikujiPaperView;
@@ -1542,6 +1559,10 @@ export type OmikujiBoardView = {
 	knots: OmikujiKnotView[];
 	reservedSlots: number[];
 	mine?: OmikujiMineView;
+	/** 運営者の公開前プレビュー（SEASON-28）。true のときは drawOpen が false で mine を持たない。 */
+	preview?: boolean;
+	/** プレビューで「引く」と出る紙の見本。 */
+	previewPaper?: OmikujiPaperView;
 };
 
 /** botたんの通常の返事の長さ（PROFILE-02）。 */

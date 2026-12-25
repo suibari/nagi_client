@@ -1137,9 +1137,16 @@ export const getWrapped = (
 	actor: string,
 	year?: number,
 	auth: 'optional' | 'required' | 'none' = 'optional',
+	{ preview = false, refresh = false }: { preview?: boolean; refresh?: boolean } = {},
 ) => {
 	const lxm = 'com.suibari.nagi.getWrapped';
-	const query = new URLSearchParams({ actor, ...(year ? { year: String(year) } : {}) });
+	// refresh はプレビューの総評・流行語大賞の作り直し（SEASON-28）。preview と一緒のときだけ送る。
+	const query = new URLSearchParams({
+		actor,
+		...(year ? { year: String(year) } : {}),
+		...(preview ? { preview: '1' } : {}),
+		...(preview && refresh ? { refresh: '1' } : {}),
+	});
 	return call<WrappedView>(lxm, `/xrpc/${lxm}?${query}`, {}, auth);
 };
 export const putWrappedShare = (year: number, shared: boolean) =>
@@ -1150,9 +1157,15 @@ export const putWrappedShare = (year: number, shared: boolean) =>
 		'required',
 	);
 /** 初凪の紐（SEASON-11）。公開情報なので、権限不足なら公開の取得へ落とす。 */
-export const getOmikujiBoard = (year?: number) => {
+export const getOmikujiBoard = (year?: number, { preview = false }: { preview?: boolean } = {}) => {
 	const lxm = 'com.suibari.nagi.getOmikujiBoard';
-	const path = `/xrpc/${lxm}${year ? `?year=${year}` : ''}`;
+	const query = new URLSearchParams({
+		...(year ? { year: String(year) } : {}),
+		...(preview ? { preview: '1' } : {}),
+	});
+	const path = `/xrpc/${lxm}${query.size ? `?${query}` : ''}`;
+	// プレビュー（SEASON-28）は運営者の認証が要るので、公開の取得へ落とさない。
+	if (preview) return call<OmikujiBoardView>(lxm, path, {}, 'required');
 	return get(session)
 		? withPublicFallback<OmikujiBoardView>(lxm, path)
 		: call<OmikujiBoardView>(lxm, path, {}, 'none');

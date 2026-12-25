@@ -199,31 +199,43 @@
 
 **理由と制約**：紹介と仕組みの説明を別の文言にして並べると、英語では「ここで引いて結ぶ」が2度出る。言語ごとに区切りの扱いも違うため、段落ごと1つの文言にした。折りたたむと説明を必要とする初見の人が開かないため、常に見せ、その分文量を絞ってモバイルで操作が押し出されすぎないようにした。日本語の利用者は初詣を知っているので1文にとどめた。おみくじを結ぶ意味は地域や神社、運勢によって異なり、悪い運勢を置いていくとする説明もあるため、英語の紹介は「多くの人が」「〜として」と幅を持たせて書いた。OGPと共有画像は変えていない（[add-hatsunagi-culture-note](../../changes/archive/2026-12-19-add-hatsunagi-culture-note/proposal.md)）。
 
+### D20: 公開前のプレビューはサーバーのDID判定で開き、クライアントは応答だけで切り替える
+
+**課題**：ふりかえり（12月26日0時公開）と初凪（1月1日公開）は、本番のデータで見た目と中身を公開前に確かめる手段がなかった。開発用のデモページは見本のデータしか描けない。
+
+**採用判断**：運営者だけが、イベントのページに `?preview=1` を付けた直接URLから公開前の中身を見られるようにした（2026-12-25、[SEASON-28](spec.md#season-28)）。運営者かどうかはAppView（`NAGI_SEASON_PREVIEW_DIDS`、別リポジトリの `services/seasonPreview.ts`）が認証した閲覧者のDIDで決める。クライアントは `?preview=1` を取得APIの `preview` へ渡し、応答の `preview: true` だけを見てプレビューに切り替える。URLの読み取りは `src/lib/seasonal/preview.ts`、帯は `SeasonPreviewBanner.svelte` にまとめ、今後のイベントも同じものを使う。
+
+**理由と制約**：クライアントは公開物なので、運営者のDIDや判定を持たせると誰でも読めて、書き換えれば中身を要求できるように見える。境界をサーバーに置けば、URLを知った人が付けても通常の応答（公開前のふりかえりは404、初凪の翌年は400）しか返らない。クライアントがURLだけでバナーを出すと、運営者でない人にも存在をにおわせるので、応答を待って決める。プレビュー中は既読を送らない。サーバーは今の年の既読を受け付けるため、送ると公開後の未読の点が消える。初凪は抽選の行や控えを作れないので、サーバーが見本の紙（`previewPaper`）と見本の結び目（`dummy`）を返し、演出は手元だけで再生する。初凪のプレビューを頼むのは、サーバーが開くのと同じJSTの12月のうちだけで、年は翌年を指定する。公開の取得へは落とさない（運営者の認証が要る）。ゲストは運営者になりえないので頼まない。運営者でない人は翌年の指定が400になり、クライアントはそのまま開始前の表示に戻す。入口をタブやメニューに出さないのは、通常の利用者の見え方を一切変えないためである。
+
+**追加の判断（ふりかえりの仮生成、2026-12-25）**：集計だけでは総評と流行語大賞の出来を公開前に確かめられないため、ふりかえりのプレビューでも仮に生成する。生成とキャッシュは別リポジトリの nagi_bot_server（`wrappedPreviewCache.ts`）のメモリだけに置き、DBにもPDSにも書かない（再起動で消えてよい）。AppViewのAPIは2本あるので、AppViewのメモリで覚えると生成が二重に走り、作り直しの結果が片方にしか載らない。キーは本人のDID×年で、生成は本番と同じ材料と関数を使う（プロンプトや選び方を二重に持たない）。`getWrapped` は集計を待たせずに返し、`previewGeneration`（`generating` / `ready` / `failed` と `generatedAt`）を添える。クライアントは `generating` のあいだだけ5秒ごとに `preview=1` だけで取得し直し、`ready` / `failed` で止める（35分で諦める。サーバーも30分で失敗にする）。取得し直しで作り直さないのはサーバーの single-flight と失敗の記憶で保証し、クライアントは `refresh=1` を最初の1回だけ送ってURLから消す。作り直しのあいだはサーバーが前の結果を返すので、画面は空にならない。失敗したら集計だけを出し、作り直しは運営者が `refresh=1` で頼むときだけにする（無限に再試行しない）。公開時刻を過ぎるとプレビューの経路自体が閉じ、仮生成も捨てるので、本番の結果に混ざらない。
+
 ## 実装の入口
 
-アドベントカレンダー・ふりかえり・初凪の暦・画面・状態管理・共有画像の実装である。AppView・botたんの側は別リポジトリ（bsky-affirmative-bot）の `queries/advent.ts`・`services/deleteAccountData.ts`・`NagiAdventWorker.ts`・`nagiAdventOrnaments.ts`・`nagiAdventPresents.ts`・`bot_brain/generateAdventPresent.ts`・`shared-configs/adventOrnaments.ts`・`queries/wrapped.ts`・`queries/omikuji.ts`・`NagiWrappedFeature.ts`・`NagiSeasonalWorker.ts`・`shared-configs/seasonalEvents.ts`・`wrappedStats.ts`・`wrappedBuzzword.ts`（流行語大賞の材料と、拾った言葉のまとめ）・`bot_brain/generateWrappedBuzzwords.ts`（拾う・選ぶ・選評）にある。
+アドベントカレンダー・ふりかえり・初凪の暦・画面・状態管理・共有画像の実装である。AppView・botたんの側は別リポジトリ（bsky-affirmative-bot）の `queries/advent.ts`・`services/deleteAccountData.ts`・`NagiAdventWorker.ts`・`nagiAdventOrnaments.ts`・`nagiAdventPresents.ts`・`bot_brain/generateAdventPresent.ts`・`shared-configs/adventOrnaments.ts`・`queries/wrapped.ts`・`queries/omikuji.ts`・`NagiWrappedFeature.ts`・`NagiSeasonalWorker.ts`・`shared-configs/seasonalEvents.ts`・`wrappedStats.ts`・`wrappedBuzzword.ts`（流行語大賞の材料と、拾った言葉のまとめ）・`bot_brain/generateWrappedBuzzwords.ts`（拾う・選ぶ・選評）・`services/seasonPreview.ts`（公開前プレビューの運営者判定）・`nagi_bot_server/wrappedPreviewCache.ts`（ふりかえりの仮生成のメモリのキャッシュ）にある。
 
-| ファイル                                                                                                                         | 探す処理・責務                             |
-| -------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
-| [src/lib/advent/advent.ts](../../../src/lib/advent/advent.ts)                                                                    | 公開日・参照年・メニュー期間などの暦       |
-| [src/lib/advent/notice.svelte.ts](../../../src/lib/advent/notice.svelte.ts)                                                      | 既読・開封状態とメニューの通知             |
-| [src/routes/advent/+page.svelte](../../../src/routes/advent/+page.svelte)                                                        | カレンダーの画面                           |
-| [src/lib/components/AdventCalendar.svelte](../../../src/lib/components/AdventCalendar.svelte)                                    | カレンダー表示                             |
-| [src/lib/components/AdventTree.svelte](../../../src/lib/components/AdventTree.svelte)                                            | ツリーの飾りとホバーの名刺                 |
-| [src/lib/components/AdventOrnaments.svelte](../../../src/lib/components/AdventOrnaments.svelte)                                  | みんなの飾り・名前の吹き出し               |
-| [src/lib/components/AdventMutedDialog.svelte](../../../src/lib/components/AdventMutedDialog.svelte)                              | 伏せた日（ミュート・表示できない）の案内   |
-| [og/cards/advent-card.tsx](../../../og/cards/advent-card.tsx)                                                                    | 季節カードの共有画像                       |
-| [src/lib/seasonal/calendar.ts](../../../src/lib/seasonal/calendar.ts)                                                            | ふりかえり・初凪の暦                       |
-| [src/lib/seasonal/notice.svelte.ts](../../../src/lib/seasonal/notice.svelte.ts)                                                  | ふりかえり・初凪の既読とメニューの点       |
-| [src/lib/components/seasonal/WrappedPanel.svelte](../../../src/lib/components/seasonal/WrappedPanel.svelte)                      | アクティビティの「ふりかえり」タブとシェア |
-| [src/lib/components/seasonal/WrappedReport.svelte](../../../src/lib/components/seasonal/WrappedReport.svelte)                    | ふりかえりの中身（グラフ・絵文字・総評）   |
-| [src/lib/components/seasonal/WrappedBuzzwords.svelte](../../../src/lib/components/seasonal/WrappedBuzzwords.svelte)              | 全肯定流行語大賞（大賞・ノミネートと一言） |
-| [src/lib/components/seasonal/WrappedPeople.svelte](../../../src/lib/components/seasonal/WrappedPeople.svelte)                    | よく関わった人のアバター（本人だけ）       |
-| [src/routes/wrapped/[did]/[year]/+page.svelte](../../../src/routes/wrapped/[did]/[year]/+page.svelte)                            | シェアしたふりかえりの公開ページ           |
-| [src/routes/hatsunagi/+page.svelte](../../../src/routes/hatsunagi/+page.svelte)                                                  | 初凪のページ（紹介・引く・結ぶ）           |
-| [src/lib/components/seasonal/OmikujiRope.svelte](../../../src/lib/components/seasonal/OmikujiRope.svelte)                        | 段で重なる紐と結び目                       |
-| [src/routes/hatsunagi/[did]/+page.svelte](../../../src/routes/hatsunagi/[did]/+page.svelte)                                      | おみくじ1枚の公開ページ                    |
-| [og/cards/wrapped-card.tsx](../../../og/cards/wrapped-card.tsx)・[og/cards/omikuji-card.tsx](../../../og/cards/omikuji-card.tsx) | ふりかえりとおみくじの共有画像             |
+| ファイル                                                                                                                         | 探す処理・責務                                                                                  |
+| -------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| [src/lib/advent/advent.ts](../../../src/lib/advent/advent.ts)                                                                    | 公開日・参照年・メニュー期間などの暦                                                            |
+| [src/lib/advent/notice.svelte.ts](../../../src/lib/advent/notice.svelte.ts)                                                      | 既読・開封状態とメニューの通知                                                                  |
+| [src/routes/advent/+page.svelte](../../../src/routes/advent/+page.svelte)                                                        | カレンダーの画面                                                                                |
+| [src/lib/components/AdventCalendar.svelte](../../../src/lib/components/AdventCalendar.svelte)                                    | カレンダー表示                                                                                  |
+| [src/lib/components/AdventTree.svelte](../../../src/lib/components/AdventTree.svelte)                                            | ツリーの飾りとホバーの名刺                                                                      |
+| [src/lib/components/AdventOrnaments.svelte](../../../src/lib/components/AdventOrnaments.svelte)                                  | みんなの飾り・名前の吹き出し                                                                    |
+| [src/lib/components/AdventMutedDialog.svelte](../../../src/lib/components/AdventMutedDialog.svelte)                              | 伏せた日（ミュート・表示できない）の案内                                                        |
+| [og/cards/advent-card.tsx](../../../og/cards/advent-card.tsx)                                                                    | 季節カードの共有画像                                                                            |
+| [src/lib/seasonal/calendar.ts](../../../src/lib/seasonal/calendar.ts)                                                            | ふりかえり・初凪の暦                                                                            |
+| [src/lib/seasonal/notice.svelte.ts](../../../src/lib/seasonal/notice.svelte.ts)                                                  | ふりかえり・初凪の既読とメニューの点                                                            |
+| [src/lib/seasonal/preview.ts](../../../src/lib/seasonal/preview.ts)                                                              | 公開前プレビューの `?preview=1`・`refresh=1` の読み取り、応答の判定、仮生成の聞き直しと生成日時 |
+| [src/lib/components/seasonal/SeasonPreviewBanner.svelte](../../../src/lib/components/seasonal/SeasonPreviewBanner.svelte)        | 公開前プレビューの共通の帯                                                                      |
+| [src/lib/components/seasonal/WrappedPanel.svelte](../../../src/lib/components/seasonal/WrappedPanel.svelte)                      | アクティビティの「ふりかえり」タブとシェア                                                      |
+| [src/lib/components/seasonal/WrappedReport.svelte](../../../src/lib/components/seasonal/WrappedReport.svelte)                    | ふりかえりの中身（グラフ・絵文字・総評）                                                        |
+| [src/lib/components/seasonal/WrappedBuzzwords.svelte](../../../src/lib/components/seasonal/WrappedBuzzwords.svelte)              | 全肯定流行語大賞（大賞・ノミネートと一言）                                                      |
+| [src/lib/components/seasonal/WrappedPeople.svelte](../../../src/lib/components/seasonal/WrappedPeople.svelte)                    | よく関わった人のアバター（本人だけ）                                                            |
+| [src/routes/wrapped/[did]/[year]/+page.svelte](../../../src/routes/wrapped/[did]/[year]/+page.svelte)                            | シェアしたふりかえりの公開ページ                                                                |
+| [src/routes/hatsunagi/+page.svelte](../../../src/routes/hatsunagi/+page.svelte)                                                  | 初凪のページ（紹介・引く・結ぶ）                                                                |
+| [src/lib/components/seasonal/OmikujiRope.svelte](../../../src/lib/components/seasonal/OmikujiRope.svelte)                        | 段で重なる紐と結び目                                                                            |
+| [src/routes/hatsunagi/[did]/+page.svelte](../../../src/routes/hatsunagi/[did]/+page.svelte)                                      | おみくじ1枚の公開ページ                                                                         |
+| [og/cards/wrapped-card.tsx](../../../og/cards/wrapped-card.tsx)・[og/cards/omikuji-card.tsx](../../../og/cards/omikuji-card.tsx) | ふりかえりとおみくじの共有画像                                                                  |
 
 ## 出典と変更時の扱い
 
