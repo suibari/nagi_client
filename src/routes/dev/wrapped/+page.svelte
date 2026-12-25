@@ -10,6 +10,7 @@
 	 * 同じフォルダに demo.local.json（getWrapped の本人向け応答）があればそれを、無ければ見本を描く。
 	 * ?view=shared でシェアした画面（回数なし）を出す。
 	 * ?buzz=one で流行語大賞を大賞だけ、?buzz=none で流行語大賞なし（SEASON-25）にする。
+	 * ?buzz=legacy で代表ポスト（postUri）の無い旧結果にする。
 	 * ?review=long で長い総評、?review=none で総評なしにする。
 	 * ?preview=1 で公開前プレビュー（SEASON-28）の応答、?preview=generating で仮生成中にする。
 	 */
@@ -43,16 +44,19 @@
 		buzzwords: [
 			{
 				term: 'ぬか床',
+				postUri: 'at://did:plc:wrapped-preview/com.suibari.nagi.post/3lnukadoko000',
 				comment:
 					'「ぬか床」は、野菜を漬けるために毎日かき混ぜて育てるぬかのことだよ。毎朝お世話しては「今日の子は酸っぱめ」って報告してたね。ぬか床を「子」と呼ぶ愛情たっぷりの言い方がくすっとくるから、大賞に選んだよ！おめでとう！',
 			},
 			{
 				term: 'プリン会議',
+				postUri: 'at://did:plc:wrapped-preview/com.suibari.nagi.post/3lpurinkaigi0',
 				comment:
 					'「プリン会議」は、おやつにどのプリンを食べるか決める、あなただけの会議のことだね。コンビニのプリンを並べて真剣に悩むようすが楽しかったから選んだよ🍮',
 			},
 			{
 				term: 'それな〜',
+				postUri: 'at://did:plc:wrapped-preview/com.suibari.nagi.post/3lsorenaaaaa0',
 				comment:
 					'「それな〜」は、のんびり全力で同意するときの口ぐせだね。推しの新曲や友だちの名言に、まっさきに乗っかるときに使ってたよ。ゆるい語尾に共感がにじんでいるから選んだよ！',
 			},
@@ -90,7 +94,13 @@
 	const owner = $derived<WrappedView>({
 		...base,
 		buzzwords:
-			buzz === 'none' ? undefined : buzz === 'one' ? base.buzzwords?.slice(0, 1) : base.buzzwords,
+			buzz === 'none'
+				? undefined
+				: buzz === 'one'
+					? base.buzzwords?.slice(0, 1)
+					: buzz === 'legacy'
+						? base.buzzwords?.map(({ term, comment }) => ({ term, comment }))
+						: base.buzzwords,
 		botActor: buzz === 'none' ? undefined : base.botActor,
 		review:
 			reviewMode === 'none' || previewMode === 'generating'
