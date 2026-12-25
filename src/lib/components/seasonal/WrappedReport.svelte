@@ -1,4 +1,6 @@
 <script lang="ts">
+	import '@fontsource/klee-one/400.css';
+	import '../notebook-paper.css';
 	import type { WrappedView, WrappedWeekView } from '$lib/api/types';
 	import { i18n, m } from '$lib/i18n/i18n.svelte';
 	import { weekRange } from '$lib/seasonal/cloud';
@@ -321,10 +323,13 @@
 		<WrappedPeople {people} {narrow} />
 	{/if}
 
-	<section class="block review">
-		<header class="block-head"><h3>{m.wrappedReviewTitle()}</h3></header>
+	<section class="review notebook-paper">
+		<header class="review-head"><h3>{m.wrappedReviewTitle()}</h3></header>
 		{#if paragraphs.length}
-			{#each paragraphs as paragraph, i (i)}<p>{paragraph}</p>{/each}
+			<div class="review-body">
+				{#each paragraphs as paragraph, i (i)}<p>{paragraph}</p>{/each}
+			</div>
+			<p class="notebook-signature">{view.botActor?.displayName ?? m.botBadge()}</p>
 		{:else if view.preview && view.previewGeneration?.state === 'generating'}
 			<!-- 公開前プレビューの仮生成中（SEASON-28）。書けなかったときだけ「書けませんでした」にする。 -->
 			<p class="note generating">
@@ -654,15 +659,25 @@
 		box-shadow: 0 4px 12px rgba(20, 30, 40, 0.08);
 	}
 
-	/* 総評 */
-	.review p {
-		margin: 0 0 12px;
-		line-height: 1.9;
-		color: var(--text);
-		white-space: pre-line;
+	/* 総評（日記と同じ罫線の紙。余白は行送りの倍数にして文字を罫線に載せる） */
+	.review h3 {
+		font-weight: 400;
+		line-height: var(--line-step);
 	}
-	.review p:last-child {
-		margin-bottom: 0;
+	.review-head {
+		margin-bottom: var(--line-step);
+	}
+	.review-body p {
+		margin: 0;
+		line-height: var(--line-step);
+		white-space: pre-line;
+		overflow-wrap: anywhere;
+	}
+	.review-body p + p {
+		margin-top: var(--line-step);
+	}
+	.review .note {
+		margin: 0;
 	}
 
 	@media (max-width: 520px) {

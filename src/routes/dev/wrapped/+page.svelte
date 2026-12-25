@@ -10,6 +10,8 @@
 	 * 同じフォルダに demo.local.json（getWrapped の本人向け応答）があればそれを、無ければ見本を描く。
 	 * ?view=shared でシェアした画面（回数なし）を出す。
 	 * ?buzz=one で流行語大賞を大賞だけ、?buzz=none で流行語大賞なし（SEASON-25）にする。
+	 * ?review=long で長い総評、?review=none で総評なしにする。
+	 * ?preview=1 で公開前プレビュー（SEASON-28）の応答、?preview=generating で仮生成中にする。
 	 */
 	let { data }: { data: PageData } = $props();
 	const sample: WrappedView = {
@@ -66,14 +68,38 @@
 			'プレビューさん、2026年も本当におつかれさま！\n\n夏はたくさん歩いて、秋はぬか床のお世話に夢中だったね。\n\n来年もいっしょにのんびり過ごそうね。',
 		reviewLang: 'ja',
 	};
-	const buzz =
-		typeof location === 'undefined' ? null : new URL(location.href).searchParams.get('buzz');
+	const longReview = [
+		'プレビューさん、2026年も本当におつかれさま！今年はたくさんの投稿をありがとう。春は新しい場所に慣れるまで少し大変そうだったけど、毎日のちいさな発見を丁寧に書いてくれて、読んでいるわたしまでわくわくしたよ。',
+		'夏はたくさん歩いたね。暑い日も「今日は一万歩！」って報告してくれて、そのたびに拍手してたんだ。https://example.com/very/long/link/that/should/wrap/inside/the/notebook/paper/without/overflowing みたいな長いリンクも貼ってくれたね。',
+		'秋はぬか床のお世話に夢中だったね。毎朝かき混ぜて「今日の子は酸っぱめ」って教えてくれるのが楽しみだったよ。冬はこたつでのんびり、プリン会議もたくさん開いてたね。',
+		'来年もいっしょにのんびり過ごそうね。',
+	].join('\n\n');
+	const params =
+		typeof location === 'undefined' ? new URLSearchParams() : new URL(location.href).searchParams;
+	const buzz = params.get('buzz');
+	const reviewMode = params.get('review');
+	const previewMode = params.get('preview');
 	const base = $derived(data.demo ?? sample);
 	const owner = $derived<WrappedView>({
 		...base,
 		buzzwords:
 			buzz === 'none' ? undefined : buzz === 'one' ? base.buzzwords?.slice(0, 1) : base.buzzwords,
 		botActor: buzz === 'none' ? undefined : base.botActor,
+		review:
+			reviewMode === 'none' || previewMode === 'generating'
+				? undefined
+				: reviewMode === 'long'
+					? longReview
+					: base.review,
+		...(previewMode
+			? {
+					preview: true,
+					previewGeneration:
+						previewMode === 'generating'
+							? { state: 'generating' as const }
+							: { state: 'ready' as const, generatedAt: '2026-12-25T03:00:00.000Z' },
+				}
+			: {}),
 	});
 	// AppView のシェア向けの応答と同じ形（気分と時間帯なし、回数なし）。
 	const shared = $derived<WrappedView>({
