@@ -31,6 +31,17 @@ export const BOT_AUTOMATION_SECTIONS: BotAutomationSection[] = [
 		],
 	},
 	{
+		id: 'home',
+		title: m.botAutomationGroupHome,
+		items: [
+			{
+				key: 'homeDigest',
+				label: m.botAutomationHomeDigest,
+				description: m.botAutomationHomeDigestHelp,
+			},
+		],
+	},
+	{
 		id: 'writing',
 		title: m.botAutomationGroupWriting,
 		items: [

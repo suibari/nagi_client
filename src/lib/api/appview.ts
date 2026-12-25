@@ -52,6 +52,8 @@ import type {
 	ProfilePage,
 	ProfileReactionPage,
 	RadioTrackResponse,
+	HomeDigest,
+	HomeDigestResponse,
 	RadioHistoryResponse,
 	PreferencesView,
 	ReactionView,
@@ -647,6 +649,23 @@ export const getRadioHistory = (cursor?: string) => {
 		'required',
 	);
 };
+export const getHomeDigest = () =>
+	call<HomeDigestResponse>(
+		'com.suibari.nagi.getHomeDigest',
+		'/xrpc/com.suibari.nagi.getHomeDigest',
+		{},
+		'required',
+	);
+export const ackHomeDigest = (digest: Pick<HomeDigest, 'digestId' | 'coveredUntil'>) =>
+	call<Record<string, never>>(
+		'com.suibari.nagi.ackHomeDigest',
+		'/xrpc/com.suibari.nagi.ackHomeDigest',
+		{
+			method: 'POST',
+			body: JSON.stringify({ digestId: digest.digestId, coveredUntil: digest.coveredUntil }),
+		},
+		'required',
+	);
 export const markRadioSeen = (slotKey: string) =>
 	call<{ lastSeenSlotKey: string }>(
 		'com.suibari.nagi.markRadioSeen',

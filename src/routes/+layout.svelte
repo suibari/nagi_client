@@ -55,6 +55,7 @@
 	import { feedTabs } from '$lib/feed-tabs/feed-tabs.svelte';
 	import { tagFavorites } from '$lib/tag-favorites/tag-favorites.svelte';
 	import WelcomeTutorialHost from '$lib/components/WelcomeTutorialHost.svelte';
+	import HomeDigestSetupHost from '$lib/home-digest/HomeDigestSetupHost.svelte';
 	import EmojiExplanationLayer from '$lib/components/EmojiExplanationLayer.svelte';
 	import EmojiCardDialogHost from '$lib/components/EmojiCardDialogHost.svelte';
 	import { blueskyBridgeOffer } from '$lib/bluesky-bridge/offer.svelte';
@@ -70,6 +71,7 @@
 	import { startZenkatsuNotice } from '$lib/zenkatsu/notice';
 	import { startCardDrawNotice } from '$lib/cards/draw-notice.svelte';
 	import { startRadioNotice } from '$lib/radio/radio.svelte';
+	import { startHomeDigestNotice } from '$lib/home-digest/home-digest.svelte';
 	import { startAdventNotice } from '$lib/advent/notice.svelte';
 	import { startSeasonalNotice } from '$lib/seasonal/notice.svelte';
 	import { startSpaceLiveNotice } from '$lib/space/live-notice';
@@ -252,6 +254,7 @@
 		const stopAnnouncementClock = announcementCenter.startClock();
 		const stopSound = startSound();
 		const stopRadioNotice = startRadioNotice();
+		const stopHomeDigestNotice = startHomeDigestNotice();
 		const stopZenkatsuNotice = startZenkatsuNotice();
 		const stopCardDrawNotice = startCardDrawNotice();
 		const stopChronicleNotice = startChronicleNotice();
@@ -286,6 +289,7 @@
 			stopAnnouncementClock();
 			stopSound();
 			stopRadioNotice();
+			stopHomeDigestNotice();
 			stopZenkatsuNotice();
 			stopCardDrawNotice();
 			stopChronicleNotice();
@@ -397,6 +401,8 @@
 {#if $session}
 	<PostModal />
 	<WelcomeTutorialHost />
+	<!-- おるすばんbotたんの準備（PROFILE-27）。お知らせのリンクから開く。 -->
+	<HomeDigestSetupHost />
 	<!-- 記念日はその日しか来ないので、どの画面にいても受け取れるよう常駐させる。 -->
 	<AnniversaryCardHost />
 {:else if $oauthReady}
