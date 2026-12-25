@@ -193,6 +193,10 @@ test.describe('初凪', () => {
 		await page.waitForTimeout(500);
 		expect(reads(calls, 'getOmikuji')).toEqual([]);
 		expect(writes(calls)).toEqual([]);
+		// 応答に自分の紙が混ざっていても、おみくじの控えは読みも書きもしない。
+		expect(
+			calls.filter((c) => (c.search.get('collection') ?? c.body ?? '').includes('omikuji')),
+		).toEqual([]);
 	});
 
 	test('運営者以外は preview=1 でも開始前の案内のまま', async ({ page }) => {

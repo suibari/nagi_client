@@ -48,7 +48,11 @@ import {
 	createEmojiComment,
 	deleteEmojiComment,
 	EMOJI_COMMENT,
+	createOmikujiRecord,
+	omikujiRecordNeedsPaper,
+	syncOmikujiRecordPaper,
 } from './records';
+import type { OmikujiPaperView } from '$lib/api/types';
 import { languagePreferences } from '$lib/i18n/languagePreferences.svelte';
 
 const reply = {
@@ -898,5 +902,181 @@ describe('emoji guide comments (EMOJI-20・API-43)', () => {
 
 	it('removes comments in the full data deletion', () => {
 		expect(NAGI_ACCOUNT_DATA_COLLECTIONS).toContain(EMOJI_COMMENT);
+	});
+});
+
+describe('omikuji paper in the record', () => {
+	const items = [
+		{
+			key: 'love',
+			labelJa: '恋愛',
+			labelEn: 'Love',
+			commentJa: '合成の一言',
+			commentEn: 'Synthetic',
+		},
+		{ key: 'work', labelJa: '仕事', labelEn: 'Work' },
+	];
+	const writing: OmikujiPaperView = {
+		year: 2027,
+		title: '合成大吉',
+		items: items.map(({ key, labelJa, labelEn }) => ({ key, labelJa, labelEn })),
+		commentStatus: 'writing',
+	};
+	const ready: OmikujiPaperView = {
+		...writing,
+		items,
+		commentJa: '合成の締め',
+		commentEn: 'Synthetic closing',
+		commentStatus: 'ready',
+	};
+	const uri = `at://${did}/com.suibari.nagi.omikuji/2027`;
+	const stored = (value: Record<string, unknown>) =>
+		getRecord.mockResolvedValue({ data: { uri, cid: 'bafyold', value } });
+
+	beforeEach(() => {
+		getRecord.mockReset();
+		putRecord.mockReset();
+		ensureRecord.mockReset();
+		ensureRecord.mockResolvedValue({});
+		putRecord.mockResolvedValue({ data: { uri, cid: 'bafynew' } });
+	});
+
+	it('writes the title, items and the comments with the tie', async () => {
+		await createOmikujiRecord(2027, 3, ready);
+		const call = putRecord.mock.calls[0][0];
+		expect(call).toMatchObject({
+			collection: 'com.suibari.nagi.omikuji',
+			rkey: '2027',
+			validate: false,
+		});
+		expect(call.record).toEqual({
+			$type: 'com.suibari.nagi.omikuji',
+			year: 2027,
+			slot: 3,
+			createdAt: expect.any(String),
+			title: '合成大吉',
+			items,
+			commentJa: '合成の締め',
+			commentEn: 'Synthetic closing',
+		});
+		expect(call.record).not.toHaveProperty('commentStatus');
+		expect(ensureRecord).toHaveBeenCalledWith(uri, 'bafynew', expect.anything());
+	});
+
+	it('writes only the title and items while the comments are still being written', async () => {
+		await createOmikujiRecord(2027, 3, writing);
+		const record = putRecord.mock.calls[0][0].record;
+		expect(record.title).toBe('合成大吉');
+		expect(record.items).toEqual(writing.items);
+		expect(record).not.toHaveProperty('commentJa');
+		expect(record).not.toHaveProperty('commentEn');
+	});
+
+	it('compares only the paper fields', () => {
+		const base = { year: 2027, slot: 3, createdAt: '2027-01-01T00:00:00.000Z' };
+		expect(omikujiRecordNeedsPaper(base, writing)).toBe(true);
+		expect(
+			omikujiRecordNeedsPaper({ ...base, title: '合成大吉', items: writing.items }, writing),
+		).toBe(false);
+		expect(
+			omikujiRecordNeedsPaper({ ...base, title: '合成大吉', items: writing.items }, ready),
+		).toBe(true);
+		expect(
+			omikujiRecordNeedsPaper({ ...base, title: '書き換えた', items: writing.items }, writing),
+		).toBe(true);
+		expect(
+			omikujiRecordNeedsPaper(
+				{
+					...base,
+					title: '合成大吉',
+					items: [...items].reverse(),
+					commentJa: '合成の締め',
+					commentEn: 'Synthetic closing',
+				},
+				ready,
+			),
+		).toBe(true);
+	});
+
+	it('does not write when the record already has the same paper', async () => {
+		stored({
+			$type: 'com.suibari.nagi.omikuji',
+			year: 2027,
+			slot: 3,
+			createdAt: '2027-01-01T00:00:00.000Z',
+			title: '合成大吉',
+			items,
+			commentJa: '合成の締め',
+			commentEn: 'Synthetic closing',
+		});
+		await expect(syncOmikujiRecordPaper(ready)).resolves.toBe('unchanged');
+		expect(putRecord).not.toHaveBeenCalled();
+		expect(ensureRecord).not.toHaveBeenCalled();
+	});
+
+	it('adds the comments that arrived later and keeps year, slot and createdAt', async () => {
+		stored({
+			$type: 'com.suibari.nagi.omikuji',
+			year: 2027,
+			slot: 3,
+			createdAt: '2027-01-01T00:00:00.000Z',
+			title: '合成大吉',
+			items: writing.items,
+		});
+		await expect(syncOmikujiRecordPaper(ready)).resolves.toBe('written');
+		const call = putRecord.mock.calls[0][0];
+		expect(call).toMatchObject({ rkey: '2027', swapRecord: 'bafyold', validate: false });
+		expect(call.record).toEqual({
+			$type: 'com.suibari.nagi.omikuji',
+			year: 2027,
+			slot: 3,
+			createdAt: '2027-01-01T00:00:00.000Z',
+			title: '合成大吉',
+			items,
+			commentJa: '合成の締め',
+			commentEn: 'Synthetic closing',
+		});
+		expect(ensureRecord).toHaveBeenCalledWith(uri, 'bafynew', expect.anything());
+	});
+
+	it('adds the paper to a record written before the paper was stored', async () => {
+		stored({
+			$type: 'com.suibari.nagi.omikuji',
+			year: 2027,
+			slot: 5,
+			createdAt: '2027-01-02T03:04:05.000Z',
+		});
+		await syncOmikujiRecordPaper(writing);
+		expect(putRecord.mock.calls[0][0].record).toEqual({
+			$type: 'com.suibari.nagi.omikuji',
+			year: 2027,
+			slot: 5,
+			createdAt: '2027-01-02T03:04:05.000Z',
+			title: '合成大吉',
+			items: writing.items,
+		});
+	});
+
+	it('replaces an edited paper with the AppView paper and drops stale comments', async () => {
+		stored({
+			year: 2027,
+			slot: 3,
+			createdAt: '2027-01-01T00:00:00.000Z',
+			title: '書き換えた',
+			items: [],
+			commentJa: '書き足した',
+		});
+		await syncOmikujiRecordPaper(writing);
+		const record = putRecord.mock.calls[0][0].record;
+		expect(record.title).toBe('合成大吉');
+		expect(record).not.toHaveProperty('commentJa');
+	});
+
+	it('does not write the record back after the owner deleted it', async () => {
+		getRecord.mockRejectedValue(
+			Object.assign(new Error('Could not locate record'), { error: 'RecordNotFound' }),
+		);
+		await expect(syncOmikujiRecordPaper(ready)).resolves.toBe('missing');
+		expect(putRecord).not.toHaveBeenCalled();
 	});
 });
