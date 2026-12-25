@@ -105,10 +105,11 @@ test('代表ポストのある言葉は、選評の後ろに右寄せで「元�
 	await expect(
 		section.getByRole('link', { name: '「それな〜」の元のポストを見る' }),
 	).toHaveAttribute('href', '/thread/did:plc:wrapped-preview/3lsorenaaaaa0');
-	// 大賞は botたんの吹き出しの中、選評の後ろに右寄せで置く。言葉の直後には置かない。
+	// 大賞は botたんの吹き出しの外、吹き出しの直下で大賞エリアの中に右寄せで置く。言葉の直後には置かない。
 	await expect(section.locator('.grand .term + a.post-link')).toHaveCount(0);
-	await expect(section.locator('.say .bubble > p + a.post-link')).toHaveCount(1);
-	await expectRightAligned(grand, section.locator('.say .bubble'));
+	await expect(section.locator('.say a.post-link')).toHaveCount(0);
+	await expect(section.locator('.grand > .say + a.post-link')).toHaveCount(1);
+	await expectRightAligned(grand, section.locator('.grand'));
 	// ノミネートは選評（地の文）の後ろに、カードの中で右寄せで置く。
 	const nominee = section.locator('.nominees li').first();
 	await expect(nominee.locator('.term + a.post-link')).toHaveCount(0);

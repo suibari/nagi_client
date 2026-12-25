@@ -31,11 +31,9 @@
 			<!-- 話し手は botたんのアバター画像で示す。取れなかったときは汎用アイコンで代えず、出さない。 -->
 			{#if botActor?.avatar}<span class="bot" aria-hidden="true"><Avatar actor={botActor} /></span
 				>{/if}
-			<div class="bubble">
-				<p>{grand.comment}</p>
-				{@render postLink(grand)}
-			</div>
+			<p>{grand.comment}</p>
 		</div>
+		{@render postLink(grand)}
 	</div>
 	{#if nominees.length}
 		<ul class="nominees">
@@ -130,15 +128,12 @@
 		border-radius: 50%;
 		box-shadow: 0 0 0 2px var(--surface-1);
 	}
-	.bubble {
-		display: grid;
-		gap: 4px;
+	.say p {
+		position: relative;
+		margin: 0;
 		padding: 10px 14px;
 		border-radius: 4px 14px 14px 14px;
 		background: var(--surface-1);
-	}
-	.bubble p {
-		margin: 0;
 		color: var(--text);
 		line-height: 1.7;
 	}
