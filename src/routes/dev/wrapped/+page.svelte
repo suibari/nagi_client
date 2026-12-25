@@ -99,7 +99,7 @@
 		<WrappedReport view={shared} />
 	</div>
 {:else}
-	<WrappedPanel did={owner.actor.did} preview={owner} />
+	<WrappedPanel did={owner.actor.did} demo={owner} />
 {/if}
 
 <style>

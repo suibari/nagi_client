@@ -15,6 +15,7 @@
 	import WrappedPanel from '$lib/components/seasonal/WrappedPanel.svelte';
 	import { isWrappedTabSeason } from '$lib/seasonal/calendar';
 	import { wrappedUnread } from '$lib/seasonal/notice.svelte';
+	import { seasonPreviewRequested } from '$lib/seasonal/preview';
 	import Button from '$lib/components/Button.svelte';
 	import Spinner from '$lib/components/Spinner.svelte';
 	import { featureEnabled, featureSwitchesSettledFor } from '$lib/preferences/feature-switches';
@@ -62,6 +63,8 @@
 	type TabId = 'activity' | 'chronicle' | 'wrapped';
 	// ふりかえりのタブは 12/26〜1/31 だけ出す（SEASON-06）。開いた時点の暦で決める。
 	const wrappedSeason = isWrappedTabSeason();
+	// 公開前プレビュー（SEASON-28）。
+	const previewRequested = $derived(seasonPreviewRequested(page.url));
 	const tabs: { id: TabId; label: () => string }[] = [
 		{ id: 'activity', label: () => m.diaryTabActivity() },
 		{ id: 'chronicle', label: () => m.diaryTabChronicle() },
@@ -70,7 +73,8 @@
 	const tab = $derived.by<TabId>(() => {
 		const requested = page.url.searchParams.get('tab');
 		if (requested === 'chronicle' && !urlDate) return 'chronicle';
-		if (requested === 'wrapped' && wrappedSeason && !urlDate) return 'wrapped';
+		if (requested === 'wrapped' && (wrappedSeason || previewRequested) && !urlDate)
+			return 'wrapped';
 		return 'activity';
 	});
 
@@ -199,7 +203,7 @@
 			<ChronicleTimeline did={$session.did} {displayName} {avatar} />
 		{:else if tab === 'wrapped'}
 			{#key $session}
-				<WrappedPanel did={$session.did} />
+				<WrappedPanel did={$session.did} requestPreview={previewRequested} />
 			{/key}
 		{:else}
 			<MonthlyActivity did={$session.did} bind:month bind:selected={selectedDate} {botActor} />
