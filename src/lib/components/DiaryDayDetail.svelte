@@ -1,5 +1,6 @@
 <script lang="ts">
 	import '@fontsource/klee-one/400.css';
+	import './notebook-paper.css';
 	import type { ActorView, DiaryView } from '$lib/api/types';
 	import type { PageDirection } from '$lib/diary/pages';
 	import { i18n, m, dateLocale } from '$lib/i18n/i18n.svelte';
@@ -149,7 +150,7 @@
 		{/if}
 		{#key entry.uri}
 			<article
-				class="page"
+				class="page notebook-paper"
 				class:turn-prev={turn === 'prev'}
 				class:turn-next={turn === 'next'}
 				bind:this={pageElement}
@@ -268,89 +269,10 @@
 		transform: scaleX(-1);
 	}
 
-	/*
-		紙はテーマに関わらず明るくする（素材が白い紙に載せる前提の淡い色で、暗い紙では濁る）。
-		中の本文部品が読むテーマ変数も、紙の色に合わせてここで置き換える。
-	*/
 	.page {
-		--paper: #fffdf7;
-		--rule: #cfe0ef;
-		--margin-rule: #f2b8b8;
-		--ink: #2d3540;
-		--ink-soft: #6b7684;
-		--line-step: 30px;
-		--text: var(--ink);
-		--text-strong: var(--ink);
-		--text-muted: var(--ink-soft);
-		--text-faint: var(--ink-soft);
-		--accent-strong: #007b7e;
-		--markdown-font-size: 15px;
-		--markdown-line-height: 2;
-		position: relative;
 		flex: 1 1 auto;
 		min-inline-size: 0;
-		padding: 22px 20px 22px 48px;
-		border-radius: 4px 12px 12px 4px;
-		background-color: var(--paper);
-		background-image:
-			linear-gradient(
-				to right,
-				transparent 34px,
-				var(--margin-rule) 34px,
-				var(--margin-rule) 35px,
-				transparent 35px
-			),
-			repeating-linear-gradient(
-				to bottom,
-				transparent 0 calc(var(--line-step) - 1px),
-				var(--rule) calc(var(--line-step) - 1px) var(--line-step)
-			);
-		background-position:
-			0 0,
-			0 22px;
-		box-shadow:
-			0 1px 2px rgb(0 0 0 / 8%),
-			0 6px 18px rgb(0 0 0 / 8%),
-			inset 10px 0 12px -10px rgb(0 0 0 / 18%);
-		color: var(--ink);
-		font-family: 'Klee One', var(--font-sans, sans-serif);
-		font-size: 15px;
-		line-height: var(--line-step);
-		overflow: hidden;
 		transform-origin: left center;
-	}
-	.page::before {
-		content: '';
-		position: absolute;
-		inset: 0;
-		background: url('/diary/bot-tan-notebook.webp') no-repeat center 70% / min(78%, 520px) auto;
-		opacity: 0.55;
-		pointer-events: none;
-	}
-	.page > * {
-		position: relative;
-	}
-	:global(:root[data-theme='dark']) .page {
-		--paper: #ece6d8;
-		--rule: #c4cfd8;
-		--margin-rule: #d9a3a3;
-		--ink: #2b3038;
-		--ink-soft: #6a6f78;
-		box-shadow:
-			0 8px 24px rgb(0 0 0 / 50%),
-			inset 10px 0 12px -10px rgb(0 0 0 / 25%);
-	}
-	@media (prefers-color-scheme: dark) {
-		:global(:root:not([data-theme])) .page {
-			--paper: #ece6d8;
-			--rule: #c4cfd8;
-			--margin-rule: #d9a3a3;
-			--ink: #2b3038;
-			--ink-soft: #6a6f78;
-			box-shadow:
-				0 8px 24px rgb(0 0 0 / 50%),
-				inset 10px 0 12px -10px rgb(0 0 0 / 25%);
-		}
 	}
 	.page-head {
 		display: flex;
@@ -423,25 +345,6 @@
 		}
 		.page-turn {
 			flex-basis: 24px;
-		}
-		.page {
-			padding: 18px 14px 18px 36px;
-			background-image:
-				linear-gradient(
-					to right,
-					transparent 24px,
-					var(--margin-rule) 24px,
-					var(--margin-rule) 25px,
-					transparent 25px
-				),
-				repeating-linear-gradient(
-					to bottom,
-					transparent 0 calc(var(--line-step) - 1px),
-					var(--rule) calc(var(--line-step) - 1px) var(--line-step)
-				);
-			background-position:
-				0 0,
-				0 18px;
 		}
 	}
 </style>

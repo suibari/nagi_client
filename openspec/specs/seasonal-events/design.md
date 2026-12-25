@@ -228,7 +228,7 @@
 | [src/lib/seasonal/preview.ts](../../../src/lib/seasonal/preview.ts)                                                              | 公開前プレビューの `?preview=1`・`refresh=1` の読み取り、応答の判定、仮生成の聞き直しと生成日時 |
 | [src/lib/components/seasonal/SeasonPreviewBanner.svelte](../../../src/lib/components/seasonal/SeasonPreviewBanner.svelte)        | 公開前プレビューの共通の帯                                                                      |
 | [src/lib/components/seasonal/WrappedPanel.svelte](../../../src/lib/components/seasonal/WrappedPanel.svelte)                      | アクティビティの「ふりかえり」タブとシェア                                                      |
-| [src/lib/components/seasonal/WrappedReport.svelte](../../../src/lib/components/seasonal/WrappedReport.svelte)                    | ふりかえりの中身（グラフ・絵文字・総評）                                                        |
+| [src/lib/components/seasonal/WrappedReport.svelte](../../../src/lib/components/seasonal/WrappedReport.svelte)                    | ふりかえりの中身（グラフ・絵文字・総評）。総評は日記と同じ罫線ノートの紙に載せる                |
 | [src/lib/components/seasonal/WrappedBuzzwords.svelte](../../../src/lib/components/seasonal/WrappedBuzzwords.svelte)              | 全肯定流行語大賞（大賞・ノミネートと一言）                                                      |
 | [src/lib/components/seasonal/WrappedPeople.svelte](../../../src/lib/components/seasonal/WrappedPeople.svelte)                    | よく関わった人のアバター（本人だけ）                                                            |
 | [src/routes/wrapped/[did]/[year]/+page.svelte](../../../src/routes/wrapped/[did]/[year]/+page.svelte)                            | シェアしたふりかえりの公開ページ                                                                |

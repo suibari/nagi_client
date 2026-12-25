@@ -81,6 +81,7 @@
 | [src/lib/components/ReactionBar.svelte](../../../src/lib/components/ReactionBar.svelte)           | TriLinesAtの♡を❤️の並びへ合流させ、faviconを出す                |
 | [src/lib/components/MonthlyActivity.svelte](../../../src/lib/components/MonthlyActivity.svelte)   | 活動表示の共有選択                                              |
 | [src/lib/components/DiaryDayDetail.svelte](../../../src/lib/components/DiaryDayDetail.svelte)     | 日記のノート表示とめくり操作                                    |
+| [src/lib/components/notebook-paper.css](../../../src/lib/components/notebook-paper.css)           | 罫線ノートの紙（日記のページとふりかえりの総評で共有）          |
 | [src/lib/diary/pages.ts](../../../src/lib/diary/pages.ts)                                         | 前後の日記と範囲外の取得月                                      |
 | [src/routes/dev/diary/+page.svelte](../../../src/routes/dev/diary/+page.svelte)                   | 架空の日記でノート表示を確かめる開発用ページ                    |
 
