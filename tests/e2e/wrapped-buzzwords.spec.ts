@@ -58,7 +58,35 @@ test('シェアした画面にも同じ大賞と一言を出す', async ({ page 
 const buzzSection = (page: import('@playwright/test').Page) =>
 	page.locator('section', { has: page.getByRole('heading', { name: '全肯定流行語大賞' }) });
 
-test('代表ポストのある言葉は、言葉の下に「元のポストを見る」リンクを添える', async ({ page }) => {
+/** リンクが容器の内側にあり、右端が容器の内容の右端にそろい、選評より下にあること。 */
+async function expectRightAligned(
+	link: import('@playwright/test').Locator,
+	box: import('@playwright/test').Locator,
+) {
+	const r = await link.evaluate(
+		(a, boxEl) => {
+			const b = (boxEl as HTMLElement).getBoundingClientRect();
+			const s = getComputedStyle(boxEl as HTMLElement);
+			const l = a.getBoundingClientRect();
+			const prev = (a.previousElementSibling as HTMLElement).getBoundingClientRect();
+			return {
+				inside: l.left >= b.left && l.right <= b.right && l.top >= b.top && l.bottom <= b.bottom,
+				rightGap: Math.abs(
+					b.right - parseFloat(s.paddingRight) - parseFloat(s.borderRightWidth) - l.right,
+				),
+				below: l.top >= prev.bottom,
+			};
+		},
+		await box.elementHandle(),
+	);
+	expect(r.inside).toBe(true);
+	expect(r.rightGap).toBeLessThan(1);
+	expect(r.below).toBe(true);
+}
+
+test('代表ポストのある言葉は、選評の後ろに右寄せで「元のポストを見る」リンクを添える', async ({
+	page,
+}) => {
 	await page.goto('/dev/wrapped');
 	const section = buzzSection(page);
 	// 言葉そのものはリンクにしない。
@@ -77,11 +105,15 @@ test('代表ポストのある言葉は、言葉の下に「元のポストを�
 	await expect(
 		section.getByRole('link', { name: '「それな〜」の元のポストを見る' }),
 	).toHaveAttribute('href', '/thread/did:plc:wrapped-preview/3lsorenaaaaa0');
-	// リンクは各語の直後（言葉と選評のあいだ）に置く。
-	await expect(section.locator('.nominees li').first().locator('.term + a.post-link')).toHaveCount(
-		1,
-	);
-	await expect(section.locator('.grand .term + a.post-link')).toHaveCount(1);
+	// 大賞は botたんの吹き出しの中、選評の後ろに右寄せで置く。言葉の直後には置かない。
+	await expect(section.locator('.grand .term + a.post-link')).toHaveCount(0);
+	await expect(section.locator('.say .bubble > p + a.post-link')).toHaveCount(1);
+	await expectRightAligned(grand, section.locator('.say .bubble'));
+	// ノミネートは選評（地の文）の後ろに、カードの中で右寄せで置く。
+	const nominee = section.locator('.nominees li').first();
+	await expect(nominee.locator('.term + a.post-link')).toHaveCount(0);
+	await expect(nominee.locator('.comment + a.post-link')).toHaveCount(1);
+	await expectRightAligned(nominee.locator('a.post-link'), nominee);
 	await expect(section).not.toContainText(/\d/);
 	await grand.click();
 	await expect(page).toHaveURL(/\/thread\/did:plc:wrapped-preview\/3lnukadoko000$/);

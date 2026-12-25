@@ -27,12 +27,14 @@
 	<div class="grand">
 		<span class="label">{m.wrappedBuzzwordGrand()}</span>
 		<p class="term">{quoteBuzzword(grand.term)}</p>
-		{@render postLink(grand)}
 		<div class="say">
 			<!-- 話し手は botたんのアバター画像で示す。取れなかったときは汎用アイコンで代えず、出さない。 -->
 			{#if botActor?.avatar}<span class="bot" aria-hidden="true"><Avatar actor={botActor} /></span
 				>{/if}
-			<p>{grand.comment}</p>
+			<div class="bubble">
+				<p>{grand.comment}</p>
+				{@render postLink(grand)}
+			</div>
 		</div>
 	</div>
 	{#if nominees.length}
@@ -41,8 +43,8 @@
 				<li>
 					<span class="label small">{m.wrappedBuzzwordNominee()}</span>
 					<p class="term small">{quoteBuzzword(item.term)}</p>
-					{@render postLink(item)}
 					<p class="comment">{item.comment}</p>
+					{@render postLink(item)}
 				</li>
 			{/each}
 		</ul>
@@ -103,8 +105,9 @@
 		font-size: 1.375rem;
 		color: var(--text-strong);
 	}
-	/* 言葉の直下に添える。文字は選評より小さく、下線でリンクと示す。 */
+	/* 選評の後ろに右寄せで置く。文字は選評より小さく、下線でリンクと示す。 */
 	.post-link {
+		justify-self: end;
 		font-size: 0.8125rem;
 		color: var(--accent-strong);
 		text-decoration: underline;
@@ -127,12 +130,15 @@
 		border-radius: 50%;
 		box-shadow: 0 0 0 2px var(--surface-1);
 	}
-	.say p {
-		position: relative;
-		margin: 0;
+	.bubble {
+		display: grid;
+		gap: 4px;
 		padding: 10px 14px;
 		border-radius: 4px 14px 14px 14px;
 		background: var(--surface-1);
+	}
+	.bubble p {
+		margin: 0;
 		color: var(--text);
 		line-height: 1.7;
 	}
