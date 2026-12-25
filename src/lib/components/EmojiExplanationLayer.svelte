@@ -119,6 +119,7 @@
 			{#if current.explanation}<p class="emoji-explanation-text" lang={i18n.locale}>
 					{explanationText(current.explanation, i18n.locale)}
 				</p>{/if}
+			{#if current.note}<p class="emoji-explanation-note">{current.note}</p>{/if}
 		</div>
 		<button
 			type="button"
@@ -212,7 +213,13 @@
 		font-weight: 600;
 		overflow-wrap: anywhere;
 	}
-	.emoji-explanation-text {
+	.emoji-explanation-text,
+	.emoji-explanation-note {
 		margin: 0;
+	}
+	.emoji-explanation-note {
+		color: var(--text-sub);
+		font-size: 0.8rem;
+		font-weight: 600;
 	}
 </style>

@@ -1,7 +1,9 @@
 <script lang="ts">
 	import '@fontsource/klee-one/400.css';
 	import '../notebook-paper.css';
-	import type { WrappedView, WrappedWeekView } from '$lib/api/types';
+	import type { EmojiView, WrappedView, WrappedWeekView } from '$lib/api/types';
+	import { emojiExplanationTrigger } from '$lib/emoji/explanationPopover.svelte';
+	import { mutedEmoji } from '$lib/emoji/hiddenEmoji';
 	import { i18n, m } from '$lib/i18n/i18n.svelte';
 	import { weekRange } from '$lib/seasonal/cloud';
 	import { CLOUD_EMOJI_PX, layoutEmojis } from '$lib/og/cloud';
@@ -37,6 +39,10 @@
 		query.addEventListener('change', update);
 		return () => query.removeEventListener('change', update);
 	});
+	// 定義を引けたカスタム絵文字。本文の絵文字と同じ解説（EMOJI-09）を付ける。
+	let customs = $state<Record<string, EmojiView | undefined>>({});
+	const explain = (custom: EmojiView | undefined, note?: string) =>
+		custom && !mutedEmoji(custom) ? { emoji: custom, tap: true, note } : undefined;
 	const emojiLayout = $derived(layoutEmojis(emojis, narrow ? 0.9 : 1.3));
 	const pct = (value: number, total: number) => `${(value / total) * 100}%`;
 	const cq = (px: number, total: number) => `${(px / total) * 100}cqw`;
@@ -294,6 +300,7 @@
 			<ul class="cloud emojis" style:aspect-ratio="{emojiLayout.width} / {emojiLayout.height}">
 				{#each emojis as item, i (item.emojiUri ?? item.emoji)}
 					{@const spot = emojiLayout.placed[i]}
+					{@const key = item.emojiUri ?? item.emoji}
 					<li
 						style:left={pct(spot.x, emojiLayout.width)}
 						style:top={pct(spot.y, emojiLayout.height)}
@@ -302,12 +309,24 @@
 						style:--size={cq(CLOUD_EMOJI_PX[item.weight] ?? CLOUD_EMOJI_PX[1], emojiLayout.width)}
 					>
 						{#if item.count !== undefined}
+							{@const count = m.wrappedCount({ count: item.count })}
 							<button
 								type="button"
 								class="tip-target"
-								data-tip={m.wrappedCount({ count: item.count })}
-								aria-label={`${item.emoji} ${m.wrappedCount({ count: item.count })}`}
-								><WrappedEmoji {item} /></button
+								data-tip={count}
+								aria-label={`${item.emoji} ${count}`}
+								use:emojiExplanationTrigger={explain(customs[key], count)}
+								><WrappedEmoji {item} bind:custom={customs[key]} /></button
+							>
+						{:else if item.emojiUri}
+							{@const params = explain(customs[key])}
+							<!-- キーボードでも解説（EMOJI-09）に届くようにフォーカスを受ける。 -->
+							<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+							<span
+								class="tip-target"
+								tabindex={params ? 0 : undefined}
+								use:emojiExplanationTrigger={params}
+								><WrappedEmoji {item} bind:custom={customs[key]} /></span
 							>
 						{:else}
 							<WrappedEmoji {item} />
@@ -639,8 +658,8 @@
 		outline-offset: 2px;
 		border-radius: 4px;
 	}
-	.tip-target:hover::after,
-	.tip-target:focus::after {
+	.tip-target[data-tip]:hover::after,
+	.tip-target[data-tip]:focus::after {
 		content: attr(data-tip);
 		position: absolute;
 		bottom: calc(100% + 4px);
@@ -657,6 +676,14 @@
 		white-space: nowrap;
 		transform: translateX(-50%);
 		box-shadow: 0 4px 12px rgba(20, 30, 40, 0.08);
+	}
+	/* 解説（EMOJI-09）が出ている間は、回数を解説の中に出すので重ねない。 */
+	.tip-target[data-tip]:global([aria-describedby='emoji-explanation-popover'])::after {
+		display: none;
+	}
+	/* 解説は単タップで出す。iOS の画像のメニューは出さない。 */
+	.emojis .tip-target {
+		-webkit-touch-callout: none;
 	}
 
 	/* 総評（日記と同じ罫線の紙。余白は行送りの倍数にして文字を罫線に載せる） */

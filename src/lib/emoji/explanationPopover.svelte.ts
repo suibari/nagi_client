@@ -12,6 +12,8 @@ export type ExplanationPopoverState = {
 	emoji: EmojiView;
 	name: string;
 	explanation: EmojiExplanation | null;
+	/** 解説の下に添える一言（ふりかえりの回数など）。 */
+	note?: string;
 };
 
 const HOVER_DELAY_MS = 200;
@@ -33,14 +35,15 @@ class ExplanationPopover {
 	quiet = false;
 
 	/** 解説を引いてから出す（解説が無ければ名前だけ）。引いている間に対象が変わったら出さない。 */
-	show(anchor: HTMLElement, emoji: EmojiView) {
+	show(anchor: HTMLElement, emoji: EmojiView, note?: string) {
 		if (hiddenReactionEmoji(emoji)) return;
 		this.stay();
 		const request = ++this.#request;
 		this.#owner = anchor;
 		void emojiExplanations.get(emoji.uri).then((explanation) => {
 			if (request !== this.#request || this.#owner !== anchor || !anchor.isConnected) return;
-			this.current = { anchor, emoji, name: `:${displayEmojiName(emoji.name)}:`, explanation };
+			const name = `:${displayEmojiName(emoji.name)}:`;
+			this.current = { anchor, emoji, name, explanation, ...(note ? { note } : {}) };
 		});
 	}
 
@@ -102,6 +105,7 @@ export type EmojiExplanationParams =
 			 * 伝えない。リアクションはタップで付け外しし、長押しメニューが解説を出すので付けない。
 			 */
 			tap?: boolean;
+			note?: string;
 	  }
 	| undefined;
 
@@ -115,7 +119,7 @@ export function emojiExplanationTrigger(node: HTMLElement, params: EmojiExplanat
 	let press: { x: number; y: number; at: number; selecting: boolean } | undefined;
 	let tapped = false;
 
-	const show = () => current && explanationPopover.show(node, current.emoji);
+	const show = () => current && explanationPopover.show(node, current.emoji, current.note);
 	const hide = () => explanationPopover.hide(node);
 
 	const pointerenter = (event: PointerEvent) => {
