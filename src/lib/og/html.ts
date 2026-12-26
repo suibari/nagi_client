@@ -192,18 +192,26 @@ export function adventYearAt(now = Date.now()): number {
 	return date.getUTCMonth() === 0 ? date.getUTCFullYear() - 1 : date.getUTCFullYear();
 }
 
+/** ふりかえりのリンクのタイトル（SEASON-07）。名前が無ければ名前なしの形にする。 */
+export function wrappedCardTitle(year: number, lang: CardLang = 'ja', displayName?: string) {
+	const name = displayName?.replace(/\s+/g, ' ').trim();
+	if (lang === 'en') return name ? `${name}'s ${year} on Nagi` : `${year} on Nagi: a look back`;
+	return name ? `${name}の${year}年のふりかえり` : `Nagiの${year}年のふりかえり`;
+}
+
 /**
  * シェアしたふりかえりのリンク（/wrapped/:did/:year、SEASON-07）。
- * 本文は AppView を引かずに作れる範囲だけにし、シェアしていなければ画像関数が既定の画像を返す。
+ * 名前は呼び出し側が AppView から取れたときだけ渡す。シェアしていなければ画像関数が既定の画像を返す。
  */
 export function withWrappedCardMeta(
 	html: string,
 	did: string,
 	year: number,
 	lang: CardLang = 'ja',
+	displayName?: string,
 ) {
 	const en = lang === 'en';
-	const title = en ? `${year} on Nagi: a look back` : `Nagiの${year}年のふりかえり`;
+	const title = wrappedCardTitle(year, lang, displayName);
 	const description = en
 		? 'Bot-tan put together a look back at a year on Nagi.'
 		: 'botたんが、Nagiでの1年をまとめたよ。';

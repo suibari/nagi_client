@@ -9,6 +9,8 @@ import {
 } from './share';
 import { omikujiShareUrl } from '$lib/seasonal/omikuji';
 import { wrappedShareUrl } from '$lib/seasonal/wrapped';
+import { en } from '$lib/i18n/en';
+import { ja } from '$lib/i18n/ja';
 
 afterEach(() => {
 	vi.unstubAllGlobals();
@@ -153,5 +155,20 @@ describe('英語で見ている人のシェアURL（SEO-07）', () => {
 		expect(omikujiShareUrl(origin, 'did:plc:abc', 2027)).toBe(
 			'https://nagi.suibari.com/hatsunagi/did%3Aplc%3Aabc?year=2027',
 		);
+	});
+});
+
+describe('ふりかえりのシェアの文（SEASON-07）', () => {
+	it('表示名で「{displayName}の{year}年のふりかえり」にし、ハンドルは使わない', () => {
+		expect(ja.wrappedShareText({ name: 'ありす', year: 2026 })).toBe('ありすの2026年のふりかえり');
+		expect(en.wrappedShareText({ name: 'ありす', year: 2026 })).toBe("ありす's 2026 on Nagi");
+		expect(ja.wrappedShareText({ name: ' あり\nす ', year: 2026 })).toBe(
+			'あり すの2026年のふりかえり',
+		);
+	});
+
+	it.each([undefined, '', '   '])('表示名が空（%j）なら名前なしの文にする', (name) => {
+		expect(ja.wrappedShareText({ name, year: 2026 })).toBe('Nagiの2026年のふりかえり');
+		expect(en.wrappedShareText({ name, year: 2026 })).toBe('My 2026 on Nagi');
 	});
 });

@@ -53,7 +53,11 @@
 	{:else}
 		<WrappedHeader {view} {owner} />
 		{#if view.shared}
-			<ShareActions kind="wrapped" url={shareUrl} text={m.wrappedShareText({ year: view.year })} />
+			<ShareActions
+				kind="wrapped"
+				url={shareUrl}
+				text={m.wrappedShareText({ name: view.actor.displayName, year: view.year })}
+			/>
 		{/if}
 		<WrappedReport {view} />
 	{/if}

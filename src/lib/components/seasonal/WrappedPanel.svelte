@@ -187,7 +187,7 @@
 					<ShareActions
 						kind="wrapped"
 						url={shareUrl}
-						text={m.wrappedShareText({ year: view.year })}
+						text={m.wrappedShareText({ name: view.actor.displayName, year: view.year })}
 					/>
 					<Button variant="ghost" size="sm" disabled={busy} onclick={() => setShared(false)}>
 						{m.wrappedUnshare()}
