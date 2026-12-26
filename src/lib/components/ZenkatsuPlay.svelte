@@ -1,13 +1,20 @@
 <script lang="ts">
 	import { getZenkatsu } from '$lib/api/appview';
-	import type {
-		CardView,
-		ZenkatsuPlayableCard,
-		ZenkatsuThemeView,
-		ZenkatsuSubmissionView,
-	} from '$lib/api/types';
+	import type { CardView, ZenkatsuThemeView, ZenkatsuSubmissionView } from '$lib/api/types';
 	import { i18n, m } from '$lib/i18n/i18n.svelte';
 	import { ZENKATSU_NOTE_MAX_BYTES, ZENKATSU_NOTE_MAX_GRAPHEMES } from '$lib/atproto/records';
+	import {
+		ANNIVERSARY_VOLUME,
+		HAND_RARITIES,
+		handKey as key,
+		handVolumes,
+		isFiltering,
+		matchesHandFilter,
+		orderedAttributes,
+		toggleHandFilter,
+		type HandEntry,
+		type HandFilter,
+	} from '$lib/zenkatsu/hand-filter';
 	import AffirmationCard from './AffirmationCard.svelte';
 	import CardTilt from './CardTilt.svelte';
 	import ZenkatsuHelp from './ZenkatsuHelp.svelte';
@@ -22,7 +29,7 @@
 		initialSubmission,
 		loadFeed = getZenkatsu,
 	}: {
-		hand: { p: ZenkatsuPlayableCard; card: CardView }[];
+		hand: HandEntry[];
 		maxCards: number;
 		theme: ZenkatsuThemeView;
 		onsubmit: (cards: { volume: number; id: number }[], note?: string) => Promise<string>;
@@ -42,6 +49,16 @@
 	let dialog: HTMLDialogElement;
 	let shell: HTMLDivElement;
 	let picked = $state<CardView[]>([]);
+	let filter = $state<HandFilter>({});
+	/** 条件を変えた時点で選んでいた札。外しても、次に条件を変えるまで一覧から消さない（CARD-20）。 */
+	let kept = $state<string[]>([]);
+	let filterBar = $state<HTMLElement>();
+	const volumes = $derived(handVolumes(hand));
+	const filtering = $derived(isFiltering(filter));
+	const matchCount = $derived(hand.filter((entry) => matchesHandFilter(entry, filter)).length);
+	const shownHand = $derived(
+		hand.filter((entry) => matchesHandFilter(entry, filter) || kept.includes(key(entry.card))),
+	);
 	/** 作者の意図（任意）。提出に失敗して select へ戻っても消さない。 */
 	let note = $state('');
 	const noteLength = $derived(
@@ -83,7 +100,6 @@
 			animationDone = true;
 		}
 	});
-	const key = (c: { volume: number; id: number }) => `${c.volume}:${c.id}`;
 	const name = (c: CardView) => (i18n.locale === 'ja' ? c.nameJa : c.nameEn);
 	let comment = $derived((i18n.locale === 'ja' ? commentJa : commentEn) || commentJa || commentEn);
 	let reviewVisible = $derived(!!comment && (bonusDone || !!initialSubmission));
@@ -166,6 +182,15 @@
 			clearTimeout(timer);
 		};
 	});
+	function applyFilter(next: HandFilter) {
+		filter = next;
+		kept = picked.map(key);
+	}
+	function clearFilter() {
+		applyFilter({});
+		// 押したボタンが消えるので、焦点を絞り込みの先頭へ移す。
+		filterBar?.querySelector('button')?.focus({ preventScroll: true });
+	}
 	function toggle(card: CardView) {
 		if (picked.some((c) => key(c) === key(card)))
 			picked = picked.filter((c) => key(c) !== key(card));
@@ -199,6 +224,13 @@
 		if (!busy) onclose();
 	}
 </script>
+
+{#snippet chip(label: string, active: boolean, onclick: () => void, recommended = false)}
+	<button type="button" class="filter" aria-pressed={active} {onclick}
+		>{label}{#if recommended}{' '}<span class="filter-mark">{m.zenkatsuFilterRecommended()}</span
+			>{/if}</button
+	>
+{/snippet}
 
 <dialog
 	bind:this={dialog}
@@ -313,7 +345,7 @@
 					</label>
 				</section>
 			</div>
-			<section class="hand-area">
+			<section class="hand-area" class:filtering>
 				<div class="section-heading">
 					<h2>{m.zenkatsuHand()}</h2>
 					<p>{m.zenkatsuPickPrompt({ max: maxCards })}</p>
@@ -322,8 +354,59 @@
 				{#if hand.some((entry) => entry.p.trial)}<p class="trial-note">
 						<span class="trial-tag">{m.zenkatsuTrialBadge()}</span>{m.zenkatsuTrialNote()}
 					</p>{/if}
+				{#if hand.length}
+					<div class="filters" bind:this={filterBar}>
+						<div class="filter-group" role="group" aria-label={m.zenkatsuFilterAttribute()}>
+							{#each orderedAttributes(theme.attribute) as attribute (attribute)}
+								{@render chip(
+									attributeLabels[attribute](),
+									filter.attribute === attribute,
+									() => applyFilter(toggleHandFilter(filter, 'attribute', attribute)),
+									attribute === theme.attribute,
+								)}
+							{/each}
+						</div>
+						<div class="filter-group" role="group" aria-label={m.zenkatsuFilterRarity()}>
+							{#each HAND_RARITIES as rarity (rarity)}
+								{@render chip(
+									rarity === 'SR+' ? m.zenkatsuFilterRaritySrUp() : rarity,
+									filter.rarity === rarity,
+									() => applyFilter(toggleHandFilter(filter, 'rarity', rarity)),
+								)}
+							{/each}
+						</div>
+						{#if volumes.length}
+							<div class="filter-group" role="group" aria-label={m.zenkatsuFilterPack()}>
+								{#each volumes as volume (volume)}
+									{@render chip(
+										volume === ANNIVERSARY_VOLUME ? m.zenkatsuFilterAnniversary() : `vol.${volume}`,
+										filter.volume === volume,
+										() => applyFilter(toggleHandFilter(filter, 'volume', volume)),
+									)}
+								{/each}
+							</div>
+						{/if}
+						{@render chip(m.zenkatsuFilterAvailable(), !!filter.availableOnly, () =>
+							applyFilter(toggleHandFilter(filter, 'availableOnly', true)),
+						)}
+					</div>
+					<div class="filter-result" class:none={!matchCount}>
+						<p role="status">
+							{!matchCount
+								? m.zenkatsuFilterEmpty()
+								: filtering
+									? m.zenkatsuFilterCount({ n: matchCount })
+									: m.zenkatsuHandCount({ n: matchCount })}
+						</p>
+						{#if !matchCount}
+							<button type="button" class="game-ghost" onclick={clearFilter}
+								>{m.zenkatsuFilterClear()}</button
+							>
+						{/if}
+					</div>
+				{/if}
 				<ul class="hand">
-					{#each hand as entry (key(entry.p))}
+					{#each shownHand as entry (key(entry.p))}
 						{@const chosen = picked.some((c) => key(c) === key(entry.card))}
 						<li>
 							<button
@@ -805,6 +888,54 @@
 		/* 最終行がスティッキーなフッターの下に潜らないよう、footer のぶんを空けておく。 */
 		padding-bottom: 5.5rem;
 		border-top: 1px solid var(--line);
+	}
+	/* 一覧が短くなってもスクロール位置を保ち、押した条件を指の下から動かさない。 */
+	.hand-area.filtering {
+		min-height: 100dvh;
+	}
+	.filters {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.6rem 1.4rem;
+	}
+	.filter-group {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.4rem;
+	}
+	/* おすそわけボードの絞り込みと同じ形。色だけゲーム画面のものを使う。 */
+	.filter {
+		min-height: 40px;
+		padding: 0.35rem 0.8rem;
+		border: 1px solid var(--line);
+		border-radius: var(--radius-pill);
+		background: var(--bg-raised);
+		color: var(--text-faint);
+		font-weight: 700;
+		font-size: 0.85rem;
+	}
+	.filter[aria-pressed='true'] {
+		border-color: var(--accent-strong);
+		background: color-mix(in srgb, var(--accent-strong) 16%, var(--bg));
+		color: var(--accent-strong);
+	}
+	.filter-mark {
+		margin-inline-start: 0.15rem;
+		color: var(--accent-strong);
+		font-size: 0.68rem;
+	}
+	.filter-result {
+		margin-block: 0.75rem;
+		font-size: 0.8rem;
+		color: var(--text-faint);
+	}
+	.filter-result.none {
+		display: grid;
+		justify-items: center;
+		gap: 0.75rem;
+		padding-block: 1.25rem;
+		color: var(--text);
+		font-size: 0.9rem;
 	}
 	.hand {
 		display: grid;
