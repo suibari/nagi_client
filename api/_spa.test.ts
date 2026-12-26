@@ -109,6 +109,97 @@ describe('SPA fallback SEO', () => {
 		expect(response.send).toHaveBeenCalledWith(expect.stringContaining('/api/profile-card'));
 	});
 
+	describe('ふりかえりのリンクのタイトル（SEASON-07）', () => {
+		const wrapped = (body: unknown, status = 200) =>
+			vi.fn(async (input: string | URL | Request) =>
+				String(input).includes('/xrpc/com.suibari.nagi.getWrapped')
+					? new Response(JSON.stringify(body), { status })
+					: new Response(shell),
+			);
+		const ready = {
+			status: 'ready',
+			year: 2026,
+			actor: { did, handle: 'alice.example', displayName: 'ありす' },
+		};
+
+		async function render(fetchMock: ReturnType<typeof vi.fn>, lang?: string) {
+			vi.stubGlobal('fetch', fetchMock);
+			const response = responseMock();
+			await handler(
+				{ method: 'GET', query: { did, kind: 'wrapped', year: '2026', ...(lang ? { lang } : {}) } },
+				response,
+			);
+			return response.send.mock.calls[0][0] as string;
+		}
+
+		it('シェア中なら表示名を入れ、ハンドルは入れない', async () => {
+			const fetchMock = wrapped(ready);
+			const html = await render(fetchMock);
+			expect(html).toContain('property="og:title" content="ありすの2026年のふりかえり"');
+			expect(html).toContain('name="twitter:image:alt" content="ありすの2026年のふりかえり"');
+			expect(html).not.toContain('alice.example');
+			const appView = fetchMock.mock.calls
+				.map(([url]) => String(url))
+				.find((url) => url.includes('getWrapped'));
+			expect(appView).toBe(
+				`https://nagi-api.suibari.com/xrpc/com.suibari.nagi.getWrapped?actor=${encodeURIComponent(did)}&year=2026`,
+			);
+		});
+
+		it('英語のリンクは英語の文型で表示名を入れる', async () => {
+			const html = await render(wrapped(ready), 'en');
+			expect(html).toContain(`property="og:title" content="ありす's 2026 on Nagi"`);
+			expect(html).not.toContain('alice.example');
+		});
+
+		it.each([
+			['表示名が空', { ...ready, actor: { did, handle: 'alice.example', displayName: '' } }, 200],
+			[
+				'表示名が空白だけ',
+				{ ...ready, actor: { did, handle: 'alice.example', displayName: '  ' } },
+				200,
+			],
+			['表示名が無い', { ...ready, actor: { did, handle: 'alice.example' } }, 200],
+			['シェアしていない', { error: 'NotFound' }, 404],
+			['結果ができていない', { ...ready, status: 'empty' }, 200],
+		])('%s ときは名前なしのタイトルにし、ハンドルに戻さない', async (_label, body, status) => {
+			const ja = await render(wrapped(body, status));
+			expect(ja).toContain('property="og:title" content="Nagiの2026年のふりかえり"');
+			expect(ja).not.toContain('alice.example');
+			const en = await render(wrapped(body, status), 'en');
+			expect(en).toContain('property="og:title" content="2026 on Nagi: a look back"');
+			expect(en).not.toContain('alice.example');
+		});
+
+		it('AppView に届かなくてもページを返す', async () => {
+			const html = await render(
+				vi.fn(async (input: string | URL | Request) => {
+					if (String(input).includes('getWrapped')) throw new TypeError('network down');
+					return new Response(shell);
+				}),
+			);
+			expect(html).toContain('property="og:title" content="Nagiの2026年のふりかえり"');
+			expect(html).toContain('/api/wrapped-card?v=1');
+		});
+
+		it('HEAD では AppView を引かない', async () => {
+			const fetchMock = wrapped(ready);
+			vi.stubGlobal('fetch', fetchMock);
+			await handler(
+				{ method: 'HEAD', query: { did, kind: 'wrapped', year: '2026' } },
+				responseMock(),
+			);
+			expect(fetchMock.mock.calls.some(([url]) => String(url).includes('getWrapped'))).toBe(false);
+		});
+
+		it('ふりかえり以外のリンクでは AppView を引かない', async () => {
+			const fetchMock = wrapped(ready);
+			vi.stubGlobal('fetch', fetchMock);
+			await handler({ method: 'GET', query: { did } }, responseMock());
+			expect(fetchMock.mock.calls.some(([url]) => String(url).includes('getWrapped'))).toBe(false);
+		});
+	});
+
 	it('keeps the error fallback out of the index too', async () => {
 		vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('', { status: 503 })));
 		vi.spyOn(console, 'error').mockImplementation(() => undefined);

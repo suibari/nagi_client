@@ -7,6 +7,7 @@ import {
 	withPostCardMeta,
 	withProfileCardMeta,
 	withWrappedCardMeta,
+	wrappedCardTitle,
 } from './html';
 
 describe('dynamic OGP HTML', () => {
@@ -121,6 +122,26 @@ describe('dynamic OGP HTML', () => {
 			const ja = mod.withWrappedCardMeta(html, did, 2026);
 			expect(ja).toContain('Nagiの2026年のふりかえり');
 			expect(ja).not.toContain('lang=en');
+		}
+	});
+
+	it('ふりかえりのタイトルは表示名を使い、空なら名前なしにする（SEASON-07）', () => {
+		const html = '<!doctype html><head><meta property="og:title" content="Nagi" /></head>';
+		const did = 'did:plc:uixgxpiqf4i63p6rgpu7ytmx';
+		for (const mod of [{ wrappedCardTitle, withWrappedCardMeta }, compiled]) {
+			expect(mod.wrappedCardTitle(2026, 'ja', 'ありす')).toBe('ありすの2026年のふりかえり');
+			expect(mod.wrappedCardTitle(2026, 'en', 'ありす')).toBe("ありす's 2026 on Nagi");
+			expect(mod.wrappedCardTitle(2026, 'ja', ' あり\nす ')).toBe('あり すの2026年のふりかえり');
+			for (const empty of [undefined, '', '   ']) {
+				expect(mod.wrappedCardTitle(2026, 'ja', empty)).toBe('Nagiの2026年のふりかえり');
+				expect(mod.wrappedCardTitle(2026, 'en', empty)).toBe('2026 on Nagi: a look back');
+			}
+			const meta = mod.withWrappedCardMeta(html, did, 2026, 'ja', 'ありす');
+			expect(meta).toContain('property="og:title" content="ありすの2026年のふりかえり"');
+			expect(meta).toContain('property="og:image:alt" content="ありすの2026年のふりかえり"');
+			expect(mod.withWrappedCardMeta(html, did, 2026, 'ja', '<b>"x"</b>')).toContain(
+				'content="&lt;b&gt;&quot;x&quot;&lt;/b&gt;の2026年のふりかえり"',
+			);
 		}
 	});
 });

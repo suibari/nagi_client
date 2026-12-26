@@ -18,6 +18,36 @@ export type SpaQuery = Record<string, string | string[] | undefined>;
 
 const first = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value);
 
+const APPVIEW_ORIGIN = 'https://nagi-api.suibari.com';
+/** リンクカードの取得側（Bluesky・X など）が待てる範囲に収める。 */
+const WRAPPED_NAME_TIMEOUT_MS = 1_500;
+
+/**
+ * シェアしたふりかえりの本人の表示名。シェアしていない・失敗・時間切れは undefined にし、
+ * タイトルを名前なしの形へ落とす（SEASON-07）。宛先は固定の AppView で、did と year は検証済み。
+ */
+export async function loadWrappedDisplayName(
+	did: string,
+	year: number,
+): Promise<string | undefined> {
+	try {
+		const query = new URLSearchParams({ actor: did, year: String(year) });
+		const response = await fetch(`${APPVIEW_ORIGIN}/xrpc/com.suibari.nagi.getWrapped?${query}`, {
+			headers: { Accept: 'application/json' },
+			signal: AbortSignal.timeout(WRAPPED_NAME_TIMEOUT_MS),
+		});
+		if (!response.ok) return undefined;
+		const body = (await response.json()) as {
+			status?: unknown;
+			actor?: { displayName?: unknown };
+		};
+		const name = body.actor?.displayName;
+		return body.status === 'ready' && typeof name === 'string' ? name : undefined;
+	} catch {
+		return undefined;
+	}
+}
+
 const html = (status: number, body: string | null, headers: Record<string, string> = {}) =>
 	new Response(body, {
 		status,
@@ -49,12 +79,15 @@ export async function renderSpa(
 	const rkey = first(query.rkey);
 	const postKind = kind === 'post' || kind === 'blog' ? kind : undefined;
 
+	// shell の取得と並べて待つ。HEAD は本文を返さないので引かない。
+	const wrappedName =
+		wrappedYear && method === 'GET' ? loadWrappedDisplayName(did!, wrappedYear) : undefined;
 	try {
 		const shell = await loadShell();
 		if (!shell.ok) throw new Error(`SPA shell returned ${shell.status}`);
 		const lang = parseCardLang(first(query.lang));
 		const body = wrappedYear
-			? withWrappedCardMeta(await shell.text(), did!, wrappedYear, lang)
+			? withWrappedCardMeta(await shell.text(), did!, wrappedYear, lang, await wrappedName)
 			: omikujiYear
 				? withOmikujiCardMeta(await shell.text(), did!, omikujiYear, lang)
 				: advent

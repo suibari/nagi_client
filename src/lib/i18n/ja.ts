@@ -2570,7 +2570,10 @@ export const ja = {
 	wrappedShareConfirmCache:
 		'あとから取り消せますが、ほかのサービスがすでに読み込んだプレビュー画像は消せません。',
 	wrappedShareFailed: 'シェアの設定を変えられませんでした',
-	wrappedShareText: (p: { year: number }) => `Nagiの${p.year}年のふりかえり`,
+	wrappedShareText: (p: { name?: string; year: number }) => {
+		const name = p.name?.replace(/\s+/g, ' ').trim();
+		return name ? `${name}の${p.year}年のふりかえり` : `Nagiの${p.year}年のふりかえり`;
+	},
 	wrappedLoadError: 'ふりかえりを読み込めませんでした',
 	seasonPreviewBanner: '公開前のプレビューです。シェアや保存はできません。',
 	wrappedReviewPreviewGenerating: '総評を仮に生成しています。',

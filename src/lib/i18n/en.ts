@@ -2550,7 +2550,10 @@ export const en: Messages = {
 	wrappedShareConfirmCache:
 		'You can stop sharing later, but preview images other services have already fetched cannot be removed.',
 	wrappedShareFailed: "Couldn't change the sharing setting",
-	wrappedShareText: (p: { year: number }) => `My ${p.year} on Nagi`,
+	wrappedShareText: (p: { name?: string; year: number }) => {
+		const name = p.name?.replace(/\s+/g, ' ').trim();
+		return name ? `${name}'s ${p.year} on Nagi` : `My ${p.year} on Nagi`;
+	},
 	wrappedLoadError: "Couldn't load the year in review",
 	seasonPreviewBanner: 'This is a preview before release. You can’t share or save anything here.',
 	wrappedReviewPreviewGenerating: 'Generating a draft review…',
