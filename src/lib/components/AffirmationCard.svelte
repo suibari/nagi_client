@@ -76,8 +76,8 @@
 	// 未所持カードでは背景を出さない。何のカードかを伏せる演出のほうが優先。
 	const revealed = $derived(card.owned || revealUnowned);
 	/*
-	 * AppView は記念日カードに画像の有無を問わず `anniv-{id}` を送ってくる。絵は
-	 * static/card-art に置いたものだけが出て、無いものは読み込み失敗で文字だけのカードへ戻す。
+	 * AppView が返す画像名には、記念日共通の名前と年別の名前がある。
+	 * static/card-art に対応する画像が無い場合は、読み込み失敗で文字だけのカードへ戻す。
 	 * 失敗した名前を覚えるだけなので、別のカードに差し替わればまた読みに行く。
 	 */
 	let missingArt = $state<string | undefined>();
