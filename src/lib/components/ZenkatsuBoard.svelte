@@ -8,12 +8,12 @@
 		CardAttribute,
 		CardView,
 		ZenkatsuFeed,
-		ZenkatsuPlayableCard,
 		ZenkatsuSubmissionView,
 	} from '$lib/api/types';
 	import { cardCollections } from '$lib/cards/collection.svelte';
 	import { mutes } from '$lib/mute/mutes.svelte';
 	import { markZenkatsuPlayed, updateZenkatsuNotice } from '$lib/zenkatsu/notice';
+	import { sortHand, type HandEntry } from '$lib/zenkatsu/hand-filter';
 	import { createZenkatsu } from '$lib/atproto/records';
 	import { i18n, m } from '$lib/i18n/i18n.svelte';
 	import { session, setOAuthReturnTo, signIn } from '$lib/oauth/session.svelte';
@@ -221,13 +221,13 @@
 		),
 	);
 	let playable = $derived(feed?.viewer?.playable ?? []);
-	// 出せるもの、自分のカード、おためしの順。同じ組の中は図鑑の順を崩さない。
-	const handRank = (p: ZenkatsuPlayableCard) => (p.available > 0 ? 0 : 2) + (p.trial ? 1 : 0);
 	let hand = $derived(
-		playable
-			.map((p) => ({ p, card: cardByKey.get(keyOf(p)) }))
-			.filter((e): e is { p: ZenkatsuPlayableCard; card: CardView } => !!e.card)
-			.sort((a, b) => handRank(a.p) - handRank(b.p)),
+		sortHand(
+			playable
+				.map((p) => ({ p, card: cardByKey.get(keyOf(p)) }))
+				.filter((e): e is HandEntry => !!e.card),
+			feed?.theme.attribute,
+		),
 	);
 	let maxCards = $derived(feed?.viewer?.maxCards ?? 3);
 	let canPlay = $derived(

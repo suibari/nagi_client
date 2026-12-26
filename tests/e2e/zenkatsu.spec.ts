@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
 for (const width of [320, 375, 1440]) {
 	test(`game selection and finale at ${width}px`, async ({ page }, testInfo) => {
@@ -1104,4 +1104,150 @@ test('hand without trial cards shows no trial note', async ({ page }) => {
 	await expect(page.locator('.hand-card').first()).toBeVisible();
 	await expect(page.locator('.trial-note')).toHaveCount(0);
 	await expect(page.locator('.trial-tag')).toHaveCount(0);
+});
+
+test.describe('hand filter (CARD-20)', () => {
+	async function openHand(page: Page, hand: 'mixed' | 'packs', locale = 'ja') {
+		await page.emulateMedia({ reducedMotion: 'reduce' });
+		await page.addInitScript((value) => localStorage.setItem('nagi-locale', value), locale);
+		await page.route('**/xrpc/com.suibari.nagi.getZenkatsu**', (route) =>
+			route.fulfill({ json: { submissions: [] } }),
+		);
+		await page.goto(`/dev/e2e/zenkatsu?hand=${hand}`);
+		await page.getByText('Open game', { exact: true }).click();
+	}
+	const chip = (page: Page, name: string) =>
+		page.locator('.filters').getByRole('button', { name, exact: true });
+	const cardNames = (page: Page) =>
+		page
+			.locator('.hand-card article')
+			.evaluateAll((cards) => cards.map((c) => c.getAttribute('aria-label')));
+
+	test('narrows by axis, keeps chosen cards in place, and submits them', async ({ page }) => {
+		await page.setViewportSize({ width: 375, height: 812 });
+		await openHand(page, 'mixed');
+		await expect(page.locator('.hand-card')).toHaveCount(31);
+		await expect(page.locator('.filters [aria-pressed="true"]')).toHaveCount(0);
+		// vol.1 と記念日だけの手札では、パックの条件を出さない。
+		await expect(page.getByRole('group', { name: 'パックでしぼる' })).toHaveCount(0);
+		await expect(page.locator('.filter').first()).toHaveText(/風\s*おすすめ/);
+		// 出せるおすすめ属性が先頭、クールダウン中のおすすめ属性は後ろ。
+		expect((await cardNames(page)).slice(0, 4)).toEqual(
+			[11, 17, 23, 29].map((n) => `vol.1の味方 ${n}`),
+		);
+
+		await chip(page, '風 おすすめ').click();
+		await chip(page, 'R').click();
+		await expect(page.getByRole('status')).toHaveText('2枚みつかったよ');
+		expect(await cardNames(page)).toEqual(['vol.1の味方 29', 'vol.1の味方 5']);
+		await page.locator('.hand-card').first().click();
+
+		await chip(page, '水').click();
+		await expect(page.locator('.filters [aria-pressed="true"]')).toHaveText(['水', 'R']);
+		await expect(page.getByRole('status')).toHaveText('2枚みつかったよ');
+		const pinned = ['vol.1の味方 29', 'vol.1の味方 4', 'vol.1の味方 28'];
+		expect(await cardNames(page)).toEqual(pinned);
+		await expect(page.locator('.hand-card').first()).toHaveAttribute('aria-pressed', 'true');
+		// 外しても、条件を変えるまでは並びを動かさない。
+		await page.locator('.hand-card').first().click();
+		await expect(page.locator('.selected-card')).toHaveCount(0);
+		expect(await cardNames(page)).toEqual(pinned);
+		await page.locator('.hand-card').first().click();
+		await page.locator('.hand-card').nth(1).click();
+		await expect(page.locator('.selected-card')).toHaveCount(2);
+
+		await page.getByRole('button', { name: 'これで出す' }).click();
+		await expect(page.locator('.review-cards article')).toHaveCount(2);
+		await expect(page.getByTestId('submissions')).toHaveText('1');
+	});
+
+	test('drops an unchosen card only when the filter changes', async ({ page }) => {
+		await openHand(page, 'mixed');
+		await page.locator('.hand-card').first().click();
+		await chip(page, '水').click();
+		await page.locator('.hand-card').first().click();
+		await expect(page.locator('.hand-card')).toHaveCount(6);
+		await chip(page, '使えるものだけ').click();
+		await expect(page.locator('.hand-card')).toHaveCount(4);
+		await expect(page.locator('.hand-card:disabled')).toHaveCount(0);
+	});
+
+	test('explains an empty result and clears every axis', async ({ page }) => {
+		await openHand(page, 'mixed');
+		await chip(page, '水').click();
+		await chip(page, 'N').click();
+		await chip(page, '使えるものだけ').click();
+		await expect(page.locator('.hand-card')).toHaveCount(0);
+		await expect(page.getByRole('status')).toHaveText('ぴったりのカードがないみたい');
+		await page.getByRole('button', { name: '絞り込みを解除' }).click();
+		await expect(page.locator('.hand-card')).toHaveCount(31);
+		await expect(page.locator('.filters [aria-pressed="true"]')).toHaveCount(0);
+		await expect(page.locator('.filter').first()).toBeFocused();
+	});
+
+	test('offers packs and anniversary cards once two packs are in hand', async ({ page }) => {
+		await openHand(page, 'packs');
+		const packs = page.getByRole('group', { name: 'パックでしぼる' });
+		await expect(packs.getByRole('button')).toHaveText(['vol.1', 'vol.2', '記念日']);
+		await chip(page, 'vol.2').click();
+		await expect(page.locator('.hand-card')).toHaveCount(50);
+		await chip(page, '記念日').click();
+		expect(await cardNames(page)).toEqual(['記念日の味方']);
+		await chip(page, 'SR以上').click();
+		await expect(page.locator('.hand-card')).toHaveCount(1);
+	});
+
+	test('a failed submission keeps the filter; reopening clears it', async ({ page }) => {
+		await openHand(page, 'mixed');
+		await page.getByRole('button', { name: 'やめる', exact: true }).click();
+		await page.getByLabel('Fail submission').check();
+		await page.getByText('Open game', { exact: true }).click();
+		await chip(page, '水').click();
+		await page.locator('.hand-card').first().click();
+		await page.getByRole('button', { name: 'これで出す' }).click();
+		await expect(page.getByRole('alert')).toBeVisible();
+		await expect(page.locator('.selected-card')).toHaveCount(1);
+		await expect(chip(page, '水')).toHaveAttribute('aria-pressed', 'true');
+		await expect(page.locator('.hand-card')).toHaveCount(5);
+		await page.getByRole('button', { name: 'やめる', exact: true }).click();
+		await page.getByText('Open game', { exact: true }).click();
+		await expect(page.locator('.filters [aria-pressed="true"]')).toHaveCount(0);
+		await expect(page.locator('.hand-card')).toHaveCount(31);
+	});
+
+	test('works from the keyboard', async ({ page }) => {
+		await openHand(page, 'mixed');
+		await page.getByLabel('このカードを選んだ理由・ストーリー（任意）').focus();
+		await page.keyboard.press('Tab');
+		await expect(page.locator('.filter').first()).toBeFocused();
+		await page.keyboard.press('Space');
+		await expect(page.locator('.filter').first()).toHaveAttribute('aria-pressed', 'true');
+		await expect(page.locator('.filter').first()).toBeFocused();
+		await expect(page.locator('.hand-card')).toHaveCount(5);
+		await page.keyboard.press('Enter');
+		await expect(page.locator('.filter').first()).toHaveAttribute('aria-pressed', 'false');
+		await expect(page.locator('.hand-card')).toHaveCount(31);
+	});
+
+	for (const locale of ['ja', 'en']) {
+		test(`fits 320px without hiding cards behind the footer (${locale})`, async ({ page }) => {
+			await page.setViewportSize({ width: 320, height: 640 });
+			await openHand(page, 'packs', locale);
+			const dialog = page.locator('dialog.game');
+			const noOverflow = () => dialog.evaluate((el) => el.scrollWidth <= el.clientWidth);
+			expect(await noOverflow()).toBe(true);
+			const first = page.locator('.filter').first();
+			await first.evaluate((el) => el.scrollIntoView({ block: 'start' }));
+			const before = await first.boundingBox();
+			await first.click();
+			await page.locator('.filter', { hasText: 'vol.2' }).click();
+			expect(await noOverflow()).toBe(true);
+			// 一覧が短くなっても、押した条件は同じ場所にある。
+			expect(Math.abs((await first.boundingBox())!.y - before!.y)).toBeLessThan(2);
+			await dialog.evaluate((el) => (el.scrollTop = el.scrollHeight));
+			const last = await page.locator('.hand-card').last().boundingBox();
+			const footer = await page.locator('.game-actions').boundingBox();
+			expect(last!.y + last!.height).toBeLessThanOrEqual(footer!.y);
+		});
+	}
 });

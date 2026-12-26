@@ -612,6 +612,14 @@ change [add-announcements](changes/add-announcements/proposal.md)（2026-12-16�
 - 未確認：本番のAppViewでの、おためしカードを含むPDSレコードの取り込み。SafariとFirefoxでの見た目。
 - 未反映：AppView（[bot-tan-core#324](https://github.com/suibari/bot-tan-core/pull/324)）の公開。公開までは `trial` が返らず、手札は今までどおり持っているカードだけになる。
 
+## ゼンカツの手札の絞り込み（CARD-20）
+
+確認：2026-12-26、change `add-zenkatsu-hand-filter`（issue #555）
+
+- 残した項目：vol.2の公開（issue #418）までは、手札の通常のパックがvol.1だけなので、パックの条件は本番に出ない。
+- 確認した範囲：条件の組み合わせ・並び・パックを出す条件は単体テスト、絞り込みから提出・0件からの解除・提出の失敗・キーボード操作・320pxの横あふれと固定フッターとの重なりは、開発用のページを使ったChromiumのE2Eで確かめた。vol.2と記念日カードは仮のカードで確かめた。
+- 未確認：本番のAppViewが返す手札での表示、読み上げソフトでの枚数の読み上げ、SafariとFirefoxでの見た目。
+
 ## ログインし直しの案内（AUTH-22）
 
 確認：2026-12-20、change `smooth-relogin-on-session-expiry`（issue #466）
