@@ -124,7 +124,7 @@ export const en: Messages = {
 	newsIntro:
 		'Uplifting news picked by Bot-tan and added by everyone on Nagi. You can add articles you like too.',
 	newsLanguageNote:
-		"Headlines and Bot-tan's notes are in Japanese — a small window into everyday life in Japan.",
+		"News from Japan, translated by Bot-tan — a small window into everyday life in Japan. Linked articles are in Japanese.",
 	newsCategoriesAria: 'News categories',
 	newsCategoryAll: 'All',
 	newsCategoryEntertainment: 'Entertainment',

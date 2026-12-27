@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 // ニュースの入口の出し分け（UI-09・NEWS-01・NEWS-13）。
 const NOTE =
-	"Headlines and Bot-tan's notes are in Japanese — a small window into everyday life in Japan.";
+	"News from Japan, translated by Bot-tan — a small window into everyday life in Japan. Linked articles are in Japanese.";
 const news = {
 	uri: 'at://did:plc:newsbot/com.suibari.nagi.news/entrance',
 	cid: 'news-cid',

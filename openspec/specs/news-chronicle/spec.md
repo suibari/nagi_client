@@ -375,7 +375,7 @@
 
 UI言語が英語のとき、ニュース一覧（`/news`）では見出しの説明の下、ニュース個別ページでは記事の前に、次の断り文を表示しなければならない（MUST）。日本語では表示しない。検索エンジン向けの初期HTML（日本語）にも含めない。
 
-> Headlines and Bot-tan's notes are in Japanese — a small window into everyday life in Japan.
+> News from Japan, translated by Bot-tan — a small window into everyday life in Japan. Linked articles are in Japanese.
 
 英語表示でも、一覧と個別ページのURL、シェア（NEWS-12）、検索向け公開（NEWS-04）は変えない。
 
