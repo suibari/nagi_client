@@ -8,6 +8,8 @@ import type {
 	EmojiView,
 	LinkCardView,
 	NewsSubmissionPreview,
+	OmikujiItemView,
+	OmikujiPaperView,
 	PostImage,
 	PostVideoView,
 	StrongRef,
@@ -877,21 +879,115 @@ export async function createRadioRecord(slotKey: string) {
 	return { uri: data.uri, cid: data.cid };
 }
 
+export type OmikujiPaperRecord = {
+	title: string;
+	items: OmikujiItemView[];
+	commentJa?: string;
+	commentEn?: string;
+};
+
+const text = (value: unknown) => (typeof value === 'string' && value ? value : undefined);
+const definedOnly = <T extends Record<string, unknown>>(value: T) =>
+	Object.fromEntries(Object.entries(value).filter(([, v]) => v !== undefined)) as T;
+
 /**
- * 初凪のおみくじを結んだ控え（SEASON-09）。rkey は年。内容は AppView が持つので書かない。
- * 書いた直後に ensureRecord で AppView へ取り込ませる（紐に並ぶのはそれから）。
+ * 控えに写す紙（SEASON-09）。表示用の commentStatus は写さず、無い解説は鍵ごと省く。
+ * 比較にも使うので、鍵の順序をここで固定する。
  */
-export async function createOmikujiRecord(year: number, slot: number) {
+export function omikujiPaperRecord(paper: {
+	title?: unknown;
+	items?: unknown;
+	commentJa?: unknown;
+	commentEn?: unknown;
+}): OmikujiPaperRecord {
+	const items = Array.isArray(paper.items) ? paper.items : [];
+	return definedOnly({
+		title: typeof paper.title === 'string' ? paper.title : '',
+		items: items
+			.filter((item): item is Record<string, unknown> => typeof item === 'object' && item !== null)
+			.map((item) =>
+				definedOnly({
+					key: typeof item.key === 'string' ? item.key : '',
+					labelJa: typeof item.labelJa === 'string' ? item.labelJa : '',
+					labelEn: typeof item.labelEn === 'string' ? item.labelEn : '',
+					commentJa: text(item.commentJa),
+					commentEn: text(item.commentEn),
+				}),
+			),
+		commentJa: text(paper.commentJa),
+		commentEn: text(paper.commentEn),
+	});
+}
+
+/** 控えの紙が AppView の紙と違うか。紙の無い旧い控えも違うとみなす。 */
+export function omikujiRecordNeedsPaper(
+	record: Record<string, unknown>,
+	paper: OmikujiPaperView,
+): boolean {
+	if (typeof record.title !== 'string' || !Array.isArray(record.items)) return true;
+	return JSON.stringify(omikujiPaperRecord(record)) !== JSON.stringify(omikujiPaperRecord(paper));
+}
+
+/**
+ * 初凪のおみくじを結んだ控え（SEASON-09）。rkey は年。紙は写しで、表示と照合には
+ * 使わない。書いた直後に ensureRecord で AppView へ取り込ませる（紐に並ぶのはそれから）。
+ */
+export async function createOmikujiRecord(year: number, slot: number, paper: OmikujiPaperView) {
 	const s = current();
 	const { data } = await new Agent(s).com.atproto.repo.putRecord({
 		repo: s.did,
 		collection: OMIKUJI,
 		rkey: String(year),
 		validate: false,
-		record: { $type: OMIKUJI, year, slot, createdAt: new Date().toISOString() },
+		record: {
+			$type: OMIKUJI,
+			year,
+			slot,
+			createdAt: new Date().toISOString(),
+			...omikujiPaperRecord(paper),
+		},
 	});
 	if (get(session) === s) await ensureRecord(data.uri, data.cid, s).catch(() => undefined);
 	return { uri: data.uri, cid: data.cid };
+}
+
+/**
+ * 既にある控えの紙を AppView の紙に合わせる（SEASON-09）。紙以外の値はそのまま残す。
+ * 控えが無ければ書かない（本人が消した控えを書き戻さない）。swapRecord を付けるので、
+ * 読んでから書くまでに消されたり書き換えられたりしたら PDS が断る。
+ */
+export async function syncOmikujiRecordPaper(
+	paper: OmikujiPaperView,
+	s = current(),
+): Promise<'written' | 'unchanged' | 'missing'> {
+	const agent = new Agent(s);
+	const rkey = String(paper.year);
+	let existing: { cid?: string; value: Record<string, unknown> };
+	try {
+		const { data } = await agent.com.atproto.repo.getRecord({
+			repo: s.did,
+			collection: OMIKUJI,
+			rkey,
+		});
+		existing = { cid: data.cid, value: data.value as Record<string, unknown> };
+	} catch (error) {
+		if (isRecordNotFound(error)) return 'missing';
+		throw error;
+	}
+	if (!existing.cid) return 'missing';
+	if (!omikujiRecordNeedsPaper(existing.value, paper)) return 'unchanged';
+	// eslint-disable-next-line @typescript-eslint/no-unused-vars
+	const { title, items, commentJa, commentEn, ...rest } = existing.value;
+	const { data } = await agent.com.atproto.repo.putRecord({
+		repo: s.did,
+		collection: OMIKUJI,
+		rkey,
+		validate: false,
+		swapRecord: existing.cid,
+		record: { ...rest, $type: OMIKUJI, ...omikujiPaperRecord(paper) },
+	});
+	if (get(session) === s) await ensureRecord(data.uri, data.cid, s).catch(() => undefined);
+	return 'written';
 }
 
 export async function deleteOwnNews(uri: string, cid?: string) {

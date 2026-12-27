@@ -16,7 +16,11 @@
 		OmikujiKnotView,
 		OmikujiPaperView,
 	} from '$lib/api/types';
-	import { createOmikujiRecord } from '$lib/atproto/records';
+	import {
+		createOmikujiRecord,
+		omikujiPaperRecord,
+		syncOmikujiRecordPaper,
+	} from '$lib/atproto/records';
 	import Button from '$lib/components/Button.svelte';
 	import PageHeader from '$lib/components/PageHeader.svelte';
 	import PermissionRefreshButton from '$lib/components/PermissionRefreshButton.svelte';
@@ -90,9 +94,34 @@
 			if (version !== loadVersion || get(session) !== viewer) return;
 			board = result;
 			loadError = '';
+			syncPaper(viewer, result);
 		} catch {
 			if (version === loadVersion && get(session) === viewer) loadError = m.hatsunagiLoadError();
 		}
+	}
+
+	// 控えの紙を合わせた（または合わせようとした）紙。同じ紙では表示のたびに読み書きしない。
+	let syncedPaper: string | undefined;
+	// 読んでから書くまでの間に次の取得が来ても、同じ控えを並行して書かないよう順に流す。
+	let syncQueue = Promise.resolve();
+	const paperKey = (viewer: OAuthSession, paper: OmikujiPaperView) =>
+		`${viewer.did}\n${paper.year}\n${JSON.stringify(omikujiPaperRecord(paper))}`;
+
+	/**
+	 * 結んで紐に並んだ自分の紙を、控えに写し直す（SEASON-09）。解説が後から付いたときと、
+	 * 紙の無い旧い控えのため。失敗しても紙は AppView から出せるので、画面には出さない。
+	 */
+	function syncPaper(viewer: OAuthSession | null, result: OmikujiBoardView) {
+		const own = result.mine;
+		if (!viewer || previewing || result.preview) return;
+		if (!own || own.removed || !own.recordSaved || own.slot === undefined) return;
+		syncQueue = syncQueue.then(async () => {
+			const key = paperKey(viewer, own.paper);
+			if (key === syncedPaper || get(session) !== viewer || previewing) return;
+			syncedPaper = key;
+			// 失敗したら、次に紙が変わったときか開き直したときにもう一度試す。
+			await syncOmikujiRecordPaper(own.paper, viewer).catch(() => undefined);
+		});
 	}
 
 	/** プレビューを頼み、運営者として返ってきたら true。それ以外は通常の表示へ戻す。 */
@@ -198,10 +227,11 @@
 		unfold = true;
 	}
 
-	async function saveRecord(viewer: OAuthSession, recordYear: number, slot: number) {
+	async function saveRecord(viewer: OAuthSession, paper: OmikujiPaperView, slot: number) {
 		if (get(session) !== viewer || previewing) return;
 		try {
-			await createOmikujiRecord(recordYear, slot);
+			await createOmikujiRecord(paper.year, slot, paper);
+			syncedPaper = paperKey(viewer, paper);
 			if (get(session) !== viewer) return;
 			justTied = true;
 			await load();
@@ -225,7 +255,7 @@
 			if (result.slot === undefined) throw new Error('Missing assigned omikuji slot');
 			board = { ...board, mine: result };
 			selected = undefined;
-			await saveRecord(viewer, result.paper.year, result.slot);
+			await saveRecord(viewer, result.paper, result.slot);
 		} catch (cause) {
 			if (get(session) !== viewer) return;
 			if (cause instanceof ApiRequestError && cause.code === 'SlotTaken') {
@@ -248,7 +278,7 @@
 		if (!viewer || busy || mine?.slot === undefined) return;
 		busy = true;
 		actionError = '';
-		await saveRecord(viewer, mine.paper.year, mine.slot);
+		await saveRecord(viewer, mine.paper, mine.slot);
 		if (get(session) === viewer) busy = false;
 	}
 

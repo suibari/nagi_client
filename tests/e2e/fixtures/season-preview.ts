@@ -92,6 +92,8 @@ export const previewBoard = {
 	reservedSlots: [],
 	preview: true,
 	previewPaper,
+	// サーバーが誤って結んだ紙を返しても、プレビューでは控えを読みも書きもしない（SEASON-28）。
+	mine: { paper: previewPaper, slot: 1, recordSaved: true },
 };
 
 const emptyBoard = (year: number, drawOpen: boolean) => ({
