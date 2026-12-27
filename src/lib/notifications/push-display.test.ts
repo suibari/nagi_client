@@ -31,6 +31,7 @@ describe('pushClickTarget', () => {
 
 it('お知らせとBlueskyの通知は、アプリバッジを増やさない（NOTIFY-07・NOTIFY-13）', () => {
 	expect(countsTowardBadge('announcement')).toBe(false);
+	expect(countsTowardBadge('homeDigest')).toBe(false);
 	expect(countsTowardBadge('blueskyReply')).toBe(false);
 	expect(countsTowardBadge('reply')).toBe(true);
 	expect(countsTowardBadge(undefined)).toBe(true);

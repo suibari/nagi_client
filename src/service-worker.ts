@@ -93,7 +93,8 @@ sw.addEventListener('push', (event) => {
 			});
 			// アプリバッジを 1 増やす（未読の正確な件数はアプリ起動時に再同期される）。
 			// バッジは Nagi の通知だけを数えるので、Bluesky の通知（NOTIFY-07）と、
-			// 通知一覧に載らないお知らせ（NOTIFY-13）では増やさない。
+			// 通知一覧に載らないお知らせ（NOTIFY-13）とおるすばんbotたん（NOTIFY-19）では増やさない。
+			// おるすばんbotたんの Push は、このあとの nagi:push でアプリ側がまとめを取り直す。
 			try {
 				// @ts-expect-error setAppBadge is not yet in the SW lib types
 				if (navigator.setAppBadge && countsTowardBadge(payload.type))

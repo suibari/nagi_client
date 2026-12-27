@@ -12,6 +12,7 @@ describe('bot automation switches', () => {
 			[
 				'autoReaction',
 				'drawingGift',
+				'homeDigest',
 				'postAssist',
 				'radio',
 				'spacesBadge',

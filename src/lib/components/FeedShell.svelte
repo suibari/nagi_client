@@ -24,6 +24,8 @@
 	import GuestPostSection from './GuestPostSection.svelte';
 	import FeedSurface from './FeedSurface.svelte';
 	import HomeListGuide from './HomeListGuide.svelte';
+	import HomeDigestContent from '$lib/home-digest/HomeDigestContent.svelte';
+	import { homeDigest } from '$lib/home-digest/home-digest.svelte';
 	import { privateList } from '$lib/private-list/private-list.svelte';
 
 	/**
@@ -284,6 +286,12 @@
 		<GuestPostSection botActor={feed.botActor} />
 	{/if}
 	{#if spec.showHomeListGuide}<HomeListGuide botDid={feed.botActor?.did} />{/if}
+	<!-- FEED-33: 右ペインが無い幅では、ホームの「前回の続きへ」の上に出す。 -->
+	{#if spec.showHomeListGuide && homeDigest.digest}
+		<div class="home-digest-narrow">
+			<HomeDigestContent digest={homeDigest.digest} variant="feed" />
+		</div>
+	{/if}
 	<section class="timeline" aria-busy={feed.loading} bind:this={timeline}>
 		{#if feed.loading && !feed.visibleItems.length}
 			<Spinner label={m.feedWaiting()} />
@@ -503,5 +511,11 @@
 		content: '';
 		flex: 1;
 		border-top: 1px solid var(--line);
+	}
+	/* 右ペイン（shell.css の 1180px）が見える幅では、まとめは右ペイン側に出す。 */
+	@media (min-width: 1180px) {
+		.home-digest-narrow {
+			display: none;
+		}
 	}
 </style>

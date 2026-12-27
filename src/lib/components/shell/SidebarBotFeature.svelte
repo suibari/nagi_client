@@ -10,10 +10,13 @@
 	import { startVisiblePolling } from '$lib/polling';
 	import RadioContent from '$lib/radio/RadioContent.svelte';
 	import { radio } from '$lib/radio/radio.svelte';
+	import HomeDigestContent from '$lib/home-digest/HomeDigestContent.svelte';
+	import { homeDigest, pickSidebarFeature } from '$lib/home-digest/home-digest.svelte';
 
 	/**
-	 * 右サイドバーの botたん枠。botたんラジオと botたんニュースのうち新しい方を1つだけ出す。
-	 * ラジオはレイアウトが取得済み（サインイン時のみ）なので、ここではニュースだけ取る。
+	 * 右サイドバーの botたん枠。botたんラジオ・botたんニュース・おるすばんbotたん（FEED-33）の
+	 * うち新しいものを1つだけ出す。ラジオとまとめはレイアウトが取得済み（サインイン時のみ）なので、
+	 * ここではニュースだけ取る。
 	 */
 
 	// 右サイドバーは 1180px 未満で CSS により消える（shell.css）。見えない幅では取得しない。
@@ -60,15 +63,19 @@
 		};
 	});
 
-	const time = (value: string | undefined) => (value ? Date.parse(value) || 0 : 0);
-	/** 新しい方。同時刻ならラジオ（サインイン中だけ届く、本人向けの枠なので優先する）。 */
-	const showNews = $derived(
-		Boolean(news) && time(news?.createdAt) > time(radio.track?.publishedAt),
+	const shown = $derived(
+		pickSidebarFeature({
+			digest: homeDigest.digest?.coveredUntil,
+			radio: radio.track?.publishedAt,
+			news: news?.createdAt,
+		}),
 	);
 </script>
 
-{#if showNews && news}
+{#if shown === 'digest' && homeDigest.digest}
+	<HomeDigestContent digest={homeDigest.digest} />
+{:else if shown === 'news' && news}
 	<NewsSidebarContent {news} />
-{:else if radio.track}
+{:else if shown === 'radio' && radio.track}
 	<RadioContent track={radio.track} />
 {/if}

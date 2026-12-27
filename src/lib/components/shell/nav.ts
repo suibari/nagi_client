@@ -9,6 +9,7 @@ import { isAdventMenuSeason } from '$lib/advent/advent';
 import { hatsunagiUnread, wrappedUnread } from '$lib/seasonal/notice.svelte';
 import { isHatsunagiMenuSeason } from '$lib/seasonal/calendar';
 import { spaceLive } from '$lib/space/live-notice';
+import { homeDigestUnread } from '$lib/home-digest/notice';
 import { SSO_APPS } from '$lib/sso/links';
 import type { FeatureSwitches, NagiFeatureSwitch } from '$lib/api/types';
 import { gateByFeature, withoutPausedFeatures } from '$lib/preferences/feature-switches';
@@ -51,7 +52,17 @@ export const isNavMenu = (entry: NavEntry): entry is NavMenu => 'items' in entry
 export const formatUnread = (count: number) => (count > 99 ? '99+' : String(count));
 // サインイン済みは TOP（`/`）がフィード。未サインインの TOP はランディングなので、
 // フィードの項目は navHref で `/feed` に差し替える。my Nagi は廃止した。
-const feed: NavItem = { href: '/', label: m.navFeed, icon: 'home' };
+// おるすばんbotたんのまとめがあれば、数字なしの点（UI-30）。止めているあいだは出さない。
+const feed: NavItem = {
+	href: '/',
+	label: m.navFeed,
+	icon: 'home',
+	badge: {
+		unread: gateByFeature('homeDigest', homeDigestUnread),
+		style: 'dot',
+		aria: () => m.homeDigestUnreadBadgeAria(),
+	},
+};
 
 /** フィードの置き場所。未サインインの `/` はランディング。 */
 export const feedPath = (signedIn: boolean) => (signedIn ? '/' : '/feed');
