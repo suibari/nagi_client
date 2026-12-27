@@ -24,15 +24,23 @@
 	import Button from '$lib/components/Button.svelte';
 	import PageHeader from '$lib/components/PageHeader.svelte';
 	import PermissionRefreshButton from '$lib/components/PermissionRefreshButton.svelte';
+	import GuestOmikujiPaper from '$lib/components/seasonal/GuestOmikujiPaper.svelte';
 	import OmikujiDialog from '$lib/components/seasonal/OmikujiDialog.svelte';
 	import OmikujiPaper from '$lib/components/seasonal/OmikujiPaper.svelte';
 	import OmikujiRope from '$lib/components/seasonal/OmikujiRope.svelte';
 	import OmikujiShake from '$lib/components/seasonal/OmikujiShake.svelte';
 	import SeasonPreviewBanner from '$lib/components/seasonal/SeasonPreviewBanner.svelte';
+	import { isRateLimited } from '$lib/api/rate-limit';
+	import { GuestOmikuji } from '$lib/seasonal/guest-omikuji.svelte';
 	import { omikujiNumber } from '$lib/seasonal/omikuji';
 	import { m } from '$lib/i18n/i18n.svelte';
 	import { mutes } from '$lib/mute/mutes.svelte';
-	import { oauthReady, session, type OAuthSession } from '$lib/oauth/session.svelte';
+	import {
+		oauthReady,
+		session,
+		setOAuthReturnTo,
+		type OAuthSession,
+	} from '$lib/oauth/session.svelte';
 	import { omikujiYear } from '$lib/seasonal/calendar';
 	import { markSeasonalSeen } from '$lib/seasonal/notice.svelte';
 	import {
@@ -79,6 +87,10 @@
 	);
 	let previewing = $state(false);
 	let previewDrawn = $state(false);
+
+	// ゲストの紙（SEASON-29）。プレビューでは触らない。
+	const guest = new GuestOmikuji();
+	let pendingGuest: OmikujiPaperView | undefined;
 
 	const mine = $derived(board.mine);
 	const choosing = $derived(
@@ -146,6 +158,7 @@
 		if (viewer && (await loadPreview(viewer))) return;
 		if (get(session) !== viewer) return;
 		if (viewer && !notStarted && year === omikujiYear()) void markSeasonalSeen('hatsunagi', year);
+		if (!viewer && !notStarted) guest.open(year);
 		await load();
 	}
 
@@ -158,6 +171,7 @@
 		opened = undefined;
 		selected = undefined;
 		pendingMine = undefined;
+		pendingGuest = undefined;
 		shaking = false;
 		busy = false;
 		needsAuth = false;
@@ -169,6 +183,7 @@
 		return () => {
 			loadVersion++;
 			openVersion++;
+			guest.close();
 		};
 	});
 	// 解説は引いた直後に書かれるので、書き終わるまで少しずつ取り直す。
@@ -214,10 +229,43 @@
 		}
 	}
 
+	/** ゲストが引く（SEASON-29）。紙は端末に置き、紐には結ばない。 */
+	async function drawGuest() {
+		if (get(session) || busy || previewing) return;
+		busy = true;
+		actionError = '';
+		drawnNumber = undefined;
+		shaking = true;
+		try {
+			const paper = await guest.draw();
+			if (get(session)) return;
+			pendingGuest = paper;
+			drawnNumber = omikujiNumber(paper.title);
+		} catch (cause) {
+			if (get(session)) return;
+			shaking = false;
+			if (cause instanceof ApiRequestError && cause.code === 'Closed')
+				board = { ...board, drawOpen: false };
+			else if (isRateLimited(cause))
+				actionError = m.hatsunagiGuestRateLimited({
+					minutes: Math.max(1, Math.ceil((cause.retryAfterMs ?? 0) / 60_000)),
+				});
+			else actionError = m.hatsunagiGuestDrawFailed();
+		} finally {
+			if (!get(session)) busy = false;
+		}
+	}
+
 	function revealPaper() {
 		shaking = false;
 		if (previewing) {
 			previewDrawn = true;
+			unfold = true;
+			return;
+		}
+		if (pendingGuest) {
+			guest.reveal(pendingGuest);
+			pendingGuest = undefined;
 			unfold = true;
 			return;
 		}
@@ -353,11 +401,26 @@
 			{/if}
 		{:else if notStarted}
 			<p>{m.hatsunagiNotStarted()}</p>
+		{:else if !$session && guest.paper}
+			<GuestOmikujiPaper {guest} {unfold} canTie={board.drawOpen} />
+			{#if loadError}<p role="alert">{loadError}</p>{/if}
 		{:else if loadError}
 			<p role="alert">{loadError}</p>
 		{:else if !$session}
-			<p>{board.drawOpen ? m.hatsunagiLoginToDraw() : m.hatsunagiClosed()}</p>
-			{#if board.drawOpen}<Button variant="primary" href="/login">{m.hatsunagiLogin()}</Button>{/if}
+			{#if board.drawOpen}
+				<Button variant="primary" size="lg" disabled={busy} onclick={drawGuest}>
+					{busy ? m.hatsunagiDrawing() : m.hatsunagiDraw()}
+				</Button>
+				<p class="guest-note">{m.hatsunagiGuestDrawNote()}</p>
+				<Button
+					variant="ghost"
+					size="sm"
+					href="/login"
+					onclick={() => setOAuthReturnTo('/hatsunagi')}>{m.hatsunagiLogin()}</Button
+				>
+			{:else}
+				<p>{m.hatsunagiClosed()}</p>
+			{/if}
 		{:else if mine?.removed}
 			<p>{m.hatsunagiRemoved()}</p>
 		{:else if mine && mine.slot !== undefined}
@@ -457,6 +520,11 @@
 	}
 	.choose {
 		font-weight: 700;
+	}
+	.guest-note {
+		text-wrap: balance;
+		color: var(--text-muted);
+		font-size: 0.85rem;
 	}
 	.row {
 		display: flex;

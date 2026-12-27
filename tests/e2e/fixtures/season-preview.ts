@@ -109,7 +109,7 @@ export type Call = { method: string; search: URLSearchParams; httpMethod: string
 
 /** 季節イベントの書き込み（シェア・既読・引く・結ぶ・PDS の控え）。プレビューでは1つも送らない。 */
 export const WRITE_METHODS =
-	/putWrappedShare|putPreferences|drawOmikuji|tieOmikuji|ensureRecord|com\.atproto\.repo\.(createRecord|putRecord|deleteRecord|applyWrites|uploadBlob)/;
+	/putWrappedShare|putPreferences|drawOmikuji|drawGuestOmikuji|tieOmikuji|ensureRecord|com\.atproto\.repo\.(createRecord|putRecord|deleteRecord|applyWrites|uploadBlob)/;
 
 /**
  * AppView の差し替え。サーバー側の境界（bot-tan-core の seasonPreview.ts）と同じく、

@@ -2648,7 +2648,23 @@ export const ja = {
 	hatsunagiDraw: 'おみくじを引く',
 	hatsunagiDrawing: '引いています…',
 	hatsunagiDrawFailed: 'おみくじを引けませんでした',
-	hatsunagiLoginToDraw: 'おみくじを引くにはログインしてください。',
+	hatsunagiGuestDrawNote:
+		'おみくじは、ログインせずに引けます。アカウントをお持ちの方は、ログインしてから引くと紐に結べます。',
+	hatsunagiGuestDrawFailed: 'おみくじを引けませんでした。時間をおいて、もう一度お試しください。',
+	hatsunagiGuestRateLimited: (p: { minutes: number }) =>
+		`短い時間におみくじが続けて引かれたため、一時的に制限しています。${p.minutes}分ほどおいてから、もう一度お試しください。`,
+	hatsunagiGuestCommentSlow:
+		'botたんの解説に時間がかかっています。時間をおいて、もう一度お試しください。',
+	hatsunagiGuestCommentFailed:
+		'botたんの解説を書けませんでした。10分ほどおくと、もう一度お願いできます。',
+	hatsunagiGuestCommentClosed: '解説を受け取れる期間は終わりました。',
+	hatsunagiGuestCommentRetry: '解説をもう一度お願いする',
+	hatsunagiGuestSaved: 'このおみくじは、この端末に保存されています。',
+	hatsunagiGuestJoinTitle: 'おみくじを紐に結んでみませんか',
+	hatsunagiGuestJoinBody:
+		'結ぶにはログインが必要です。ログインすると、あらためておみくじを引いて、みんなの紐に結べます。このおみくじは引き継がれません。',
+	hatsunagiSaveImage: '画像を保存',
+	hatsunagiImageFailed: '画像を作れませんでした。時間をおいて、もう一度お試しください。',
 	hatsunagiLogin: 'ログイン',
 	hatsunagiChoosePlace: '紐の空いているところを選んで、結んでください',
 	hatsunagiTieHere: 'ここに結ぶ',

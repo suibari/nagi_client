@@ -225,6 +225,22 @@
 
 **追加の判断（ふりかえりの仮生成、2026-12-25）**：集計だけでは総評と流行語大賞の出来を公開前に確かめられないため、ふりかえりのプレビューでも仮に生成する。生成とキャッシュは別リポジトリの nagi_bot_server（`wrappedPreviewCache.ts`）のメモリだけに置き、DBにもPDSにも書かない（再起動で消えてよい）。AppViewのAPIは2本あるので、AppViewのメモリで覚えると生成が二重に走り、作り直しの結果が片方にしか載らない。キーは本人のDID×年で、生成は本番と同じ材料と関数を使う（プロンプトや選び方を二重に持たない）。`getWrapped` は集計を待たせずに返し、`previewGeneration`（`generating` / `ready` / `failed` と `generatedAt`）を添える。クライアントは `generating` のあいだだけ5秒ごとに `preview=1` だけで取得し直し、`ready` / `failed` で止める（35分で諦める。サーバーも30分で失敗にする）。取得し直しで作り直さないのはサーバーの single-flight と失敗の記憶で保証し、クライアントは `refresh=1` を最初の1回だけ送ってURLから消す。作り直しのあいだはサーバーが前の結果を返すので、画面は空にならない。失敗したら集計だけを出し、作り直しは運営者が `refresh=1` で頼むときだけにする（無限に再試行しない）。公開時刻を過ぎるとプレビューの経路自体が閉じ、仮生成も捨てるので、本番の結果に混ざらない。
 
+### D21: ゲストの紙は端末にだけ置き、シェアは初凪のページへのリンクと画像にする
+
+**課題**：ログインしていない人にもおみくじを引いてもらいたいが、ゲストにはDIDもPDSも無く、1人1枚の行も公開ページも作れない。
+
+**採用判断**：端末が作る乱数（端末トークン）をAppViewの `com.suibari.nagi.drawGuestOmikuji` へ渡し、返った紙を端末に保存する（2026-12-27、[SEASON-29](spec.md#season-29)）。題と3項目はトークンと年から決まるので、同じ端末なら同じ紙になる。シェアは4つの操作に「画像を保存」を加え、リンクは `/hatsunagi` にする。画像は端末のCanvasで描く。
+
+**理由と制約**：
+
+- ゲストの紙は紐に並べず公開ページも作らないので、サーバーが覚える理由が無い。解説の受け渡しのあいだだけサーバーのメモリに最長24時間置かれ、再起動で消えると解説の文面だけ変わりうる。解説がそろった紙を端末に残すので、その後は変わらない。
+- 解説を待っている紙も端末に保存する。離れて戻ったときに、もう一度引かせずに待つのを再開するため。
+- 解説は1枚ずつ書かれ、混雑時は数分待つ。待ち切れない人に「書いています」と出し続けないよう10分で自動の聞き直しをやめ、手で頼み直せるようにした。書けなかった紙をサーバーが書き直すのも10分後からである。
+- 既存の共有画像はDIDで紙を読むので使えない。シェアのintent URLでは画像を渡せないため、画像が要る人は保存して添付する（名刺と同じ考え方）。`/hatsunagi` のOGPは既定のもので、題は文で伝える。
+- ログイン後への紙の引き継ぎは行わず、あらためて引くことを先に知らせる。
+- プレビューは運営者の応答だけで切り替わり、ゲストの状態には触れない。
+- 端末の紙とトークンは全データ削除の端末の片付けで消す。
+
 ## 実装の入口
 
 アドベントカレンダー・ふりかえり・初凪の暦・画面・状態管理・共有画像の実装である。AppView・botたんの側は別リポジトリ（bsky-affirmative-bot）の `queries/advent.ts`・`services/deleteAccountData.ts`・`NagiAdventWorker.ts`・`nagiAdventOrnaments.ts`・`nagiAdventPresents.ts`・`bot_brain/generateAdventPresent.ts`・`shared-configs/adventOrnaments.ts`・`queries/wrapped.ts`・`queries/omikuji.ts`・`NagiWrappedFeature.ts`・`NagiSeasonalWorker.ts`・`shared-configs/seasonalEvents.ts`・`wrappedStats.ts`・`wrappedBuzzword.ts`（流行語大賞の材料と、拾った言葉のまとめ）・`bot_brain/generateWrappedBuzzwords.ts`（拾う・選ぶ・選評）・`services/seasonPreview.ts`（公開前プレビューの運営者判定）・`nagi_bot_server/wrappedPreviewCache.ts`（ふりかえりの仮生成のメモリのキャッシュ）にある。
@@ -250,6 +266,9 @@
 | [src/routes/wrapped/[did]/[year]/+page.svelte](../../../src/routes/wrapped/[did]/[year]/+page.svelte)                            | シェアしたふりかえりの公開ページ                                                                                     |
 | [src/routes/hatsunagi/+page.svelte](../../../src/routes/hatsunagi/+page.svelte)                                                  | 初凪のページ（紹介・引く・結ぶ）                                                                                     |
 | [src/lib/components/seasonal/OmikujiRope.svelte](../../../src/lib/components/seasonal/OmikujiRope.svelte)                        | 段で重なる紐と結び目                                                                                                 |
+| [src/lib/seasonal/guest-omikuji.svelte.ts](../../../src/lib/seasonal/guest-omikuji.svelte.ts)                                    | ゲストの紙と端末トークンの保存・解説の聞き直し                                                                       |
+| [src/lib/components/seasonal/GuestOmikujiPaper.svelte](../../../src/lib/components/seasonal/GuestOmikujiPaper.svelte)            | ゲストの紙・シェア・ログインの案内                                                                                   |
+| [src/lib/seasonal/omikuji-image.ts](../../../src/lib/seasonal/omikuji-image.ts)                                                  | ゲストの紙の画像                                                                                                     |
 | [src/routes/hatsunagi/[did]/+page.svelte](../../../src/routes/hatsunagi/[did]/+page.svelte)                                      | おみくじ1枚の公開ページ                                                                                              |
 | [og/cards/wrapped-card.tsx](../../../og/cards/wrapped-card.tsx)・[og/cards/omikuji-card.tsx](../../../og/cards/omikuji-card.tsx) | ふりかえりとおみくじの共有画像                                                                                       |
 
