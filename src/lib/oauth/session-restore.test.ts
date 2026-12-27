@@ -2,7 +2,7 @@ import { get } from 'svelte/store';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // AUTH-02: 起動時の復元が一時的な失敗で終わらないとき、未ログインと確定せずにやり直す。
-const oauth = vi.hoisted(() => ({ init: vi.fn(), restore: vi.fn() }));
+const oauth = vi.hoisted(() => ({ init: vi.fn(), restore: vi.fn(), hasStoredSession: vi.fn() }));
 const diagnostics = vi.hoisted(() => ({ reportOAuthDiagnostic: vi.fn() }));
 vi.mock('./client', async (importOriginal) => ({
 	...(await importOriginal<typeof import('./client')>()),
@@ -72,6 +72,7 @@ beforeEach(() => {
 	oauthReady.set(false);
 	oauthError.set(null);
 	restoreWaiting.set(null);
+	oauth.hasStoredSession.mockResolvedValue(false);
 	const storage = new Map<string, string>([['nagi.did', DID]]);
 	vi.stubGlobal('localStorage', {
 		getItem: (key: string) => storage.get(key) ?? null,
@@ -266,6 +267,102 @@ describe('initOAuth on a temporary failure', () => {
 		expect(errorTextMessage(get(oauthError))).toBe(
 			'ログインを完了できませんでした。サーバーに接続できないため、時間をおいて、もう一度お試しください。',
 		);
+	});
+});
+
+describe('initOAuth on an unknown failure while the stored session remains (AUTH-02)', () => {
+	const UNKNOWN = { kind: 'unknown', host: null } as const;
+	const unknown = () => new Error('Unexpected identity response');
+	const events = () => diagnostics.reportOAuthDiagnostic.mock.calls;
+
+	beforeEach(() => oauth.hasStoredSession.mockResolvedValue(true));
+
+	it('restores the stored session at once without logging out', async () => {
+		const error = unknown();
+		oauth.init.mockRejectedValue(error);
+		oauth.restore.mockResolvedValueOnce(account);
+		await initOAuth();
+		expect(oauth.restore.mock.calls).toEqual([[DID, false]]);
+		expect(get(session)).toBe(account);
+		expect(get(oauthError)).toBeNull();
+		expect(events()).toEqual([['restore-recovered', { error, did: DID, storedSession: true }]]);
+	});
+
+	it('keeps checking, reports the failure once, and recovers later', async () => {
+		const error = unknown();
+		oauth.init.mockRejectedValue(unknown());
+		oauth.restore
+			.mockRejectedValueOnce(error)
+			.mockRejectedValueOnce(unknown())
+			.mockResolvedValueOnce(account);
+		const done = initOAuth();
+		await advance(0);
+		expect(get(restoreWaiting)).toEqual(UNKNOWN);
+		expect(get(oauthReady)).toBe(false);
+		expect(get(oauthError)).toBeNull();
+		await advance(5_000);
+		expect(get(restoreWaiting)).toEqual(UNKNOWN);
+		expect(events()).toEqual([['restore-failed', { error, did: DID, storedSession: true }]]);
+		await advance(15_000);
+		await done;
+		expect(get(session)).toBe(account);
+		expect(get(restoreWaiting)).toBeNull();
+		expect(events().map(([event]) => event)).toEqual(['restore-failed', 'restore-recovered']);
+	});
+
+	it('ends the check once the stored session turns out to be rejected', async () => {
+		oauth.init.mockRejectedValue(unknown());
+		oauth.restore.mockRejectedValueOnce(unknown()).mockRejectedValueOnce(refreshRejected());
+		const done = initOAuth();
+		await advance(0);
+		oauth.hasStoredSession.mockResolvedValue(false);
+		await advance(5_000);
+		await done;
+		expect(get(oauthReady)).toBe(true);
+		expect(get(session)).toBeNull();
+		expect(events().map(([event, options]) => [event, options.storedSession])).toEqual([
+			['restore-failed', true],
+			['restore-failed', false],
+		]);
+	});
+
+	it.each([false, null])(
+		'ends as logged out when nothing is known to remain (%s)',
+		async (left) => {
+			oauth.hasStoredSession.mockResolvedValue(left);
+			oauth.init.mockRejectedValue(unknown());
+			await initOAuth();
+			expect(oauth.restore).not.toHaveBeenCalled();
+			expect(get(oauthReady)).toBe(true);
+			expect(errorTextMessage(get(oauthError))).toBe(
+				'ログイン状態を確認できませんでした。もう一度お試しください。',
+			);
+			expect(events()[0][1]).toMatchObject({ storedSession: left });
+		},
+	);
+
+	it('does not keep a rejected session, even if its deletion failed', async () => {
+		oauth.init.mockRejectedValue(refreshRejected());
+		await initOAuth();
+		expect(oauth.restore).not.toHaveBeenCalled();
+		expect(get(oauthReady)).toBe(true);
+	});
+
+	it('does not fall back to the old session when returning from authorization', async () => {
+		vi.stubGlobal('location', { pathname: '/oauth/callback' });
+		oauth.init.mockRejectedValue(unknown());
+		await initOAuth();
+		expect(oauth.restore).not.toHaveBeenCalled();
+		expect(get(oauthReady)).toBe(true);
+		expect(events()[0][1]).toMatchObject({ did: null, storedSession: null });
+	});
+
+	it('tells what is happening politely and offers a way out', () => {
+		expect(describeRestoreWaiting(UNKNOWN)).toEqual({
+			message:
+				'ログイン状態をまだ確認できていません。自動で確認を続けます。しばらくたっても変わらないときは、ログインし直してください。',
+			statusLink: false,
+		});
 	});
 });
 

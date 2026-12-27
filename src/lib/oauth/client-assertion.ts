@@ -1,4 +1,5 @@
 import { FetchRequestError } from '@atproto/oauth-client-browser';
+import { markOAuthStage } from './diagnostics';
 
 /** RFC 7523。認可サーバーへの要求の本文に、署名と一緒に入れる。 */
 export const CLIENT_ASSERTION_TYPE = 'urn:ietf:params:oauth:client-assertion-type:jwt-bearer';
@@ -47,7 +48,7 @@ export function createClientAssertionFetch(
 	const now = options.now ?? Date.now;
 	const publicUntil = new Map<string, number>();
 
-	async function fetchAssertion(endpoint: string): Promise<Assertion> {
+	async function requestAssertion(endpoint: string): Promise<Assertion> {
 		const request = new Request(assertionUrl, {
 			method: 'POST',
 			headers: { 'content-type': 'application/json' },
@@ -82,6 +83,11 @@ export function createClientAssertionFetch(
 		}
 		return { type: body.clientAssertionType, value: body.clientAssertion };
 	}
+
+	const fetchAssertion = (endpoint: string) =>
+		requestAssertion(endpoint).catch((error: unknown) => {
+			throw markOAuthStage(error, 'assertion');
+		});
 
 	const rebuild = (request: Request, body: string) =>
 		new Request(request.url, {

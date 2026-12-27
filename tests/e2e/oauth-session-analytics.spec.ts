@@ -23,6 +23,7 @@ declare global {
 			restore: () => Promise<void>;
 			remove: () => Promise<void>;
 			refreshes: () => number;
+			relogin: () => Promise<unknown>;
 		};
 	}
 }
@@ -123,6 +124,18 @@ async function openTab(
 						error_description: 'did:plc:private secret',
 					});
 				},
+				issuer: location.origin,
+				authMethod: { method: 'none' },
+				clientMetadata: { redirect_uris: [location.origin + '/oauth/callback'] },
+				exchangeCode: async () => ({
+					sub: viewer,
+					iss: location.origin,
+					aud: location.origin,
+					access_token: 'test-access-2',
+					refresh_token: 'test-refresh-2',
+					scope: 'atproto',
+					token_type: 'DPoP',
+				}),
 				revoke: async () => {
 					order.push('revoke');
 					if (failure === 'revoke') throw new TypeError('Failed to fetch');
@@ -161,6 +174,16 @@ async function openTab(
 				restore: initOAuth,
 				remove: () => getter.delStored(viewer, new TokenInvalidError(viewer)),
 				refreshes: () => refreshes,
+				relogin: async () => {
+					await client['stateStore'].set('test-state', {
+						iss: location.origin,
+						dpopKey: key,
+						authMethod: { method: 'none' },
+						verifier: 'test-verifier',
+					});
+					await client.callback(new URLSearchParams({ state: 'test-state', code: 'test-code' }));
+					return (await getter.getStored(viewer))?.tokenSet.refresh_token;
+				},
 			};
 		},
 		{ viewer, seed, failure } as const,
@@ -216,7 +239,13 @@ test('refresh rejection sends one classified event from the source', async ({ co
 	await receiver.waitForFunction(() => !window.oauthProbe.did());
 	await expectEvents(source, ['oauth_session_refresh_rejected']);
 	const [event] = await source.evaluate(() => window.oauthProbe.events);
-	expect(event.data?.failure).toBe('refresh-rejected');
+	expect(event.data).toMatchObject({
+		failure: 'refresh-rejected',
+		stage: 'token',
+		oauthError: 'invalid_grant',
+		reason: 'other',
+		storedSession: false,
+	});
 	await expectEvents(receiver, []);
 });
 
@@ -246,6 +275,18 @@ test('a rejection after a temporary failure is reported separately', async ({ co
 	await expectEvents(source, ['oauth_session_refresh_rejected']);
 	const [event] = await source.evaluate(() => window.oauthProbe.events);
 	expect(event.data?.failure).toBe('refresh-rejected-after-transient');
+});
+
+test('logging in again replaces the saved session without counting it as lost', async ({
+	context,
+}) => {
+	const source = await openTab(context, { seed: true });
+	expect(await source.evaluate(() => window.oauthProbe.relogin())).toBe('test-refresh-2');
+	expect(await source.evaluate(() => window.oauthProbe.order)).toEqual(['revoke']);
+	await expectEvents(source, []);
+	// 置き換えの後の喪失は、これまでどおり数える。
+	await source.evaluate(() => window.oauthProbe.remove());
+	await expectEvents(source, ['oauth_session_lost_other']);
 });
 
 test('concurrent deletions without Web Locks count only the committed removal', async ({

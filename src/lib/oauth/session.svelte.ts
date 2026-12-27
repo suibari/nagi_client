@@ -9,6 +9,7 @@ import {
 	onOAuthSessionDeleted,
 	createSignupOAuthState,
 	parseSignupOAuthState,
+	type NagiOAuthClient,
 	type ScopeOptIns,
 	type SignOutReason,
 	type SignupOAuthData,
@@ -32,6 +33,7 @@ import {
 	requestPersistentOAuthStorage,
 } from './diagnostics';
 import {
+	canRetryRestore,
 	isRetryableRestoreFailure,
 	RestoreTimeoutError,
 	retryRestore,
@@ -45,7 +47,7 @@ export type OAuthSession = Awaited<ReturnType<BrowserOAuthClient['restore']>>;
 export const session = writable<OAuthSession | null>(null);
 export const oauthReady = writable(false);
 export const oauthError = writable<ErrorText | null>(null);
-/** 起動時の復元を一時的な失敗でやり直している間の理由（AUTH-02）。 */
+/** 起動時の復元をやり直している間の理由（AUTH-02）。 */
 export const restoreWaiting = writable<RestoreWaiting | null>(null);
 const OAUTH_RETURN_TO_KEY = 'nagi.oauth.return-to';
 const OAUTH_DID_KEY = 'nagi.did';
@@ -207,7 +209,7 @@ async function startupSession(oauthClient: BrowserOAuthClient): Promise<OAuthSes
 }
 
 export async function initOAuth() {
-	let oauthClient: BrowserOAuthClient | undefined;
+	let oauthClient: NagiOAuthClient | undefined;
 	const callback = globalThis.location?.pathname.startsWith('/oauth/callback') ?? false;
 	let storedDid: string | null = null;
 	try {
@@ -230,7 +232,12 @@ export async function initOAuth() {
 		let failure = e;
 		// SEO-14: callbackの失敗を、以前のアカウントの認可からの経過として数えない。
 		const diagnosticDid = callback ? null : storedDid;
-		if (oauthClient && storedDid && isRetryableRestoreFailure(e)) {
+		const hasStoredSession = async () =>
+			oauthClient && storedDid ? oauthClient.hasStoredSession(storedDid) : null;
+		// 認可コードは使い直せないので、callbackでは時間をおいたやり直しをしない。
+		const canRetry = (error: unknown) =>
+			callback ? isRetryableRestoreFailure(error) : canRetryRestore(error, hasStoredSession);
+		if (oauthClient && storedDid && (await canRetry(e))) {
 			const client = oauthClient;
 			const did = storedDid;
 			const timedOut = e instanceof RestoreTimeoutError;
@@ -245,14 +252,17 @@ export async function initOAuth() {
 			try {
 				// 返らなかったときは、すぐの補助も同じ復元を待つだけなので、案内を先に出す。
 				const first = timedOut ? Promise.reject(e) : restoreStale();
-				const restored = await first.catch((error: unknown) => {
-					// 認可コードは使い直せないので、callbackではやり直さない。
-					if (callback || !isRetryableRestoreFailure(error)) throw error;
+				const restored = await first.catch(async (error: unknown) => {
+					if (callback || !(await canRetry(error))) throw error;
 					retried = true;
-					return waitForStoredSession(restoreStale, error);
+					return waitForStoredSession(restoreStale, error, did, canRetry);
 				});
 				rememberSession(restored);
-				reportOAuthDiagnostic('restore-recovered', { error: e, did: diagnosticDid });
+				reportOAuthDiagnostic('restore-recovered', {
+					error: e,
+					did: diagnosticDid,
+					storedSession: true,
+				});
 				recovered = true;
 			} catch (error) {
 				// セッションが使えないと分かったときは、そのエラーで再ログインを促す。
@@ -263,7 +273,11 @@ export async function initOAuth() {
 		if (!recovered) {
 			const lead = callback ? m.oauthCompleteLead() : m.oauthRestoreLead();
 			oauthError.set(describeFailure(failure, lead));
-			reportOAuthDiagnostic('restore-failed', { error: failure, did: diagnosticDid });
+			reportOAuthDiagnostic('restore-failed', {
+				error: failure,
+				did: diagnosticDid,
+				storedSession: callback ? null : await hasStoredSession(),
+			});
 		}
 	} finally {
 		// AUTH-22。満了は復元の失敗の文言ではなく、満了の案内で伝える。
@@ -276,10 +290,21 @@ export async function initOAuth() {
 async function waitForStoredSession(
 	restoreStale: () => Promise<OAuthSession>,
 	firstError: unknown,
+	did: string,
+	canRetry: (error: unknown) => boolean | Promise<boolean>,
 ): Promise<OAuthSession> {
-	restoreWaiting.set(restoreWaitingState(firstError));
+	let reported = false;
+	const wait = (error: unknown) => {
+		const waiting = restoreWaitingState(error);
+		restoreWaiting.set(waiting);
+		// SEO-11: 直らないまま閉じられると終わりの計測が届かないので、入った時点で1回だけ送る。
+		if (waiting.kind !== 'unknown' || reported) return;
+		reported = true;
+		reportOAuthDiagnostic('restore-failed', { error, did, storedSession: true });
+	};
+	wait(firstError);
 	try {
-		return await retryRestore(restoreStale, (waiting) => restoreWaiting.set(waiting));
+		return await retryRestore(restoreStale, wait, canRetry);
 	} finally {
 		restoreWaiting.set(null);
 	}
@@ -422,6 +447,25 @@ export async function signOut(reason: SignOutReason = 'manual') {
 
 const safePath = (path: string) => (path.startsWith('/') && !path.startsWith('//') ? path : '/');
 
+/** 有効化済みの連携を保ったまま、そのアカウントを指定した認可へ進む（戻らない）。 */
+async function reauthorizeAccount(did: string, returnTo: string): Promise<void> {
+	const { getOptIn } = await import('$lib/optin/scope-optin');
+	setOAuthReturnTo(returnTo);
+	await signIn(did, getOptIn('crosspost') ? { crosspost: true } : {}, {});
+}
+
+/** 起動時の復元の確認が続いている間に、そのアカウントでログインし直す（AUTH-02）。 */
+export async function reloginWhileRestoring(next: string): Promise<void> {
+	let did: string | null = null;
+	try {
+		did = localStorage.getItem(OAUTH_DID_KEY);
+	} catch {
+		// AUTH-02
+	}
+	if (did) await reauthorizeAccount(did, safePath(next));
+	else location.assign('/login');
+}
+
 /**
  * 登録済みのアカウントへ切り替える（AUTH-12）。storeは1つのセッションを前提に組まれているので、
  * 差し替えずに画面全体を読み込み直し、起動時の復元と同じ経路を通す。
@@ -436,9 +480,7 @@ export async function switchAccount(did: string, next = '/'): Promise<void> {
 		restored = await client.restore(did);
 	} catch (error) {
 		if (isTransientOAuthFailure(error)) throw error;
-		const { getOptIn } = await import('$lib/optin/scope-optin');
-		setOAuthReturnTo(target);
-		await signIn(did, getOptIn('crosspost') ? { crosspost: true } : {}, {});
+		await reauthorizeAccount(did, target);
 		return;
 	}
 	try {

@@ -18,10 +18,22 @@ declare global {
 		finishInit?: () => void;
 		failInit?: () => void;
 		initOk?: boolean;
+		/** 署名の前（本人確認など）で、通信の失敗とは分からない形で失敗する（issue #564）。 */
+		unknownFailure?: boolean;
+		/** 更新が invalid_grant で拒否され、保存分が消える。 */
+		rejectGrant?: boolean;
+		signIns?: string[];
+		failSignIn?: boolean;
 	}
 }
 
-type Hang = { init?: boolean; restore?: boolean; initOk?: boolean };
+type Hang = {
+	init?: boolean;
+	restore?: boolean;
+	initOk?: boolean;
+	unknown?: boolean;
+	rejectGrant?: boolean;
+};
 
 async function setup(
 	page: Page,
@@ -47,12 +59,29 @@ async function setup(
 					export const isExpectedSessionError = (error) =>
 						error instanceof TokenRefreshError || error instanceof TokenRevokedError;
 					export class BrowserOAuthClient {
-						sessionGetter = { getSession: async () => undefined, delStored: async () => undefined };
+						constructor(options) { this.options = options; }
+						sessionGetter = {
+							getSession: async () => undefined,
+							getStored: async () => (window.unknownFailure ? {} : undefined),
+							delStored: async () => undefined,
+						};
+						async signIn(input) {
+							(window.signIns ??= []).push(input);
+							if (window.failSignIn) throw new TypeError('Failed to fetch');
+							return new Promise(() => {});
+						}
 						async init() {
 							// 復元が返らない（更新の通信や Web Lock の待ちが終わらない）ときの形。
 							const did = localStorage.getItem('nagi.did');
 							const session = { did, fetchHandler: (path, init) => fetch(new URL(path, location.origin), init) };
 							if (window.initOk) return { session };
+							if (window.unknownFailure) throw new Error('Unexpected identity response');
+							if (window.rejectGrant) {
+								const cause = Object.assign(new OAuthResponseError(), { status: 400, error: 'invalid_grant' });
+								const error = Object.assign(new TokenRefreshError('Refresh token replayed', { cause }), { sub: did });
+								this.options.onSessionDeleted(did, error);
+								throw error;
+							}
 							if (window.hangInit) {
 								return new Promise((resolve, reject) => {
 									window.finishInit = () => resolve({ session });
@@ -69,6 +98,7 @@ async function setup(
 								throw Object.assign(new TokenRefreshError('The session was deleted by another process'), { sub: did });
 							}
 							if (!window.serverBack) {
+								if (window.unknownFailure) throw new Error('Unexpected identity response');
 								// 認可サーバーの情報の取得に失敗したときの FetchRequestError の形。
 								const request = window.failedHost
 									? { url: 'https://' + window.failedHost + '/.well-known/oauth-authorization-server' }
@@ -94,6 +124,8 @@ async function setup(
 			if (hang.init) window.hangInit = true;
 			if (hang.restore) window.hangRestore = true;
 			if (hang.initOk) window.initOk = true;
+			if (hang.unknown) window.unknownFailure = true;
+			if (hang.rejectGrant) window.rejectGrant = true;
 		},
 		{ did: DID, failedHost, hang },
 	);
@@ -280,4 +312,92 @@ test.describe('復元が返らないとき', () => {
 		await expect(page.locator('.session-restore-notice')).toHaveCount(0);
 		expect(await page.evaluate(() => window.restoreCalls ?? 0)).toBe(0);
 	});
+});
+
+// issue #564: 理由の分からない失敗でも、保存分が残っていればログアウトした扱いにしない。
+const UNKNOWN =
+	'ログイン状態をまだ確認できていません。自動で確認を続けます。しばらくたっても変わらないときは、ログインし直してください。';
+
+test.describe('署名の前に理由の分からない失敗をしたとき', () => {
+	test('未ログインにせずに確認を続け、自動で回復する', async ({ page, baseURL }) => {
+		await page.clock.install();
+		await setup(page, baseURL, undefined, { unknown: true });
+		await page.goto(`${origin}/write`);
+		await expect(page.getByText(UNKNOWN)).toBeVisible();
+		await expect(page.locator('.landing')).toBeHidden();
+		await expect(page).toHaveURL(`${origin}/write`);
+		await page.evaluate(() => (window.serverBack = true));
+		await page.clock.runFor(5_000);
+		await expect(page.getByText(UNKNOWN)).toHaveCount(0);
+		await expect(page.locator('.session-restore-notice')).toHaveCount(0);
+		await expect(page).toHaveURL(`${origin}/write`);
+	});
+
+	test('「ログインし直す」で、同じアカウントの認可へ進み、元の画面を戻り先にする', async ({
+		page,
+		baseURL,
+	}) => {
+		await setup(page, baseURL, undefined, { unknown: true });
+		await page.goto(`${origin}/write`);
+		const region = page.locator('.session-restore-region');
+		const relogin = region.getByRole('button', { name: 'ログインし直す' });
+		await expect(relogin).toBeVisible();
+		for (const width of [320, 390, 600, 1280]) {
+			await page.setViewportSize({ width, height: 700 });
+			await expect(relogin).toBeInViewport({ ratio: 1 });
+			await expect(region.getByRole('button', { name: 'もう一度確認する' })).toBeInViewport({
+				ratio: 1,
+			});
+		}
+
+		await page.evaluate(() => (window.failSignIn = true));
+		await relogin.click();
+		await expect(region.getByRole('alert')).toHaveText(
+			'ログインを始められませんでした。サーバーに接続できないため、時間をおいて、もう一度お試しください。',
+		);
+		await page.evaluate(() => (window.failSignIn = false));
+		await relogin.click();
+		await expect(relogin).toBeDisabled();
+		await expect(region.getByRole('alert')).toHaveCount(0);
+		await expect.poll(() => page.evaluate(() => window.signIns)).toEqual([DID, DID]);
+		expect(await page.evaluate(() => localStorage.getItem('nagi.oauth.return-to'))).toBe('/write');
+	});
+
+	test('英語でも案内と操作を出す', async ({ page, baseURL }) => {
+		await page.addInitScript(() => localStorage.setItem('nagi-locale', 'en'));
+		await setup(page, baseURL, undefined, { unknown: true });
+		await page.goto(`${origin}/`);
+		await expect(
+			page.getByText(
+				'Your login status could not be confirmed yet. We will keep checking automatically. If nothing changes after a while, please log in again.',
+			),
+		).toBeVisible();
+		await expect(page.getByRole('button', { name: 'Log in again' })).toBeVisible();
+	});
+});
+
+test('接続できないだけのときは「ログインし直す」を出さない', async ({ page, baseURL }) => {
+	await setup(page, baseURL);
+	await page.goto(`${origin}/`);
+	await expect(page.getByText(WAITING)).toBeVisible();
+	await expect(page.getByRole('button', { name: 'ログインし直す' })).toHaveCount(0);
+});
+
+test('更新が invalid_grant で拒否されたときは、確認を続けずに従来の案内を出す', async ({
+	page,
+	baseURL,
+}) => {
+	await page.addInitScript(
+		(did) => localStorage.setItem('nagi.accounts', JSON.stringify([{ did, handle: 'alice.test' }])),
+		DID,
+	);
+	await setup(page, baseURL, undefined, { rejectGrant: true });
+	await page.goto(`${origin}/`);
+	await expect(
+		page.getByRole('complementary', {
+			name: 'もう一度ログインすると、続きからお使いいただけます。',
+		}),
+	).toBeVisible();
+	await expect(page.locator('.session-restore-notice')).toHaveCount(0);
+	expect(await page.evaluate(() => window.restoreCalls ?? 0)).toBe(0);
 });
