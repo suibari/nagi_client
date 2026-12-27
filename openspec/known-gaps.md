@@ -903,5 +903,5 @@ change [move-hosting-to-cloudflare-workers](changes/move-hosting-to-cloudflare-w
 
 確認：2026-12-28、change [split-news-entrance-by-locale](changes/split-news-entrance-by-locale/proposal.md)（issue #562）
 
-- 不一致：断り文（[NEWS-13](specs/news-chronicle/spec.md#news-13)）は見出しとbotたんのコメントが日本語だと伝えるが、本番のAppViewは `lang=en` に英訳を返す。`getPositiveNews` の新しい方から200件はすべて英訳だった。[NEWS-10](specs/news-chronicle/spec.md#news-10) も英訳の表示を定めている。文面は承認済みの指定のまま入れた。文面を改めるか、英語でも日本語の原文を出すかはオーナーの判断を待つ。
+- 解消済み（2026-12-28）：断り文（[NEWS-13](specs/news-chronicle/spec.md#news-13)）を、見出しとbotたんのコメントが英訳されて出る実態（[NEWS-10](specs/news-chronicle/spec.md#news-10)）に合わせた文面へ改めた。リンク先の記事が日本語であることも伝える。
 - 未対応：日付別ページ（NEWS-09）は指定の範囲外なので断り文を出さない。Aboutのニュースの紹介と検索のニュースタブも、英語表示に残る。
