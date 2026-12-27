@@ -21,6 +21,7 @@ async function setup(page: Page, failure: Failure, locale: 'ja' | 'en' = 'ja') {
 					export class OAuthResponseError extends Error {}
 					export class TokenRefreshError extends Error {}
 					export class TokenRevokedError extends Error {}
+					export class FetchRequestError extends Error {}
 					const failure = ${JSON.stringify(failure)};
 					export class BrowserOAuthClient {
 						async init() {
