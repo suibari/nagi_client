@@ -67,85 +67,102 @@
 </script>
 
 {#if paper}
-	<OmikujiPaper {paper} {unfold} />
-	{#if paper.commentStatus === 'failed'}
-		<div class="note" role="status">
-			{#if guest.closed}
-				<p>{m.hatsunagiGuestCommentClosed()}</p>
-			{:else}
-				<p>
-					{guest.paper?.commentStatus === 'failed'
-						? m.hatsunagiGuestCommentFailed()
-						: m.hatsunagiGuestCommentSlow()}
-				</p>
-				<Button
-					variant="secondary"
-					size="sm"
-					disabled={!canRetry}
-					onclick={() => guest.waitForComment(true)}>{m.hatsunagiGuestCommentRetry()}</Button
-				>
-			{/if}
-		</div>
-	{/if}
-	<div class="share">
-		<ShareActions {url} kind="omikuji" text={m.hatsunagiShareText({ title: paper.title })} />
-		<Button
-			variant="ghost"
-			disabled={saving || paper.commentStatus === 'writing'}
-			onclick={() => void saveImage()}
-		>
-			<Icon name="download" size={18} />{m.hatsunagiSaveImage()}
-		</Button>
-	</div>
-	{#if imageFailed}<p class="error" role="alert">{m.hatsunagiImageFailed()}</p>{/if}
-	{#if guest.saved}<p class="stored">{m.hatsunagiGuestSaved()}</p>{/if}
-	{#if canTie}
-		<aside class="join">
-			<p class="join-title">{m.hatsunagiGuestJoinTitle()}</p>
-			<p class="join-body">{m.hatsunagiGuestJoinBody()}</p>
-			<Button variant="primary" href="/login" onclick={() => setOAuthReturnTo('/hatsunagi')}
-				>{m.loginOrStart()}</Button
+	<div class="guest">
+		<OmikujiPaper {paper} {unfold} />
+		{#if paper.commentStatus === 'failed'}
+			<div class="note" role="status">
+				{#if guest.closed}
+					<p>{m.hatsunagiGuestCommentClosed()}</p>
+				{:else}
+					<p>
+						{guest.paper?.commentStatus === 'failed'
+							? m.hatsunagiGuestCommentFailed()
+							: m.hatsunagiGuestCommentSlow()}
+					</p>
+					<Button
+						variant="secondary"
+						size="sm"
+						disabled={!canRetry}
+						onclick={() => guest.waitForComment(true)}>{m.hatsunagiGuestCommentRetry()}</Button
+					>
+				{/if}
+			</div>
+		{/if}
+		<div class="share">
+			<ShareActions {url} kind="omikuji" text={m.hatsunagiShareText({ title: paper.title })} />
+			<Button
+				variant="ghost"
+				disabled={saving || paper.commentStatus === 'writing'}
+				onclick={() => void saveImage()}
 			>
-		</aside>
-	{/if}
+				<Icon name="download" size={18} />{m.hatsunagiSaveImage()}
+			</Button>
+			{#if imageFailed}<p class="error" role="alert">{m.hatsunagiImageFailed()}</p>{/if}
+			{#if guest.saved}<p class="stored">{m.hatsunagiGuestSaved()}</p>{/if}
+		</div>
+		{#if canTie}
+			<aside class="join">
+				<p class="join-title">{m.hatsunagiGuestJoinTitle()}</p>
+				<p class="join-body">{m.hatsunagiGuestJoinBody()}</p>
+				<Button block href="/login" onclick={() => setOAuthReturnTo('/hatsunagi')}
+					>{m.loginOrStart()}</Button
+				>
+			</aside>
+		{/if}
+	</div>
 {/if}
 
 <style>
 	p {
 		margin: 0;
 	}
-	.note,
-	.join {
+	/* 紙と同じ幅の列に、下の操作と案内の両端をそろえる。 */
+	.guest {
 		display: grid;
-		gap: 0.6rem;
+		gap: 1.5rem;
+		inline-size: min(100%, 400px);
+		padding-block-end: 0.5rem;
+	}
+	.note {
+		display: grid;
+		gap: 0.5rem;
 		justify-items: center;
 		font-size: 0.9rem;
 	}
 	.share {
-		display: flex;
-		flex-wrap: wrap;
-		justify-content: center;
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
 		gap: 0.5rem;
 	}
+	/* 「リンクをコピー」と「画像を保存」を同じ行に並べるため、共通部品の箱を外す。 */
 	.share :global(.share-actions) {
-		justify-content: center;
+		display: contents;
+	}
+	.share :global(.btn-primary),
+	.share :global(.btn-secondary),
+	.share p {
+		grid-column: 1 / -1;
 	}
 	.stored {
 		color: var(--text-muted);
 		font-size: 0.8rem;
 	}
 	.join {
-		inline-size: min(100%, 480px);
+		display: grid;
+		gap: 0.5rem;
 		padding: 1rem;
 		border: 1px solid var(--line);
 		border-radius: var(--radius-s);
 		background: var(--surface-soft);
+		font-size: 0.9rem;
+		text-align: start;
 	}
 	.join-title {
 		color: var(--text-strong);
 		font-weight: 700;
 	}
 	.join-body {
+		margin-block-end: 0.5rem;
 		color: var(--text-muted);
 		line-height: 1.7;
 	}

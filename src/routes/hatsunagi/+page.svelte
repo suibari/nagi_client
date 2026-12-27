@@ -411,13 +411,15 @@
 				<Button variant="primary" size="lg" disabled={busy} onclick={drawGuest}>
 					{busy ? m.hatsunagiDrawing() : m.hatsunagiDraw()}
 				</Button>
-				<p class="guest-note">{m.hatsunagiGuestDrawNote()}</p>
-				<Button
-					variant="ghost"
-					size="sm"
-					href="/login"
-					onclick={() => setOAuthReturnTo('/hatsunagi')}>{m.hatsunagiLogin()}</Button
-				>
+				<div class="guest-note">
+					<p>{m.hatsunagiGuestDrawNote()}</p>
+					<Button
+						variant="ghost"
+						size="sm"
+						href="/login"
+						onclick={() => setOAuthReturnTo('/hatsunagi')}>{m.hatsunagiLogin()}</Button
+					>
+				</div>
 			{:else}
 				<p>{m.hatsunagiClosed()}</p>
 			{/if}
@@ -522,6 +524,10 @@
 		font-weight: 700;
 	}
 	.guest-note {
+		display: grid;
+		gap: 0.25rem;
+		justify-items: center;
+		inline-size: min(100%, 400px);
 		text-wrap: balance;
 		color: var(--text-muted);
 		font-size: 0.85rem;

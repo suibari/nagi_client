@@ -139,3 +139,28 @@ test('英語表示では文もリンクも英語にする', async ({ page }) => 
 	expect(text).toContain('My Hatsunagi fortune: “合成大吉”');
 	expect(text).toMatch(/\/hatsunagi\?lang=en$/);
 });
+
+for (const width of [320, 390, 1280]) {
+	test(`シェアの操作と案内は、紙と両端がそろう（幅${width}）`, async ({ page }) => {
+		await page.setViewportSize({ width, height: 844 });
+		await open(page, [{ json: { paper: readyPaper } }]);
+		await draw(page).click();
+		await expect(page.locator('.join')).toBeVisible();
+		const box = async (name: string) => {
+			const { x, y, width } = (await page.getByRole('button', { name }).boundingBox())!;
+			return { left: Math.round(x), right: Math.round(x + width), top: Math.round(y) };
+		};
+		const paperBox = (await page.getByRole('article', { name: '合成大吉' }).boundingBox())!;
+		const left = Math.round(paperBox.x);
+		const right = Math.round(paperBox.x + paperBox.width);
+		for (const name of ['Nagiでシェア', 'Blueskyでシェア', 'Xでシェア'])
+			expect(await box(name)).toMatchObject({ left, right });
+		const copy = await box('リンクをコピー');
+		const save = await box('画像を保存');
+		expect(copy.top).toBe(save.top);
+		expect(copy.left).toBe(left);
+		expect(save.right).toBe(right);
+		const join = (await page.locator('.join').boundingBox())!;
+		expect([Math.round(join.x), Math.round(join.x + join.width)]).toEqual([left, right]);
+	});
+}
