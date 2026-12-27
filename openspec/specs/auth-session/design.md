@@ -221,6 +221,21 @@ NagiのサーバーへのOAuthは `prompt=create` を付ける。付けないと
 - 打ち切ったときは、すぐの補助（`restore(did, false)`）を待たずに案内を出す。補助も同じLockを待つだけで、案内が遅れるため。
 - 認可から戻ったときと、目印が無いときは打ち切らない。やり直す先が無く、打ち切っても未ログインと確定するしかないため。
 
+### D19: confidential clientにし、署名だけをAppViewで行う
+
+**課題**：公開クライアントのセッションは、認可サーバーが最長14日に区切る。利用者は14日ごとにログインし直す必要があった。confidential client（`private_key_jwt`）なら、公式PDSで最長2年、Nagiのサーバー（Tranquil）で最長730日になる。ただし秘密鍵はブラウザに置けない（[Issue #534](https://github.com/suibari/nagi_client/issues/534)、change [make-oauth-client-confidential](../../changes/make-oauth-client-confidential/design.md)）。 [AUTH-24](spec.md#auth-24)
+
+**採用判断**：署名（`client_assertion`）だけをAppViewの口（[API-49](../appview-protocol/spec.md#api-49)）で作り、トークンはブラウザから認可サーバーへ直接送る（オーナー決定、2026-12-24）。SDKはフォークせず、SDKに渡すfetchを包んで、本文に自分の `client_id` を持つフォーム送信（PAR・トークン・失効）にだけ署名を足す。切り替えはビルド時の公開鍵（`NAGI_OAUTH_CLIENT_JWKS`）で行い、metadataとブラウザのコードを同じビルドで配る。切り替え直後は、認可サーバーが前のmetadataを覚えている間の `invalid_client` に限って、署名の有無を反対にして1回だけ送り直す（[AUTH-25](spec.md#auth-25)）。
+
+**理由と制約**：
+
+- トークン要求をAppViewが代わりに送る案は採らない。トークンがサーバーを通ると漏えい時の被害が広がり、認可サーバーから見た送信元がAppViewのIPに集まる。
+- 公式PDSとTranquilでは、クライアント認証の失敗の扱いが違う。Tranquilはまだ公開クライアントと覚えている間に署名を送ると拒み、認可コードの交換ではコードを消費してから拒む。そのため、署名を外して通った認可サーバーには、しばらく（10分）署名を付けずに送る。両方の実装の比較表はchangeのdesign.mdにある。
+- 格上げ後のセッションは署名した鍵に結び付く。鍵の入れ替えと公開クライアントへの切り戻しは、格上げ済みの全員のログアウトを伴う（オーナー決定）。鍵の控えを必須とする。
+- 署名を得られないときは認可サーバーへ送らず、署名の口を宛先にした一時的な失敗とする（[AUTH-26](spec.md#auth-26)）。AppViewが止まると新規ログインと更新が止まり、AppViewが単一障害点になる。
+- SDKの本文の組み立てが変わると見分けが外れる。外れても要求は公開クライアントとして届いて拒まれるだけで、トークンは失わない。SDKの更新のたびに `oauth-server-agent.js` と `oauth-client-auth.js` の差分を確かめ、実物の `OAuthServerAgent` を使う単体テストを通す。
+- 本番の切り替え・漏えい時・切り戻しの手順は、changeのdesign.mdの「運用の手順」にある。
+
 ## 実装の入口
 
 現在のコードを調べるための入口。行番号は管理せず、ファイル内の処理名・責務で探す。ファイル移動時はこの一覧を更新する。
@@ -231,7 +246,8 @@ NagiのサーバーへのOAuthは `prompt=create` を付ける。付けないと
 | [src/lib/oauth/restore-retry.ts](../../../src/lib/oauth/restore-retry.ts)                                 | 起動時の復元の打ち切り、やり直しの判定と待ち合わせ           |
 | [src/lib/components/SessionRestoreNotice.svelte](../../../src/lib/components/SessionRestoreNotice.svelte) | 確認中・やり直し中の通知                                     |
 | [src/lib/oauth/client.ts](../../../src/lib/oauth/client.ts)                                               | buildScope / getOAuthClient / forgetSession                  |
-| [src/lib/oauth/deployment.ts](../../../src/lib/oauth/deployment.ts)                                       | resolveOAuthDeployment                                       |
+| [src/lib/oauth/deployment.ts](../../../src/lib/oauth/deployment.ts)                                       | resolveOAuthDeployment、公開鍵の読み込みとmetadata           |
+| [src/lib/oauth/client-assertion.ts](../../../src/lib/oauth/client-assertion.ts)                           | 署名を足すfetchと、切り替え直後の送り直し                    |
 | [src/lib/optin/scope-optin.ts](../../../src/lib/optin/scope-optin.ts)                                     | オプトインと付与scopeの確認                                  |
 | [src/lib/sso/links.ts](../../../src/lib/sso/links.ts)                                                     | SSOと外部リンクの判定                                        |
 | [src/routes/login/+page.svelte](../../../src/routes/login/+page.svelte)                                   | ログイン画面と新規登録の入口                                 |
