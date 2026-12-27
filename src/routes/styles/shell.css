@@ -145,7 +145,7 @@
 	line-height: 1.2;
 }
 @media (min-width: 768px) and (max-width: 899px) {
-	.nav-text-badge {
+	.side-nav > a .nav-text-badge {
 		position: absolute;
 		inset-block-start: -3px;
 		inset-inline-end: -5px;

@@ -13,7 +13,6 @@
 	import Icon from './Icon.svelte';
 	import NavBadge from './NavBadge.svelte';
 	import SidebarMore from './SidebarMore.svelte';
-	import { decorateSiblingUrl } from '$lib/sso/links';
 	import AccountCard from './AccountCard.svelte';
 	import PostButton from './PostButton.svelte';
 	import { session } from '$lib/oauth/session.svelte';
@@ -33,19 +32,6 @@
 			{#each group as item (isNavMenu(item) ? item.id : item.href)}
 				{#if isNavMenu(item)}
 					<SidebarMore menu={item} />
-				{:else if item.external}
-					<a
-						class="side-nav-external"
-						href={$session ? decorateSiblingUrl(item.href) : item.href}
-						target="_blank"
-						rel="noopener"
-						title={item.label()}
-					>
-						<span class="nav-icon"><Icon name={item.icon} /></span>
-						<span class="label">{item.label()}</span>
-						<Icon name="external" size={16} />
-						{#if item.badge}<NavBadge {...item.badge} />{/if}
-					</a>
 				{:else}
 					{@const href = navHref(item.href, Boolean($session))}
 					<a
@@ -77,11 +63,3 @@
 	{/if}
 	<AccountCard />
 </aside>
-
-<style>
-	@media (min-width: 768px) and (max-width: 899px) {
-		.side-nav > .side-nav-external {
-			gap: 4px;
-		}
-	}
-</style>

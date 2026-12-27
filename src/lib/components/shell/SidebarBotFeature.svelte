@@ -2,7 +2,7 @@
 	import { onMount } from 'svelte';
 	import { getPositiveNews } from '$lib/api/appview';
 	import type { NewsView } from '$lib/api/types';
-	import { i18n } from '$lib/i18n/i18n.svelte';
+	import { i18n, localeReady } from '$lib/i18n/i18n.svelte';
 	import NewsSidebarContent from '$lib/news/NewsSidebarContent.svelte';
 	import { pickSidebarNews } from '$lib/news/selection';
 	import { openNewsUnreadView } from '$lib/news/unread.svelte';
@@ -16,7 +16,7 @@
 	/**
 	 * 右サイドバーの botたん枠。botたんラジオ・botたんニュース・おるすばんbotたん（FEED-33）の
 	 * うち新しいものを1つだけ出す。ラジオとまとめはレイアウトが取得済み（サインイン時のみ）なので、
-	 * ここではニュースだけ取る。
+	 * ここではニュースだけ取る。ニュースは日本語表示のときだけ候補にする（NEWS-01）。
 	 */
 
 	// 右サイドバーは 1180px 未満で CSS により消える（shell.css）。見えない幅では取得しない。
@@ -27,9 +27,11 @@
 	let wide = $state(false);
 	let news = $state<NewsView>();
 	let request = 0;
+	// 初期化前の locale は必ず 'ja' なので、確定を待たないと英語表示でも一度取得してしまう。
+	const newsEnabled = $derived(localeReady() && i18n.locale === 'ja');
 
 	async function loadNews() {
-		if (!wide || !$oauthReady) return;
+		if (!newsEnabled || !wide || !$oauthReady) return;
 		const id = ++request;
 		const did = $session?.did;
 		try {
@@ -42,10 +44,15 @@
 		}
 	}
 
-	// アカウント・言語が変わったら取り直す。
+	// アカウント・言語が変わったら取り直す。日本語以外では取得しない。
 	$effect(() => {
 		void $session?.did;
-		void i18n.locale;
+		if (!newsEnabled) {
+			// 取得中の応答も捨てる。
+			request++;
+			news = undefined;
+			return;
+		}
 		if (!wide || !$oauthReady) return;
 		news = undefined;
 		void loadNews();

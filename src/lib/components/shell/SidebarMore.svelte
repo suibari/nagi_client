@@ -5,6 +5,8 @@
 	import { featureSwitches } from '$lib/preferences/feature-switches';
 	import Icon from './Icon.svelte';
 	import NavBadge from './NavBadge.svelte';
+	import { decorateSiblingUrl } from '$lib/sso/links';
+	import { session } from '$lib/oauth/session.svelte';
 
 	let { menu }: { menu: NavMenu } = $props();
 	const notice = $derived(menu.notice);
@@ -102,7 +104,9 @@
 		>
 			{#each visibleItems as item (item.href)}
 				<a
-					href={item.href}
+					href={item.external && $session ? decorateSiblingUrl(item.href) : item.href}
+					target={item.external ? '_blank' : undefined}
+					rel={item.external ? 'noopener' : undefined}
 					role="menuitem"
 					class:active={isActive(page.url.pathname, item.href)}
 					aria-current={isActive(page.url.pathname, item.href) ? 'page' : undefined}
@@ -113,12 +117,16 @@
 				>
 					<span class="nav-icon">
 						<Icon name={item.icon} size={20} />
-						{#if item.badge}<NavBadge
+						{#if item.badge && !item.external}<NavBadge
 								{...item.badge}
 								style={item.badge.style === 'text' ? 'dot' : item.badge.style}
 							/>{/if}
 						{#if item.iconBadge}<NavBadge {...item.iconBadge} />{/if}
 					</span><span>{item.label()}</span>
+					{#if item.external}
+						<Icon name="external" size={16} />
+						{#if item.badge}<NavBadge {...item.badge} />{/if}
+					{/if}
 				</a>
 			{/each}
 		</div>

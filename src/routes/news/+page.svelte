@@ -5,6 +5,7 @@
 	import { getPositiveNews, searchNewsByQuery } from '$lib/api/appview';
 	import type { ActorView, NewsView } from '$lib/api/types';
 	import NewsCard from '$lib/news/NewsCard.svelte';
+	import NewsLanguageNote from '$lib/news/NewsLanguageNote.svelte';
 	import NewsSubmissionDialog from '$lib/news/NewsSubmissionDialog.svelte';
 	import NewsCategoryTabs from '$lib/news/NewsCategoryTabs.svelte';
 	import InfiniteScroll from '$lib/components/InfiniteScroll.svelte';
@@ -153,6 +154,7 @@
 		<Button variant="primary" type="button" onclick={openSubmission}>{m.newsAdd()}</Button>
 	{/snippet}
 </PageHeader>
+<NewsLanguageNote />
 <NewsCategoryTabs active={activeCategory} onselect={selectCategory} />
 <section class="news-feed" aria-busy={loading}>
 	{#if loading && !items.length}<Spinner />

@@ -121,6 +121,14 @@
 
 **理由と制約**：外部記事を共有するとNagiへの導線にならない。紹介を押しのけないことが条件だったので、紹介と記事の間には入れない。ページにはカード内の共有ボタン（外部URL）とシェアの操作（NagiのURL）が並ぶため、カード内のボタンの扱いは別に決める。
 
+### D14: 英語ではニュースの入口を出さず、直接開いた人には断る
+
+**課題**：ニュースは日本の媒体の話題で、英語の利用者に目立たせすぎない形にしたい（2026-12-28、[#562](https://github.com/suibari/nagi_client/issues/562)、change [split-news-entrance-by-locale](../../changes/split-news-entrance-by-locale/proposal.md)）。
+
+**採用判断**：オーナー決定で、英語ではメニュー（UI-09）と右サイドバー（NEWS-01）から外し、取得も止める。ページ・sitemap・シェアは残し、一覧と個別ページに断り文を出す（[NEWS-13](spec.md#news-13)）。
+
+**理由と制約**：判定は記事の言語ではなくUI言語で行う。`i18n.locale` はブラウザ側の初期化まで必ず日本語を返すため、右サイドバーは `localeReady()` を待つ。待たないと英語の人でも一度だけ取得してしまう。断り文は日本語の辞書を空にして出し分け、プリレンダした日本語のHTMLに入れない。
+
 ## 実装の入口
 
 現在のコードを調べるための入口。行番号は管理せず、ファイル内の処理名・責務で探す。ファイル移動時はこの一覧を更新する。
@@ -133,6 +141,7 @@
 | [src/lib/news/day.ts](../../../src/lib/news/day.ts)                                                 | JST暦日の計算と日付別ページのURL                   |
 | [src/lib/news/categories.ts](../../../src/lib/news/categories.ts)                                   | カテゴリの定義                                     |
 | [src/lib/news/NewsCard.svelte](../../../src/lib/news/NewsCard.svelte)                               | ニュースカード（小型・おすすめ枠・詳細）           |
+| [src/lib/news/NewsLanguageNote.svelte](../../../src/lib/news/NewsLanguageNote.svelte)               | 英語表示の断り文                                   |
 | [src/lib/news/selection.ts](../../../src/lib/news/selection.ts)                                     | 右サイドバーと今日のおすすめの選定                 |
 | [src/lib/news/indexable.ts](../../../src/lib/news/indexable.ts)                                     | 索引対象とビルド共有                               |
 | [src/lib/news/news-pick.svelte.ts](../../../src/lib/news/news-pick.svelte.ts)                       | リンクカードからのニュース追加の状態と送信時の作成 |

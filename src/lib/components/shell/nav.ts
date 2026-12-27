@@ -1,5 +1,5 @@
 import { derived, get, writable, type Readable } from 'svelte/store';
-import { m } from '$lib/i18n/i18n.svelte';
+import { i18n, m, type Locale } from '$lib/i18n/i18n.svelte';
 import { unreadCount } from '$lib/notifications/unread.svelte';
 import { unplayedToday } from '$lib/zenkatsu/notice';
 import { chronicleUnread } from '$lib/chronicle/notice';
@@ -36,6 +36,8 @@ export type NavItem = {
 	external?: boolean;
 	/** 本人が止められる機能の入口。止めているあいだはメニューから外す（UI-28）。 */
 	feature?: NagiFeatureSwitch;
+	/** この表示言語のときだけ出す（UI-09）。 */
+	locale?: Locale;
 };
 /** PC の左メニューで、項目をまとめて開くポップアップ（UI-09）。 */
 export type NavMenu = {
@@ -80,7 +82,7 @@ const notifications: NavItem = {
 	},
 };
 const blog: NavItem = { href: '/blog', label: m.navBlog, icon: 'blog' };
-const news: NavItem = { href: '/news', label: m.navNews, icon: 'newspaper' };
+const news: NavItem = { href: '/news', label: m.navNews, icon: 'newspaper', locale: 'ja' };
 // アクティビティ（日記 / 年表 / 期間中はふりかえり）。URL は通知の ?date= と互換のため /diary のまま。
 // 点は年表の更新とふりかえり（SEASON-06）のどちらでも出す。アクティビティ解析を止めているあいだは出さない。
 const activityUnread = gateByFeature(
@@ -151,7 +153,7 @@ const anyNotice = (items: NavItem[]) =>
 		items.flatMap((item) => [item.badge, item.iconBadge]).flatMap((badge) => badge?.unread ?? []),
 		(counts) => (counts.some((count) => count > 0) ? 1 : 0),
 	);
-const desktopMoreItems = [radio, ...seasonal];
+const desktopMoreItems = [news, space, radio, ...seasonal];
 const desktopMore: NavMenu = {
 	id: 'more',
 	label: m.navMore,
@@ -163,8 +165,7 @@ const desktopMore: NavMenu = {
 /** PC の区切りも含めた表示順（UI-09）。グループを足せば区切り線も自動で増える。 */
 export const desktopNavGroups: NavEntry[][] = [
 	[feed, notifications],
-	[blog, news, space],
-	[diary, cards, emoji, desktopMore],
+	[blog, diary, cards, emoji, desktopMore],
 	[settings],
 ];
 
@@ -173,27 +174,29 @@ export const mobilePrimaryItems: NavItem[] = [feed, notifications];
 
 /** スマホのボトムシート（UI-09）。 */
 export const mobileMenuGroups: NavItem[][] = [
-	[blog, news, space],
-	[diary, cards, emoji, ...desktopMoreItems],
+	[blog, diary, cards, emoji, ...desktopMoreItems],
 	[settings],
 ];
 export const mobileMenuItems: NavItem[] = mobileMenuGroups.flat();
 
-/** 止めた機能の項目を外したグループ（UI-28）。空になったグループは区切りごと消す。 */
+/** いまの表示言語で出す項目か。i18n.locale を読むので、言語を変えると描き直される。 */
+const inLocale = (item: NavItem) => !item.locale || item.locale === i18n.locale;
+
+/** 止めた機能（UI-28）と別の表示言語の項目を外したグループ。空になったグループは区切りごと消す。 */
 export const visibleNavGroups = <T extends NavEntry>(
 	groups: readonly (readonly T[])[],
 	switches: Partial<FeatureSwitches>,
 ): T[][] =>
 	groups
 		.map((group) =>
-			withoutPausedFeatures(group, switches).filter(
-				(entry) => !isNavMenu(entry) || visibleMenuItems(entry, switches).length > 0,
+			withoutPausedFeatures(group, switches).filter((entry) =>
+				isNavMenu(entry) ? visibleMenuItems(entry, switches).length > 0 : inLocale(entry),
 			),
 		)
 		.filter((group) => group.length > 0);
 /** ポップアップの中も同じく外す。中身が無くなったら項目ごと出さない。 */
 export const visibleMenuItems = (menu: NavMenu, switches: Partial<FeatureSwitches>) =>
-	withoutPausedFeatures(menu.items, switches);
+	withoutPausedFeatures(menu.items, switches).filter(inLocale);
 /** カード未プレイ・未ドロー・年表更新・ふりかえり・アドカレ・初凪・Space開催中のいずれかで、スマホのメニューに1つの点を出す。 */
 export const mobileMenuNotice = derived(
 	[unplayedToday, cardUndrawn, activityUnread, adventUnread, hatsunagiUnread, spaceLiveShown],
@@ -220,9 +223,9 @@ export const isActive = (pathname: string, href: string) => {
  */
 export const pageRefresh = writable(0);
 
-/** ポップアップの中のページを開いているときは、まとめた項目を選択中にする。 */
-export const isMenuActive = (pathname: string, menu: NavMenu) =>
-	menu.items.some((item) => isActive(pathname, item.href));
+/** 中のページを開いているときは、まとめた項目を選択中にする。別の表示言語の項目は数えない。 */
+export const isMenuActive = (pathname: string, menu: Pick<NavMenu, 'items'>) =>
+	menu.items.some((item) => inLocale(item) && isActive(pathname, item.href));
 
 /** ナビ項目のクリック。アクティブなら遷移を止めて、先頭スクロール＋再取得へ回す。 */
 export function handleNavClick(event: MouseEvent, pathname: string, href: string): void {

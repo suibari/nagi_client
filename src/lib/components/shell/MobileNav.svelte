@@ -7,6 +7,7 @@
 		mobileMenuGroups,
 		mobileMenuNotice,
 		isActive,
+		isMenuActive,
 		handleNavClick,
 		navHref,
 		visibleNavGroups,
@@ -21,9 +22,7 @@
 	let menuOpen = $state(false);
 	let menuButton = $state<HTMLButtonElement>();
 	let closeButton = $state<HTMLButtonElement>();
-	const menuActive = $derived(
-		mobileMenuItems.some((item) => isActive(page.url.pathname, item.href)),
-	);
+	const menuActive = $derived(isMenuActive(page.url.pathname, { items: mobileMenuItems }));
 
 	function openMenu() {
 		menuOpen = true;
