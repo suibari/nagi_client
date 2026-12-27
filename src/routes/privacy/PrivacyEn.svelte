@@ -507,7 +507,7 @@
 					visited in sequence and how long they are viewed within a single visit. OAuth diagnostics
 					send custom events for manual sign-outs, session loss caused by token refresh rejection,
 					other session loss, and session recovery outcomes. Diagnostic properties include failure
-					category, online status, Locks API availability, browser or PWA display mode, hours since
+					category, whether a saved login remains on this device, online status, Locks API availability, browser or PWA display mode, hours since
 					the last successful login, and days since you last authorized the login. For push
 					notifications, we also send custom events when this device subscribes, unsubscribes
 					(turned off in settings, or removed by signing out or similar), is found to have lost its

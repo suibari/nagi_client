@@ -166,7 +166,9 @@ describe('explicit refresh rejection', () => {
 		expect(stored.has(ALICE)).toBe(false);
 		expect(get(session)).toBeNull();
 		expect(diagnostics.reportOAuthDiagnostic).toHaveBeenCalledWith('session-refresh-rejected', {
+			error: expect.any(Error),
 			did: ALICE,
+			storedSession: false,
 		});
 		// AUTH-22 のログインし直しの案内につながる。
 		expect(sessionExpiry.expired).toBe(ALICE);
@@ -180,7 +182,9 @@ describe('explicit refresh rejection', () => {
 		await vi.advanceTimersByTimeAsync(REFRESH_RETRY_DELAYS_MS[0]);
 		expect(get(session)).toBeNull();
 		expect(diagnostics.reportOAuthDiagnostic).toHaveBeenCalledWith('session-refresh-rejected', {
+			error: expect.any(Error),
 			did: ALICE,
+			storedSession: false,
 			failure: 'refresh-rejected-after-transient',
 		});
 		// 一時的な失敗のあとの拒否でも、同じ案内を出す。

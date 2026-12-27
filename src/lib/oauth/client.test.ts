@@ -80,6 +80,10 @@ describe('sessionDeletionDiagnostic', () => {
 		expect(sessionDeletionDiagnostic(revoked, 'data-deletion')).toBeUndefined();
 	});
 
+	it('does not count the session replaced by logging in again as lost (SEO-11)', () => {
+		expect(sessionDeletionDiagnostic(revoked, 'replaced')).toBeUndefined();
+	});
+
 	it('keeps counting manual sign-outs and unexplained deletions', () => {
 		expect(sessionDeletionDiagnostic(revoked, 'manual')).toBe('sign-out');
 		expect(sessionDeletionDiagnostic(revoked, undefined)).toBe('session-lost-other');

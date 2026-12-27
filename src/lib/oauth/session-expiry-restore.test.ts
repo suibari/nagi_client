@@ -2,7 +2,7 @@ import { OAuthResponseError, TokenRefreshError } from '@atproto/oauth-client-bro
 import { get } from 'svelte/store';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const oauth = vi.hoisted(() => ({ init: vi.fn(), restore: vi.fn() }));
+const oauth = vi.hoisted(() => ({ init: vi.fn(), restore: vi.fn(), hasStoredSession: vi.fn() }));
 vi.mock('./client', async (importOriginal) => ({
 	...(await importOriginal<typeof import('./client')>()),
 	getOAuthClient: () => oauth,

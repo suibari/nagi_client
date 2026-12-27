@@ -19,7 +19,7 @@ import { env } from '$env/dynamic/public';
 import { PUBLIC_APPVIEW_URL } from '$env/static/public';
 import { createClientAssertionFetch } from './client-assertion';
 import { createBrowserClientMetadata, type OAuthDeployment } from './deployment';
-import { isTransientOAuthFailure, reportOAuthDiagnostic } from './diagnostics';
+import { isTransientOAuthFailure, markOAuthStage, reportOAuthDiagnostic } from './diagnostics';
 import { clearRefreshDeferred, markRefreshDeferred, wasRefreshDeferred } from './refresh-retry';
 import { BLUESKY_ENTRYWAY_URL } from './signup-hosts';
 
@@ -56,13 +56,16 @@ export function parseSignupOAuthState(state?: string | null): SignupOAuthData | 
 /** forget は使用中でないアカウントをこの端末の一覧から外すとき（AUTH-11）。 */
 export type SignOutReason = 'manual' | 'data-deletion' | 'forget';
 
+/** replaced は、ログインし直した同じアカウントの古いセッションをライブラリが消すとき。 */
+export type SessionEndReason = SignOutReason | 'replaced';
+
 /**
  * 保存したセッションの削除を、計測のどのイベントとして数えるか（SEO-11）。
  * Nagiが理由を登録した取り消しは、手動のログアウトだけを数える。
  */
 export function sessionDeletionDiagnostic(
 	cause: unknown,
-	signOutReason: SignOutReason | undefined,
+	signOutReason: SessionEndReason | undefined,
 ): 'sign-out' | 'session-refresh-rejected' | 'session-lost-other' | undefined {
 	if (cause instanceof TokenRevokedError && signOutReason) {
 		return signOutReason === 'manual' ? 'sign-out' : undefined;
@@ -117,16 +120,23 @@ export async function revokeOrDropStored(options: {
 export function reportSessionDeletion(
 	sub: string,
 	cause: unknown,
-	signOutReason: SignOutReason | undefined,
+	signOutReason: SessionEndReason | undefined,
 ): void {
 	const event = sessionDeletionDiagnostic(cause, signOutReason);
 	// 一時的に失敗した更新が実はサーバーに届いていて、使い終えた更新トークンで試し直した場合を見分ける。
 	const afterTransient = wasRefreshDeferred(sub);
 	clearRefreshDeferred(sub);
-	if (event === 'session-lost-other') reportOAuthDiagnostic(event, { error: cause, did: sub });
-	else if (event === 'session-refresh-rejected' && afterTransient)
-		reportOAuthDiagnostic(event, { did: sub, failure: 'refresh-rejected-after-transient' });
-	else if (event) reportOAuthDiagnostic(event, { did: sub });
+	// 削除が成立してから呼ばれるので、保存分は残っていない。
+	if (event === 'sign-out') reportOAuthDiagnostic(event, { did: sub, storedSession: false });
+	else if (event)
+		reportOAuthDiagnostic(event, {
+			error: cause,
+			did: sub,
+			storedSession: false,
+			...(event === 'session-refresh-rejected' && afterTransient
+				? { failure: 'refresh-rejected-after-transient' as const }
+				: {}),
+		});
 }
 
 /**
@@ -153,6 +163,28 @@ export function observeRefreshOutcome(getter: Pick<SessionGetter, 'getSession'>)
 	};
 }
 
+/** 保存分の有無を待つ上限。保存領域が返らなくても、起動を止めない。 */
+const STORED_SESSION_TIMEOUT_MS = 2_000;
+
+/** 保存したセッションが端末に残っているか。読めなければ null（AUTH-02・SEO-11）。 */
+export async function readStoredSession(
+	getter: Pick<SessionGetter, 'getStored'>,
+	did: string,
+	timeoutMs = STORED_SESSION_TIMEOUT_MS,
+): Promise<boolean | null> {
+	let timer: ReturnType<typeof setTimeout> | undefined;
+	const timedOut = new Promise<null>((resolve) => {
+		timer = setTimeout(() => resolve(null), timeoutMs);
+	});
+	const stored = Promise.resolve()
+		.then(() => getter.getStored(did as Parameters<typeof getter.getStored>[0]))
+		.then(
+			(value) => value !== undefined,
+			() => null,
+		);
+	return Promise.race([stored, timedOut]).finally(() => clearTimeout(timer));
+}
+
 type SessionObjectStore = {
 	getKey(key: IDBValidKey | IDBKeyRange): Promise<IDBValidKey | undefined>;
 	delete(key: IDBValidKey | IDBKeyRange): Promise<undefined>;
@@ -166,11 +198,14 @@ type BrowserOAuthDatabase = {
 	): Promise<Result>;
 };
 
-class NagiOAuthClient extends BrowserOAuthClient {
+export class NagiOAuthClient extends BrowserOAuthClient {
 	private readonly signOuts = new Map<string, { reason: SignOutReason; done: Promise<void> }>();
+	private callbacks = 0;
+	private readonly replacing = new Set<string>();
 
 	constructor(options: BrowserOAuthClientOptions) {
 		super(options);
+		this.markStorageFailures();
 		this.observeLocalSessionDeletion();
 		observeRefreshOutcome(this.sessionGetter);
 	}
@@ -206,6 +241,48 @@ class NagiOAuthClient extends BrowserOAuthClient {
 		};
 		this.signOuts.set(did, entry);
 		return entry.done;
+	}
+
+	hasStoredSession(did: string): Promise<boolean | null> {
+		return readStoredSession(this.sessionGetter, did);
+	}
+
+	override async callback(
+		...args: Parameters<BrowserOAuthClient['callback']>
+	): ReturnType<BrowserOAuthClient['callback']> {
+		this.callbacks++;
+		try {
+			return await super.callback(...args);
+		} finally {
+			this.callbacks--;
+		}
+	}
+
+	/** ライブラリは callback の中で、新しいセッションを保存する前に古いものを revoke する（SEO-11）。 */
+	override async revoke(sub: string): Promise<void> {
+		if (!this.callbacks) return super.revoke(sub);
+		this.replacing.add(sub);
+		try {
+			await super.revoke(sub);
+		} finally {
+			this.replacing.delete(sub);
+		}
+	}
+
+	private markStorageFailures(): void {
+		const mark = (error: unknown): never => {
+			throw markOAuthStage(error, 'storage');
+		};
+		const database = this['database'] as BrowserOAuthDatabase | undefined;
+		if (typeof database?.run === 'function') {
+			const run = database.run.bind(database) as BrowserOAuthDatabase['run'];
+			database.run = (...args) => run(...args).catch(mark);
+		}
+		// 保存分の復号（鍵の読み込み）は database.run の外で起きる。
+		const { sessionGetter } = this;
+		if (typeof sessionGetter.getStored !== 'function') return;
+		const getStored = sessionGetter.getStored.bind(sessionGetter);
+		sessionGetter.getStored = (...args) => getStored(...args).catch(mark);
 	}
 
 	private observeLocalSessionDeletion(): void {
@@ -271,7 +348,11 @@ class NagiOAuthClient extends BrowserOAuthClient {
 	}
 
 	private reportSessionDeletion(sub: string, cause: unknown): void {
-		reportSessionDeletion(sub, cause, this.signOuts.get(sub)?.reason);
+		reportSessionDeletion(
+			sub,
+			cause,
+			this.signOuts.get(sub)?.reason ?? (this.replacing.has(sub) ? 'replaced' : undefined),
+		);
 	}
 
 	override async authorize(...args: Parameters<BrowserOAuthClient['authorize']>): Promise<URL> {

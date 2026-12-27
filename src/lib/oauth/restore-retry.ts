@@ -10,7 +10,7 @@ export const RESTORE_RETRY_DELAYS_MS = [5_000, 15_000, 30_000, 60_000, 300_000];
 /** 起動時の復元を待つ上限（AUTH-02）。 */
 export const STARTUP_RESTORE_TIMEOUT_MS = 10_000;
 
-export type RestoreWaitingKind = 'offline' | 'unavailable' | 'slow';
+export type RestoreWaitingKind = 'offline' | 'unavailable' | 'slow' | 'unknown';
 
 /** 起動時の復元が上限までに返らなかった。宛先は分からない。 */
 export class RestoreTimeoutError extends Error {
@@ -85,11 +85,24 @@ export function isRetryableRestoreFailure(error: unknown): boolean {
 	return kind === 'offline' || kind === 'unavailable';
 }
 
+/**
+ * 起動時の復元をやり直してよいか（AUTH-02）。理由の分からない失敗は、保存分が残っていると
+ * 確かめられたときだけやり直す。
+ */
+export async function canRetryRestore(
+	error: unknown,
+	hasStoredSession: () => Promise<boolean | null>,
+): Promise<boolean> {
+	if (isRetryableRestoreFailure(error)) return true;
+	return !hasAuthFailure(error) && (await hasStoredSession()) === true;
+}
+
 export type RestoreWaiting = { kind: RestoreWaitingKind; host: string | null };
 
 export function restoreWaitingState(error: unknown): RestoreWaiting {
 	if (classifyFailure(error) === 'offline') return { kind: 'offline', host: null };
 	if (error instanceof RestoreTimeoutError) return { kind: 'slow', host: null };
+	if (!isRetryableRestoreFailure(error)) return { kind: 'unknown', host: null };
 	return { kind: 'unavailable', host: failedRequestHost(error) };
 }
 
@@ -97,6 +110,7 @@ export function restoreWaitingState(error: unknown): RestoreWaiting {
 export function describeRestoreWaiting(waiting: RestoreWaiting): FailureText {
 	if (waiting.kind === 'offline') return failureText(m.oauthRestoreWaitingOffline(), null);
 	if (waiting.kind === 'slow') return failureText(m.oauthRestoreWaitingSlow(), null);
+	if (waiting.kind === 'unknown') return failureText(m.oauthRestoreWaitingUnknown(), null);
 	const server = serverForHost(waiting.host);
 	return failureText(restoreWaitingMessage(server), server);
 }
@@ -135,12 +149,13 @@ function waitForRetry(ms: number): Promise<void> {
 }
 
 /**
- * 一時的な失敗のあいだ `attempt` をやり直し、成功するか、やり直しても通らない失敗で終える。
+ * やり直せる失敗のあいだ `attempt` をやり直し、成功するか、やり直しても通らない失敗で終える。
  * 回数の上限は設けない（打ち切ると未ログインと確定してしまうため）。
  */
 export async function retryRestore<T>(
 	attempt: () => Promise<T>,
-	onWaiting: (waiting: RestoreWaiting) => void,
+	onWaiting: (error: unknown) => void,
+	canRetry: (error: unknown) => boolean | Promise<boolean> = isRetryableRestoreFailure,
 	delays: readonly number[] = RESTORE_RETRY_DELAYS_MS,
 ): Promise<T> {
 	for (let index = 0; ; index++) {
@@ -148,8 +163,8 @@ export async function retryRestore<T>(
 		try {
 			return await attempt();
 		} catch (error) {
-			if (!isRetryableRestoreFailure(error)) throw error;
-			onWaiting(restoreWaitingState(error));
+			if (!(await canRetry(error))) throw error;
+			onWaiting(error);
 		}
 	}
 }
