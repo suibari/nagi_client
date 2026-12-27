@@ -48,7 +48,7 @@ confidential clientにすると、公式PDSは同意画面を省くことがあ�
 
 ### 切り替えはビルド時の公開鍵で行う
 
-`NAGI_OAUTH_CLIENT_JWKS` があるビルドだけ、metadataを `private_key_jwt` にし、ブラウザの署名も有効にする。metadataとブラウザのコードは同じビルドで配るので、片方だけが切り替わることはない。本番もこの値を読み、切り替えと切り戻しはVercelの設定と再デプロイで行う。値に秘密鍵の成分（`d` など）があればビルドを止め、秘密鍵の誤配信を防ぐ。
+`NAGI_OAUTH_CLIENT_JWKS` があるビルドだけ、metadataを `private_key_jwt` にし、ブラウザの署名も有効にする。metadataとブラウザのコードは同じビルドで配るので、片方だけが切り替わることはない。本番もこの値を読み、切り替えと切り戻しはCloudflare Workers Buildsのビルド変数の設定と再デプロイで行う。値に秘密鍵の成分（`d` など）があればビルドを止め、秘密鍵の誤配信を防ぐ。
 
 署名の口のURLは既定でAppViewのURL（`PUBLIC_APPVIEW_URL`）から作る。検証用に `PUBLIC_OAUTH_CLIENT_ASSERTION_URL` で差し替えられる。
 
@@ -101,18 +101,18 @@ AppViewのリポジトリで `pnpm --filter nagi-appview oauth-client:key` を�
 ### 本番を切り替える
 
 1. AppViewに `NAGI_OAUTH_CLIENT_PRIVATE_JWK` を設定してデプロイし、`curl -X POST -H 'Origin: https://nagi.suibari.com' -H 'content-type: application/json' -d '{"endpoint":"https://bsky.social/oauth/token"}' https://nagi-api.suibari.com/api/oauth/client-assertion` で署名が返ることを確かめる。
-2. Vercelの本番（Production）の環境変数に `NAGI_OAUTH_CLIENT_JWKS` を設定し、再デプロイする。
+2. Cloudflare Worker nagi-client のBuild variablesに `NAGI_OAUTH_CLIENT_JWKS` を設定し、再デプロイする。
 3. `https://nagi.suibari.com/client-metadata.json` が `private_key_jwt` と同じ `kid` の公開鍵を返すことを確かめる。
 4. 1時間（Tranquilの覚えの長さ）の間、ログインと更新が通ることを見る。計測の `oauth_session_lost_other`・`oauth_session_refresh_rejected` が増えていないかも見る。
 
 ### 漏えいしたとき
 
-1. 新しい鍵を作り、AppViewの秘密鍵とVercelの公開鍵を同時に差し替えて、両方をデプロイする。
+1. 新しい鍵を作り、AppViewの秘密鍵とCloudflare側の公開鍵（Build variables）を同時に差し替えて、両方をデプロイする。
 2. 古い鍵で作られたセッションは更新できなくなり、格上げ済みの全員がログインし直しになる。
 
 ### 切り戻すとき
 
-Vercelの `NAGI_OAUTH_CLIENT_JWKS` を消して再デプロイする。格上げ済みの全員がログアウトする。
+CloudflareのBuild variablesから `NAGI_OAUTH_CLIENT_JWKS` を消して再デプロイする。格上げ済みの全員がログアウトする。
 
 ## Risks / Trade-offs
 

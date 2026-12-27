@@ -110,7 +110,7 @@
 
 #### Scenario: 本番で切り替える・切り戻す
 
-- **WHEN** 本番のVercelの設定で `NAGI_OAUTH_CLIENT_JWKS` を足す、または消して再デプロイする
+- **WHEN** 本番のビルド変数の設定で `NAGI_OAUTH_CLIENT_JWKS` を足す、または消して再デプロイする
 - **THEN** コードを変えずに、metadataとブラウザの署名が同じビルドでconfidential clientと公開クライアントの間を切り替わる
 
 #### Scenario: 秘密鍵を貼った
