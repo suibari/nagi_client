@@ -85,6 +85,16 @@ describe('playSound（UI-12）', () => {
 		expect(playEffect).toHaveBeenCalledTimes(5);
 	});
 
+	it('AudioContext を作る前に audioSession を ambient にする', async () => {
+		const audioSession = { type: 'auto' };
+		vi.stubGlobal('navigator', { locks: { request: async () => {} }, audioSession });
+		const { playSound, playEffect } = await setup();
+		playSound('react');
+		await flush();
+		expect(audioSession.type).toBe('ambient');
+		expect(playEffect).toHaveBeenCalledTimes(1);
+	});
+
 	it('前のリアクションの音を消してから次を鳴らし、音量は変えない', async () => {
 		const { playSound } = await setup();
 		for (let i = 0; i < 3; i++) {
