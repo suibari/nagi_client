@@ -193,6 +193,10 @@ test.describe('初凪', () => {
 		await page.waitForTimeout(500);
 		expect(reads(calls, 'getOmikuji')).toEqual([]);
 		expect(writes(calls)).toEqual([]);
+		// ゲストの紙と端末トークン（SEASON-29）も作らない。
+		expect(
+			await page.evaluate(() => Object.keys(localStorage).filter((key) => key.includes('omikuji'))),
+		).toEqual([]);
 		// 応答に自分の紙が混ざっていても、おみくじの控えは読みも書きもしない。
 		expect(
 			calls.filter((c) => (c.search.get('collection') ?? c.body ?? '').includes('omikuji')),

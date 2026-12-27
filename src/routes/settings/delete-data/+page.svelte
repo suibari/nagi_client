@@ -24,6 +24,7 @@
 	import { clearThemePreference } from '$lib/theme';
 	import { clearModerationPreferences } from '$lib/moderation/preferences.svelte';
 	import { drafts } from '$lib/drafts/drafts.svelte';
+	import { clearGuestOmikuji } from '$lib/seasonal/guest-omikuji.svelte';
 	import { clearLocalPreferenceCache } from '$lib/preferences/sync.svelte';
 	import { clearBookmarkPreferenceCache } from '$lib/bookmarks/bookmarks.svelte';
 	import { rememberPrivateSpace } from '$lib/private-space/remembered';
@@ -74,6 +75,7 @@
 			// deleteAccountData が消すので、端末のキャッシュもここで揃えて消す。
 			clearLocalPreferenceCache(did);
 			clearBookmarkPreferenceCache(did);
+			clearGuestOmikuji();
 			// 廃止した「みんなで全肯定」で反応済みの URI（こっそり投稿を含みうる）。
 			try {
 				localStorage.removeItem('nagi:community-affirmation-reacted:v1');

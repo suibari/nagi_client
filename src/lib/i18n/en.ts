@@ -2628,7 +2628,22 @@ export const en: Messages = {
 	hatsunagiDraw: 'Draw a fortune',
 	hatsunagiDrawing: 'Drawing…',
 	hatsunagiDrawFailed: "Couldn't draw a fortune",
-	hatsunagiLoginToDraw: 'Sign in to draw a fortune.',
+	hatsunagiGuestDrawNote:
+		'You can draw a fortune without signing in. If you have an account, sign in before you draw to tie it to the rope.',
+	hatsunagiGuestDrawFailed: "Couldn't draw a fortune. Please try again later.",
+	hatsunagiGuestRateLimited: (p: { minutes: number }) =>
+		`Too many fortunes were drawn in a short time, so drawing is limited for now. Please try again in about ${p.minutes} ${p.minutes === 1 ? 'minute' : 'minutes'}.`,
+	hatsunagiGuestCommentSlow: "Bot-tan's explanation is taking a while. Please try again later.",
+	hatsunagiGuestCommentFailed:
+		"Bot-tan couldn't write the explanation. You can ask again in about 10 minutes.",
+	hatsunagiGuestCommentClosed: 'The period for receiving the explanation has ended.',
+	hatsunagiGuestCommentRetry: 'Ask for the explanation again',
+	hatsunagiGuestSaved: 'This fortune is saved on this device.',
+	hatsunagiGuestJoinTitle: 'Would you like to tie a fortune to the rope?',
+	hatsunagiGuestJoinBody:
+		"Tying needs an account. After you sign in, you'll draw a new fortune that you can tie to everyone's rope. This one won't carry over.",
+	hatsunagiSaveImage: 'Save image',
+	hatsunagiImageFailed: "Couldn't create the image. Please try again later.",
 	hatsunagiLogin: 'Sign in',
 	hatsunagiChoosePlace: 'Pick an empty spot on the rope to tie it.',
 	hatsunagiTieHere: 'Tie it here',

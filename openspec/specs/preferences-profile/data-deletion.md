@@ -107,6 +107,7 @@ AppViewは本人のPDSのspaceを消さない（本人の持ち物として扱�
 | `clearLocalePreference`                 | 表示言語                                                                             |
 | `clearLocalPreferenceCache`             | 既読・お気に入りなど同期データの端末キャッシュと、ホームの案内・お知らせを閉じた記録 |
 | `clearBookmarkPreferenceCache`          | ブックマークの設定の端末キャッシュ                                                   |
+| `clearGuestOmikuji`                     | ログインせずに引いたおみくじの紙と端末トークン（SEASON-29）                          |
 | `nagi:community-affirmation-reacted:v1` | 廃止した「みんなで全肯定」の反応済みURI（localStorage）                              |
 | `signOut`                               | OAuthのセッション（IndexedDB）                                                       |
 

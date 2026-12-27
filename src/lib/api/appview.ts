@@ -71,6 +71,7 @@ import type {
 	IndexableBlog,
 	AdventCalendarView,
 	AdventPresentView,
+	GuestOmikujiView,
 	OmikujiBoardView,
 	OmikujiMineView,
 	OmikujiMutedView,
@@ -1203,6 +1204,14 @@ export const drawOmikuji = () =>
 		'/xrpc/com.suibari.nagi.drawOmikuji',
 		{ method: 'POST', body: '{}' },
 		'required',
+	);
+/** ゲストの端末が引く（SEASON-29）。解説待ちの呼び直しも同じ API を使う。 */
+export const drawGuestOmikuji = (deviceToken: string) =>
+	call<GuestOmikujiView>(
+		'com.suibari.nagi.drawGuestOmikuji',
+		'/xrpc/com.suibari.nagi.drawGuestOmikuji',
+		{ method: 'POST', body: JSON.stringify({ deviceToken }) },
+		'none',
 	);
 export const tieOmikuji = (slot: number) =>
 	call<OmikujiMineView>(

@@ -422,6 +422,13 @@ change [personalize-advent-present](changes/personalize-advent-present/proposal.
 - 確認済み：材料の除外（こっそり投稿・こっそり投稿のスレッドへの返信・他の人への返信・ラベル・セルフラベル・判定待ち・CW・ブログ記事・削除・運営の措置・12月より前・書く時点より後）、選ばれた人と使えないアカウントには書かないこと、材料が無い・載せられない人と生成の例外が3回続いた人を定型文にすること、`getAdventCalendar` の `present.message` と `getAdventPresent` の `message` は、AppView（bot-tan-core）のPostgresのテストで確かめた。文面の検査（件数・こっそり・リアクション・選ばれなかったこと・URL）は単体テストで、生成はローカルのGemma（12B）で合成データの9人を各3回書かせて確かめた。クライアントの個別の文面と定型文の出し分けは単体テストと開発用ページ（`/dev/advent`）のE2Eで、共有画像に個別の文面が出ることは `api/advent-card` をAppViewのモックで描いて確かめた。
 - 未実施：AppView・botたんの本番への反映（**12月24日23時（JST）より前に必要**）と、`nagi.advent_ornaments` の列の反映（`0117_advent_present_message.sql`）。反映が遅れると、反映までに取り込まれた人のカードは定型文で出て、反映後のワーカーが順に個別の文面に差し替える。本番の公開投稿での生成は、反映後に読み取り専用のシミュレーション（`pnpm advent:present:simulate`）か、24日23時以降のワーカーのログで確かめる。
 
+## ゲストのおみくじ（SEASON-29）
+
+2026-12-27、change [add-hatsunagi-guest-draw](changes/add-hatsunagi-guest-draw/proposal.md) で加えた。AppViewの受け口（bot-tan-core #444）の応答をモックした単体テストとChromiumのE2Eで確かめた。
+
+- 未確認：実際のAppViewとつないだ動作、本番の混雑時に10分で足りるか、実機のSafariでの画像の保存。
+- プライバシーポリシー第7節は、ゲストが端末から送る・端末に置くものとして投稿返信とカード抽選だけを挙げている。端末トークンと紙の記述は、版の日付と同意の記録に関わるため、オーナーの確認を待つ。 [SEASON-29](specs/seasonal-events/spec.md#season-29)
+
 ## ふりかえり・初凪の使えなくなったアカウント（SEASON-17）
 
 change [hide-unavailable-seasonal-actors](changes/archive/2026-12-13-hide-unavailable-seasonal-actors/proposal.md) で追加した。2026-12-13時点の確認境界は次のとおり。

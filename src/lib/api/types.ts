@@ -1557,6 +1557,7 @@ export type OmikujiPaperView = {
 	commentEn?: string;
 	commentStatus: 'writing' | 'ready' | 'failed';
 };
+export type GuestOmikujiView = { paper: OmikujiPaperView };
 export type OmikujiView = OmikujiPaperView & { actor: ActorView; slot: number; tiedAt: string };
 export type OmikujiMutedView = { muted: true };
 /** 結んだ人のアカウントが使えないおみくじ（SEASON-17）。 */
