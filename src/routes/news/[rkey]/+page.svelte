@@ -6,6 +6,7 @@
 	import PageShare from '$lib/components/share/PageShare.svelte';
 	import { nagiPageUrl } from '$lib/share/share';
 	import NewsCard from '$lib/news/NewsCard.svelte';
+	import NewsLanguageNote from '$lib/news/NewsLanguageNote.svelte';
 	import Spinner from '$lib/components/Spinner.svelte';
 	import Icon from '$lib/components/shell/Icon.svelte';
 	import ThreadUnit from '$lib/components/ThreadUnit.svelte';
@@ -142,6 +143,7 @@
 	><span class="news-back-icon" aria-hidden="true"><Icon name="chevron" size={16} /></span
 	>{m.newsBackToList()}</a
 >
+<NewsLanguageNote />
 <article class="news-permalink">
 	<NewsCard {news} {botActor} showImage fullComment clampTitle={false} />
 </article>

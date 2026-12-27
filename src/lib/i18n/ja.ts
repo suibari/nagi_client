@@ -125,6 +125,8 @@ export const ja = {
 	newsUnreadAria: '未読ニュースがあります',
 	newsIntro:
 		'botたんが選んだニュースと、みんなが追加した明るいニュースをおとどけします。好きな記事を追加することもできます。',
+	/** 英語表示だけの断り文（NEWS-13）。空なら出さない。 */
+	newsLanguageNote: '',
 	newsCategoriesAria: 'ニュースのカテゴリ',
 	newsCategoryAll: 'すべて',
 	newsCategoryEntertainment: 'エンタメ',

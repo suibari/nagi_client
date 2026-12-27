@@ -44,7 +44,7 @@ test('ダークテーマで投稿に重なる部分も「もっと見る」が�
 	await more.click();
 	const menu = page.getByRole('menu', { name: 'もっと見る' });
 	const radio = menu.getByRole('menuitem', { name: 'ラジオ' });
-	await expect(radio).toBeFocused();
+	await expect(menu.getByRole('menuitem', { name: 'ニュース' })).toBeFocused();
 	await expect(menu).toHaveCSS('background-color', /^rgb\(/);
 
 	const radioBox = (await radio.boundingBox())!;
@@ -72,12 +72,17 @@ test('もっと見るのポップアップをキーボードとクリックで�
 	await expect(sidebar.locator('a[href="/radio"]')).toHaveCount(0);
 	const more = sidebar.getByRole('button', { name: 'もっと見る' });
 	const advent = page.locator('[role="menuitem"][href="/advent"]');
+	const news = page.getByRole('menuitem', { name: 'ニュース' });
 	const radio = page.getByRole('menuitem', { name: 'ラジオ' });
 	// hydration 前の操作は捨てられるので、開くまで押し直す。
 	await expect(async () => {
 		if (!(await radio.isVisible())) await more.press('Enter');
 		await expect(radio).toBeVisible({ timeout: 500 });
 	}).toPass();
+	await expect(news).toBeFocused();
+	await page.keyboard.press('ArrowDown');
+	await expect(page.getByRole('menuitem', { name: 'Space' })).toBeFocused();
+	await page.keyboard.press('ArrowDown');
 	await expect(radio).toBeFocused();
 	await page.keyboard.press('ArrowDown');
 	await expect(advent).toBeFocused();
@@ -95,13 +100,66 @@ test('もっと見るのポップアップをキーボードとクリックで�
 	await expect(page).toHaveURL(/\/(radio|login)/);
 });
 
-test('Space は Nagi Space を新しいタブで開くリンク（UI-10）', async ({ page }) => {
+test('Space は「もっと見る」の中から Nagi Space を新しいタブで開くリンク（UI-10）', async ({
+	page,
+}) => {
 	await page.goto('/feed');
-	const space = page.locator('.sidebar-left').getByRole('link', { name: 'Space' });
+	const left = page.locator('.sidebar-left');
+	const space = page.getByRole('menuitem', { name: 'Space' });
+	await expect(async () => {
+		if (!(await space.isVisible())) await left.locator('.side-nav-more button').press('Enter');
+		await expect(space).toBeVisible({ timeout: 500 });
+	}).toPass();
 	await expect(space).toHaveAttribute('href', 'https://nagi-space.suibari.com/');
 	await expect(space).toHaveAttribute('target', '_blank');
 	await expect(space).toHaveAttribute('rel', 'noopener');
-	await expect(
-		page.locator('.sidebar-left').getByRole('link', { name: 'ゼンカツ！', exact: true }),
-	).toBeVisible();
+	await expect(left.getByRole('link', { name: 'ゼンカツ！', exact: true })).toBeVisible();
 });
+
+for (const width of [1280, 820])
+	for (const badge of [true, false])
+		test(`Space開催中の点と「開催中」（幅${width}、印: ${badge}、UI-10・UI-29）`, async ({
+			page,
+		}) => {
+			const viewer = 'did:plc:space-viewer';
+			await page.setViewportSize({ width, height: 900 });
+			// アドカレの未読の点と混ざらない日にする。
+			await page.clock.setFixedTime(new Date('2026-11-20T12:00:00+09:00'));
+			await page.route('**/xrpc/**', (route) =>
+				route.fulfill({
+					json: { items: [], count: 0, cards: [], uris: [], actors: [], drafts: [], records: [] },
+				}),
+			);
+			await page.route('**/xrpc/com.suibari.nagi.getPreferences', (route) =>
+				route.fulfill({
+					json: { readPositions: [], emojiFavorites: [], featureSwitches: { spacesBadge: badge } },
+				}),
+			);
+			await page.route('https://nagi-space.suibari.com/api/live', (route) =>
+				route.fulfill({ json: { live: true }, headers: { 'access-control-allow-origin': '*' } }),
+			);
+			await page.goto('/feed?tab=global');
+			const more = page.locator('.side-nav-more button');
+			await expect(more).toBeVisible();
+			const live = page.waitForResponse('https://nagi-space.suibari.com/api/live');
+			const preferences = page.waitForResponse('**/xrpc/com.suibari.nagi.getPreferences');
+			await page.evaluate(async (did) => {
+				const sessionPath = '/src/lib/oauth/session.svelte.ts';
+				const { session } = await import(/* @vite-ignore */ sessionPath);
+				session.set({
+					did,
+					fetchHandler: (path: string, init?: RequestInit) => fetch(path, init),
+				});
+			}, viewer);
+			await Promise.all([live, preferences]);
+			const dot = more.locator('.nav-unread-dot');
+			await expect(dot).toHaveCount(badge ? 1 : 0);
+			await more.click();
+			const space = page.getByRole('menuitem', { name: 'Space' });
+			await expect(space).toHaveAttribute('href', /did=did%3Aplc%3Aspace-viewer/);
+			const label = space.getByText('開催中', { exact: true });
+			if (badge) {
+				await expect(label).toBeVisible();
+				expect((await label.boundingBox())!.width).toBeGreaterThan(20);
+			} else await expect(label).toHaveCount(0);
+		});

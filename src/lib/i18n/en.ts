@@ -123,6 +123,8 @@ export const en: Messages = {
 	newsUnreadAria: 'Unread news is available',
 	newsIntro:
 		'Uplifting news picked by Bot-tan and added by everyone on Nagi. You can add articles you like too.',
+	newsLanguageNote:
+		"News from Japan, translated by Bot-tan — a small window into everyday life in Japan. Linked articles are in Japanese.",
 	newsCategoriesAria: 'News categories',
 	newsCategoryAll: 'All',
 	newsCategoryEntertainment: 'Entertainment',

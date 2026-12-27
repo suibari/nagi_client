@@ -34,7 +34,7 @@ describe('menu of paused features', () => {
 		const paused = { activityAnalysis: false };
 		const desktop = hrefs(visibleNavGroups(desktopNavGroups, paused));
 		expect(desktop.flat()).not.toContain('/diary');
-		expect(desktop[2]).toEqual(['/cards', '/emoji', 'more']);
+		expect(desktop[1]).toEqual(['/blog', '/cards', '/emoji', 'more']);
 		expect(hrefs(visibleNavGroups(mobileMenuGroups, paused)).flat()).not.toContain('/diary');
 		const more = desktopNavGroups.flat().find(isNavMenu)!;
 		expect(visibleMenuItems(more, paused)).toEqual(more.items);
@@ -76,11 +76,15 @@ describe('menu of paused bot automation', () => {
 		const space = mobileMenuGroups.flat().find((item) => item.icon === 'mic')!;
 		expect(get(space.badge!.unread)).toBe(1);
 		expect(get(mobileMenuNotice)).toBe(1);
+		const more = desktopNavGroups.flat().find(isNavMenu)!;
+		expect(more.items).toContain(space);
+		expect(get(more.notice)).toBe(1);
 		adoptFeatureSwitches({ featureSwitches: { spacesBadge: false } });
 		expect(hrefs(visibleNavGroups(mobileMenuGroups, { spacesBadge: false })).flat()).toContain(
 			space.href,
 		);
 		expect(get(space.badge!.unread)).toBe(0);
+		expect(get(more.notice)).toBe(0);
 		expect(get(mobileMenuNotice)).toBe(0);
 	});
 });
