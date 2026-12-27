@@ -1,5 +1,6 @@
 import { get } from 'svelte/store';
 import { session } from '$lib/oauth/session.svelte';
+import { preferAmbientAudio } from './audio-session';
 import {
 	arrivalsToAnnounce,
 	rememberAnnounced,
@@ -92,6 +93,8 @@ async function runningContext(fromGesture = false): Promise<AudioContext | undef
 			.userActivation;
 		if (!fromGesture && activation && !activation.hasBeenActive) return;
 		try {
+			// AudioContext を作る前に、消音スイッチに従うセッションにしておく。
+			preferAmbientAudio();
 			ctx = new AudioContextClass();
 		} catch {
 			return;
