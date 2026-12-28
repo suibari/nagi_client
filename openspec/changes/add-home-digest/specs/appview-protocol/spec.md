@@ -13,5 +13,5 @@
 
 #### Scenario: 古いAppView
 
-- **WHEN** AppView が `getHomeDigest` を持たない
+- **WHEN** AppView が `getHomeDigest` を持たず、まだまとめを出していない
 - **THEN** まとめも点も出さず、エラーも出さない

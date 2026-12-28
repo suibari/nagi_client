@@ -9,6 +9,7 @@ import {
 	countsTowardBadge,
 	pushClickTarget,
 	pushNotificationBody,
+	pushUrl,
 } from '$lib/notifications/push-display';
 
 const sw = self as unknown as ServiceWorkerGlobalScope;
@@ -78,7 +79,7 @@ sw.addEventListener('push', (event) => {
 		payload = { body: event.data?.text() };
 	}
 	const title = payload.title ?? 'Nagi';
-	const url = payload.url ?? '/notifications';
+	const url = pushUrl(payload);
 	event.waitUntil(
 		(async () => {
 			await sw.registration.showNotification(title, {

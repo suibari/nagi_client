@@ -10,6 +10,15 @@ export function pushNotificationBody(
 	return body ? `@${payload.recipientHandle} · ${body}` : `@${payload.recipientHandle}`;
 }
 
+/**
+ * 通知を押したときの開き先。おるすばんbotたん（NOTIFY-19）はホームタブを開く。
+ * スマホのまとめはホームタブにしか出ないため。ホームタブが無い人は先頭のタブが開く。
+ */
+export function pushUrl(payload: { type?: string; url?: string }): string {
+	if (payload.type === 'homeDigest') return '/?tab=home';
+	return payload.url ?? '/notifications';
+}
+
 /** 宛先が分かる通知は、アプリ側でそのアカウントへ切り替えてから開かせる。 */
 export function pushClickTarget(data: { url?: string; recipientDid?: string } | undefined): string {
 	const url = data?.url ?? '/notifications';

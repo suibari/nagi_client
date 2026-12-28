@@ -918,3 +918,11 @@ change [move-hosting-to-cloudflare-workers](changes/move-hosting-to-cloudflare-w
 
 - 解消済み（2026-12-28）：断り文（[NEWS-13](specs/news-chronicle/spec.md#news-13)）を、見出しとbotたんのコメントが英訳されて出る実態（[NEWS-10](specs/news-chronicle/spec.md#news-10)）に合わせた文面へ改めた。リンク先の記事が日本語であることも伝える。
 - 未対応：日付別ページ（NEWS-09）は指定の範囲外なので断り文を出さない。Aboutのニュースの紹介と検索のニュースタブも、英語表示に残る。
+
+## おるすばんbotたんのまとめ保持の副作用（FEED-33）
+
+確認：2026-12-28、change [add-home-digest](changes/add-home-digest/design.md)（issue #566）
+
+- 一度出したまとめは、通常の再取得で空が返っても「わかった」まで保持する（メモリだけ。再読み込みで消える）。空が返る理由は今のAPI（API-49）では区別できない。
+- 許容する副作用：別の端末で「わかった」を押したあとも、この端末では押すか再読み込みするまで残る。載っている投稿が削除・非公開になって空が返っても残る。どちらもオーナー決定（2026-12-28）で許容し、AppViewが空の理由を返す対応はしない。
+- 例外：「わかった」が409で作り直しが確定したあとの再取得が空なら閉じる（FEED-34）。

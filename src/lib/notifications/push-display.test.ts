@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { countsTowardBadge, pushClickTarget, pushNotificationBody } from './push-display';
+import { countsTowardBadge, pushClickTarget, pushNotificationBody, pushUrl } from './push-display';
 
 describe('pushNotificationBody', () => {
 	it('adds the recipient only when two or more accounts are registered on the device', () => {
@@ -11,6 +11,18 @@ describe('pushNotificationBody', () => {
 
 	it('keeps payloads from older servers unchanged', () => {
 		expect(pushNotificationBody({ body: 'こんにちは' }, 3)).toBe('こんにちは');
+	});
+});
+
+describe('pushUrl', () => {
+	it('opens the home tab for the home digest, whatever url the server sent (NOTIFY-19)', () => {
+		expect(pushUrl({ type: 'homeDigest', url: '/' })).toBe('/?tab=home');
+		expect(pushUrl({ type: 'homeDigest' })).toBe('/?tab=home');
+	});
+
+	it('keeps the server url for other notifications', () => {
+		expect(pushUrl({ type: 'reply', url: '/notifications' })).toBe('/notifications');
+		expect(pushUrl({})).toBe('/notifications');
 	});
 });
 

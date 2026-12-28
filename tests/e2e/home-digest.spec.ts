@@ -96,6 +96,7 @@ type Options = {
 async function mock(page: Page, options: Options = {}) {
 	const acks: unknown[] = [];
 	let current: typeof digest | undefined = digest;
+	let digestCalls = 0;
 	let notificationPreferences = options.notificationPreferences ?? {};
 	let switches: Record<string, boolean> = { ...ALL_ON, homeDigest: options.homeDigest ?? true };
 	const puts: Record<string, unknown>[] = [];
@@ -137,6 +138,7 @@ async function mock(page: Page, options: Options = {}) {
 			case 'com.suibari.nagi.getPrivateList':
 				return route.fulfill({ json: { members: options.members ?? [bot] } });
 			case 'com.suibari.nagi.getHomeDigest':
+				digestCalls++;
 				return route.fulfill({ json: current ? { digest: current } : {} });
 			case 'com.suibari.nagi.ackHomeDigest':
 				acks.push(request.postDataJSON());
@@ -180,7 +182,14 @@ async function mock(page: Page, options: Options = {}) {
 	});
 	await page.goto('/dev/e2e/home-digest');
 	await expect(page.getByRole('link', { name: 'Open Home' })).toBeVisible({ timeout: 20_000 });
-	return { acks, puts };
+	return {
+		acks,
+		puts,
+		clearDigest: () => {
+			current = undefined;
+		},
+		digestCalls: () => digestCalls,
+	};
 }
 
 async function openHome(page: Page) {
@@ -244,11 +253,11 @@ test.describe('pc', () => {
 		await shot(page, 'pc-after-ack');
 	});
 
-	test('ラジオの方が新しければ、右ペインはラジオのまま（点は残る）', async ({ page }) => {
+	test('ラジオの方が新しくても、未ackのまとめを右ペインに出す（FEED-33）', async ({ page }) => {
 		await mock(page, { radioAt: '2026-12-24T04:00:00.000Z' });
 		await openHome(page);
-		await expect(page.getByText('冬の歌')).toBeVisible();
-		await expect(card(page, 'sidebar')).toHaveCount(0);
+		await expect(card(page, 'sidebar').getByText('おるすばんbotたん')).toBeVisible();
+		await expect(page.getByText('冬の歌')).toHaveCount(0);
 		await expect(
 			page.locator('.side-nav .nav-unread-dot', { hasText: 'おるすばんbotたんのまとめがあります' }),
 		).toHaveCount(1);
@@ -407,6 +416,18 @@ test.describe('sp', () => {
 		await feed.getByRole('button', { name: 'わかった' }).click();
 		await expect(feed).toHaveCount(0);
 		await shot(page, 'sp-after-ack');
+	});
+
+	test('画面復帰の再取得で空が返っても、まとめを残す（FEED-33）', async ({ page }) => {
+		const { clearDigest, digestCalls } = await mock(page);
+		await openHome(page);
+		const feed = card(page, 'feed');
+		await expect(feed.getByText('おるすばんbotたん')).toBeVisible();
+		const before = digestCalls();
+		clearDigest();
+		await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+		await expect.poll(digestCalls).toBeGreaterThan(before);
+		await expect(feed.getByText('おるすばんbotたん')).toBeVisible();
 	});
 
 	test('準備のモーダルはスマホの幅でも収まる', async ({ page }) => {

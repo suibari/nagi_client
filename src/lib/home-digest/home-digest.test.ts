@@ -5,9 +5,18 @@ vi.mock('$lib/api/appview', async (importOriginal) => ({
 	getHomeDigest: vi.fn(),
 	ackHomeDigest: vi.fn(),
 }));
+const oauthMock = vi.hoisted(() => ({
+	manualSignOut: undefined as ((did: string) => void) | undefined,
+}));
 vi.mock('$lib/oauth/session.svelte', () => ({
 	session: writable<{ did: string } | undefined>(),
 	oauthReady: writable(false),
+	onManualSignOut: (listener: (did: string) => void) => {
+		oauthMock.manualSignOut = listener;
+		return () => {
+			oauthMock.manualSignOut = undefined;
+		};
+	},
 }));
 import { ackHomeDigest, ApiRequestError, getHomeDigest } from '$lib/api/appview';
 import type { HomeDigest } from '$lib/api/types';
@@ -98,6 +107,81 @@ describe('home digest notice', () => {
 		expect(get(homeDigestUnread)).toBe(0);
 	});
 
+	it('keeps the shown digest when a refetch returns none, and replaces it with a new one (FEED-33)', async () => {
+		vi.mocked(getHomeDigest).mockResolvedValueOnce({ digest: digest('d1') });
+		await started();
+		expect(homeDigest.digest?.digestId).toBe('d1');
+		vi.mocked(getHomeDigest).mockResolvedValue({ digest: undefined });
+		listeners.visibilitychange();
+		await vi.advanceTimersByTimeAsync(0);
+		expect(homeDigest.digest?.digestId).toBe('d1');
+		expect(get(homeDigestUnread)).toBe(1);
+		vi.mocked(getHomeDigest).mockResolvedValue({ digest: digest('d2') });
+		listeners.visibilitychange();
+		await vi.advanceTimersByTimeAsync(0);
+		expect(homeDigest.digest?.digestId).toBe('d2');
+	});
+
+	it('keeps the shown digest when a refetch hits an AppView without the endpoint (FEED-33)', async () => {
+		vi.mocked(getHomeDigest).mockResolvedValueOnce({ digest: digest('d1') });
+		await started();
+		vi.mocked(getHomeDigest).mockRejectedValue(new ApiRequestError(501, undefined, 'nope'));
+		listeners.visibilitychange();
+		await vi.advanceTimersByTimeAsync(0);
+		expect(homeDigest.digest?.digestId).toBe('d1');
+		expect(get(homeDigestUnread)).toBe(1);
+	});
+
+	it('hides but keeps the digest while the session is temporarily gone (FEED-33)', async () => {
+		vi.mocked(getHomeDigest).mockResolvedValueOnce({ digest: digest('d1') });
+		await started();
+		(session as ReturnType<typeof writable>).set(undefined as unknown as { did: string });
+		await vi.advanceTimersByTimeAsync(0);
+		expect(homeDigest.digest).toBeUndefined();
+		expect(get(homeDigestUnread)).toBe(0);
+		expect(getHomeDigest).toHaveBeenCalledTimes(1);
+		// 同じアカウントで戻り、再取得が空でも保持していたまとめを出し直す。
+		vi.mocked(getHomeDigest).mockResolvedValue({ digest: undefined });
+		(session as ReturnType<typeof writable>).set({ did: 'alice' });
+		await vi.advanceTimersByTimeAsync(0);
+		expect(homeDigest.digest?.digestId).toBe('d1');
+		expect(get(homeDigestUnread)).toBe(1);
+	});
+
+	it('drops the digest when the account changes (FEED-33)', async () => {
+		vi.mocked(getHomeDigest).mockResolvedValueOnce({ digest: digest('d1') });
+		await started();
+		vi.mocked(getHomeDigest).mockResolvedValue({ digest: undefined });
+		(session as ReturnType<typeof writable>).set({ did: 'bob' });
+		await vi.advanceTimersByTimeAsync(0);
+		expect(homeDigest.digest).toBeUndefined();
+		expect(get(homeDigestUnread)).toBe(0);
+	});
+
+	it('keeps the shown digest when a refetch fails (FEED-33)', async () => {
+		vi.mocked(getHomeDigest).mockResolvedValueOnce({ digest: digest('d1') });
+		await started();
+		vi.mocked(getHomeDigest).mockRejectedValue(new ApiRequestError(500, undefined, 'boom'));
+		listeners.visibilitychange();
+		await vi.advanceTimersByTimeAsync(0);
+		expect(homeDigest.digest?.digestId).toBe('d1');
+		expect(get(homeDigestUnread)).toBe(1);
+	});
+
+	it('drops the digest on manual sign-out, unlike a temporary session loss (FEED-33)', async () => {
+		vi.mocked(getHomeDigest).mockResolvedValueOnce({ digest: digest('d1') });
+		await started();
+		oauthMock.manualSignOut?.('alice');
+		expect(homeDigest.digest).toBeUndefined();
+		expect(get(homeDigestUnread)).toBe(0);
+		// 同じアカウントで戻っても、保持していないので空の再取得では戻らない。
+		vi.mocked(getHomeDigest).mockResolvedValue({ digest: undefined });
+		(session as ReturnType<typeof writable>).set(undefined as unknown as { did: string });
+		(session as ReturnType<typeof writable>).set({ did: 'alice' });
+		await vi.advanceTimersByTimeAsync(0);
+		expect(homeDigest.digest).toBeUndefined();
+	});
+
 	it('does not fetch while the switch is off (PROFILE-26)', async () => {
 		vi.mocked(getHomeDigest).mockResolvedValue({ digest: digest('d1') });
 		await started();
@@ -138,6 +222,33 @@ describe('acknowledging', () => {
 		expect(get(homeDigestUnread)).toBe(1);
 	});
 
+	it('closes when the digest was rebuilt and then gone (FEED-34)', async () => {
+		vi.mocked(getHomeDigest).mockResolvedValueOnce({ digest: digest('d1') });
+		vi.mocked(getHomeDigest).mockResolvedValueOnce({ digest: undefined });
+		vi.mocked(ackHomeDigest).mockRejectedValue(
+			new ApiRequestError(409, 'home_digest_updated', 'updated'),
+		);
+		await started();
+		await homeDigest.ack();
+		expect(homeDigest.digest).toBeUndefined();
+		expect(homeDigest.replaced).toBe(false);
+		expect(get(homeDigestUnread)).toBe(0);
+	});
+
+	it('keeps the digest without the replaced notice when reloading after 409 fails (FEED-34)', async () => {
+		vi.mocked(getHomeDigest).mockResolvedValueOnce({ digest: digest('d1') });
+		vi.mocked(getHomeDigest).mockRejectedValueOnce(new ApiRequestError(500, undefined, 'boom'));
+		vi.mocked(ackHomeDigest).mockRejectedValue(
+			new ApiRequestError(409, 'home_digest_updated', 'updated'),
+		);
+		await started();
+		await homeDigest.ack();
+		expect(homeDigest.digest?.digestId).toBe('d1');
+		expect(homeDigest.replaced).toBe(false);
+		expect(homeDigest.ackFailed).toBe(true);
+		expect(get(homeDigestUnread)).toBe(1);
+	});
+
 	it('keeps the digest open when the request fails', async () => {
 		vi.mocked(getHomeDigest).mockResolvedValue({ digest: digest('d1') });
 		vi.mocked(ackHomeDigest).mockRejectedValue(new ApiRequestError(500, undefined, 'boom'));
@@ -151,26 +262,29 @@ describe('acknowledging', () => {
 
 // FEED-33（右ペイン）
 describe('pickSidebarFeature', () => {
-	it('shows the newest of digest, radio and news', () => {
+	it('shows the digest whenever one is unacknowledged, even if radio and news are newer', () => {
 		expect(
 			pickSidebarFeature({
 				digest: '2026-12-23T09:00:00Z',
-				radio: '2026-12-23T08:00:00Z',
-				news: '2026-12-23T07:00:00Z',
+				radio: '2026-12-23T10:00:00Z',
+				news: '2026-12-23T11:00:00Z',
 			}),
 		).toBe('digest');
+		expect(pickSidebarFeature({ digest: '2026-12-23T09:00:00Z' })).toBe('digest');
+	});
+
+	it('shows the newer of radio and news when there is no digest', () => {
 		expect(
-			pickSidebarFeature({ digest: '2026-12-23T09:00:00Z', radio: '2026-12-23T10:00:00Z' }),
+			pickSidebarFeature({ radio: '2026-12-23T10:00:00Z', news: '2026-12-23T09:00:00Z' }),
 		).toBe('radio');
 		expect(
-			pickSidebarFeature({ digest: '2026-12-23T09:00:00Z', news: '2026-12-23T10:00:00Z' }),
+			pickSidebarFeature({ radio: '2026-12-23T09:00:00Z', news: '2026-12-23T10:00:00Z' }),
 		).toBe('news');
 		expect(pickSidebarFeature({})).toBeUndefined();
 	});
 
-	it('prefers digest, then radio, on the same time', () => {
+	it('prefers radio on the same time', () => {
 		const t = '2026-12-23T09:00:00Z';
-		expect(pickSidebarFeature({ digest: t, radio: t, news: t })).toBe('digest');
 		expect(pickSidebarFeature({ radio: t, news: t })).toBe('radio');
 	});
 });
