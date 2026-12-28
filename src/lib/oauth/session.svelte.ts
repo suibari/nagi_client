@@ -50,6 +50,7 @@ export const restoreWaiting = writable<RestoreWaiting | null>(null);
 const OAUTH_RETURN_TO_KEY = 'nagi.oauth.return-to';
 const OAUTH_DID_KEY = 'nagi.did';
 const sessionReadyListeners = new Set<(value: OAuthSession) => void>();
+const manualSignOutListeners = new Set<(did: string) => void>();
 const signupCallbacks = new WeakMap<OAuthSession, SignupOAuthData>();
 const privateSpaceMigrationCallbacks = new WeakSet<OAuthSession>();
 const privateSpaceMigrationState = (did: string) => `nagi-private-space-migration:${did}`;
@@ -67,6 +68,16 @@ export function consumeSignupCallback(value: OAuthSession): SignupOAuthData | un
 export function onOAuthSessionReady(listener: (value: OAuthSession) => void): () => void {
 	sessionReadyListeners.add(listener);
 	return () => sessionReadyListeners.delete(listener);
+}
+
+/**
+ * 自分でログアウトしたときだけ知らせる。失効など意図しないセッション削除
+ * （onOAuthSessionDeleted）では呼ばない。本人向けの表示を捨てるか保持するかの
+ * 区別に使う（FEED-33）。
+ */
+export function onManualSignOut(listener: (did: string) => void): () => void {
+	manualSignOutListeners.add(listener);
+	return () => manualSignOutListeners.delete(listener);
 }
 
 // AUTH-23。更新が一時的に失敗したら、使っているセッションの更新を間をおいて試し直す。
@@ -417,6 +428,7 @@ export async function signOut(reason: SignOutReason = 'manual') {
 		// 終了の計測（SEO-11）が認可からの経過日数を読んだ後に消す（SEO-14）。
 		forgetOAuthAuthorization(current.did);
 	}
+	for (const listener of manualSignOutListeners) listener(current.did);
 	if (get(session) === current) session.set(null);
 }
 
