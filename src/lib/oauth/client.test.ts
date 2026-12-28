@@ -30,6 +30,12 @@ describe('buildScope', () => {
 		expect(buildScope().split(' ')).toContain('rpc:com.suibari.nagi.suggestEmojis?aud=*');
 	});
 
+	it('includes the home digest RPCs individually, not only via the permission set (#566)', () => {
+		const base = buildScope().split(' ');
+		expect(base).toContain('rpc:com.suibari.nagi.getHomeDigest?aud=*');
+		expect(base).toContain('rpc:com.suibari.nagi.ackHomeDigest?aud=*');
+	});
+
 	it('always includes the emoji comment collection and its list RPC (AUTH-03)', () => {
 		const base = buildScope().split(' ');
 		expect(EMOJI_COMMENT_COLLECTION_SCOPE).toBe('repo:com.suibari.nagi.emojiExplanationComment');

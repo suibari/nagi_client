@@ -25,7 +25,7 @@
 	import FeedSurface from './FeedSurface.svelte';
 	import HomeListGuide from './HomeListGuide.svelte';
 	import HomeDigestContent from '$lib/home-digest/HomeDigestContent.svelte';
-	import { homeDigest } from '$lib/home-digest/home-digest.svelte';
+	import { homeDigest, requestHomeDigestRefresh } from '$lib/home-digest/home-digest.svelte';
 	import { privateList } from '$lib/private-list/private-list.svelte';
 
 	/**
@@ -56,6 +56,13 @@
 		if (mutes.version === seenMutesVersion) return;
 		seenMutesVersion = mutes.version;
 		feed = feedFor(spec);
+	});
+	// ホームタブが表示されたら、おるすばんbotたんを取り直す（FEED-33。スロットルは取得側）。
+	let homeShown = false;
+	$effect(() => {
+		const shown = Boolean(spec.showHomeListGuide);
+		if (shown && !homeShown) requestHomeDigestRefresh('home-tab');
+		homeShown = shown;
 	});
 	// ホームを見ながらリストを変えたときは、読んでいる位置を保ったまま新しい分を取り込む。
 	let seenHomeListVersion = untrack(() => privateList.version);

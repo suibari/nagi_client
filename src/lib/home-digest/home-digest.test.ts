@@ -5,6 +5,8 @@ vi.mock('$lib/api/appview', async (importOriginal) => ({
 	getHomeDigest: vi.fn(),
 	ackHomeDigest: vi.fn(),
 }));
+const diagMock = vi.hoisted(() => ({ report: vi.fn() }));
+vi.mock('./diagnostics', () => ({ reportHomeDigestDiagnostic: diagMock.report }));
 const oauthMock = vi.hoisted(() => ({
 	manualSignOut: undefined as ((did: string) => void) | undefined,
 }));
@@ -22,7 +24,12 @@ import { ackHomeDigest, ApiRequestError, getHomeDigest } from '$lib/api/appview'
 import type { HomeDigest } from '$lib/api/types';
 import { session, oauthReady } from '$lib/oauth/session.svelte';
 import { adoptFeatureSwitches, resetFeatureSwitches } from '$lib/preferences/feature-switches';
-import { homeDigest, pickSidebarFeature, startHomeDigestNotice } from './home-digest.svelte';
+import {
+	homeDigest,
+	pickSidebarFeature,
+	requestHomeDigestRefresh,
+	startHomeDigestNotice,
+} from './home-digest.svelte';
 import { homeDigestUnread } from './notice';
 
 const digest = (id: string): HomeDigest => ({
@@ -43,18 +50,29 @@ const digest = (id: string): HomeDigest => ({
 
 let stop: (() => void) | undefined;
 let listeners: Record<string, (event?: unknown) => void>;
+let windowListeners: Record<string, (event?: unknown) => void>;
+let docHidden = false;
 let swListeners: Record<string, (event: MessageEvent) => void>;
 beforeEach(() => {
 	vi.useFakeTimers();
 	vi.mocked(getHomeDigest).mockReset();
 	vi.mocked(ackHomeDigest).mockReset();
+	diagMock.report.mockReset();
+	docHidden = false;
 	(session as ReturnType<typeof writable>).set({ did: 'alice' });
 	(oauthReady as ReturnType<typeof writable>).set(false);
 	listeners = {};
+	windowListeners = {};
 	swListeners = {};
 	vi.stubGlobal('document', {
-		hidden: false,
+		get hidden() {
+			return docHidden;
+		},
 		addEventListener: vi.fn((name: string, fn: () => void) => (listeners[name] = fn)),
+		removeEventListener: vi.fn(),
+	});
+	vi.stubGlobal('window', {
+		addEventListener: vi.fn((name: string, fn: () => void) => (windowListeners[name] = fn)),
 		removeEventListener: vi.fn(),
 	});
 	vi.stubGlobal('navigator', {
@@ -82,22 +100,105 @@ async function started() {
 
 // FEED-33・UI-30
 describe('home digest notice', () => {
-	it('fetches at sign-in, on return and on push, without polling', async () => {
+	it('fetches at sign-in, on return, on focus, on the home tab, on push and periodically (FEED-33)', async () => {
 		vi.mocked(getHomeDigest).mockResolvedValue({ digest: digest('d1') });
 		await started();
 		expect(homeDigest.digest?.digestId).toBe('d1');
 		expect(get(homeDigestUnread)).toBe(1);
-		await vi.advanceTimersByTimeAsync(24 * 60 * 60_000);
+
+		// 60秒スロットル中は復帰・フォーカス・ホームタブで取り直さない。
+		listeners.visibilitychange();
+		windowListeners.focus();
+		requestHomeDigestRefresh('home-tab');
+		await vi.advanceTimersByTimeAsync(0);
 		expect(getHomeDigest).toHaveBeenCalledTimes(1);
 
+		await vi.advanceTimersByTimeAsync(61_000);
 		listeners.visibilitychange();
 		await vi.advanceTimersByTimeAsync(0);
 		expect(getHomeDigest).toHaveBeenCalledTimes(2);
 
+		await vi.advanceTimersByTimeAsync(61_000);
+		windowListeners.focus();
+		await vi.advanceTimersByTimeAsync(0);
+		expect(getHomeDigest).toHaveBeenCalledTimes(3);
+
+		await vi.advanceTimersByTimeAsync(61_000);
+		requestHomeDigestRefresh('home-tab');
+		await vi.advanceTimersByTimeAsync(0);
+		expect(getHomeDigest).toHaveBeenCalledTimes(4);
+
+		// Pushはスロットルなしで即時。
 		swListeners.message({ data: { type: 'other' } } as MessageEvent);
 		swListeners.message({ data: { type: 'nagi:push' } } as MessageEvent);
 		await vi.advanceTimersByTimeAsync(0);
-		expect(getHomeDigest).toHaveBeenCalledTimes(3);
+		expect(getHomeDigest).toHaveBeenCalledTimes(5);
+
+		// 定期取得は表示中のみ5分間隔。
+		await vi.advanceTimersByTimeAsync(5 * 60_000);
+		expect(getHomeDigest).toHaveBeenCalledTimes(6);
+		docHidden = true;
+		await vi.advanceTimersByTimeAsync(10 * 60_000);
+		expect(getHomeDigest).toHaveBeenCalledTimes(6);
+		docHidden = false;
+		listeners.visibilitychange();
+		await vi.advanceTimersByTimeAsync(0);
+		expect(getHomeDigest).toHaveBeenCalledTimes(7);
+	});
+
+	it('retries 15s after a first failure, but not after an authorization failure (FEED-33)', async () => {
+		vi.mocked(getHomeDigest).mockRejectedValueOnce(new ApiRequestError(500, undefined, 'boom'));
+		await started();
+		expect(getHomeDigest).toHaveBeenCalledTimes(1);
+		windowListeners.focus();
+		await vi.advanceTimersByTimeAsync(0);
+		expect(getHomeDigest).toHaveBeenCalledTimes(1);
+		await vi.advanceTimersByTimeAsync(15_000);
+		vi.mocked(getHomeDigest).mockResolvedValue({ digest: digest('d1') });
+		windowListeners.focus();
+		await vi.advanceTimersByTimeAsync(0);
+		expect(getHomeDigest).toHaveBeenCalledTimes(2);
+		expect(homeDigest.digest?.digestId).toBe('d1');
+	});
+
+	it('separates authorization failures from other failures and does not short-retry them (SEO-21)', async () => {
+		vi.mocked(getHomeDigest).mockRejectedValue(new ApiRequestError(403, undefined, 'scope'));
+		await started();
+		expect(diagMock.report).toHaveBeenCalledWith({
+			event: 'fetch',
+			trigger: 'viewer',
+			result: 'unauthorized',
+		});
+		await vi.advanceTimersByTimeAsync(15_000);
+		windowListeners.focus();
+		await vi.advanceTimersByTimeAsync(0);
+		expect(getHomeDigest).toHaveBeenCalledTimes(1);
+		expect(diagMock.report).toHaveBeenCalledWith({
+			event: 'skipped',
+			trigger: 'focus',
+			reason: 'throttled',
+		});
+		await vi.advanceTimersByTimeAsync(46_000);
+		windowListeners.focus();
+		await vi.advanceTimersByTimeAsync(0);
+		expect(getHomeDigest).toHaveBeenCalledTimes(2);
+	});
+
+	it('records why a fetch did not fire, without personal data, and dedupes for 30 minutes (SEO-21)', async () => {
+		vi.mocked(getHomeDigest).mockResolvedValue({ digest: digest('d1') });
+		await started();
+		diagMock.report.mockClear();
+		listeners.visibilitychange();
+		listeners.visibilitychange();
+		windowListeners.focus();
+		await vi.advanceTimersByTimeAsync(0);
+		const calls = diagMock.report.mock.calls.map(([d]) => d);
+		expect(calls).toEqual([
+			{ event: 'skipped', trigger: 'visibility', reason: 'throttled' },
+			{ event: 'skipped', trigger: 'focus', reason: 'throttled' },
+		]);
+		expect(JSON.stringify(calls)).not.toContain('alice');
+		expect(JSON.stringify(calls)).not.toContain('d1');
 	});
 
 	it('treats an AppView without the endpoint as no digest (API-49)', async () => {
@@ -112,11 +213,13 @@ describe('home digest notice', () => {
 		await started();
 		expect(homeDigest.digest?.digestId).toBe('d1');
 		vi.mocked(getHomeDigest).mockResolvedValue({ digest: undefined });
+		await vi.advanceTimersByTimeAsync(61_000);
 		listeners.visibilitychange();
 		await vi.advanceTimersByTimeAsync(0);
 		expect(homeDigest.digest?.digestId).toBe('d1');
 		expect(get(homeDigestUnread)).toBe(1);
 		vi.mocked(getHomeDigest).mockResolvedValue({ digest: digest('d2') });
+		await vi.advanceTimersByTimeAsync(61_000);
 		listeners.visibilitychange();
 		await vi.advanceTimersByTimeAsync(0);
 		expect(homeDigest.digest?.digestId).toBe('d2');
@@ -126,6 +229,7 @@ describe('home digest notice', () => {
 		vi.mocked(getHomeDigest).mockResolvedValueOnce({ digest: digest('d1') });
 		await started();
 		vi.mocked(getHomeDigest).mockRejectedValue(new ApiRequestError(501, undefined, 'nope'));
+		await vi.advanceTimersByTimeAsync(61_000);
 		listeners.visibilitychange();
 		await vi.advanceTimersByTimeAsync(0);
 		expect(homeDigest.digest?.digestId).toBe('d1');
@@ -162,6 +266,7 @@ describe('home digest notice', () => {
 		vi.mocked(getHomeDigest).mockResolvedValueOnce({ digest: digest('d1') });
 		await started();
 		vi.mocked(getHomeDigest).mockRejectedValue(new ApiRequestError(500, undefined, 'boom'));
+		await vi.advanceTimersByTimeAsync(61_000);
 		listeners.visibilitychange();
 		await vi.advanceTimersByTimeAsync(0);
 		expect(homeDigest.digest?.digestId).toBe('d1');
