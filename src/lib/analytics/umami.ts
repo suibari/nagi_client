@@ -9,7 +9,9 @@ const UMAMI_SCRIPT_SELECTOR = `script[src="${UMAMI_SCRIPT_SRC}"]`;
 const PRODUCTION_HOSTNAME = new URL(NAGI_PUBLIC_ORIGIN).hostname;
 export const OAUTH_DIAGNOSTIC_PATH = '/oauth';
 export const PUSH_DIAGNOSTIC_PATH = '/push';
-export type DiagnosticPath = typeof OAUTH_DIAGNOSTIC_PATH | typeof PUSH_DIAGNOSTIC_PATH;
+export const HOME_DIGEST_DIAGNOSTIC_PATH = '/home-digest';
+export type DiagnosticPath =
+	typeof OAUTH_DIAGNOSTIC_PATH | typeof PUSH_DIAGNOSTIC_PATH | typeof HOME_DIGEST_DIAGNOSTIC_PATH;
 
 type UmamiEventData = Record<string, string | number | boolean | null>;
 type UmamiPayload = {

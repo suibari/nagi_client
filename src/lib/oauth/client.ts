@@ -489,6 +489,10 @@ const baseScopes = [
 	'rpc:com.suibari.nagi.generateTrilinesAssist?aud=*',
 	// リアクションのおすすめ絵文字（EMOJI-15）。permission set にも入っている。
 	'rpc:com.suibari.nagi.suggestEmojis?aud=*',
+	// おるすばんbotたん（FEED-33・API-49）。permission set に無く取得が権限不足で
+	// 失敗していたため、個別に明示する（#566）。
+	'rpc:com.suibari.nagi.getHomeDigest?aud=*',
+	'rpc:com.suibari.nagi.ackHomeDigest?aud=*',
 ];
 /**
  * 非公開データの space（AUTH-09）。移行を選んだ人と、保存先がすでに自分の PDS の人にだけ要求する。

@@ -515,9 +515,17 @@
 					automatically re-registers a lost subscription on a device where you had turned
 					notifications on. Their properties are the notification permission state, browser or PWA
 					display mode, whether a new subscription was created, and the number of accounts
-					registered for notifications on this device. Diagnostic events use a fixed page path.
-					Passwords, email addresses, error text, and where notifications are delivered (push
-					endpoint URLs and keys) are not sent. We also count when join buttons appear on screen,
+					registered for notifications on this device. For fetching the Bot-tan home digest, we
+					also send custom events with the reason a fetch was not attempted (OAuth not ready, no
+					session, the feature is off, the page is hidden, throttling, or a fetch already in
+					progress) or the category of the fetch result (a new digest was found, none was found,
+					the fetch failed, permission was missing, or the server does not support it yet),
+					together with the kind of trigger (startup or sign-in, returning to the page, focus,
+					periodic fetch, showing the home tab, or a push notification) and browser or PWA
+					display mode. The same content is not sent again within 30 minutes. Diagnostic events
+					use a fixed page path. Passwords, email addresses, error text, where notifications are
+					delivered (push endpoint URLs and keys), and the contents or identifiers of a digest
+					are not sent. We also count when join buttons appear on screen,
 					clicks on those buttons, clicks to create an account, selection of a hosting provider,
 					authentication attempts accepted on the login page, when authorization starts and
 					succeeds, and the first successful save of a Nagi profile. When you press a share button,

@@ -419,12 +419,17 @@ test.describe('sp', () => {
 	});
 
 	test('画面復帰の再取得で空が返っても、まとめを残す（FEED-33）', async ({ page }) => {
+		await page.clock.install();
 		const { clearDigest, digestCalls } = await mock(page);
 		await openHome(page);
 		const feed = card(page, 'feed');
 		await expect(feed.getByText('おるすばんbotたん')).toBeVisible();
 		const before = digestCalls();
 		clearDigest();
+		// 60秒スロットル中は画面復帰でも取り直さない（FEED-33）。
+		await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+		expect(digestCalls()).toBe(before);
+		await page.clock.runFor(61_000);
 		await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
 		await expect.poll(digestCalls).toBeGreaterThan(before);
 		await expect(feed.getByText('おるすばんbotたん')).toBeVisible();
