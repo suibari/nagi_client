@@ -621,15 +621,16 @@
 
 <h2 id="p7">7. What is stored on your device</h2>
 <p>
-	The Service stores the following in your browser. For signed-out post replies and card draws, only
-	the information described below is sent to our servers.
+	The Service stores the following in your browser. The information sent to our servers for signed-out post replies, card draws, and
+	event participation is as described below.
 </p>
 <ul>
 	<li>
 		<strong>Local storage</strong>: The DID you are signed in as, the times of your last
 		authorization and last successful login used for OAuth diagnostics, theme, display language,
 		OAuth-related crosspost settings, local caches of synced data, your consent state for signed-out
-		AI use, and a random device value and today’s card for signed-out card draws
+		AI use, a random device value and today’s card for signed-out card draws, and a random device
+		value and its result for events you can join while signed out
 	</li>
 	<li>
 		<strong>IndexedDB</strong>: Your OAuth session, legacy device drafts with images that have not
@@ -637,7 +638,8 @@
 	</li>
 </ul>
 <p>
-	The Service does not use cookies. These are cleared when you sign out or clear your browser data.
+	The Service does not use cookies. Except as described below, these are cleared when you sign out
+	or clear your browser data.
 </p>
 <p>
 	Signed-out “Private on this device” posts are not used for public posts, search, profiles, or
@@ -651,6 +653,14 @@
 	to prevent duplicate draws on the same device. If you sign in during that card day, the draw is
 	linked to your DID and added to your Card File. The local result is deleted after the boundary,
 	and earlier days are not imported later.
+</p>
+<p>
+	For events you can join while signed out, the Service may send a random value created on your
+	device to the server and store the result on your device, so that the result stays the same on
+	that device and redraws or duplicate participation can be prevented. The server may retain the
+	random value or its hash, the result, and content being generated, to the extent needed to
+	generate and deliver the result and to prevent duplicates and abuse. The random value and result stored on your device are not erased when you sign out.
+	They can be erased by clearing your browser data.
 </p>
 
 <h2 id="p8">8. How public your data is</h2>

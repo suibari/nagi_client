@@ -427,7 +427,7 @@ change [personalize-advent-present](changes/personalize-advent-present/proposal.
 2026-12-27、change [add-hatsunagi-guest-draw](changes/add-hatsunagi-guest-draw/proposal.md) で加えた。AppViewの受け口（bot-tan-core #444）の応答をモックした単体テストとChromiumのE2Eで確かめた。
 
 - 未確認：実際のAppViewとつないだ動作、本番の混雑時に10分で足りるか、実機のSafariでの画像の保存。
-- プライバシーポリシー第7節は、ゲストが端末から送る・端末に置くものとして投稿返信とカード抽選だけを挙げている。端末トークンと紙の記述は、版の日付と同意の記録に関わるため、オーナーの確認を待つ。 [SEASON-29](specs/seasonal-events/spec.md#season-29)
+- プライバシーポリシー第7節への端末トークンと紙の記述は、ゲスト参加イベント全般の記載として追加した（2026-12-29、issue #569）。 [SEASON-29](specs/seasonal-events/spec.md#season-29)
 
 ## ふりかえり・初凪の使えなくなったアカウント（SEASON-17）
 
