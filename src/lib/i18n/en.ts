@@ -115,6 +115,7 @@ export const en: Messages = {
 	navActivity: 'Activity',
 	navRadio: 'Radio',
 	navSpace: 'Space',
+	navChill: 'Chill Nagi',
 	navMore: 'More',
 	spaceLiveBadge: 'Live',
 	navMenu: 'Menu',

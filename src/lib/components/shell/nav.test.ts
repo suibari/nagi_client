@@ -27,6 +27,7 @@ describe('PC の左メニュー（UI-09）', () => {
 		expect(hrefs(more.items)).toEqual([
 			'/news',
 			'https://nagi-space.suibari.com/',
+			'https://nagi-chill.suibari.com/',
 			'/radio',
 			'/advent',
 		]);
@@ -65,6 +66,7 @@ describe('スマホのボトムシート', () => {
 				'/emoji',
 				'/news',
 				'https://nagi-space.suibari.com/',
+				'https://nagi-chill.suibari.com/',
 				'/radio',
 				'/advent',
 			],
@@ -78,7 +80,7 @@ it('アドカレの表示期間外も両方のメニューにラジオを表示�
 	isAdventMenuSeason.mockReturnValueOnce(false);
 	const { desktopNavGroups, mobileMenuGroups } = await import('./nav');
 	const more = desktopNavGroups[1]!.find(nav.isNavMenu)!;
-	expect(hrefs(more.items)).toEqual(['/news', 'https://nagi-space.suibari.com/', '/radio']);
+	expect(hrefs(more.items)).toEqual(['/news', 'https://nagi-space.suibari.com/', 'https://nagi-chill.suibari.com/', '/radio']);
 	expect(hrefs(mobileMenuGroups[0]!)).toEqual([
 		'/blog',
 		'/diary',
@@ -86,6 +88,7 @@ it('アドカレの表示期間外も両方のメニューにラジオを表示�
 		'/emoji',
 		'/news',
 		'https://nagi-space.suibari.com/',
+		'https://nagi-chill.suibari.com/',
 		'/radio',
 	]);
 });
@@ -100,6 +103,7 @@ describe('ニュースの入口は表示言語で変える（UI-09）', () => {
 		expect(hrefs(nav.visibleMenuItems(more, {}))).toEqual([
 			'/news',
 			'https://nagi-space.suibari.com/',
+			'https://nagi-chill.suibari.com/',
 			'/radio',
 			'/advent',
 		]);
@@ -110,6 +114,7 @@ describe('ニュースの入口は表示言語で変える（UI-09）', () => {
 			'/emoji',
 			'/news',
 			'https://nagi-space.suibari.com/',
+			'https://nagi-chill.suibari.com/',
 			'/radio',
 			'/advent',
 		]);
@@ -121,6 +126,7 @@ describe('ニュースの入口は表示言語で変える（UI-09）', () => {
 		expect(nav.visibleNavGroups(nav.desktopNavGroups, {}).map(hrefs).flat()).not.toContain('/news');
 		expect(hrefs(nav.visibleMenuItems(more, {}))).toEqual([
 			'https://nagi-space.suibari.com/',
+			'https://nagi-chill.suibari.com/',
 			'/radio',
 			'/advent',
 		]);
@@ -130,6 +136,7 @@ describe('ニュースの入口は表示言語で変える（UI-09）', () => {
 			'/cards',
 			'/emoji',
 			'https://nagi-space.suibari.com/',
+			'https://nagi-chill.suibari.com/',
 			'/radio',
 			'/advent',
 		]);

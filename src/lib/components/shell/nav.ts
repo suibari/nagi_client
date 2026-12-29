@@ -112,6 +112,13 @@ const space: NavItem = {
 	external: true,
 	badge: { unread: spaceLiveShown, style: 'text', aria: () => m.spaceLiveBadge() },
 };
+// チルなぎ（botたんといっしょにやる独立サービス）。Space と同じく外部リンクで開く。
+const chill: NavItem = {
+	href: `${SSO_APPS.chill}/`,
+	label: m.navChill,
+	icon: 'clock',
+	external: true,
+};
 const cards: NavItem = {
 	href: '/cards',
 	label: m.zenkatsuTitle,
@@ -153,7 +160,7 @@ const anyNotice = (items: NavItem[]) =>
 		items.flatMap((item) => [item.badge, item.iconBadge]).flatMap((badge) => badge?.unread ?? []),
 		(counts) => (counts.some((count) => count > 0) ? 1 : 0),
 	);
-const desktopMoreItems = [news, space, radio, ...seasonal];
+const desktopMoreItems = [news, space, chill, radio, ...seasonal];
 const desktopMore: NavMenu = {
 	id: 'more',
 	label: m.navMore,
