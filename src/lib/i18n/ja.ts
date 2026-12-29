@@ -117,6 +117,7 @@ export const ja = {
 	navActivity: 'アクティビティ',
 	navRadio: 'ラジオ',
 	navSpace: 'Space',
+	navChill: 'チルなぎ',
 	navMore: 'もっと見る',
 	spaceLiveBadge: '開催中',
 	navMenu: 'メニュー',
