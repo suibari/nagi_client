@@ -621,8 +621,8 @@
 
 <h2 id="p7">7. What is stored on your device</h2>
 <p>
-	The Service stores the following in your browser. For features you use while signed out, only the
-	information described below is sent to our servers.
+	The Service stores the following in your browser. The information sent to our servers for signed-out post replies, card draws, and
+	event participation is as described below.
 </p>
 <ul>
 	<li>
@@ -638,7 +638,8 @@
 	</li>
 </ul>
 <p>
-	The Service does not use cookies. These are cleared when you sign out or clear your browser data.
+	The Service does not use cookies. Except as described below, these are cleared when you sign out
+	or clear your browser data.
 </p>
 <p>
 	Signed-out “Private on this device” posts are not used for public posts, search, profiles, or
@@ -658,8 +659,8 @@
 	device to the server and store the result on your device, so that the result stays the same on
 	that device and redraws or duplicate participation can be prevented. The server may retain the
 	random value or its hash, the result, and content being generated, to the extent needed to
-	generate and deliver the result and to prevent duplicates and abuse. Results stored on your device
-	can be erased by clearing your browser data.
+	generate and deliver the result and to prevent duplicates and abuse. The random value and result stored on your device are not erased when you sign out.
+	They can be erased by clearing your browser data.
 </p>
 
 <h2 id="p8">8. How public your data is</h2>
