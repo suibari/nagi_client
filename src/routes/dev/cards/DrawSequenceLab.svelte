@@ -197,7 +197,7 @@
 							<div class="face rear"><CardBack /></div>
 							<div class="face front">
 								<CardTilt size="full" rarity={card.rarity} interactive={phase === 'done'}>
-									<AffirmationCard {card} size="full" detail drawnTier={shownTier} />
+									<AffirmationCard {card} detail drawnTier={shownTier} />
 								</CardTilt>
 							</div>
 						</div>

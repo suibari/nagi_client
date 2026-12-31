@@ -182,7 +182,6 @@ describe('card face is white regardless of theme (CARD-12)', () => {
 	it('紙の値はライトテーマのカードと同じで、ダークの値を使わない', () => {
 		for (const name of [
 			'--card-face',
-			'--card-face-band',
 			'--card-ink',
 			'--card-ink-muted',
 			'--card-rarity-n',

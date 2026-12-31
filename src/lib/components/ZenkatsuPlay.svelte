@@ -489,7 +489,6 @@
 								<CardTilt rarity={card.rarity} interactive={false} sway>
 									<AffirmationCard
 										{card}
-										size="full"
 										revealUnowned
 										attributeGlow={card.attribute === theme.attribute}
 									/>

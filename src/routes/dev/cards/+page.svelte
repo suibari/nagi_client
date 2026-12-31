@@ -341,8 +341,7 @@
 
 	<h2 id="card-face">詳細モーダルのカード・裏面・パック開封</h2>
 	<p class="dev-note">
-		詳細モーダルの1枚（地紋・属性の札・ATK/DEFの札・レア度の印・記録の行・累計の色）、
-		カードの背、パック開封をその場で切り替えて触れる。一覧・手札は下の AffirmationCard のまま。
+		詳細モーダルの1枚（記録の行・累計の色が付く）、カードの背、パック開封をその場で切り替えて触れる。
 	</p>
 	<CardFaceLab onopen={openLab} />
 
@@ -435,47 +434,21 @@
 		{/each}
 	</ul>
 
-	<h2>AffirmationCard — size="full"</h2>
-	<!-- size-full は inline-size: min(100%, 300px) なので、幅の決まった器に入れないと
-	     aspect-ratio から高さを解けず、隣の節へはみ出す。器は必ず固定幅で置く。 -->
-	<ul class="dev-full">
-		{#each RARITIES as rarity (rarity)}
-			<li>
-				<AffirmationCard card={mock(rarity, 'fire')} size="full" />
-				<span class="dev-caption">{rarity} / fire</span>
-			</li>
-		{/each}
-	</ul>
-
-	<h2>記念日カード — size="full"（背景の見え方とベールの濃さ）</h2>
+	<h2>小さい表示と拡大で同じ顔（CARD-16）</h2>
 	<p class="dev-note">
-		濃さのノブは <code>tokens.css</code> の <code>--card-art-veil-min</code> /
-		<code>--card-art-band-alpha</code>。カード名・種族・フレーバー・ATK/DEF が
-		<strong>ライトとダークの両方で読めるか</strong>をここで見て決める。
+		カードはどの幅でも同じ組み立てを縮めて描く。72px（レコードのコンボ）・96px（今日の記録）・
+		140px（図鑑）・300px（詳細）を並べ、改行や収まりが揃うかを見る。絵の濃さのノブは
+		<code>tokens.css</code> の <code>--card-art-veil-min</code>。
 	</p>
-	<ul class="dev-full">
-		{#each anniversaryShowcase as card (card.id)}
-			<li>
-				<AffirmationCard {card} size="full" />
-				<span class="dev-caption">{card.art ? `art: ${card.art}` : 'art なし'}</span>
-			</li>
-		{/each}
-	</ul>
+	{#each [mock('SR', 'fire'), ...anniversaryShowcase] as card (card.id)}
+		<ul class="dev-sizes">
+			{#each [72, 96, 140, 300] as width (width)}
+				<li style:inline-size="{width}px"><AffirmationCard {card} /></li>
+			{/each}
+		</ul>
+	{/each}
 
-	<h2>記念日カード — size="grid"（図鑑の升目での可読性）</h2>
-	<p class="dev-note">
-		升目では文字が小さいので <code>--card-art-grid-opacity</code> で絵を薄くしている。
-	</p>
-	<ul class="dev-grid">
-		{#each anniversaryShowcase as card (card.id)}
-			<li>
-				<AffirmationCard {card} />
-				<span class="dev-caption">{card.nameJa}</span>
-			</li>
-		{/each}
-	</ul>
-
-	<h2>AffirmationCard — 全レアリティ × 全属性（size="grid"）</h2>
+	<h2>AffirmationCard — 全レアリティ × 全属性</h2>
 	<ul class="dev-grid">
 		{#each showcase as card (`${card.rarity}-${card.attribute}`)}
 			<li>
@@ -582,19 +555,13 @@
 		font-size: 0.7rem;
 		color: var(--text-faint);
 	}
-	/* 器の幅を固定して、size-full の min(100%, 300px) を確定値にする。 */
-	.dev-full {
-		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(150px, 220px));
-		align-items: start;
-		gap: 1rem;
+	.dev-sizes {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: flex-end;
+		gap: 0.8rem;
 		margin: 0;
 		padding: 0;
 		list-style: none;
-	}
-	.dev-full li {
-		display: grid;
-		gap: 0.25rem;
-		min-width: 0;
 	}
 </style>
