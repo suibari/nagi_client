@@ -241,6 +241,19 @@
 - プレビューは運営者の応答だけで切り替わり、ゲストの状態には触れない。
 - 端末の紙とトークンは全データ削除の端末の片付けで消す。
 
+### D22: 待っている間は、紙の形と操作の場所を保ったまま処理中と示す
+
+**課題**：解説を待つ紙は項目欄が「…」だけになり、書き上がると紙が大きく伸びた。結ぶときは、レコードの保存が終わる前の状態（結び目あり・未保存）をそのまま画面へ出していたため、失敗していないのに「結んだ記録を保存できませんでした。」が一瞬出た（2027-01-01、issue #574）。
+
+**採用判断**：解説の場所には、書き上がる長さの目安に合わせた仮の行を紙の墨の色で薄く敷く（[SEASON-10](spec.md#season-10)）。結ぶときは、結ぶ要求とレコードの保存がどちらも終わるまで紙と「結んでいます…」のボタンを保ち、結果が決まってから画面を切り替える（[SEASON-09](spec.md#season-09)）。
+
+**理由と制約**：
+
+- AppViewの `recordSaved` は、PDSに書いたレコードを取り込んで初めて真になる。書き込みに成功した直後の取得では偽のことがあるため、この画面で書き込めたことを覚えておき、失敗と出さない。取り込まれるまで最長1分、4秒ごとに紐を取り直す。開き直したあとは覚えていないので、届いていなければ「もう一度保存する」を出す。
+- 結ぶ・保存の途中は、解説を待つ取り直しを止め、先に始めた取得の結果も捨てる。途中の状態が割り込んで表示が変わるのを防ぐ。
+- 仮の行は読み上げから隠し、`role="status"` は締めの文言1か所だけにする。項目欄は `aria-busy` にする。
+- 紙を取得している間のダイアログと公開ページも、「…」ではなくスピナーと紙に近い高さにする。
+
 ## 実装の入口
 
 アドベントカレンダー・ふりかえり・初凪の暦・画面・状態管理・共有画像の実装である。AppView・botたんの側は別リポジトリ（bsky-affirmative-bot）の `queries/advent.ts`・`services/deleteAccountData.ts`・`NagiAdventWorker.ts`・`nagiAdventOrnaments.ts`・`nagiAdventPresents.ts`・`bot_brain/generateAdventPresent.ts`・`shared-configs/adventOrnaments.ts`・`queries/wrapped.ts`・`queries/omikuji.ts`・`NagiWrappedFeature.ts`・`NagiSeasonalWorker.ts`・`shared-configs/seasonalEvents.ts`・`wrappedStats.ts`・`wrappedBuzzword.ts`（流行語大賞の材料と、拾った言葉のまとめ）・`bot_brain/generateWrappedBuzzwords.ts`（拾う・選ぶ・選評）・`services/seasonPreview.ts`（公開前プレビューの運営者判定）・`nagi_bot_server/wrappedPreviewCache.ts`（ふりかえりの仮生成のメモリのキャッシュ）にある。

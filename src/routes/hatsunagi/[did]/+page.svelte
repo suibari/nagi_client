@@ -4,6 +4,7 @@
 	import type { OmikujiView } from '$lib/api/types';
 	import Button from '$lib/components/Button.svelte';
 	import PageHeader from '$lib/components/PageHeader.svelte';
+	import Spinner from '$lib/components/Spinner.svelte';
 	import OmikujiPaper from '$lib/components/seasonal/OmikujiPaper.svelte';
 	import ShareActions from '$lib/components/share/ShareActions.svelte';
 	import { i18n, m } from '$lib/i18n/i18n.svelte';
@@ -51,7 +52,7 @@
 <div class="page">
 	<p class="lead">{m.hatsunagiIntroShort()}</p>
 	{#if status === 'loading'}
-		<p class="status" role="status">…</p>
+		<div class="loading"><Spinner /></div>
 	{:else if hidden}
 		<p class="status">{m.hatsunagiMutedBody()}</p>
 	{:else if status === 'unavailable'}
@@ -82,6 +83,12 @@
 		margin: 0;
 		color: var(--text-muted);
 		font-size: 0.9rem;
+	}
+	/* 紙が届いたときに大きく動かないよう、紙と操作に近い高さを取っておく。 */
+	.loading {
+		display: grid;
+		place-items: center;
+		min-block-size: 50rem;
 	}
 	.status {
 		margin: 2rem 0;

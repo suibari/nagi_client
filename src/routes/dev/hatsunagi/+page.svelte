@@ -12,10 +12,11 @@
 	/**
 	 * 初凪を API も DB も無しで確かめる開発専用ページ。
 	 * demo.local.json（おみくじの紙）があればそれを、無ければ見本を描く。
-	 * 「引く前 → 結ぶ場所を選ぶ → 結んだあと」を切り替えて、紐と紙の見え方を確かめる。
+	 * 「引く前 → 結ぶ場所を選ぶ → 結んでいる途中 → 結んだあと」と「解説待ち」を切り替えて、
+	 * 紐と紙の見え方を確かめる。
 	 */
 	let { data }: { data: PageData } = $props();
-	const paper = $derived<OmikujiPaperView>(
+	const ready = $derived<OmikujiPaperView>(
 		data.demo ?? {
 			year: 2027,
 			title: 'ご注文は大吉ですか？',
@@ -27,6 +28,17 @@
 			commentJa: '今年のあなたは、願いも恋も学びもぜんぶ追い風だよ！',
 			commentStatus: 'ready',
 		},
+	);
+	let writing = $state(false);
+	const paper = $derived<OmikujiPaperView>(
+		writing
+			? {
+					year: ready.year,
+					title: ready.title,
+					items: ready.items.map(({ key, labelJa, labelEn }) => ({ key, labelJa, labelEn })),
+					commentStatus: 'writing',
+				}
+			: ready,
 	);
 	const me: ActorView = { did: 'did:plc:me', handle: 'me.test', displayName: 'わたし' };
 	const names = [
@@ -58,7 +70,7 @@
 		actor: { did: `did:plc:demo${i}`, handle: `demo${i}.test`, displayName: name },
 	}));
 
-	let step = $state<'before' | 'choosing' | 'tied'>('choosing');
+	let step = $state<'before' | 'choosing' | 'tying' | 'tied'>('choosing');
 	let selected = $state<number>();
 	let shaking = $state(false);
 	let drawnNumber = $state<number>();
@@ -102,19 +114,36 @@
 		>
 		<Button
 			size="sm"
+			variant={step === 'tying' ? 'primary' : 'secondary'}
+			onclick={() => {
+				selected = 4;
+				step = 'tying';
+			}}>結んでいる途中</Button
+		>
+		<Button
+			size="sm"
 			variant={step === 'tied' ? 'primary' : 'secondary'}
 			onclick={() => (step = 'tied')}>結んだあと</Button
+		>
+		<Button
+			size="sm"
+			variant={writing ? 'primary' : 'secondary'}
+			aria-pressed={writing}
+			onclick={() => (writing = !writing)}>解説待ち</Button
 		>
 	</div>
 	<p class="lead">{m.hatsunagiIntro()}</p>
 	<section class="status">
 		{#if step === 'before'}
 			<Button variant="primary" size="lg" onclick={draw}>{m.hatsunagiDraw()}</Button>
-		{:else if step === 'choosing'}
+		{:else if step === 'choosing' || step === 'tying'}
 			<OmikujiPaper {paper} {unfold} />
 			<p class="choose">{m.hatsunagiChoosePlace()}</p>
-			<Button variant="primary" disabled={selected === undefined} onclick={() => (step = 'tied')}
-				>{m.hatsunagiTieHere()}</Button
+			<Button
+				variant="primary"
+				disabled={step === 'tying' || selected === undefined}
+				onclick={() => (step = 'tied')}
+				>{step === 'tying' ? m.hatsunagiTying() : m.hatsunagiTieHere()}</Button
 			>
 		{:else}
 			<p>{m.hatsunagiTied()}</p>
@@ -123,11 +152,13 @@
 	<OmikujiRope
 		{board}
 		myDid={me.did}
-		choosing={step === 'choosing'}
+		choosing={step === 'choosing' || step === 'tying'}
 		{selected}
 		onopen={(knot) =>
 			(opened = knot.muted || !knot.actor ? { muted: true } : { paper, actor: knot.actor })}
-		onchoose={(slot) => (selected = slot)}
+		onchoose={(slot) => {
+			if (step === 'choosing') selected = slot;
+		}}
 	/>
 </div>
 
