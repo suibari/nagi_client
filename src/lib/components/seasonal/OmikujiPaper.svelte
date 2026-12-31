@@ -17,7 +17,16 @@
 	const number = $derived(omikujiNumber(paper.title));
 	const closing = $derived(ja ? paper.commentJa : (paper.commentEn ?? paper.commentJa));
 	const writing = $derived(paper.commentStatus === 'writing');
+	// 書き上がる解説のふつうの長さに合わせた行数（SEASON-10）。
+	const itemLines = $derived(ja ? 2 : 3);
+	const CLOSING_LINES = 5;
 </script>
+
+{#snippet placeholder(count: number)}
+	<span class="placeholder" aria-hidden="true">
+		{#each { length: count }, i (i)}<span class="line"></span>{/each}
+	</span>
+{/snippet}
 
 <article class="paper" class:unfold aria-label={paper.title}>
 	<div class="frame">
@@ -27,13 +36,13 @@
 		</header>
 		<div class="body">
 			<h3 class="title">{paper.title}</h3>
-			<dl class="items">
+			<dl class="items" aria-busy={writing}>
 				{#each paper.items as item (item.key)}
 					{@const line = ja ? item.commentJa : (item.commentEn ?? item.commentJa)}
 					<div class="item">
 						<dt>{ja ? item.labelJa : item.labelEn}</dt>
 						<dd>
-							{#if line}{line}{:else if writing}<span class="writing">…</span>{/if}
+							{#if line}{line}{:else if writing}{@render placeholder(itemLines)}{/if}
 						</dd>
 					</div>
 				{/each}
@@ -45,6 +54,7 @@
 				<p>{closing}</p>
 			{:else if writing}
 				<p class="writing" role="status">{m.hatsunagiCommentWriting()}</p>
+				{@render placeholder(CLOSING_LINES)}
 			{/if}
 			<span class="seal" aria-hidden="true">凪</span>
 		</section>
@@ -161,7 +171,8 @@
 		font-weight: 600;
 		color: var(--hatsunagi-ink-muted);
 	}
-	.closing p {
+	.closing p,
+	.closing .placeholder {
 		margin: 0;
 		padding-right: 48px;
 		font-family: var(--hatsunagi-serif);
@@ -170,6 +181,24 @@
 	}
 	.writing {
 		color: var(--hatsunagi-ink-muted);
+	}
+	.placeholder,
+	.line {
+		display: block;
+	}
+	/* 1行ぶんの高さの中央に、文字の代わりの薄い墨の線を引く。 */
+	.line {
+		block-size: calc(1em * var(--line-height, 1.7));
+		background: linear-gradient(var(--hatsunagi-ink), var(--hatsunagi-ink)) left center / 100% 0.6em
+			no-repeat;
+		opacity: 0.1;
+		animation: writing-pulse 1.6s ease-in-out infinite;
+	}
+	.closing .line {
+		--line-height: 1.8;
+	}
+	.line:last-child {
+		background-size: 60% 0.6em;
 	}
 	.seal {
 		position: absolute;
@@ -196,6 +225,11 @@
 		font-size: 0.8125rem;
 		color: var(--hatsunagi-ink-muted);
 	}
+	@keyframes writing-pulse {
+		50% {
+			opacity: 0.05;
+		}
+	}
 	@keyframes unfold {
 		from {
 			opacity: 0;
@@ -207,7 +241,8 @@
 		}
 	}
 	@media (prefers-reduced-motion: reduce) {
-		.paper.unfold {
+		.paper.unfold,
+		.line {
 			animation: none;
 		}
 	}

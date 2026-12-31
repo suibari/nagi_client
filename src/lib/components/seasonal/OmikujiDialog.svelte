@@ -4,6 +4,7 @@
 	import { i18n, m } from '$lib/i18n/i18n.svelte';
 	import { omikujiShareUrl } from '$lib/seasonal/omikuji';
 	import Icon from '../shell/Icon.svelte';
+	import Spinner from '../Spinner.svelte';
 	import OmikujiPaper from './OmikujiPaper.svelte';
 	import ShareActions from '../share/ShareActions.svelte';
 
@@ -67,7 +68,7 @@
 				/>
 			{/if}
 		{:else}
-			<p class="muted" role="status">…</p>
+			<div class="loading"><Spinner /></div>
 		{/if}
 	</div>
 </div>
@@ -103,6 +104,12 @@
 		border-radius: 50%;
 		background: none;
 		color: var(--hatsunagi-ink);
+	}
+	/* 紙が届いたときに大きく動かないよう、紙と操作に近い高さを取っておく。 */
+	.loading {
+		display: grid;
+		place-items: center;
+		min-block-size: 50rem;
 	}
 	.muted {
 		margin: 1rem 0;

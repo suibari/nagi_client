@@ -14,6 +14,7 @@
 		ActorView,
 		OmikujiBoardView,
 		OmikujiKnotView,
+		OmikujiMineView,
 		OmikujiPaperView,
 	} from '$lib/api/types';
 	import {
@@ -75,6 +76,10 @@
 		unavailable?: boolean;
 	}>();
 	let justTied = $state(false);
+	/** 控えを書き終えた時刻。AppView の取り込みは遅れるので、その間も失敗とは出さない（SEASON-09）。 */
+	let recordWrittenAt = $state<number>();
+	/** 控えの取り込みを待って、紐を取り直し続ける長さ。 */
+	const RECORD_INGEST_WAIT_MS = 60_000;
 	// 箱を振る演出（SEASON-09）。結果が届いたら番号を渡し、演出が終わったら紙を開く。
 	let shaking = $state(false);
 	let drawnNumber = $state<number>();
@@ -93,6 +98,7 @@
 	let pendingGuest: OmikujiPaperView | undefined;
 
 	const mine = $derived(board.mine);
+	const recordSaved = $derived(Boolean(mine?.recordSaved || recordWrittenAt !== undefined));
 	const choosing = $derived(
 		Boolean(board.drawOpen && mine && mine.slot === undefined && !mine.removed),
 	);
@@ -176,6 +182,7 @@
 		busy = false;
 		needsAuth = false;
 		justTied = false;
+		recordWrittenAt = undefined;
 		unfold = false;
 		actionError = '';
 		loadError = '';
@@ -186,9 +193,16 @@
 			guest.close();
 		};
 	});
-	// 解説は引いた直後に書かれるので、書き終わるまで少しずつ取り直す。
+	// 解説が書き終わるまでと、書いた控えが紐に並ぶまで、少しずつ取り直す。結ぶ・保存の途中では、
+	// まだ控えの無い紙が割り込まないよう止める。
 	$effect(() => {
-		if (previewing || mine?.paper.commentStatus !== 'writing') return;
+		if (previewing || busy || !mine) return;
+		const ingesting =
+			recordWrittenAt !== undefined &&
+			!mine.recordSaved &&
+			!mine.removed &&
+			Date.now() - recordWrittenAt < RECORD_INGEST_WAIT_MS;
+		if (mine.paper.commentStatus !== 'writing' && !ingesting) return;
 		const timer = setTimeout(() => void load(), 4_000);
 		return () => clearTimeout(timer);
 	});
@@ -275,19 +289,27 @@
 		unfold = true;
 	}
 
-	async function saveRecord(viewer: OAuthSession, paper: OmikujiPaperView, slot: number) {
+	/** 控えを保存し、終わってから結果を画面へ出す。途中の「まだ保存していない」紙は出さない。 */
+	async function saveRecord(viewer: OAuthSession, result: OmikujiMineView, slot: number) {
 		if (get(session) !== viewer || previewing) return;
+		const { paper } = result;
 		try {
 			await createOmikujiRecord(paper.year, slot, paper);
-			syncedPaper = paperKey(viewer, paper);
-			if (get(session) !== viewer) return;
-			justTied = true;
-			await load();
 		} catch (cause) {
 			if (get(session) !== viewer) return;
-			fail(cause, m.hatsunagiSaveFailed());
 			await load();
+			if (get(session) !== viewer) return;
+			// 紐を取り直せなくても、結ぶ要求は通っているので、選び直しには戻さない。
+			if (loadError) board = { ...board, mine: result };
+			if (!board.mine?.recordSaved) fail(cause, m.hatsunagiSaveFailed());
+			return;
 		}
+		syncedPaper = paperKey(viewer, paper);
+		if (get(session) !== viewer) return;
+		recordWrittenAt = Date.now();
+		justTied = true;
+		board = { ...board, mine: result };
+		await load();
 	}
 
 	async function tie() {
@@ -295,15 +317,15 @@
 		if (!viewer || busy || selected === undefined || previewing) return;
 		busy = true;
 		actionError = '';
+		loadVersion++; // 結ぶ前に始めた取得の結果は使わない。
 		let tied = false;
 		try {
 			const result = await tieOmikuji(selected);
 			if (get(session) !== viewer) return;
 			tied = true;
 			if (result.slot === undefined) throw new Error('Missing assigned omikuji slot');
-			board = { ...board, mine: result };
-			selected = undefined;
-			await saveRecord(viewer, result.paper, result.slot);
+			await saveRecord(viewer, result, result.slot);
+			if (get(session) === viewer) selected = undefined;
 		} catch (cause) {
 			if (get(session) !== viewer) return;
 			if (cause instanceof ApiRequestError && cause.code === 'SlotTaken') {
@@ -326,7 +348,8 @@
 		if (!viewer || busy || mine?.slot === undefined) return;
 		busy = true;
 		actionError = '';
-		await saveRecord(viewer, mine.paper, mine.slot);
+		loadVersion++;
+		await saveRecord(viewer, mine, mine.slot);
 		if (get(session) === viewer) busy = false;
 	}
 
@@ -426,8 +449,8 @@
 		{:else if mine?.removed}
 			<p>{m.hatsunagiRemoved()}</p>
 		{:else if mine && mine.slot !== undefined}
-			{#if !mine.recordSaved}
-				<p>{m.hatsunagiSaveFailed()}</p>
+			{#if !recordSaved}
+				<p>{busy ? m.hatsunagiTying() : m.hatsunagiSaveFailed()}</p>
 				<Button variant="primary" disabled={busy} onclick={retrySave}
 					>{m.hatsunagiRetrySave()}</Button
 				>
@@ -475,7 +498,9 @@
 		{choosing}
 		{selected}
 		onopen={open}
-		onchoose={(slot) => (selected = slot)}
+		onchoose={(slot) => {
+			if (!busy) selected = slot;
+		}}
 	/>
 </div>
 
