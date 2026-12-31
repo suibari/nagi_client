@@ -338,13 +338,7 @@
 									interactive={revealed && afterPhase !== 'spin'}
 									rarity={card.owned || revealUnowned ? card.rarity : undefined}
 								>
-									<AffirmationCard
-										{card}
-										size="full"
-										{revealUnowned}
-										detail
-										drawnTier={shownTier}
-									/>
+									<AffirmationCard {card} {revealUnowned} detail drawnTier={shownTier} />
 								</CardTilt>
 							</div>
 						</div>

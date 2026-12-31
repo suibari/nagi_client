@@ -9,7 +9,7 @@ const cardBack = read('../components/CardBack.svelte');
 const cardPack = read('../components/CardPack.svelte');
 const tiltComponent = read('../components/CardTilt.svelte');
 
-// カード面を出す、詳細モーダル以外の場所。ここでは詳細の飾りも累計の色も付けない。
+// カード面を出す、詳細モーダル以外の場所。面は同じで、記録の行と累計の色だけを付けない。
 const OTHER_PLACES = [
 	'CardNewsList',
 	'CardShareBoard',
@@ -36,7 +36,7 @@ function hexColors(source: string): [number, number, number][] {
 	]);
 }
 
-describe('詳細モーダルのカード面（CARD-16）', () => {
+describe('どこでも同じカード面（CARD-16）', () => {
 	it('詳細モーダルだけが detail と累計の色を渡す', () => {
 		expect(detailDialog).toMatch(/<AffirmationCard[^>]*\sdetail\s[^>]*drawnTier=\{shownTier\}/);
 		expect(detailDialog).toContain('drawnTier(card.rarity, card.drawnTotal)');
@@ -51,82 +51,83 @@ describe('詳細モーダルのカード面（CARD-16）', () => {
 		}
 	});
 
-	it('詳細のときだけ、エッセンスだけ借りた組み立て（名前の札・属性の丸印・効果欄）で描く', () => {
-		expect(affirmationCard).toContain('const showDetail = $derived(detail && revealed);');
-		const detailStart = affirmationCard.indexOf('{#if revealed && showDetail}');
-		const listStart = affirmationCard.indexOf('{:else if revealed}');
-		expect(detailStart).toBeGreaterThan(0);
-		expect(listStart).toBeGreaterThan(detailStart);
-		const detailMarkup = affirmationCard.slice(detailStart, listStart);
-		for (const className of [
-			'name-plate',
-			'attr-seal',
-			'rarity-row',
-			'rarity-seal',
-			'effect-box',
-			'effect-race',
-			'effect-stats',
-			'effect-numbers',
-			'detail-emblem',
-			'card-record',
-		]) {
-			expect(detailMarkup, className).toContain(className);
-		}
+	it('表の面は1通りで、エッセンスだけ借りた組み立て（名前の札・属性の丸印・効果欄）で描く', () => {
+		const markup = affirmationCard.slice(
+			affirmationCard.indexOf('<article'),
+			affirmationCard.indexOf('</article>'),
+		);
+		const order = [
+			'class="name-plate"',
+			'class="attr-seal"',
+			'class="rarity-row"',
+			'class="card-dupe"',
+			'class="rarity-seal"',
+			'class="effect-box"',
+			'class="effect-race"',
+			'class="card-text"',
+			// 効果欄は文章のあとに罫線の段を置き、左に番号、右に攻守。
+			'class="effect-stats"',
+			'class="card-stamp"',
+			'class="effect-numbers"',
+			'class="card-record"',
+		].map((needle) => markup.indexOf(needle));
+		expect(order).not.toContain(-1);
+		expect(order).toEqual([...order].sort((a, b) => a - b));
+		expect(markup.match(/\{name\}<\/span>\s*<\/h3>/g)).toHaveLength(1);
+		expect(markup).toMatch(/\{:else if revealed\}\s*<div class="card-pattern"/);
 		// 初期のトレカそのものに見える要素（レベルの星の列・真ん中の絵の窓）は置かない。
 		expect(affirmationCard).not.toMatch(/level-mark|art-window|window-icon|RARITY_MARKS/);
-		const at = (needle: string) => detailMarkup.indexOf(needle);
-		expect(at('name-plate')).toBeLessThan(at('rarity-row'));
-		expect(at('rarity-row')).toBeLessThan(at('effect-box'));
-		// 効果欄は文章のあとに罫線の段を置き、左に番号、右に攻守。
-		expect(at('effect-stats')).toBeGreaterThan(at('card-text-body'));
-		expect(at('class="card-stamp"')).toBeGreaterThan(at('effect-stats'));
-		expect(at('effect-numbers')).toBeGreaterThan(at('class="card-stamp"'));
-		expect(affirmationCard.indexOf('class="detail-pattern"')).toBeLessThan(detailStart);
-		expect(affirmationCard).toMatch(/\{#if showDetail && !art\}\s*<div class="detail-pattern"/);
 	});
 
-	it('一覧の並びは今のまま（種族の段・文章・足元の攻守）', () => {
-		const listStart = affirmationCard.indexOf('{:else if revealed}');
-		const list = affirmationCard.slice(listStart, affirmationCard.indexOf('{/if}', listStart));
-		expect(list).toContain('<span class="card-race">');
-		expect(list).toContain('<p class="card-text">{text}</p>');
-		expect(list).toContain('<b>ATK</b>/{card.atk} <b>DEF</b>/{card.def}');
-		expect(list).not.toMatch(/name-plate|effect-box|rarity-seal/);
+	it('detail で変わるのは記録の行だけで、大きさや詳細による別の見た目を持たない', () => {
+		expect(affirmationCard).toContain(
+			'const hasRecord = $derived(detail && (!!firstDate || card.drawnTotal !== undefined));',
+		);
+		expect(affirmationCard).not.toMatch(/size-(grid|full)|\.detail\b|class:detail|\{#if detail/);
+		// 絵を薄める小さい表示専用のノブも無い。
+		const art = block(affirmationCard, '\t.card-art');
+		expect(art).not.toContain('opacity');
+	});
+
+	it('縁・余白・字は幅に比例させ、縮めても同じ顔になる', () => {
+		const surface = block(affirmationCard, '\t.card-surface');
+		expect(surface).toContain('border: 3.33cqi solid transparent');
+		expect(surface).toMatch(/padding: [\d.]+cqi [\d.]+cqi [\d.]+cqi;/);
+		for (const selector of ['.card-name', '.effect-race', '.card-text', '.effect-numbers']) {
+			expect(block(affirmationCard, `\t${selector}`), selector).toMatch(/font-size: [\d.]+cqi/);
+		}
 	});
 
 	it('枠は属性の色で淡く塗り、外周の縁はレア度で色を変える（N黒・R青・SR紫・UR金・AARだけ虹）', () => {
-		const detail = block(affirmationCard, '\t.card.detail');
-		expect(detail).toContain('background-image: var(--detail-frame), var(--detail-rim)');
-		expect(affirmationCard).toContain('color-mix(in srgb, var(--attr-ink) 30%, #fff)');
-		const [n] = hexColors(block(affirmationCard, '\t.card.detail.rarity-n'));
+		expect(block(affirmationCard, '\t.card-surface')).toContain(
+			'background-image: var(--frame), var(--rim)',
+		);
+		const base = block(affirmationCard, '\t.card');
+		expect(base).toContain('color-mix(in srgb, var(--attr-ink) 30%, #fff)');
+		// N・R・SR の縁はレア度の色1色の明暗（白と黒だけを混ぜる）。
+		const rim = base.slice(base.indexOf('--rim:'), base.indexOf('--frame:'));
+		expect(rim).toContain('var(--rim-tone)');
+		expect(hexColors(rim)).toEqual([]);
+		const [n] = hexColors(block(affirmationCard, '\t.rarity-n'));
 		// N は黒に近い色。
 		expect(Math.max(...n)).toBeLessThan(0x50);
-		expect(block(affirmationCard, '\t.card.detail.rarity-r')).toContain(
-			'--rim-tone: var(--card-rarity-r)',
-		);
-		expect(block(affirmationCard, '\t.card.detail.rarity-sr')).toContain(
-			'--rim-tone: var(--card-rarity-sr)',
-		);
-		// N・R・SR の縁はレア度の色1色の明暗（白と黒だけを混ぜる）。
-		const rim = block(affirmationCard, '\t.card.detail:is(.rarity-n, .rarity-r, .rarity-sr)');
-		expect(rim).toContain('var(--rim-tone)');
-		expect(hexColors(rim).filter(([r, g, b]) => r || g || b)).toEqual([]);
-		expect(block(affirmationCard, '\t.card.detail.rarity-ur')).toContain('var(--card-foil-ur)');
-		// 箔の輪の無い N・R は、縁そのものを SR 以上の見た目と同じくらいの太さにする。
-		const thick = block(affirmationCard, '\t.card.detail:is(.rarity-n, .rarity-r)');
-		expect(thick).toContain('border-width: 10px');
-		expect(thick).toContain('calc(0.75rem - 7px)');
+		expect(block(affirmationCard, '\t.rarity-r')).toContain('--rim-tone: var(--card-rarity-r)');
+		expect(block(affirmationCard, '\t.rarity-sr')).toContain('--rim-tone: var(--card-rarity-sr)');
+		expect(block(affirmationCard, '\t.rarity-ur')).toContain('--rim: var(--card-foil-ur)');
+		expect(block(affirmationCard, '\t.rarity-aar')).toContain('--rim: var(--card-foil-aar)');
+	});
+
+	it('カードの中の重なり順を外へ漏らさず、上に載る札を隠さない', () => {
+		expect(block(affirmationCard, '\t.card')).toContain('isolation: isolate');
 	});
 
 	it('効果欄の透かしは、既存の凪のマークを飾りの輪で囲む', () => {
-		const at = affirmationCard.indexOf('\t.detail-emblem::after {\n\t\tinset');
+		const at = affirmationCard.indexOf('\t.card-emblem::after {\n\t\tinset');
 		expect(at).toBeGreaterThan(0);
 		const emblem = affirmationCard.slice(at, affirmationCard.indexOf('\n\t}', at));
 		expect(emblem).toContain("mask: url('/nagi_icon_trans.png')");
 		expect(emblem).toContain('background: var(--detail-ink)');
-		expect(block(affirmationCard, '\t.detail-emblem::before')).toContain(
-			'repeating-conic-gradient',
-		);
+		expect(block(affirmationCard, '\t.card-emblem::before')).toContain('repeating-conic-gradient');
 	});
 
 	it('未所持のカードには累計の色を付けない', () => {
@@ -222,7 +223,7 @@ describe('累計の色の読みやすさ（CARD-15）', () => {
 		expect(name).toContain('background: var(--tier-text)');
 		expect(name).toContain('-webkit-text-stroke');
 		expect(name).not.toContain('drop-shadow');
-		expect(affirmationCard).not.toMatch(/data-drawn-tier[^{]*\.detail-pattern \{[^}]*tier-stripes/);
+		expect(affirmationCard).not.toMatch(/data-drawn-tier[^{]*\.card-pattern \{[^}]*tier-stripes/);
 	});
 });
 

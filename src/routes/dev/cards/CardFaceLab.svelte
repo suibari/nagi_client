@@ -136,7 +136,7 @@
 				<div class="flip" class:back>
 					<div class="face" aria-hidden={back}>
 						<CardTilt size="full" rarity={card.rarity} interactive={!back && !spinning}>
-							<AffirmationCard {card} size="full" detail drawnTier={shownTier} />
+							<AffirmationCard {card} detail drawnTier={shownTier} />
 						</CardTilt>
 					</div>
 					<div class="face rear" aria-hidden={!back}>

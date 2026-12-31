@@ -1,5 +1,7 @@
 # Design
 
+> 2026-12-31追記：このchangeの「密度を上げるのは詳細の面だけで、一覧の面は変えない」（CARD-16）は取り消した。現在の要件は [unify-card-face](../unify-card-face/proposal.md) と主仕様を正とする。
+
 ## Context
 
 カード面は `AffirmationCard` がCSSで描く。レア度は枠の色と箔（UR・AARの枠のグラデーション）で示している。ドロー演出の `CardDetailDialog` は裏→表のフリップを `rotateY` で行い、ゼンカツの `ZenkatsuPlay` はカットインで札を投げ上げるアニメーションを持つ。

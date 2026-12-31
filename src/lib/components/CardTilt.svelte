@@ -25,7 +25,7 @@
 		interactive?: boolean;
 		/** 操作できない場面（カットイン）で、ゆっくり揺らして光を流す。 */
 		sway?: boolean;
-		/** AffirmationCard の size と合わせる。full は1枚を大きく出す幅に揃える。 */
+		/** full は1枚を大きく出す幅、grid は置かれた器の幅いっぱい。 */
 		size?: 'grid' | 'full';
 		children: Snippet;
 	} = $props();
@@ -192,10 +192,6 @@
 	.tilt-wrap.size-full {
 		inline-size: min(100%, 300px);
 		margin-inline: auto;
-	}
-	/* 中の AffirmationCard を外枠いっぱいにする。光の層と大きさを揃えるため。 */
-	.tilt-wrap.size-full :global(.card.size-full) {
-		inline-size: 100%;
 	}
 
 	/*
