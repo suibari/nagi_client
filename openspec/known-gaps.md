@@ -934,3 +934,12 @@ change [move-hosting-to-cloudflare-workers](changes/move-hosting-to-cloudflare-w
 - 許容する副作用：別の端末で「わかった」を押したあとも、この端末では押すか再読み込みするまで残る。載っている投稿が削除・非公開になって空が返っても残る。どちらもオーナー決定（2026-12-28）で許容し、AppViewが空の理由を返す対応はしない。
 - 例外：「わかった」が409で作り直しが確定したあとの再取得が空なら閉じる（FEED-34）。
 - 追随（2026-12-28、#566）：表示されなかった主因はOAuth権限漏れ（`getHomeDigest` / `ackHomeDigest` が permission set にもクライアントの基本スコープにも無かった）。基本スコープへ個別追加し、取得トリガー（定期5分・表示中のみ、復帰系60秒スロットル、初回失敗15秒再試行、Push即時）と診断計測（SEO-21、権限不足を分離）を足した。空が返る理由を区別できない点は変わらない。
+
+## 告知するページのリンクカード（SEO-22）
+
+確認：2027-01-01、change [inject-hatsunagi-page-ogp](changes/inject-hatsunagi-page-ogp/proposal.md)
+
+- 解消（デプロイ後の確認待ち）：`/hatsunagi` の初期HTMLに、`title`・`description`・`og:title`・`og:description`・`og:url` を差し込むようにした。
+- 未対応：`/emoji`・`/cards` は `/200` のままで、`title`・`og:title`・`og:description`・`og:url` が無い。外部へ告知する前に、文面を決めて差し込みへ移す必要がある。
+- 未対応：`/hatsunagi/:did`・`/advent`・`/wrapped/:did/:year` は `og:title`・`og:description` を差し込むが、`title` と `og:url` が無い。
+- 制約：12月は `/hatsunagi` のタイトルがその年の年号になる（おみくじ1枚のページと同じ年の決め方）。開始前に翌年の初凪を告知するときは、年の扱いを決める必要がある。

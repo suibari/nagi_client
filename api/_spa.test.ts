@@ -100,6 +100,84 @@ describe('SPA fallback SEO', () => {
 		expect(html).toContain('og:title');
 	});
 
+	describe('初凪のページ（SEO-22）', () => {
+		async function render(query: Record<string, string | string[]>, method = 'GET') {
+			const response = responseMock();
+			await handler({ method, query }, response);
+			return response;
+		}
+
+		it.each([
+			['ja', {}, '初凪 2027 — Nagiに結ばれたおみくじ', 'おみくじを引いて、好きな場所に結ぼう。'],
+			[
+				'en',
+				{ lang: 'en' },
+				'Hatsunagi 2027: a fortune tied on Nagi',
+				'Draw an omikuji fortune and tie it on the rope.',
+			],
+		])('DID なしで %s の title・説明・og:url を返す', async (_lang, query, title, description) => {
+			vi.spyOn(Date, 'now').mockReturnValue(Date.parse('2027-01-01T12:00:00+09:00'));
+			vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(shell)));
+			const response = await render({ kind: 'hatsunagi', ...query });
+
+			expect(response.status).toHaveBeenCalledWith(200);
+			expect(response.setHeader).toHaveBeenCalledWith('x-robots-tag', 'noindex, follow');
+			expect(response.setHeader).toHaveBeenCalledWith(
+				'cache-control',
+				'public, max-age=0, s-maxage=300, stale-while-revalidate=86400',
+			);
+			const html = response.send.mock.calls[0][0] as string;
+			expect(html).toContain(`<title>${title}</title>`);
+			expect(html).toContain(`property="og:title" content="${title}"`);
+			expect(html).toContain(`name="twitter:title" content="${title}"`);
+			expect(html).toContain(`name="description" content="${description}`);
+			expect(html).toContain(`property="og:description" content="${description}`);
+			expect(html).toContain(`name="twitter:description" content="${description}`);
+			expect(html).toContain('property="og:url" content="https://nagi.suibari.com/hatsunagi"');
+			expect(html).toContain('property="og:image" content="https://nagi.suibari.com/nagi_ogp.jpg"');
+			expect(html).toContain('property="og:image:type" content="image/jpeg"');
+			expect(html).not.toContain('/api/');
+		});
+
+		it('UTM・preview・did が付いても同じ HTML を返す', async () => {
+			vi.stubGlobal(
+				'fetch',
+				vi.fn(async () => new Response(shell)),
+			);
+			const plain = await render({ kind: 'hatsunagi' });
+			const tagged = await render({ kind: 'hatsunagi', utm_source: 'x', preview: '1', did });
+			expect(tagged.send.mock.calls[0][0]).toBe(plain.send.mock.calls[0][0]);
+		});
+
+		it('HEAD は本文なしの200、ほかのメソッドは405にする', async () => {
+			vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(shell)));
+			const head = await render({ kind: 'hatsunagi' }, 'HEAD');
+			expect(head.status).toHaveBeenCalledWith(200);
+			expect(head.send).not.toHaveBeenCalled();
+			const post = await render({ kind: 'hatsunagi' }, 'POST');
+			expect(post.status).toHaveBeenCalledWith(405);
+		});
+
+		it('shell を取れなければ /200 へ戻す', async () => {
+			vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('', { status: 503 })));
+			vi.spyOn(console, 'error').mockImplementation(() => undefined);
+			const response = await render({ kind: 'hatsunagi' });
+			expect(response.status).toHaveBeenCalledWith(307);
+			expect(response.setHeader).toHaveBeenCalledWith('location', '/200');
+		});
+
+		it('おみくじ1枚のリンクは、これまでどおりその人のカードにする', async () => {
+			vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(shell)));
+			const response = await render({ kind: 'omikuji', did });
+			expect(response.send).toHaveBeenCalledWith(expect.stringContaining('/api/omikuji-card?v=1'));
+		});
+
+		it('種類の無い要求は、DID が無ければ404のままにする', async () => {
+			const response = await render({});
+			expect(response.status).toHaveBeenCalledWith(404);
+		});
+	});
+
 	it('falls back to the profile card for an unsafe record key', async () => {
 		vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('<html><head></head></html>')));
 		const response = responseMock();

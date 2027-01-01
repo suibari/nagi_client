@@ -31,6 +31,14 @@ function replaceMeta(html: string, selector: 'property' | 'name', key: string, c
 		: html.replace('</head>', `\t\t${meta}\n\t</head>`);
 }
 
+function replaceTitle(html: string, value: string) {
+	const pattern = /<title>[^<]*<\/title>/i;
+	const title = `<title>${escapeAttribute(value)}</title>`;
+	return pattern.test(html)
+		? html.replace(pattern, title)
+		: html.replace('</head>', `\t\t${title}\n\t</head>`);
+}
+
 export type PostCardKind = 'post' | 'blog';
 export type CardLang = 'ja' | 'en';
 
@@ -222,6 +230,34 @@ export function withWrappedCardMeta(
 	return withImageMeta(output, `https://nagi.suibari.com/api/wrapped-card?${query}`, title);
 }
 
+/** 初凪のリンクの文。おみくじ1枚のページと初凪のページで同じ文を使う。 */
+function omikujiCardText(year: number, lang: CardLang) {
+	const en = lang === 'en';
+	return {
+		title: en
+			? `Hatsunagi ${year}: a fortune tied on Nagi`
+			: `初凪 ${year} — Nagiに結ばれたおみくじ`,
+		description: en
+			? 'Draw an omikuji fortune and tie it on the rope. Everyone can read the fortunes tied here.'
+			: 'おみくじを引いて、好きな場所に結ぼう。結ばれたおみくじは、みんなで読めるよ。',
+	};
+}
+
+/**
+ * 初凪のページ（/hatsunagi、SEO-22）。shell には title と og:url が無いので、ここで入れる。
+ * 画像は shell の既定のまま使う。
+ */
+export function withHatsunagiCardMeta(html: string, year: number, lang: CardLang = 'ja') {
+	const { title, description } = omikujiCardText(year, lang);
+	let output = replaceTitle(html, title);
+	output = replaceMeta(output, 'name', 'description', description);
+	output = replaceMeta(output, 'property', 'og:title', title);
+	output = replaceMeta(output, 'property', 'og:description', description);
+	output = replaceMeta(output, 'property', 'og:url', 'https://nagi.suibari.com/hatsunagi');
+	output = replaceMeta(output, 'name', 'twitter:title', title);
+	return replaceMeta(output, 'name', 'twitter:description', description);
+}
+
 /** 結ばれたおみくじのリンク（/hatsunagi/:did、SEASON-12）。控えを消したら画像は既定に戻る。 */
 export function withOmikujiCardMeta(
 	html: string,
@@ -230,12 +266,7 @@ export function withOmikujiCardMeta(
 	lang: 'ja' | 'en' = 'ja',
 ) {
 	const en = lang === 'en';
-	const title = en
-		? `Hatsunagi ${year}: a fortune tied on Nagi`
-		: `初凪 ${year} — Nagiに結ばれたおみくじ`;
-	const description = en
-		? 'Draw an omikuji fortune and tie it on the rope. Everyone can read the fortunes tied here.'
-		: 'おみくじを引いて、好きな場所に結ぼう。結ばれたおみくじは、みんなで読めるよ。';
+	const { title, description } = omikujiCardText(year, lang);
 	let output = replaceMeta(html, 'property', 'og:title', title);
 	output = replaceMeta(output, 'property', 'og:description', description);
 	output = replaceMeta(output, 'name', 'description', description);

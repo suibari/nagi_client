@@ -5,6 +5,7 @@ import {
 	isSafeDid,
 	omikujiYearAt,
 	parseSeasonalYear,
+	withHatsunagiCardMeta,
 	withOmikujiCardMeta,
 	withWrappedCardMeta,
 	isSafeRkey,
@@ -68,8 +69,9 @@ export async function renderSpa(
 	if (method !== 'GET' && method !== 'HEAD') return html(405, null);
 	const kind = first(query.kind);
 	const advent = kind === 'advent';
+	const hatsunagi = kind === 'hatsunagi';
 	const did = first(query.did);
-	if (!advent && !isSafeDid(did)) return html(404, null);
+	if (!advent && !hatsunagi && !isSafeDid(did)) return html(404, null);
 	const wrappedYear = kind === 'wrapped' ? parseSeasonalYear(first(query.year), 2026) : undefined;
 	if (kind === 'wrapped' && !wrappedYear) return html(404, null);
 	const omikujiYear =
@@ -90,17 +92,19 @@ export async function renderSpa(
 			? withWrappedCardMeta(await shell.text(), did!, wrappedYear, lang, await wrappedName)
 			: omikujiYear
 				? withOmikujiCardMeta(await shell.text(), did!, omikujiYear, lang)
-				: advent
-					? withAdventCardMeta(
-							await shell.text(),
-							parseAdventDay(first(query.day)),
-							adventYearAt(),
-							lang,
-							parseAdventPresentToken(first(query.present)),
-						)
-					: postKind && isSafeRkey(rkey)
-						? withPostCardMeta(await shell.text(), did!, rkey, postKind, lang)
-						: withProfileCardMeta(await shell.text(), did!, lang);
+				: hatsunagi
+					? withHatsunagiCardMeta(await shell.text(), omikujiYearAt(), lang)
+					: advent
+						? withAdventCardMeta(
+								await shell.text(),
+								parseAdventDay(first(query.day)),
+								adventYearAt(),
+								lang,
+								parseAdventPresentToken(first(query.present)),
+							)
+						: postKind && isSafeRkey(rkey)
+							? withPostCardMeta(await shell.text(), did!, rkey, postKind, lang)
+							: withProfileCardMeta(await shell.text(), did!, lang);
 		return html(200, method === 'HEAD' ? null : body, {
 			'Content-Type': 'text/html; charset=utf-8',
 			'Cache-Control': 'public, max-age=0, s-maxage=300, stale-while-revalidate=86400',
