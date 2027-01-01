@@ -14,12 +14,14 @@
 	import { myProfile } from '$lib/profile/me.svelte';
 	import { welcomeTutorial } from '$lib/onboarding/tutorial.svelte';
 	import { resolvePendingOptIns } from '$lib/optin/scope-optin';
-	import { afterNavigate, beforeNavigate } from '$app/navigation';
+	import { afterNavigate, beforeNavigate, goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { onMount, untrack } from 'svelte';
 	import { startUnreadPolling } from '$lib/notifications/unread.svelte';
 	import { startSound } from '$lib/sound/sound.svelte';
 	import { interceptSiblingLinkClick } from '$lib/sso/links';
+	import { handlePushNavigateMessage } from '$lib/notifications/push-navigation';
+	import { waitForRefreshIdle } from '$lib/oauth/refresh-inflight';
 	import AnnouncementBar from '$lib/components/AnnouncementBar.svelte';
 	import { showsAnnouncements } from '$lib/announcements/announcements';
 	import { announcementCenter, railWidth } from '$lib/announcements/center.svelte';
@@ -284,6 +286,17 @@
 		const onVisibility = () => repairPush();
 		window.addEventListener('online', repairPush);
 		document.addEventListener('visibilitychange', onVisibility);
+		// 通知を押したとき、SW はこの画面を読み込み直さず SPA 遷移を依頼する（AUTH-27）。
+		// 読み込み直すと進行中のトークンの更新が途中で終わり、セッションを失うことがある。
+		const onPushNavigate = (event: MessageEvent) => {
+			handlePushNavigateMessage(
+				event,
+				location.origin,
+				(url) => goto(url, { invalidateAll: true }),
+				(url) => void waitForRefreshIdle().then(() => location.assign(url)),
+			);
+		};
+		navigator.serviceWorker?.addEventListener('message', onPushNavigate);
 		return () => {
 			stopUnreadPolling?.();
 			stopAnnouncementClock();
@@ -299,6 +312,7 @@
 			stopPrivateSpaceHandOff();
 			window.removeEventListener('online', repairPush);
 			document.removeEventListener('visibilitychange', onVisibility);
+			navigator.serviceWorker?.removeEventListener('message', onPushNavigate);
 		};
 	});
 	$effect(() => {

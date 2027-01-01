@@ -21,6 +21,7 @@ import { createClientAssertionFetch } from './client-assertion';
 import { createBrowserClientMetadata, type OAuthDeployment } from './deployment';
 import { isTransientOAuthFailure, markOAuthStage, reportOAuthDiagnostic } from './diagnostics';
 import { clearRefreshDeferred, markRefreshDeferred, wasRefreshDeferred } from './refresh-retry';
+import { trackRefresh } from './refresh-inflight';
 import { BLUESKY_ENTRYWAY_URL } from './signup-hosts';
 
 const LEGACY_SIGNUP_STATE = 'nagi-signup';
@@ -147,7 +148,9 @@ export function observeRefreshOutcome(getter: Pick<SessionGetter, 'getSession'>)
 	const getSession = getter.getSession.bind(getter);
 	getter.getSession = async (sub, refresh) => {
 		try {
-			const result = await getSession(sub, refresh);
+			// 全面遷移の前に完了を待てるよう、更新の可能性がある取得を記録する（AUTH-27）。
+			const pending = getSession(sub, refresh);
+			const result = await (refresh !== false ? trackRefresh(pending) : pending);
 			if (refresh !== false) {
 				clearRefreshDeferred(sub);
 				emitRefreshOutcome(sub, 'succeeded');

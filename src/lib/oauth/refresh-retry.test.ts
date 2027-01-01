@@ -55,4 +55,46 @@ describe('createRefreshRetry', () => {
 		await vi.advanceTimersByTimeAsync(60_000);
 		expect(attempt).toHaveBeenCalledTimes(1);
 	});
+
+	it('does not start a retry while hidden, and runs it once visible (AUTH-27)', async () => {
+		let hidden = true;
+		let onVisible: (() => void) | undefined;
+		const attempt = vi.fn(async () => {});
+		const retry = createRefreshRetry(attempt, [10], {
+			hidden: () => hidden,
+			onVisible: (callback) => {
+				onVisible = callback;
+				return () => (onVisible = undefined);
+			},
+		});
+		retry.schedule();
+		await vi.advanceTimersByTimeAsync(10);
+		expect(attempt).not.toHaveBeenCalled();
+		expect(retry.pending).toBe(true);
+		// 通信の復帰でも、見えていない間は始めない。
+		retry.retryNow();
+		expect(attempt).not.toHaveBeenCalled();
+		hidden = false;
+		onVisible?.();
+		expect(attempt).toHaveBeenCalledTimes(1);
+		expect(retry.pending).toBe(false);
+	});
+
+	it('reset cancels a retry waiting for visibility', async () => {
+		let onVisible: (() => void) | undefined;
+		const attempt = vi.fn(async () => {});
+		const retry = createRefreshRetry(attempt, [10], {
+			hidden: () => true,
+			onVisible: (callback) => {
+				onVisible = callback;
+				return () => (onVisible = undefined);
+			},
+		});
+		retry.schedule();
+		await vi.advanceTimersByTimeAsync(10);
+		retry.reset();
+		expect(retry.pending).toBe(false);
+		expect(onVisible).toBeUndefined();
+		expect(attempt).not.toHaveBeenCalled();
+	});
 });

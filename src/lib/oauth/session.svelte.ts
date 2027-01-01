@@ -20,6 +20,7 @@ import { rememberedPrivateSpaceAccounts } from '$lib/private-space/remembered';
 import { registeredAccounts } from './accounts.svelte';
 import { sessionExpiry } from './session-expiry.svelte';
 import { createRefreshRetry } from './refresh-retry';
+import { waitForRefreshIdle } from './refresh-inflight';
 import { i18n, m } from '$lib/i18n/i18n.svelte';
 import { describeFailure, type ErrorText } from '$lib/errors/failure-message';
 import { hasAuthFailure } from '$lib/errors/failure-kind';
@@ -500,6 +501,8 @@ export async function switchAccount(did: string, next = '/'): Promise<void> {
 	} catch {
 		// AUTH-02。ライブラリ側の記録で復元できる。
 	}
+	// 読み込み直しで進行中の更新を途中で終わらせない（AUTH-27）。
+	await waitForRefreshIdle();
 	location.assign(target);
 }
 

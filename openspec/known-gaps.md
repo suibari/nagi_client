@@ -741,7 +741,7 @@ change [keep-push-intent](changes/keep-push-intent/proposal.md)（2026-12-20、i
 
 確認：2026-12-28、change [classify-session-loss](changes/classify-session-loss/proposal.md)（issue #564）
 
-- 未解決：confidential clientへの切り替えの後、Android PWAのBlueskyアカウントで、認可から0〜0.1日のうちに更新が `invalid_grant` で拒否された。真因は特定できていない。この変更は計測と誤ったログアウト表示の修正だけで、失効は再発しうる。再発したら [auth-sessionの設計D20](specs/auth-session/design.md) の表で判定する。
+- 未解決：confidential clientへの切り替えの後、Android PWAのBlueskyアカウントで、認可から0〜0.1日のうちに更新が `invalid_grant` で拒否された。その後 `reason: replayed` が3件再発し（2026-12-31、2027-01-01×2）、更新の途中でページが終わっていることが分かった。自分が起こす全面遷移（通知クリックの読み込み直し、アカウントの切り替え、姉妹アプリへの移動）と、見えていない間の再試行の開始は止めた（change [protect-refresh-from-navigation](changes/protect-refresh-from-navigation/proposal.md)、設計D21）。アプリの終了と応答の喪失による再発は残りうる。件数の変化で判定する。
 - 未対応：プライバシーポリシーの診断項目の列挙に、保存したセッションが残っているか（`storedSession`）が無い。段階・`error`・理由は、列挙済みの「失敗分類」の内訳にあたる。文面はオーナーの承認が要るので、この変更に含めていない。
 - 残した項目：端末の保存領域を読めないときは、保存分が残っているか分からないので、今までどおり未ログインとして扱う。`storedSession` は `null` になる。
 - 残した項目：期限切れのトークンのまま復元できても、続く更新が同じ理由で失敗し続けると、ログインした表示のまま操作が失敗する。理由の分からない更新の失敗は、AUTH-23の試し直しの対象ではない。

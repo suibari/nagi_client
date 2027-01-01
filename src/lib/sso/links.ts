@@ -2,6 +2,7 @@ import { get } from 'svelte/store';
 import { buildSsoUrl as buildTicketUrl } from '@suibari/nagi-passport/browser';
 import { session } from '$lib/oauth/session.svelte';
 import { createSsoTicket } from '$lib/api/appview';
+import { waitForRefreshIdle } from '$lib/oauth/refresh-inflight';
 
 // 姉妹アプリの canonical origin。SSO チケットの aud と必ず一致させる。
 // room-bot-tan.suibari.com は room.bot-tan.com へリダイレクトされるので、
@@ -87,16 +88,20 @@ export async function gotoSsoApp(app: SsoApp, returnTo = '/'): Promise<void> {
 	const appOrigin = SSO_APPS[app];
 	const ssoPath = TICKET_PATHS[app];
 	if (!ssoPath) {
+		// 全面遷移で進行中の更新を途中で終わらせない（AUTH-27）。
+		await waitForRefreshIdle();
 		window.location.href = buildDidHintUrl(app, returnTo);
 		return;
 	}
 	try {
 		const { ticket } = await createSsoTicket(appOrigin);
+		await waitForRefreshIdle();
 		window.location.href = buildTicketUrl({ appOrigin, ticket, returnTo, ssoPath });
 		return;
 	} catch (error) {
 		console.warn('[sso] ticket unavailable, falling back to did hint:', error);
 	}
+	await waitForRefreshIdle();
 	window.location.href = buildDidHintUrl(app, returnTo);
 }
 
@@ -125,6 +130,9 @@ async function navigateWithTicket(
 	};
 	try {
 		const { ticket } = await createSsoTicket(url.origin);
+		// 全面遷移で進行中の更新を途中で終わらせない（AUTH-27）。
+		// 別タブ（popup）の遷移ではこの画面は終わらないので待たない。
+		if (!popup) await waitForRefreshIdle();
 		go(
 			buildTicketUrl({
 				appOrigin: url.origin,
@@ -138,6 +146,7 @@ async function navigateWithTicket(
 		console.warn('[sso] ticket unavailable, falling back to did hint:', error);
 	}
 	// 取得できなければ ?did= 付きの元のリンクへ。遷移先で通常の OAuth になる。
+	if (!popup) await waitForRefreshIdle();
 	go(fallbackHref);
 }
 
