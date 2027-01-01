@@ -52,7 +52,7 @@
 		<p class="status">{m.wrappedNotFound()}</p>
 	{:else}
 		<WrappedHeader {view} {owner} />
-		{#if view.shared}
+		{#if owner && view.shared}
 			<ShareActions
 				kind="wrapped"
 				url={shareUrl}

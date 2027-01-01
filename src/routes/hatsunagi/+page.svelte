@@ -27,6 +27,7 @@
 	import PermissionRefreshButton from '$lib/components/PermissionRefreshButton.svelte';
 	import GuestOmikujiPaper from '$lib/components/seasonal/GuestOmikujiPaper.svelte';
 	import OmikujiDialog from '$lib/components/seasonal/OmikujiDialog.svelte';
+	import OmikujiEventShare from '$lib/components/seasonal/OmikujiEventShare.svelte';
 	import OmikujiPaper from '$lib/components/seasonal/OmikujiPaper.svelte';
 	import OmikujiRope from '$lib/components/seasonal/OmikujiRope.svelte';
 	import OmikujiShake from '$lib/components/seasonal/OmikujiShake.svelte';
@@ -469,7 +470,10 @@
 				</div>
 			{/if}
 		{:else if mine}
-			<OmikujiPaper paper={mine.paper} {unfold} />
+			<div class="own">
+				<OmikujiPaper paper={mine.paper} {unfold} />
+				<OmikujiEventShare paper={mine.paper} />
+			</div>
 			{#if choosing}
 				<p class="choose">{m.hatsunagiChoosePlace()}</p>
 				<Button variant="primary" disabled={busy || selected === undefined} onclick={tie}>
@@ -544,6 +548,12 @@
 	}
 	.status p {
 		margin: 0;
+	}
+	.own {
+		display: grid;
+		gap: 1.5rem;
+		inline-size: min(100%, 400px);
+		padding-block-end: 0.5rem;
 	}
 	.choose {
 		font-weight: 700;

@@ -2,6 +2,7 @@
 	import { onMount } from 'svelte';
 	import type { ActorView, OmikujiPaperView } from '$lib/api/types';
 	import { i18n, m } from '$lib/i18n/i18n.svelte';
+	import { session } from '$lib/oauth/session.svelte';
 	import { omikujiShareUrl } from '$lib/seasonal/omikuji';
 	import Icon from '../shell/Icon.svelte';
 	import Spinner from '../Spinner.svelte';
@@ -10,24 +11,28 @@
 
 	/**
 	 * 結ばれたおみくじを開く（SEASON-11/12）。ミュートした相手（SEASON-11）と、
-	 * 結んだ人のアカウントが使えないとき（SEASON-17）は中身を出さない。
+	 * 結んだ人のアカウントが使えないとき（SEASON-17）は中身を出さない。シェアは本人だけ（SEASON-14）。
 	 */
 	let {
 		paper,
 		actor,
 		muted = false,
 		unavailable = false,
+		viewerDid,
 		onclose,
 	}: {
 		paper?: OmikujiPaperView;
 		actor?: ActorView;
 		muted?: boolean;
 		unavailable?: boolean;
+		/** 閲覧者。渡さなければログイン中のアカウント。 */
+		viewerDid?: string;
 		onclose: () => void;
 	} = $props();
 	let closeButton = $state<HTMLElement>();
+	const mine = $derived(Boolean(actor) && actor?.did === (viewerDid ?? $session?.did));
 	const url = $derived(
-		actor && paper && typeof location !== 'undefined'
+		mine && actor && paper && typeof location !== 'undefined'
 			? omikujiShareUrl(location.origin, actor.did, paper.year, i18n.locale)
 			: '',
 	);
@@ -105,11 +110,11 @@
 		background: none;
 		color: var(--hatsunagi-ink);
 	}
-	/* 紙が届いたときに大きく動かないよう、紙と操作に近い高さを取っておく。 */
+	/* 紙が届いたときに大きく動かないよう、紙に近い高さを取っておく。取得を待つのはほかの人の紙だけ。 */
 	.loading {
 		display: grid;
 		place-items: center;
-		min-block-size: 50rem;
+		min-block-size: 41rem;
 	}
 	.muted {
 		margin: 1rem 0;

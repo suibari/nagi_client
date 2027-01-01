@@ -49,7 +49,7 @@ test('英語表示ではシェアされたおみくじの紙より上に短い�
 	await page.goto(`/hatsunagi/${actor.did}?year=2027`);
 	const intro = page.getByText(/This is an omikuji, a paper fortune/);
 	await expect(intro).toBeVisible();
-	const share = page.getByRole('button', { name: /Bluesky/ }).first();
-	await expect(share).toBeVisible();
-	expect((await intro.boundingBox())!.y).toBeLessThan((await share.boundingBox())!.y);
+	const paper = page.getByRole('article');
+	await expect(paper).toBeVisible();
+	expect((await intro.boundingBox())!.y).toBeLessThan((await paper.boundingBox())!.y);
 });

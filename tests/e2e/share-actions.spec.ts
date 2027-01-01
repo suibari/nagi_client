@@ -25,7 +25,9 @@ const openedUrls = (page: Page) =>
 
 async function openAdventCard(page: Page) {
 	await page.goto('/dev/advent');
-	await page.getByRole('button', { name: /^12月1日/ }).click();
+	// シェアは本人のカードにだけ出る（SEASON-14）。
+	await page.getByLabel('自分を7日のカードに選ばれた人にする').check();
+	await page.getByRole('button', { name: /^12月7日/ }).click();
 	return page.getByRole('dialog');
 }
 
