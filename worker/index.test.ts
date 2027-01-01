@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import worker, { type Env } from './index.js';
-import { compileSource, createRoutes } from './routes.js';
+import vercel from '../vercel.json';
+import { compileSource, createRoutes, type VercelConfig } from './routes.js';
 
 const did = 'did:plc:alice';
 const SHELL = '<html><head><title>Nagi</title></head><body></body></html>';
@@ -95,6 +96,43 @@ describe('Worker の振り分け（静的アセットに無かった要求）', 
 		expect(response.status).toBe(200);
 		expect(html).toContain('/api/profile-card');
 		expect(response.headers.get('x-robots-tag')).toBe('noindex, follow');
+	});
+
+	it('初凪のページは問い合わせが付いても OGP を差し込み、kind を上書きさせない（SEO-22）', async () => {
+		const { env, requests } = createEnv();
+		const plain = await (await get(env, '/hatsunagi')).text();
+		expect(plain).toContain('property="og:url" content="https://nagi.suibari.com/hatsunagi"');
+		expect(plain).toMatch(/<title>初凪 \d{4} — /);
+		expect(new URL(requests[0].url).pathname).toBe('/200');
+
+		for (const query of ['preview=1', 'utm_source=x&utm_medium=social', 'kind=omikuji']) {
+			const response = await get(env, `/hatsunagi?${query}`);
+			expect(response.status, query).toBe(200);
+			expect(await response.text(), query).toBe(plain);
+			expect(response.headers.get('x-robots-tag')).toBe('noindex, follow');
+		}
+		const en = await (await get(env, '/hatsunagi?utm_source=x&lang=en')).text();
+		expect(en).toMatch(/<title>Hatsunagi \d{4}: /);
+
+		const one = await (await get(env, `/hatsunagi/${did}?kind=hatsunagi`)).text();
+		expect(one).toContain('/api/omikuji-card');
+	});
+
+	it('/hatsunagi の rewrite は問い合わせを行き先へ引き継ぐ（SEO-22）', () => {
+		const target = createRoutes(vercel as VercelConfig).rewrite(
+			new URL(
+				'https://nagi.suibari.com/hatsunagi?utm_source=x&utm_campaign=ny&lang=en&preview=1&kind=blog',
+			),
+		);
+		expect(target?.pathname).toBe('/api/spa');
+		expect(Object.fromEntries(target!.searchParams)).toEqual({
+			kind: 'hatsunagi',
+			utm_source: 'x',
+			utm_campaign: 'ny',
+			lang: 'en',
+			preview: '1',
+		});
+		expect(target?.searchParams.getAll('kind')).toEqual(['hatsunagi']);
 	});
 
 	it('カードは鍵を付けて OG サービスへ中継し、画像だけをエッジに載せる指定にする', async () => {

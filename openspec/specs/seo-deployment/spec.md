@@ -31,6 +31,7 @@ SvelteKitの静的HTMLとSPA fallbackに、Vercel Functions（移行後はCloudf
 | 静的ファイルのキャッシュ | ハッシュの無い画像や起動用スクリプトを、種類ごとの期間キャッシュさせる。 | [SEO-18](#seo-18)                     |
 | 共有画像の描画サービス   | 共有画像を別ホストで描き、止まっていれば既定の画像へ劣化させる。         | [SEO-19](#seo-19)                     |
 | Cloudflare Workers配信   | Vercelと同じ規則・応答で、Workers Freeから配信する。                     | [SEO-20](#seo-20)                     |
+| 告知するページのカード   | 外部で告知するURLの初期HTMLに、タイトル・説明・画像を入れる。            | [SEO-22](#seo-22)                     |
 
 ### 主な利用の流れ
 
@@ -682,6 +683,34 @@ Workerは描画を行わず、共有画像はSEO-19の描画サービスへ中�
 
 - **WHEN** その日のWorkerの起動回数がFreeプランの上限を超える
 - **THEN** routeの設定により、要求はWorkerを通らずにVercelの配信へ流れる（Vercelを残している間）
+
+<a id="seo-22"></a>
+
+### Requirement: SEO-22 外部へ告知するページのリンクカード
+
+外部のサービスで告知するページのURLは、JavaScriptを実行しない取得でも、初期HTMLに `title`・`description`・`og:title`・`og:description`・`og:url`・`og:image` を持たなければならない（MUST、2027-01-01 オーナー決定）。そのために、`/api/spa?kind=...` でshellに差し込むか、プリレンダする。shellをそのまま返す `/200` へのrewriteのまま告知してはならない（MUST NOT）。問い合わせで差し込みの種類（`kind`）を変えられてはならない（MUST NOT）。索引の可否（SEO-01）は変えない。
+
+初凪のページ（`/hatsunagi`）は差し込みで満たす。文はおみくじ1枚の公開ページ（SEASON-12）と同じものを使い、画像はサイト共通の画像にする。`og:url` は問い合わせの無い `https://nagi.suibari.com/hatsunagi` とする。
+
+#### Scenario: 初凪のページを告知する
+
+- **WHEN** リンクカードの取得側が、JavaScriptを実行せずに `/hatsunagi` を取得する
+- **THEN** 200の初期HTMLに、初凪の `title`・`description`・`og:title`・`og:description` と、`og:url`・`og:image` がある
+
+#### Scenario: 流入元の問い合わせを付けて告知する
+
+- **WHEN** 取得側が `/hatsunagi?utm_source=x` を取得する
+- **THEN** 問い合わせの無いURLと同じ初期HTMLを返す
+
+#### Scenario: 英語のリンクを告知する
+
+- **WHEN** 取得側が `/hatsunagi?lang=en` を取得する
+- **THEN** `title`・`description`・`og:title`・`og:description` が英語になる
+
+#### Scenario: プレビューのURLを取得する
+
+- **WHEN** 取得側が `/hatsunagi?preview=1` を取得する
+- **THEN** `/hatsunagi` と同じ初期HTMLを返し、プレビューの中身は含めない
 
 ## 参照資料
 

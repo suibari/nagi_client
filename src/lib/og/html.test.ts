@@ -4,6 +4,7 @@ import {
 	isSafeDid,
 	isSafeRkey,
 	withAdventCardMeta,
+	withHatsunagiCardMeta,
 	withPostCardMeta,
 	withProfileCardMeta,
 	withWrappedCardMeta,
@@ -122,6 +123,19 @@ describe('dynamic OGP HTML', () => {
 			const ja = mod.withWrappedCardMeta(html, did, 2026);
 			expect(ja).toContain('Nagiの2026年のふりかえり');
 			expect(ja).not.toContain('lang=en');
+		}
+	});
+
+	it('初凪のページは title と og:url を1つずつ持ち、html.js とそろえる（SEO-22）', () => {
+		const html =
+			'<html><head><title>Nagi</title><meta property="og:image" content="https://nagi.suibari.com/nagi_ogp.jpg" /></head></html>';
+		for (const lang of ['ja', 'en'] as const) {
+			const output = withHatsunagiCardMeta(html, 2027, lang);
+			expect(output.match(/<title>/g)).toHaveLength(1);
+			expect(output).not.toContain('<title>Nagi</title>');
+			expect(output.match(/property="og:url"/g)).toHaveLength(1);
+			expect(output).toContain('content="https://nagi.suibari.com/nagi_ogp.jpg"');
+			expect(compiled.withHatsunagiCardMeta(html, 2027, lang)).toBe(output);
 		}
 	});
 
