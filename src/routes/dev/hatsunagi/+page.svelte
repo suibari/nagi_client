@@ -2,6 +2,7 @@
 	import type { ActorView, OmikujiBoardView, OmikujiPaperView } from '$lib/api/types';
 	import Button from '$lib/components/Button.svelte';
 	import OmikujiDialog from '$lib/components/seasonal/OmikujiDialog.svelte';
+	import OmikujiEventShare from '$lib/components/seasonal/OmikujiEventShare.svelte';
 	import OmikujiPaper from '$lib/components/seasonal/OmikujiPaper.svelte';
 	import OmikujiRope from '$lib/components/seasonal/OmikujiRope.svelte';
 	import OmikujiShake from '$lib/components/seasonal/OmikujiShake.svelte';
@@ -137,7 +138,10 @@
 		{#if step === 'before'}
 			<Button variant="primary" size="lg" onclick={draw}>{m.hatsunagiDraw()}</Button>
 		{:else if step === 'choosing' || step === 'tying'}
-			<OmikujiPaper {paper} {unfold} />
+			<div class="own">
+				<OmikujiPaper {paper} {unfold} />
+				<OmikujiEventShare {paper} />
+			</div>
 			<p class="choose">{m.hatsunagiChoosePlace()}</p>
 			<Button
 				variant="primary"
@@ -178,6 +182,7 @@
 		paper={opened.paper}
 		actor={opened.actor}
 		muted={opened.muted}
+		viewerDid={me.did}
 		onclose={() => (opened = undefined)}
 	/>
 {/if}
@@ -204,6 +209,12 @@
 		gap: 0.7rem;
 		justify-items: center;
 		text-align: center;
+	}
+	.own {
+		display: grid;
+		gap: 1.5rem;
+		inline-size: min(100%, 400px);
+		padding-block-end: 0.5rem;
 	}
 	.choose {
 		margin: 0;

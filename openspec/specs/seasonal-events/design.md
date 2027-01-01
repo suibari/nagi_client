@@ -254,6 +254,20 @@
 - 仮の行は読み上げから隠し、`role="status"` は締めの文言1か所だけにする。項目欄は `aria-busy` にする。
 - 紙を取得している間のダイアログと公開ページも、「…」ではなくスピナーと紙に近い高さにする。
 
+### D23: シェアの操作は結果の持ち主にだけ出し、結ぶ前の紙にも出す
+
+**課題**：シェアの操作は、ほかの人のおみくじ・ふりかえり・アドカレのカードにも出ていた。公開の結果でも、広めるかどうかは本人が決めることである。一方、ログインして引いた紙は結ぶまでシェアできず、結べないゲストのほうが先にシェアできた（2027-01-01、issue #576、オーナー決定）。
+
+**採用判断**：シェアの操作は結果の持ち主にだけ出す（[SEASON-14](spec.md#season-14)）。ログイン中はDIDで判定し、ゲストの紙は端末トークンと紙がその端末にあることで本人とみなす。結ぶ前の紙には、ゲストの紙と同じ部品（`OmikujiEventShare`）を紙のすぐ下に置く（[SEASON-12](spec.md#season-12)）。
+
+**理由と制約**：
+
+- 判定はクライアントの表示だけで、公開範囲は変わらない。公開URLを知っている人がアドレス欄からコピーすることは止めない。
+- 結ぶ前は公開ページが無いため、リンクはゲストと同じ `/hatsunagi` にする。本人の公開URLを先に渡すと、結ぶまで見つからないページになる。紙の中身は文の題と保存した画像で伝えるので、「画像を保存」も付ける。
+- 結んだあとは公開URLと共有画像があるため、4つの操作だけに戻る。
+- 結ぶ操作の上にシェアを置く。シェアは紙に、場所を選ぶ案内と「ここに結ぶ」は下の紐にかかる操作で、ゲストの紙でもシェアの下に結ぶための案内がある。
+- 出さないときは場所も空けない。持ち主かどうかは紙を出す前に決まるので、表示したあとに操作が現れたり消えたりはしない。
+
 ## 実装の入口
 
 アドベントカレンダー・ふりかえり・初凪の暦・画面・状態管理・共有画像の実装である。AppView・botたんの側は別リポジトリ（bsky-affirmative-bot）の `queries/advent.ts`・`services/deleteAccountData.ts`・`NagiAdventWorker.ts`・`nagiAdventOrnaments.ts`・`nagiAdventPresents.ts`・`bot_brain/generateAdventPresent.ts`・`shared-configs/adventOrnaments.ts`・`queries/wrapped.ts`・`queries/omikuji.ts`・`NagiWrappedFeature.ts`・`NagiSeasonalWorker.ts`・`shared-configs/seasonalEvents.ts`・`wrappedStats.ts`・`wrappedBuzzword.ts`（流行語大賞の材料と、拾った言葉のまとめ）・`bot_brain/generateWrappedBuzzwords.ts`（拾う・選ぶ・選評）・`services/seasonPreview.ts`（公開前プレビューの運営者判定）・`nagi_bot_server/wrappedPreviewCache.ts`（ふりかえりの仮生成のメモリのキャッシュ）にある。
@@ -280,8 +294,9 @@
 | [src/routes/hatsunagi/+page.svelte](../../../src/routes/hatsunagi/+page.svelte)                                                  | 初凪のページ（紹介・引く・結ぶ）                                                                                     |
 | [src/lib/components/seasonal/OmikujiRope.svelte](../../../src/lib/components/seasonal/OmikujiRope.svelte)                        | 段で重なる紐と結び目                                                                                                 |
 | [src/lib/seasonal/guest-omikuji.svelte.ts](../../../src/lib/seasonal/guest-omikuji.svelte.ts)                                    | ゲストの紙と端末トークンの保存・解説の聞き直し                                                                       |
-| [src/lib/components/seasonal/GuestOmikujiPaper.svelte](../../../src/lib/components/seasonal/GuestOmikujiPaper.svelte)            | ゲストの紙・シェア・ログインの案内                                                                                   |
-| [src/lib/seasonal/omikuji-image.ts](../../../src/lib/seasonal/omikuji-image.ts)                                                  | ゲストの紙の画像                                                                                                     |
+| [src/lib/components/seasonal/GuestOmikujiPaper.svelte](../../../src/lib/components/seasonal/GuestOmikujiPaper.svelte)            | ゲストの紙・ログインの案内                                                                                           |
+| [src/lib/components/seasonal/OmikujiEventShare.svelte](../../../src/lib/components/seasonal/OmikujiEventShare.svelte)            | 公開URLの無い自分の紙（ゲスト・結ぶ前）のシェアと画像の保存                                                          |
+| [src/lib/seasonal/omikuji-image.ts](../../../src/lib/seasonal/omikuji-image.ts)                                                  | おみくじの紙の画像                                                                                                   |
 | [src/routes/hatsunagi/[did]/+page.svelte](../../../src/routes/hatsunagi/[did]/+page.svelte)                                      | おみくじ1枚の公開ページ                                                                                              |
 | [og/cards/wrapped-card.tsx](../../../og/cards/wrapped-card.tsx)・[og/cards/omikuji-card.tsx](../../../og/cards/omikuji-card.tsx) | ふりかえりとおみくじの共有画像                                                                                       |
 

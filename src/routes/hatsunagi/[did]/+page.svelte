@@ -42,6 +42,7 @@
 			.catch(() => (status = 'missing'));
 	});
 
+	const mine = $derived(did === $session?.did);
 	const hidden = $derived(
 		status === 'muted' ||
 			(omikuji && omikuji.actor.did !== $session?.did && mutes.hasActor(omikuji.actor.did)),
@@ -52,7 +53,7 @@
 <div class="page">
 	<p class="lead">{m.hatsunagiIntroShort()}</p>
 	{#if status === 'loading'}
-		<div class="loading"><Spinner /></div>
+		<div class="loading" class:mine><Spinner /></div>
 	{:else if hidden}
 		<p class="status">{m.hatsunagiMutedBody()}</p>
 	{:else if status === 'unavailable'}
@@ -61,11 +62,13 @@
 		<p class="status">{m.hatsunagiNotFound()}</p>
 	{:else}
 		<OmikujiPaper paper={omikuji} actor={omikuji.actor} />
-		<ShareActions
-			kind="omikuji"
-			url={omikujiShareUrl(location.origin, omikuji.actor.did, omikuji.year, i18n.locale)}
-			text={m.hatsunagiShareText({ title: omikuji.title })}
-		/>
+		{#if mine}
+			<ShareActions
+				kind="omikuji"
+				url={omikujiShareUrl(location.origin, omikuji.actor.did, omikuji.year, i18n.locale)}
+				text={m.hatsunagiShareText({ title: omikuji.title })}
+			/>
+		{/if}
 	{/if}
 	<Button variant="ghost" href="/hatsunagi">{m.hatsunagiOpenBoard()}</Button>
 </div>
@@ -84,10 +87,13 @@
 		color: var(--text-muted);
 		font-size: 0.9rem;
 	}
-	/* 紙が届いたときに大きく動かないよう、紙と操作に近い高さを取っておく。 */
+	/* 紙が届いたときに大きく動かないよう、紙（本人には操作も）に近い高さを取っておく。 */
 	.loading {
 		display: grid;
 		place-items: center;
+		min-block-size: 41rem;
+	}
+	.loading.mine {
 		min-block-size: 50rem;
 	}
 	.status {

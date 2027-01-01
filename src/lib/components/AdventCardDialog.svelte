@@ -16,9 +16,9 @@
 	import Icon from './shell/Icon.svelte';
 
 	/**
-	 * カードの拡大表示。リンク（OGP はこのカードの画像）をシェアできる（SEASON-14）。
+	 * カードの拡大表示。本人だけがリンク（OGP はこのカードの画像）をシェアできる（SEASON-14）。
 	 * present を渡すとプレゼントカード（SEASON-20・21）として、見出しとリンクだけを替える。
-	 * ほかの人のプレゼントカード（公開URLの値を持たない）は gift を渡し、シェアの操作を出さない。
+	 * 飾りから開いたプレゼントカード（公開URLの値を持たない）は gift を渡す（SEASON-27）。
 	 */
 	let {
 		card,
@@ -106,7 +106,7 @@
 		{#if mine}<p class="mine-note">
 				{present || gift ? m.adventPresentMineNote() : m.adventMineNote()}
 			</p>{/if}
-		{#if !gift}
+		{#if mine && !gift}
 			<div class="actions">
 				<ShareActions url={shareUrl} text={shareText} kind="advent" onshared={onclose} />
 			</div>

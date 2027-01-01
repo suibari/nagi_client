@@ -278,6 +278,13 @@ change [add-wrapped-circle](changes/archive/2026-12-04-add-wrapped-circle/propos
 - 未確認：本番への反映（lexiconの公開、AppView・botたん・クライアントのデプロイ）と、12月26日の本番の集計での表示。
 - 日記の「関わった人」（AppViewの `getDiaries` が返す `involvedActors`）は、本人からのリアクション・返信・引用を数える点でふりかえりと同じだが、相手の投稿がこっそり投稿でも数えている。ふりかえりはこっそりの作者を出さないため外している。日記の数え方は日記の仕様（[diary-trilines](specs/diary-trilines/spec.md)）に要件が無く、型のコメントにだけ書かれている。どちらに揃えるかは未決定。
 
+## 季節イベントのシェアを持ち主だけにする（SEASON-14）
+
+2027-01-01、change [limit-event-share-to-owner](changes/limit-event-share-to-owner/proposal.md)（issue #576）で変えた。応答をモックしたChromiumのE2Eで、持ち主・ほかの人・ゲスト・結ぶ前の表示と、シェアの文・リンクを確かめた。
+
+- 結んだ直後、AppViewがレコードを取り込むまで（ふつう数秒）は、「自分のおみくじを見る」で開いた紙にシェアの操作が出ない。公開URLがまだ開けないためで、取り込まれたあとに開き直すと出る。 [SEASON-12](specs/seasonal-events/spec.md#season-12)
+- 未確認：本番のAppViewとOAuthのセッションでの表示、実機のSafariでの画像の保存、実際のX・Blueskyの投稿画面。
+
 ## シェアの操作の対象外
 
 change [unify-share-actions](changes/unify-share-actions/proposal.md) で、季節イベントと名刺のシェアの操作を共通の4つにそろえた（[UI-13](specs/ui-platform/spec.md#ui-13)）。2026-12-08時点で、次の箇所はオーナーの判断で対象外とした。
