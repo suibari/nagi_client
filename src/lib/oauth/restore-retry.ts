@@ -135,6 +135,10 @@ function waitForRetry(ms: number): Promise<void> {
 			if (document.visibilityState === 'visible') wake();
 		};
 		const wake = () => {
+			// 見えていない間に復元（更新の可能性がある）を始めると、アプリの終了と
+			// 重なって新しいトークンを保存できないことがある（AUTH-27）。
+			// 時間が来ても、接続が戻っても、見えるようになるまで待つ。
+			if (globalThis.document && document.visibilityState !== 'visible') return;
 			clearTimeout(timer);
 			globalThis.removeEventListener?.('online', wake);
 			globalThis.document?.removeEventListener('visibilitychange', onVisible);

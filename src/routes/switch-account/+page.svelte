@@ -7,14 +7,17 @@
 
 	// 通知を開いたときの入口（NOTIFY-10）。宛先が今のアカウントと違えば切り替えてから開く。
 	let failed = $state(false);
-	let started = false;
+	let startedFor = '';
 
 	$effect(() => {
-		if (!$oauthReady || started) return;
-		started = true;
 		const did = page.url.searchParams.get('did') ?? '';
 		const raw = page.url.searchParams.get('next') ?? '/';
 		const next = raw.startsWith('/') && !raw.startsWith('//') ? raw : '/';
+		// 通知からの SPA 遷移（AUTH-27）では、この画面にいるまま宛先だけ変わることがある。
+		const key = `${did}\n${next}`;
+		if (!$oauthReady || startedFor === key) return;
+		startedFor = key;
+		failed = false;
 		if ($session?.did === did) void goto(next, { replaceState: true });
 		else if (registeredAccounts.has(did))
 			switchAccount(did, next).catch(() => {

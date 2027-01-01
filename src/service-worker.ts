@@ -11,6 +11,11 @@ import {
 	pushNotificationBody,
 	pushUrl,
 } from '$lib/notifications/push-display';
+import {
+	pickPushClient,
+	requestPushSpaNavigation,
+	waitForOAuthRefreshLocks,
+} from '$lib/notifications/push-navigation';
 
 const sw = self as unknown as ServiceWorkerGlobalScope;
 sw.addEventListener('fetch', (event) => {
@@ -120,15 +125,19 @@ sw.addEventListener('notificationclick', (event) => {
 	event.waitUntil(
 		(async () => {
 			const clients = await sw.clients.matchAll({ type: 'window', includeUncontrolled: true });
-			// 既に開いているウィンドウがあればフォーカスして遷移、無ければ新規に開く。
-			for (const client of clients) {
-				if ('focus' in client) {
-					await client.focus();
-					if ('navigate' in client) await client.navigate(target).catch(() => {});
-					return;
-				}
+			const client = pickPushClient(clients.filter((c) => 'focus' in c));
+			if (!client) {
+				await sw.clients.openWindow(target);
+				return;
 			}
-			await sw.clients.openWindow(target);
+			await client.focus().catch(() => {});
+			// document 遷移は進行中のトークンの更新を途中で終わらせ、セッションを
+			// 失わせることがある（AUTH-27）。開いている画面には SPA 遷移を依頼し、
+			// 応答が無いとき（古い画面・固まった画面）だけ、更新の完了を待ってから
+			// 従来の遷移に落とす。
+			if (await requestPushSpaNavigation(client, target)) return;
+			await waitForOAuthRefreshLocks(navigator.locks);
+			if ('navigate' in client) await client.navigate(target).catch(() => {});
 		})(),
 	);
 });

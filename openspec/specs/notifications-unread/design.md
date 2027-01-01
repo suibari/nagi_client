@@ -158,6 +158,7 @@ Bluesky AppViewは、記録したseenAtより厳密に前の通知だけを既�
 | [src/lib/notifications/push-key.ts](../../../src/lib/notifications/push-key.ts)                                     | 購読の公開鍵とVAPID公開鍵の照合                           |
 | [src/lib/notifications/push-disable-reason.ts](../../../src/lib/notifications/push-disable-reason.ts)               | 解除の理由コードと端末の記録                              |
 | [src/lib/notifications/push-display.ts](../../../src/lib/notifications/push-display.ts)                             | 宛先の表示と開き先の判断                                  |
+| [src/lib/notifications/push-navigation.ts](../../../src/lib/notifications/push-navigation.ts)                       | 通知クリックの SPA 遷移の依頼（AUTH-27）                  |
 | [src/service-worker.ts](../../../src/service-worker.ts)                                                             | 受信・クリック・購読更新                                  |
 | [src/lib/notifications/unread.svelte.ts](../../../src/lib/notifications/unread.svelte.ts)                           | 件数と世代管理、優先起動                                  |
 | [src/lib/unread/watermark.svelte.ts](../../../src/lib/unread/watermark.svelte.ts)                                   | 位置の比較と凍結ビュー                                    |
